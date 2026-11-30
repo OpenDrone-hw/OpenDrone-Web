@@ -85,8 +85,29 @@ the site script; the code passes no option for them, because an init
 option would override the dashboard. Every card and pod quick-add carries
 its line value as `Add to Cart` revenue.
 
-Server: `Purchase` (order total as revenue; props source, ref, campaign,
-country, skus) from the orders/paid webhook.
+`Purchase` comes from the Shopify custom pixel "Plausible purchase" (Shopify
+admin, Customer events): on `checkout_completed` it sends one `Purchase`
+(value, currency, source, cleaned ref) under the fixed URL
+`https://opendrone.be/purchase`, with permission "Not required", not a data
+sale and no browser storage. The server path (orders/paid webhook; order
+total as revenue, props source, ref, campaign, country, skus) stays off:
+`PLAUSIBLE_PURCHASE_EVENTS_ENABLED` is not set, because with the pixel it
+would count every order twice and it forwards the buyer's IP and User-Agent.
+
+## Plausible site settings (dashboard, not code)
+
+| Setting | Value |
+| --- | --- |
+| Goals | Custom events `PDP View`, `Variant Select`, `Add to Cart`, `Checkout Click`, `Purchase`, `Notify Signup`; pageview `/cart` |
+| Revenue | EUR on `Add to Cart`, `Checkout Click`, `Purchase` |
+| Custom properties | source, product, variant, ref, sku, placement; campaign, country and skus come only with `Purchase` |
+| Funnel "Preorder" | `PDP View`, `Add to Cart`, `Checkout Click` (`/cart` left out: buyers check out from the added-to-cart dialog) |
+| Script toggles | 404, outbound links and file downloads on; form submissions off (they duplicated cart and newsletter events) |
+| Reports | Weekly report and a traffic spike alert (above 50 current visitors) by mail to the founder |
+| Search Console | opendrone.be verified by an HTML file in `public/`, sitemap submitted, linked to Plausible |
+| Stats API | `PLAUSIBLE_API_KEY`, registered in the workspace `.incutec/resources.json` |
+
+The site has data from 4 October 2026; nothing before.
 
 ## Constraints
 

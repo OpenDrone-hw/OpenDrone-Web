@@ -250,10 +250,11 @@ node --experimental-strip-types scripts/attribution-report.mjs --since 2026-09-2
 It reads `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_ADMIN_API_TOKEN` (read_orders) and
 `SHOPIFY_ADMIN_API_VERSION`, and prints paid orders, units per SKU and
 revenue by `_ref` and by `_utm_source`. `--json` adds the shipping
-country groups and the counted orders without names. The Plausible `Purchase` event is
-sent only while the Worker variable `PLAUSIBLE_PURCHASE_EVENTS_ENABLED` is
-`1`; it forwards the buyer's browser IP and User-Agent from the order,
-without which Plausible drops server events.
+country groups and the counted orders without names. The Plausible `Purchase` event
+comes from the Shopify custom pixel ([growth-architecture.md](growth-architecture.md));
+the server path runs only while the Worker variable
+`PLAUSIBLE_PURCHASE_EVENTS_ENABLED` is `1`, which stays unset so orders are not
+counted twice.
 
 ## Security
 
