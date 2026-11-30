@@ -529,7 +529,7 @@ function CartSuggestions({cart, group}: {cart: ShopifyCart; group: 'build' | 'ex
 function ParcelPanel({lines}: {lines: ShopifyCartLine[]}) {
   const promises = lines.map((l) => l.shipPromise);
   const promise = parcelPromise(promises) ?? promises.find(Boolean) ?? null;
-  // In a stock region batch 1 ships in a few working days: no late-November date;
+  // In a stock region batch 1 ships within a week: no late-November date;
   // the US (on hold) gets none (`geoDeliveryLines`).
   const deliveryBy = latestDeliveryBy(useGeoParcel().deliveryLines(lines));
   if (!promise && !deliveryBy) return null;
@@ -717,7 +717,7 @@ function PopulatedCart({
             </div>
           ) : allStock ? (
             <p className="cart-together" data-cart-together>
-              {t('in_stock_all', 'Everything in this cart is in stock and ships in a few working days.')}
+              {t('in_stock_all', 'Everything in this cart is in stock and ships within a week.')}
             </p>
           ) : null}
           <div className="cart-sheet-head" aria-hidden="true">

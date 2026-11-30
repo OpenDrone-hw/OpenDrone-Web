@@ -56,7 +56,7 @@ export type OrderPromise = {
   kind: 'target' | 'date';
   /** Sortable day, YYYY-MM-DD; "late" or no qualifier resolves to the month end. */
   day: string;
-  /** Stock on hand: the order is no pre-order, it ships in a few working days. */
+  /** Stock on hand: the order is no pre-order, it ships within a week. */
   stock?: boolean;
   /** "ships by 31 Mar 2027" or "ships late Nov 2026". */
   text: string;
@@ -157,7 +157,7 @@ export function batchPromiseOf(batch: CampaignBatch, config: Pick<CampaignConfig
   const ships = batch.ships?.trim();
   if (!ships) return target;
   // Stock on hand ships now: before every dated promise, and no pre-order.
-  if (batch.inStock || stockPromise(ships)) return {kind: 'date', day: STOCK_ORDER_DAY, text: 'ships in a few working days', stock: true};
+  if (batch.inStock || stockPromise(ships)) return {kind: 'date', day: STOCK_ORDER_DAY, text: 'ships within a week', stock: true};
   const parts = datedShipParts(ships);
   const match = /\b(?:(early|mid|late)[- ])?([A-Za-z]+) (\d{4})\b/i.exec(ships);
   if (!parts || !match) return target;

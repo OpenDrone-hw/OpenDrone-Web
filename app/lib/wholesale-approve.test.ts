@@ -379,16 +379,16 @@ describe('welcome mail', () => {
 
   it('says what ships when: in-stock boards in days (by courier outside the EU), one parcel per order, EORI for the UK', () => {
     const be = mail('be', 'BE').text;
-    assert.match(be, /in stock in Belgium ship within a few working days\. /);
+    assert.match(be, /in stock in Belgium ship within a week\. /);
     assert.match(be, /One order ships as one parcel/);
     const gb = mail('non-eu', 'GB').text;
-    assert.match(gb, /ship within a few working days, by courier\./);
+    assert.match(gb, /ship within a week, by courier\./);
     assert.match(gb, /One order ships as one parcel/);
     assert.match(gb, /VAT and EORI number/);
     assert.doesNotMatch(mail('non-eu', 'PH').text, /EORI/);
     const us = mail('us', 'US').text;
     assert.match(us, /Everything ships with the batch shown on its product page/);
-    assert.doesNotMatch(us, /within a few working days/);
+    assert.doesNotMatch(us, /within a week/);
   });
 
   it('outside the EU: no EU VAT, duties are the buyer\'s; the US price includes duties', () => {

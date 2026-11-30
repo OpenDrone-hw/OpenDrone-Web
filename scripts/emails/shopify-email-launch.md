@@ -18,7 +18,7 @@ You asked to hear when OpenDrone launches. It is live at opendrone.be.
 ### In stock, EU only
 **OpenFC Lite and OpenESC are in stock**
 
-Ships from Belgium to EU addresses in a few working days.
+Ships from Belgium to EU addresses within a week.
 
 ### March 2027 batch, confirmed
 **Receiver, frame, motors, and more FCs and ESCs**
@@ -48,7 +48,7 @@ You asked to hear when OpenDrone launches. It is live at opendrone.be.
 ### In stock, EU only
 **OpenFC Lite and OpenESC are in stock**
 
-Ships from Belgium to EU addresses in a few working days.
+Ships from Belgium to EU addresses within a week.
 
 ### March 2027 batch, confirmed
 **Receiver, frame, motors, and more FCs and ESCs**

@@ -393,7 +393,7 @@ describe('short ship promise', () => {
       shortShipPromise('ships by 31 March 2027 if the target is reached by 15 December 2026, otherwise you choose a refund or to wait'),
       plain,
     );
-    assert.equal(shortShipPromise('in stock in Belgium, ships to EU addresses in a few working days')?.kind, 'date');
+    assert.equal(shortShipPromise('in stock in Belgium, ships to EU addresses within a week')?.kind, 'date');
   });
   it('keeps a dated promise, capitalised', () => {
     assert.deepEqual(shortShipPromise('ships early November 2026'), {

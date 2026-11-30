@@ -29,7 +29,7 @@ describe('availability block', () => {
       ['From Belgium', 'EU addresses only', 'current', `${sellableUnits(REAL.skus['OPENESC-3030'].batches[0]) - 1} left`],
       ['March 2027 batch', 'Worldwide', 'next', null],
     ]);
-    assert.equal(rows[0].detail, 'In stock, ships in a few working days');
+    assert.equal(rows[0].detail, 'In stock, ships within a week');
     // The March 2027 batch is confirmed: the date alone, no target or deadline.
     assert.equal(rows[1].detail, 'Ships by 31 Mar 2027');
   });
@@ -177,7 +177,7 @@ describe('one name for the November batch (G1)', () => {
   it('gives the accessory the same rows and scope as the FC, with Batch 1 first, then the March batch, for a US buyer', () => {
     const eu = availabilityRows(accessory('ACC-STRAP-20X220', 'EU'), DATES, 'EU', words);
     assert.deepEqual(eu.map((r) => [r.label, r.scope, r.state]), [['From Belgium', 'EU addresses only', 'current']]);
-    assert.equal(eu[0].detail, 'In stock, ships in a few working days');
+    assert.equal(eu[0].detail, 'In stock, ships within a week');
     for (const sku of ['ACC-STRAP-20X220', 'ACC-ANT-T', 'ACC-CAP-470UF-35V']) {
       const us = availabilityRows(accessory(sku, 'US'), DATES, 'US', words);
       // G7: the accessory has no target of its own, so it names the lead's.
@@ -243,7 +243,7 @@ describe('a batch name never carries a date (G6, G8)', () => {
     assert.equal(nov.Availability, undefined);
     assert.equal(march.Availability, undefined);
     assert.equal(nov.Preorder, undefined);
-    assert.equal(nov.Shipping, 'In stock in Belgium, ships in a few working days.');
+    assert.equal(nov.Shipping, 'In stock in Belgium, ships within a week.');
     assert.match(nov._ship_promise, /^in stock in Belgium/);
     assert.equal(nov['Delivery by'], undefined);
     assert.match(march.Preorder, /31 March 2027/);

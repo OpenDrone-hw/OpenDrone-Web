@@ -1002,9 +1002,9 @@ export function planRelease(
   return plans;
 }
 
-/** Working days a paid batch's stock ships in once released ("ships in a
- *  few working days" from Belgium). */
-const STOCK_SHIP_WORKING_DAYS = 3;
+/** Working days a paid batch's stock ships in once released ("ships within a
+ *  week" from Belgium). */
+const STOCK_SHIP_WORKING_DAYS = 5;
 
 /** The end of the day `days` working days (Monday to Friday) after `now`. */
 function workingDaysAfter(now: Date, days: number): string {
@@ -1020,7 +1020,7 @@ function workingDaysAfter(now: Date, days: number): string {
  * The "Fulfill by" of the fulfillment orders a release lifts. While held,
  * `planDeadlines` set it to the March ship-by date; released, the order
  * keeps the promise of the released batch: a paid batch ships its stock in
- * a few working days (`STOCK_SHIP_WORKING_DAYS` after `now`), a funding
+ * within a week (`STOCK_SHIP_WORKING_DAYS` after `now`), a funding
  * batch by the ship-by date the order was sold under. A deadline already at
  * or before that date is left alone. `released` names the plans whose
  * release succeeded. Grouped by date, one write each.

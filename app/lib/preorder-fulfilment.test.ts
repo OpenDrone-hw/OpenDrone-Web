@@ -452,9 +452,9 @@ describe('planRelease', () => {
     const paid = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h9'), fulfillBy: march});
     const early = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h10'), fulfillBy: '2026-11-20T00:00:00Z'});
     const plans = planRelease([paid, early], 'OPENFC-LITE-2020', 1, new Set());
-    // Friday 27 November: three working days on is Wednesday 2 December.
+    // Friday 27 November: five working days on is Friday 4 December.
     assert.deepEqual(planReleaseDeadlines([paid, early], plans, CONFIG, 'OPENFC-LITE-2020', 1, new Date('2026-11-27T15:00:00Z')), [
-      {deadline: '2026-12-02T23:59:59Z', ids: [paid.fulfillmentOrders.nodes[0].id]},
+      {deadline: '2026-12-04T23:59:59Z', ids: [paid.fulfillmentOrders.nodes[0].id]},
     ]);
     // Released with the funding batch: the ship-by date it already has.
     const funding = order({lines: [['OPENRX-LITE', 1]], tags: ['preorder', 'batch:OPENRX-LITE:1'], foStatus: 'ON_HOLD', holds: hold('h11'), fulfillBy: march});
@@ -787,7 +787,7 @@ describe('US and EU orders in one campaign', () => {
     // The Buy now boards share the General delivery profile (one shipping rate
     // per parcel), so Shopify itself does not refuse them for the US: the site
     // refuses them at add, and this hold is the backstop.
-    const euLine = order({lines: [['OPENFC-LITE-2020', 1]], country: 'US', promise: 'In stock in Belgium, ships in a few working days', batch: 'OPENFC-LITE-2020:1'});
+    const euLine = order({lines: [['OPENFC-LITE-2020', 1]], country: 'US', promise: 'In stock in Belgium, ships within a week', batch: 'OPENFC-LITE-2020:1'});
     const bare = order({lines: [['OPENFC-LITE-2020', 1, false]], country: 'US'});
     const plans = new Map(planPreorderHolds([euLine, bare], REGIONAL).map((p) => [p.orderId, p]));
     for (const o of [euLine, bare]) {
@@ -960,7 +960,7 @@ describe('EU batch 1 stock ships now (founder 2026-11-03)', () => {
   });
   /** The attributes the cart writes today for a line (shopify-cart-action `lineAttributes`). */
   const euStockLine = [
-    {key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'},
+    {key: 'Shipping', value: 'In stock in Belgium, ships within a week.'},
     {key: SHIP_PROMISE_LINE_ATTRIBUTE, value: 'ships late November 2026'},
     {key: '_batch', value: 'OPENFC-LITE-2020:1'},
   ];

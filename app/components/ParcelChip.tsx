@@ -34,7 +34,7 @@ export function parcelDelay(
   // A cart that ships from stock: a March item makes the whole order wait.
   if (delaysStockParcel(cartPromises, candidate)) {
     const to = whenPhrase(candidate, true);
-    return to ? {from: t('stock_when', 'in a few working days', {}), to} : null;
+    return to ? {from: t('stock_when', 'within a week', {}), to} : null;
   }
   const now = parcelPromise(cartPromises);
   if (!now || !candidate) return null;

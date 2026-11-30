@@ -248,7 +248,7 @@ describe('paid units: each variant counts as what it sold', () => {
   });
 
   it('flags a Buy now board that ended up in a March order', () => {
-    const stock = [{key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'}, {key: '_ship_promise', value: 'in stock in Belgium, ships to EU addresses in a few working days'}, {key: '_batch', value: `${FC}:1`}];
+    const stock = [{key: 'Shipping', value: 'In stock in Belgium, ships within a week.'}, {key: '_ship_promise', value: 'in stock in Belgium, ships to EU addresses within a week'}, {key: '_batch', value: `${FC}:1`}];
     const raw = order(4, '2026-11-21T11:00:00Z', [[FC, '20×20 / Buy now', 1], ['OPENMOTOR-1604', '', 4]], stock);
     const batches = assignBatches([raw], CONFIG).get(raw.id)!;
     assert.deepEqual(batches.filter((b) => b.sku === FC).map((b) => b.batch), [2]);
@@ -265,7 +265,7 @@ const handleShopifyCartAction: typeof actualCartAction = (request, env, deps) =>
   actualCartAction(request, env, {registrations: APPROVED, ...deps});
 const ENV = {SHOPIFY_CHECKOUT_WRITE_ENABLED: '1', PUBLIC_COMING_SOON: '0', BATCH_CHOICE: '1'} as const;
 const CHECKOUT = 'https://checkout.opendrone.be/checkouts/cn/ok';
-const STOCK_PROMISE = 'in stock in Belgium, ships to EU addresses in a few working days';
+const STOCK_PROMISE = 'in stock in Belgium, ships to EU addresses within a week';
 const MARCH = 'ships by 31 March 2027';
 
 function request(values: Record<string, string | string[]>): Request {

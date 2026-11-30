@@ -227,7 +227,7 @@ the current terms in Brussels: a test holds it to the version line of
 names no month ("in stock in Belgium, ships to EU addresses in a few working
 days"), it has no `deliveryBy`, and its lines never carry a `Preorder`
 property (checkout and the confirmation read "Shipping: In stock in Belgium,
-ships in a few working days.").
+ships within a week.").
 
 Every funding-target unit ships by the one `shipsBy` date, however early
 its target is reached. A SKU's last batch has no end when it is a funding
@@ -277,7 +277,7 @@ On (`BATCH_CHOICE = "1"`), each of the four boards (OpenFC Lite and OpenESC, 20x
 
 | Offer | Shopify variant | Price | Ships | Where | Limit |
 | --- | --- | --- | --- | --- | --- |
-| Buy now | `<Model> / Buy now` | retail | in a few working days from Belgium | EU; retailers everywhere except the US | units left in batch 1 (`paidLeft`), and Shopify denies the sale at zero stock |
+| Buy now | `<Model> / Buy now` | retail | within a week from Belgium | EU; retailers everywhere except the US | units left in batch 1 (`paidLeft`), and Shopify denies the sale at zero stock |
 | Pre-order | `<Model> / Pre-order` (the variant the board always had) | the pre-order price | with the March batch | every region | none |
 
 Both variants carry the board's one SKU string, under a Shopify option named `Batch`. `mapShopifyCatalog` folds the pair into one catalog entry and still throws on any other duplicate, unpaired or unknown SKU. `applyCampaign` makes Buy now the entry's offer for an EU buyer while stock is left (with the pre-order beside it as `preorder_offer`), and for a retailer outside the EU and the US whose session carries an applied wholesale code (`DEALER_SESSION_KEY`, read by `catalog-client.ts` on every surface: pages, cart, add, Ship to, checkout, express). For everyone else the board is a pre-order from the March batch.
@@ -288,7 +288,7 @@ Every product, the four Buy now variants included, is in the one General deliver
 | --- | --- |
 | Board product page | in stock: a status row, Buy now (straight to checkout) and Add to cart; nothing in stock: the pre-order |
 | Home and product page build block | one block per drone size: "Buy now" is the FC and ESC stack, "Pre-order" the full build with every line added as a pre-order (`offer=preorder`) |
-| Cart | one line at the top: "Everything in this cart is in stock and ships in a few working days", or "Everything in this cart ships together by <date>" with "Want the in-stock boards in a few days? Order them separately." |
+| Cart | one line at the top: "Everything in this cart is in stock and ships within a week", or "Everything in this cart ships together by <date>" with "Want the in-stock boards in a few days? Order them separately." |
 
 The cart rule (`settleOffers` in `app/lib/shopify-cart-action.ts`, applied after every add and remove and on each cart page load): a cart of stock items only holds its boards as Buy now (retail, ships in days, up to the units left in batch 1). Once anything in the cart waits for the March batch, the whole order ships together then, so its boards move to their Pre-order variant (pre-order price). Taking the March items out moves them back. Outside the EU every board is a pre-order, except for a retailer with an applied code (above). Shopify binds the price to the variant, so no cart edit gets a ships-now board at the pre-order price; `batchChoiceConflict` still refuses a checkout of a Buy now board with a March item.
 
@@ -314,7 +314,7 @@ store owner's address. When a batch arrives:
    to wait.
 2. Run it again with `--apply`. It releases the preorder hold on each order
    that ships now and moves its "Fulfill by" from the March date to the
-   batch's promise (paid stock: three working days). An order that fails is
+   batch's promise (paid stock: five working days). An order that fails is
    listed at the end and stays held; run it again.
 3. In the bpost plugin, import the released orders and print the labels.
 4. Pickup orders are not labelled. A buyer who chose "OpenDrone Leuven" at

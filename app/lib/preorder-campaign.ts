@@ -123,7 +123,7 @@ export type CampaignBatch = {
   ships?: string;
   /** Paid stock that is on hand in Belgium: it ships within a few working
    *  days of the order, so `ships` names no month ("in stock in Belgium,
-   *  ships to EU addresses in a few working days") and the batch has no
+   *  ships to EU addresses within a week") and the batch has no
    *  delivery date of its own (terms 7.1 govern). */
   inStock?: boolean;
   /** Reviewed final customer delivery date, separate from dispatch. The ship promise names it; null leaves it out. */
@@ -394,7 +394,7 @@ export type CampaignState = {
    *  true and nothing reads as waiting for a target. Set by `applyCampaign`. */
   confirmed?: boolean;
   /** The next unit is paid stock on hand (`CampaignBatch.inStock`): it ships
-   *  within a few working days and has no ship month or delivery day. */
+   *  within a week and has no ship month or delivery day. */
   inStock?: boolean;
   /** The next unit still gets a price step, so Shopify's price is under
    *  retail. */
@@ -1334,10 +1334,10 @@ export function fundingPromise(promise: string | null | undefined): {latestShip:
 }
 
 /** Stock on hand on a chip or a cart line: the short form of its promise. */
-export const STOCK_SHORT = 'In stock, ships in a few working days';
+export const STOCK_SHORT = 'In stock, ships within a week';
 
 /** A promise of stock on hand ("in stock in Belgium, ships to EU addresses
- *  in a few working days", `CampaignBatch.inStock`): it names no month. */
+ *  within a week", `CampaignBatch.inStock`): it names no month. */
 export function stockPromise(promise: string | null | undefined): boolean {
   return /^in stock\b/i.test(promise?.trim() ?? '');
 }

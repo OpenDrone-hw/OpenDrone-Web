@@ -879,7 +879,7 @@ describe('committed dates derive from content/preorders.json', () => {
     // Belgian paid stock ships to the EU only, set once in paidRegions (founder 2026-11-03); NEAR and INT take March.
     assert.deepEqual(config.paidRegions, ['EU']);
     assert.deepEqual(early.regions, ['EU']);
-    assert.equal(early.ships, 'in stock in Belgium, ships to EU addresses in a few working days');
+    assert.equal(early.ships, 'in stock in Belgium, ships to EU addresses within a week');
     // The March 2027 batch is confirmed; after the deadline it stays open at retail until the founder says otherwise.
     assert.equal(config.confirmed, true);
     assert.equal(config.afterEndsOn, 'retail');
@@ -909,7 +909,7 @@ describe('committed dates derive from content/preorders.json', () => {
     assert.equal(after, config);
     // Every wording paid stock was sold under still names paid stock.
     assert.deepEqual([...paidPromises(config, 'OPENFC-LITE-2020')].sort(), [
-      'in stock in Belgium, ships to EU addresses in a few working days',
+      'in stock in Belgium, ships to EU addresses within a week',
       'ships late November 2026',
       'ships late October 2026',
     ]);

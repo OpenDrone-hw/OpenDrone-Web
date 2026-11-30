@@ -3,7 +3,7 @@
  * that goes with it, so the copy and the structured data never disagree.
  *
  * - `eu`: Cloudflare's `CF-IPCountry` is an EU member state (the one list,
- *   `eu-countries.ts`): "In stock in Belgium, ships in a few working days." InStock.
+ *   `eu-countries.ts`): "In stock in Belgium, ships within a week." InStock.
  * - `intl`: any other known country: "Pre-order, ships March 2027."
  *   PreOrder, available from March 2027.
  * - `fallback`: no header or an unknown country (`XX`, Tor): no override.
@@ -30,7 +30,7 @@ import type {Region} from './preorder-campaign.ts';
 import {SALES, salesDay, salesMonth, stockShipsTo, type SalesModel} from './sales-model.ts';
 
 /**
- * - `eu`: an EU member state: batch 1 stock, "In stock in Belgium, ships in a few working days."
+ * - `eu`: an EU member state: batch 1 stock, "In stock in Belgium, ships within a week."
  * - `import`: UK, Switzerland, Norway (`IMPORT_COUNTRY_CODES`, allocation region NEAR):
  *   the March 2027 batch like `intl` (batch 1 is EU only, `paidRegions`), plus
  *   "Import VAT and duties: paid by you on delivery, unless collected at checkout." (`GEO_DUTIES_NOTE`).
@@ -99,7 +99,7 @@ function stockFromPhrase(locale: Locale, model: SalesModel = SALES): string {
 export function geoAvailabilityCopy(model: SalesModel = SALES): Record<Locale, Record<KnownGeoRegion, string>> {
   return {
     en: {
-      eu: `In stock ${stockIn('en', model)}, ships in a few working days.`,
+      eu: `In stock ${stockIn('en', model)}, ships within a week.`,
       import: `Pre-order, ships ${shipMonth('en', 'long', model)}.`,
       intl: `Pre-order, ships ${shipMonth('en', 'long', model)}.`,
       us: 'Not shipping to the US yet.',
@@ -362,7 +362,7 @@ export function geoPreorderLine(
 
 /**
  * The lines whose "Delivery by" date the parcel shows. A batch 1 line in a
- * stock region ships in a few working days, so its late-November date drops; the US
+ * stock region ships within a week, so its late-November date drops; the US
  * (on hold) shows no date; elsewhere (`intl`, `fallback`) every line keeps its
  * own date. A line of another batch or a funding target always keeps it.
  */
