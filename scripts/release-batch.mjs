@@ -28,7 +28,7 @@
 // --apply releases order by order: one that fails does not stop the others,
 // and the end lists the released and the failed orders. A released order's
 // "Fulfill by" moves from the March ship-by date it had while held to its
-// batch's promise: a few working days for paid stock.
+// batch's promise: five working days for paid stock.
 //
 // After --apply, the released orders are open for fulfilment: import them in
 // the bpost plugin and print the labels (docs/selling.md "Fulfil a batch").

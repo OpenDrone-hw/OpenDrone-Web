@@ -145,10 +145,10 @@ describe('sales model: a product moves from preorder to in stock', () => {
     assert.equal(now.inStock, true, 'Add to cart, not Pre-order');
     assert.equal(now.cartPreorderLine, false, 'no preorder note in the cart');
     assert.equal(now.rows[0].label, 'From Belgium');
-    assert.equal(now.rows[0].detail, 'In stock, ships in a few working days');
+    assert.equal(now.rows[0].detail, 'In stock, ships within a week');
     assert.equal(now.rows[0].state, 'current');
     assert.equal(now.batchName, 'From Belgium, EU addresses only');
-    assert.equal(geoShipText('eu', 'en'), 'In stock in Belgium, ships in a few working days.');
+    assert.equal(geoShipText('eu', 'en'), 'In stock in Belgium, ships within a week.');
   });
 
   it('after: outside the stock region the same motor stays a pre-order', () => {

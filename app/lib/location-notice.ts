@@ -1,6 +1,6 @@
 /**
  * When the location notice (components/LocationNotice.tsx) shows, and what
- * it says: "Shipping to Belgium: In stock in Belgium, ships in a few working days."
+ * it says: "Shipping to Belgium: In stock in Belgium, ships within a week."
  *
  * It shows once per change of the country the visitor orders to (root
  * loader `geo.country`: `?country`, the picked destination, else
@@ -9,7 +9,7 @@
  * recorded), never twice for the same change (the announced key is stored),
  * never without a line (`geoFullLine` null). On a cart with lines it names
  * only the destination: the cart's own parcel line says when it ships, and
- * the region's stock line ("In stock, ships in a few working days") would
+ * the region's stock line ("In stock, ships within a week") would
  * contradict a cart of pre-order lines.
  *
  * Bundler-free (no `~/` imports) so the node:test suites can load it.

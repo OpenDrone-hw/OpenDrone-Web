@@ -18,7 +18,7 @@ const REGISTRATIONS = {BE: {saleApproved: true}, DE: {saleApproved: true}};
 const CHECKOUT = 'https://checkout.opendrone.be/checkouts/cn/ok';
 const FC = 'gid://shopify/ProductVariant/OPENFC-LITE-2020';
 const RX = 'gid://shopify/ProductVariant/OPENRX-LITE';
-const EU_PROMISE = 'in stock in Belgium, ships to EU addresses in a few working days';
+const EU_PROMISE = 'in stock in Belgium, ships to EU addresses within a week';
 
 function variant(sku: string, extra: Partial<CatalogVariant> = {}): CatalogVariant {
   return {
@@ -91,7 +91,7 @@ function shopify(country: string | null, lines: ShopifyCartLine[]) {
 }
 
 // An EU batch 1 line: "In stock in Belgium" at checkout, the promise hidden.
-const euLine = () => cartLine('gid://shopify/CartLine/1', FC, 'OPENFC-LITE-2020', [{key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'}, {key: '_ship_promise', value: EU_PROMISE}]);
+const euLine = () => cartLine('gid://shopify/CartLine/1', FC, 'OPENFC-LITE-2020', [{key: 'Shipping', value: 'In stock in Belgium, ships within a week.'}, {key: '_ship_promise', value: EU_PROMISE}]);
 
 function switchRequest(country: string): Request {
   return new Request('https://opendrone.be/api/shopify/cart-country', {
@@ -314,8 +314,8 @@ describe('add to cart forwards the resolved country', () => {
 describe('one ship line everywhere', () => {
   it('names the month qualifier of a dated promise, and keeps the words of stock on hand', () => {
     assert.equal(datedShipParts(EU_PROMISE), null);
-    assert.equal(shipLabelFromPromise(EU_PROMISE, 'short'), 'In stock, ships in a few working days');
-    assert.equal(shipLabelFromPromise(EU_PROMISE, 'long'), 'In stock in Belgium, ships to EU addresses in a few working days.');
+    assert.equal(shipLabelFromPromise(EU_PROMISE, 'short'), 'In stock, ships within a week');
+    assert.equal(shipLabelFromPromise(EU_PROMISE, 'long'), 'In stock in Belgium, ships to EU addresses within a week.');
     assert.deepEqual(datedShipParts('ships late November 2026'), {when: 'late Nov 2026'});
     assert.equal(shipLabelFromPromise('ships late November 2026', 'short'), 'Ships late Nov 2026');
     assert.equal(shipLabelFromPromise('ships October 2026', 'short'), 'Ships Oct 2026');

@@ -46,7 +46,7 @@ export function useShipGeo() {
 
 /**
  * The visitor's line in place of a batch 1 promise ("In stock in Belgium,
- * ships in a few working days." in the EU, "Pre-order, ships March 2027." elsewhere),
+ * ships within a week." in the EU, "Pre-order, ships March 2027." elsewhere),
  * or null to show the promise itself: another batch, or no known country
  * (app/lib/geo-availability.ts).
  */

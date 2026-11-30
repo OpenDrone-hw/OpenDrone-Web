@@ -115,7 +115,7 @@ function detailOf(b: Batch, dates: TargetDates, reached: boolean, words: Words, 
   const funding = fundingPromise(b.shipPromise);
   if (!funding) {
     // Stock on hand names no month: one short line, the scope says where.
-    if (stockPromise(b.shipPromise)) return words('ship_stock', 'In stock, ships in a few working days');
+    if (stockPromise(b.shipPromise)) return words('ship_stock', 'In stock, ships within a week');
     const parts = datedShipParts(b.shipPromise);
     return parts ? words('ship_ships', 'Ships {date}', {date: parts.when}) : b.shipPromise;
   }

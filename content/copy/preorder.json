@@ -40,7 +40,7 @@
   "updates": [],
   "ship_ships": "Ships {date}",
   "ship_eta": "Ships by {date}",
-  "ship_stock": "In stock, ships in a few working days",
+  "ship_stock": "In stock, ships within a week",
   "ship_deadline": "Target deadline {date}",
   "ship_eta_if_funded": "Ships by {date} if the target is reached",
   "target_missed": "Target not reached? We email you with your options.",

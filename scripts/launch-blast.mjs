@@ -188,7 +188,7 @@ export function launchCopy(region = 'all') {
     {
       kicker: 'In stock, EU only',
       title: 'OpenFC Lite and OpenESC are in stock',
-      body: 'Ships from Belgium to EU addresses in a few working days.',
+      body: 'Ships from Belgium to EU addresses within a week.',
     },
     {
       kicker: 'March 2027 batch, confirmed',
