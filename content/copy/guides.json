@@ -37,5 +37,9 @@
   "pager_aria": "Previous and next step",
   "done_label": "All guides",
   "flash_link": "Go to the firmware page",
-  "flasher_heading": "Update firmware"
+  "flasher_heading": "Update firmware",
+  "build_heading": "Build guides",
+  "build_lead": "Step-by-step build guides for the OpenFrame kits, with every part and screw drawn. Read them on screen, or print the booklet version: A4, double-sided on the long edge, then fold the stack in half.",
+  "build_read": "read (PDF)",
+  "build_print": "print as an A5 booklet"
 }
