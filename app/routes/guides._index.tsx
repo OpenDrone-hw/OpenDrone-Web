@@ -6,6 +6,12 @@ import {Txt} from '~/components/Txt';
 import {copyText} from '~/lib/copy';
 import {useDirectInstallEnabled} from '~/lib/flasher/ui/use-direct-install';
 
+/** OpenFrame build guides: static PDFs in public/build-guides/, built in the production repo (frames/OpenFrame/reviewer-guide). */
+const BUILD_GUIDES = [
+  {slug: 'openframe-3', title: 'OpenFrame 3″'},
+  {slug: 'openframe-5', title: 'OpenFrame 5″'},
+];
+
 /**
  * /guides - index of the beginner firmware guides. Content lives in
  * `app/lib/guides.ts`; the page chrome strings in `content/copy/guides.json`.
@@ -79,6 +85,22 @@ export default function GuidesIndex() {
             <a href="/guides/flash" className="btn-primary btn-sm mt-3 inline-block">
               {copyText('guides.flash_cta') ?? 'Open the firmware page'}
             </a>
+          </section>
+
+          <section id="build-guides" className="mt-10">
+            <h2 className="text-[22px]">
+              <Txt id="guides.build_heading" fallback="Build guides" />
+            </h2>
+            <Txt id="guides.build_lead" as="p" />
+            <ul className="list-disc">
+              {BUILD_GUIDES.map((g) => (
+                <li key={g.slug}>
+                  {g.title}: <a href={`/build-guides/${g.slug}.pdf`}>{copyText('guides.build_read') ?? 'read (PDF)'}</a>
+                  {', '}
+                  <a href={`/build-guides/${g.slug}-booklet-a4.pdf`}>{copyText('guides.build_print') ?? 'print as an A5 booklet (A4, double-sided, long edge)'}</a>
+                </li>
+              ))}
+            </ul>
           </section>
 
           {GUIDE_FAMILIES.map((family) => (
