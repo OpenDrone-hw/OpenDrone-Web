@@ -78,7 +78,8 @@ describe('the asset and its pin', () => {
     assert.equal(lite.source?.buildTarget, 'OPENFC_LITE');
     assert.equal(lite.source?.firmwareUrl, 'https://github.com/OpenDrone-hw/betaflight/tree/d6939ca84d');
     assert.equal(lite.source?.configUrl, 'https://github.com/OpenDrone-hw/betaflight-config/tree/3b9d568418');
-    assert.equal(mini.source?.buildTarget, 'OPENFC_LITE_MINI');
+    assert.equal(mini.source?.buildTarget, 'OPENFC_LITE_MINI_RP2350A');
+    assert.equal(mini.sha256.slice(0, 7), 'd489c7a', 'the Mini image that passed FC QC');
     assert.ok(isPublished(lite) && isPublished(mini));
     assert.ok(targetPublished(LITE.target) && targetPublished(MINI.target));
     for (const t of ['OPENESC_20_F421', 'OPENESC_30X30']) assert.equal(targetPublished(t), false, t);

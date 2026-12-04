@@ -37,10 +37,14 @@ export function foreignBoardNames(contains: (name: string) => boolean, buildTarg
   return [...others].filter((n) => !buildTarget.startsWith(n) && contains(n));
 }
 
-/** Download and check the firmware for a board slot (OPENFC_LITE_RP2350B or OPENFC_LITE_MINI_RP2350A). */
-export async function downloadFcFirmware(target: string, baseUrl: string, fetcher: typeof fetch = fetch): Promise<FcDownload> {
+/** Download and check a release for a board slot. Exported so tests can hand it a forged pin. */
+export async function checkFcRelease(
+  target: string,
+  release: FirmwareRelease | null,
+  baseUrl: string,
+  fetcher: typeof fetch = fetch,
+): Promise<FcDownload> {
   const board = targetByName(target);
-  const release = publishedRelease(target);
   if (!board || !release) throw new Error('No firmware is published for this board.');
   const {bytes, sha256} = await fetchVerifiedFirmware(release, baseUrl, fetcher);
   const image = parseUf2(bytes, {familyId: board.uf2Family, flashSize: board.flashSize});
@@ -50,4 +54,9 @@ export async function downloadFcFirmware(target: string, baseUrl: string, fetche
   const foreign = foreignBoardNames(contains, name);
   if (foreign.length) throw new Error(`The file names another board (${foreign.join(', ')}). Not saved.`);
   return {bytes, sha256, fileName: releaseFileName(release), release};
+}
+
+/** Download and check the firmware for a board slot (OPENFC_LITE_RP2350B or OPENFC_LITE_MINI_RP2350A). */
+export function downloadFcFirmware(target: string, baseUrl: string, fetcher: typeof fetch = fetch): Promise<FcDownload> {
+  return checkFcRelease(target, publishedRelease(target), baseUrl, fetcher);
 }

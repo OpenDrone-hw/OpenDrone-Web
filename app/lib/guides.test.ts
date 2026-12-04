@@ -86,11 +86,11 @@ test('internal links point at real routes', () => {
   }
 });
 
-test('the OpenFC guides name both board names of the published builds, and the alpha names they replace', () => {
+test('the OpenFC guides name both board names of the published builds, and the old 30x30 name', () => {
   const text = strings().join('\n');
   assert.equal(LITE_TARGET, 'OPENFC_LITE');
-  assert.equal(MINI_TARGET, 'OPENFC_LITE_MINI');
-  for (const n of [LITE_TARGET, MINI_TARGET, 'OPENFC_LITE_RP2350B', 'OPENFC_LITE_MINI_RP2350A']) assert.match(text, new RegExp(n));
+  assert.equal(MINI_TARGET, 'OPENFC_LITE_MINI_RP2350A');
+  for (const n of [LITE_TARGET, MINI_TARGET, 'OPENFC_LITE_RP2350B']) assert.match(text, new RegExp(n));
   assert.match(text, new RegExp(FC_VERSION.replaceAll('.', '\\.')));
 });
 
@@ -145,7 +145,7 @@ test('ESC guides never tell a beginner to flash with our tool or a third-party f
 
 test('FC guides: both sizes are published; no stale "not published", "later" or one-button claims', () => {
   const text = JSON.stringify(findFamily('flash-openfc'));
-  assert.doesNotMatch(text, /not published yet|comes later|switched off|one button/i);
+  assert.doesNotMatch(text, /not published yet|comes later|switched off|one button|\bbeta\b|alpha|bench|pending|Betaflight app/i);
   const loc = findGuide('flash-openfc', 'flash');
   assert.ok(loc);
   assert.match(loc.page.intro.join(' '), /30×30 and the 20×20/);

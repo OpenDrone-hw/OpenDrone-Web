@@ -20,12 +20,9 @@ test('no guide page carries a one-button variant', () => {
   for (const f of GUIDE_FAMILIES) for (const p of f.pages) assert.equal(p.direct, undefined, `${f.id}/${p.slug}`);
 });
 
-test('the guide pages, the firmware page and the flasher read the gate from the same helper', () => {
+test('the guide pages and the flasher read the gate from the same helper', () => {
   assert.match(read('../routes/guides.$family.$step.tsx'), /const page = resolveGuidePage\(basePage, useDirectInstallEnabled\(\)\);/);
   assert.match(read('./flasher/ui/use-direct-install.ts'), /return directInstallEnabled\(useStagingBench\(\)\);/);
-  const flash = read('../routes/guides.flash.tsx');
-  assert.match(flash, /const bench = useDirectInstallEnabled\(\);/);
-  assert.match(flash, /\{bench \? \(\s*<div className="mt-10">\s*<h3 className="gd-section-title">Bench: install from this page<\/h3>\s*<FcFlasher/);
 });
 
 test('guide pages and the firmware page use the dark code chip (no light-on-light code)', () => {
@@ -42,7 +39,9 @@ test('firmware page: board cards with real photos, one Download button, no check
   assert.match(flash, /src=\{`\/boards\/\$\{b\.photo\}\/front-w400\.webp`\}/);
   assert.match(flash, />\s*Download firmware\s*</);
   assert.doesNotMatch(flash, /type="checkbox"|backed up my config|Other ways|Coming soon/);
-  assert.ok(flash.indexOf('<details className="gd-details">') > flash.indexOf('Download firmware'));
+  assert.ok(flash.indexOf('className="gd-source"') > flash.indexOf('Download firmware'), 'source line at the bottom');
+  assert.match(flash, /If something goes wrong/);
+  for (const step of ['diff all', 'bl rom', 'RP2350', 'board_name', 'manufacturer_id', 'version', 'esc-configurator.com']) assert.ok(flash.includes(step), step);
   assert.match(flash, /<div aria-live="polite" aria-atomic="true" className="sr-only">/);
 });
 

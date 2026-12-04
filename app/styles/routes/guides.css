@@ -296,3 +296,35 @@
   width: auto;
   padding-inline: var(--sp-6);
 }
+
+.gd-trouble {
+  margin-top: var(--sp-6);
+}
+
+.gd-trouble dl {
+  margin: 0;
+}
+
+.gd-trouble dt {
+  margin-top: var(--sp-3);
+  font-weight: 600;
+}
+
+.gd-trouble dd {
+  margin: 2px 0 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.gd-source {
+  margin-top: var(--sp-7);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--fs-xs);
+  color: var(--color-text-dim);
+  overflow-wrap: anywhere;
+}
+
+.gd-source a {
+  color: inherit;
+}

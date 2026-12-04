@@ -30,7 +30,7 @@ describe('web flasher lives at /guides/flash', () => {
     const redirect = read('../redirects/flash.tsx');
     assert.match(redirect, /redirect\(flashRedirectTarget\(request\.url\), 301\)/);
     assert.throws(() => read('../routes/flash.tsx'), /ENOENT/, 'app/routes/flash.tsx must be gone, or flatRoutes serves /flash twice');
-    assert.ok(read('../routes/guides.flash.tsx').includes('<FcFlasher'));
+    assert.ok(read('../routes/guides.flash.tsx').includes('downloadFcFirmware'), 'the firmware page lives at /guides/flash');
   });
 });
 

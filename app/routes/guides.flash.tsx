@@ -1,35 +1,29 @@
 /**
- * /guides/flash (was /flash, which 301s here): what each OpenDrone board runs and how to update it.
+ * /guides/flash (was /flash, which 301s here): update an OpenDrone board from this page alone.
  *
- *   - OpenFC Lite 30x30 and 20x20 (Betaflight): the pinned, checked .uf2 download
- *     (app/lib/flasher/fc-download.ts) plus four steps to copy it onto the RP2350
- *     drive. Works in every browser.
- *   - OpenESC 20x20 and 30x30 (AM32): both ship AM32 2.21 and no newer build is
- *     published, so the panel says there is nothing to install and how to change
- *     settings with esc-configurator.
+ *   - OpenFC Lite 30x30 and 20x20 (Betaflight): download the checked .uf2
+ *     (app/lib/flasher/fc-download.ts), then back up, boot mode, drag the file onto
+ *     the RP2350 drive, restore, check. Works in every browser.
+ *   - OpenESC 20x20 and 30x30 (AM32 2.21, no newer build): change settings in
+ *     esc-configurator through the flight controller.
  *
- * The one-button installer (FcFlasher) and the ESC reader (EscFlasher) are kept for
- * the staging bench only: they render while the direct-install gate is on
- * (useDirectInstallEnabled), which in production needs per-SHA hardware evidence
- * (targets.ts DIRECT_INSTALL_VERIFIED). The page keeps `usb=(self), serial=(self)`
- * in its Permissions-Policy for them (entry.server.tsx).
+ * The one-button installer (FcFlasher) is not on the page: it is hardware-proven only
+ * with the retired 2026.12 alpha (targets.ts DIRECT_INSTALL_VERIFIED). It and the ESC
+ * reader stay in the code for the staging bench and come back once the published
+ * files have their own bench run. The page keeps `usb=(self), serial=(self)` in its
+ * Permissions-Policy for them (entry.server.tsx).
  *
- * The chosen board is in the URL (?board=), so a link can open a board directly.
+ * No board is chosen until the reader picks one; ?board= opens a card directly.
  */
 
 import {useCallback, useState} from 'react';
 import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/guides.flash';
 import {buildBreadcrumbJsonLd, buildSeoMeta} from '~/lib/seo';
-import {ESC_FIRMWARE, guidePath, jsonLd} from '~/lib/guides';
+import {ESC_FIRMWARE, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
-import {useDirectInstallEnabled} from '~/lib/flasher/ui/use-direct-install';
-import {saveBytes, StagingBenchNotice} from '~/lib/flasher/ui/status';
-import {FcFlasher} from '~/lib/flasher/ui/FcFlasher';
-import {EscFlasher} from '~/lib/flasher/ui/EscFlasher';
-import {isWebSerialAvailable} from '~/lib/flasher/msp';
-import {isWebUsbAvailable} from '~/lib/flasher/picoboot';
+import {saveBytes} from '~/lib/flasher/ui/status';
 import '../styles/routes/guides.css';
 import '../styles/routes/guides-flash.css';
 
@@ -48,7 +42,7 @@ type Board = {
   fc?: string;
 };
 
-const FLASH_BOARDS: readonly Board[] = [
+export const FLASH_BOARDS: readonly Board[] = [
   {key: 'openfc-lite', name: 'OpenFC Lite', size: '30×30', photo: 'openfc-lite', fc: 'OPENFC_LITE_RP2350B'},
   {key: 'openfc-lite-mini', name: 'OpenFC Lite', size: '20×20', photo: 'openfc-lite-mini', fc: 'OPENFC_LITE_MINI_RP2350A'},
   {key: 'openesc-20x20', name: 'OpenESC', size: '20×20', photo: 'openesc-20x20'},
@@ -60,11 +54,16 @@ function boardMeta(b: Board): string {
   return ESC_FIRMWARE;
 }
 
+/** The board a ?board= value names, or null: the page starts with no board chosen. */
+export function chosenBoard(key: string | null): Board | null {
+  return FLASH_BOARDS.find((b) => b.key === key) ?? null;
+}
+
 type Status = {tone: 'idle' | 'busy' | 'ok' | 'error'; text: string};
 
 export default function FlashRoute() {
   const [params, setParams] = useSearchParams();
-  const board = FLASH_BOARDS.find((b) => b.key === params.get('board')) ?? FLASH_BOARDS[0]!;
+  const board = chosenBoard(params.get('board'));
   const [announce, setAnnounce] = useState('');
   const say = useCallback((t: string) => setAnnounce(t), []);
   const pick = (key: string) => setParams({board: key}, {replace: true, preventScrollReset: true});
@@ -89,11 +88,10 @@ export default function FlashRoute() {
             All guides
           </Link>
         </div>
-        <StagingBenchNotice />
         <header className="page-header">
           <p className="page-eyebrow">Firmware</p>
           <h1 className="page-title">Update firmware</h1>
-          <p className="gd-lead">Pick your board. The name and size are printed on it.</p>
+          <p className="gd-lead">Pick your board. The name and size are printed on it. Everything you need is on this page.</p>
         </header>
 
         <div aria-live="polite" aria-atomic="true" className="sr-only">
@@ -106,7 +104,7 @@ export default function FlashRoute() {
               key={b.key}
               type="button"
               role="radio"
-              aria-checked={b.key === board.key}
+              aria-checked={b.key === board?.key}
               className="gd-board"
               onClick={() => pick(b.key)}
             >
@@ -123,9 +121,11 @@ export default function FlashRoute() {
           ))}
         </div>
 
-        <section className="gd-panel" aria-labelledby="gd-panel-title">
-          {board.fc ? <FcPanel board={board} say={say} /> : <EscPanel board={board} say={say} />}
-        </section>
+        {board ? (
+          <section className="gd-panel" aria-labelledby="gd-panel-title">
+            {board.fc ? <FcPanel board={board} say={say} /> : <EscPanel board={board} say={say} />}
+          </section>
+        ) : null}
       </div>
     </article>
   );
@@ -134,7 +134,7 @@ export default function FlashRoute() {
 function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
   const release = board.fc ? publishedRelease(board.fc) : null;
   const [status, setStatus] = useState<Status>({tone: 'idle', text: ''});
-  const bench = useDirectInstallEnabled();
+  const thirty = board.fc === 'OPENFC_LITE_RP2350B';
 
   const download = async () => {
     if (!board.fc) return;
@@ -142,7 +142,7 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
     try {
       const d = await downloadFcFirmware(board.fc, window.location.href);
       saveBytes(d.bytes, d.fileName);
-      const text = `Checked and saved: ${d.fileName}`;
+      const text = `Saved ${d.fileName}`;
       setStatus({tone: 'ok', text});
       say(text);
     } catch (e) {
@@ -155,11 +155,9 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
   return (
     <>
       <h2 id="gd-panel-title" className="gd-panel-title">
-        {board.name} {board.size}
+        {release ? `${release.version} for ${board.name} ${board.size}` : `${board.name} ${board.size}`}
       </h2>
-      <p className="gd-panel-sub">
-        {release ? `${release.version}, the build new boards ship with.` : 'No file is published for this board.'}
-      </p>
+      <p className="gd-panel-sub">You need a computer, a USB-C data cable and about five minutes. Props off, battery unplugged: USB powers the board.</p>
 
       {release ? (
         <div className="gd-actions">
@@ -176,139 +174,157 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
 
       <ol className="gd-steps">
         <li>
-          <p className="gd-step-title">Save your settings</p>
+          <p className="gd-step-title">Back up your settings</p>
           <p className="gd-step-text">
-            In the <a href="https://app.betaflight.com" target="_blank" rel="noopener noreferrer">Betaflight app</a> CLI, type{' '}
-            <code>diff all</code> and click Save to File. Updating resets the settings.
+            Plug in USB and connect in{' '}
+            <a href="https://app.betaflight.com" target="_blank" rel="noopener noreferrer">
+              Betaflight Configurator
+            </a>
+            . Open the CLI tab, type <code>diff all</code>, press Enter and click Save to File. New board? Skip this.
           </p>
         </li>
         <li>
-          <p className="gd-step-title">Start the bootloader</p>
+          <p className="gd-step-title">Put the board in boot mode</p>
           <p className="gd-step-text">
-            Type <code>bl rom</code> in the CLI, or hold BOOT while you plug in USB. A drive called RP2350 appears.
+            In the CLI, type <code>bl rom</code> and press Enter. A USB drive called <strong>RP2350</strong> appears. No
+            drive? Unplug USB, hold the BOOT button on the board and plug USB back in.
           </p>
         </li>
         <li>
-          <p className="gd-step-title">Copy the file onto the drive</p>
-          <p className="gd-step-text">Drag the .uf2 file onto RP2350. The drive disappears by itself when the board restarts.</p>
+          <p className="gd-step-title">Flash</p>
+          <p className="gd-step-text">
+            Drag the .uf2 file you downloaded onto the RP2350 drive. It copies in a few seconds, then the drive disappears
+            and the board reboots. A &quot;disk not ejected&quot; warning is normal.
+          </p>
         </li>
         <li>
-          <p className="gd-step-title">Put your settings back</p>
+          <p className="gd-step-title">Restore your settings</p>
           <p className="gd-step-text">
-            Connect in the Betaflight app, paste your saved text into the CLI and type <code>save</code>.
+            {thirty ? (
+              <>
+                Open your saved file in a text editor and delete the <code>board_name</code> and{' '}
+                <code>manufacturer_id</code> lines. This firmware has a new board name and refuses the old one.{' '}
+              </>
+            ) : null}
+            Connect in Betaflight Configurator, paste {thirty ? 'the rest' : 'your saved file'} into the CLI, press Enter and
+            type <code>save</code>.
+          </p>
+        </li>
+        <li>
+          <p className="gd-step-title">Check it</p>
+          <p className="gd-step-text">
+            In the CLI, type <code>version</code>: it shows Betaflight {release?.version.replace(/^Betaflight\s+/, '') ?? ''}{' '}
+            and <code>{release?.source?.buildTarget ?? board.fc}</code>. Type <code>diff</code>: your ports, modes and rates
+            are listed. Then check your receiver and motor direction before you fly.
           </p>
         </li>
       </ol>
 
-      <p className="gd-note">Propellers off, battery unplugged: USB powers the board. Works in every browser.</p>
+      <section className="gd-trouble" aria-labelledby="gd-trouble-fc">
+        <h3 id="gd-trouble-fc" className="gd-section-title">
+          If something goes wrong
+        </h3>
+        <dl>
+          <dt>No RP2350 drive shows up</dt>
+          <dd>Use another cable: many only charge. Plug straight into the computer, not a hub. Hold BOOT before you plug in.</dd>
+          <dt>The board won&apos;t boot after flashing</dt>
+          <dd>Nothing is broken: boot mode lives in the chip and can&apos;t be erased. Hold BOOT, plug in USB and flash again.</dd>
+          <dt>
+            <code>version</code> shows the other board
+          </dt>
+          <dd>You flashed the file for the other size. Hold BOOT, plug in USB and flash the file for the board printed on yours.</dd>
+          <dt>
+            Settings are gone after <code>save</code>
+          </dt>
+          <dd>
+            The paste was refused.{thirty ? ' Check that the board_name and manufacturer_id lines are gone.' : ''} Paste again
+            and type <code>save</code>.
+          </dd>
+          <dt>Betaflight Configurator doesn&apos;t see the board</dt>
+          <dd>Use Chrome or Edge, try another USB port, and close any other tab or app using the board.</dd>
+        </dl>
+      </section>
 
-      <div className="gd-links">
-        <Link prefetch="intent" to={guidePath('flash-openfc', 'flash')}>
-          Step-by-step guide
-        </Link>
-        <Link prefetch="intent" to={guidePath('flash-openfc', 'recovery')}>
-          Recover a failed update
-        </Link>
-      </div>
-
-      {bench ? (
-        <div className="mt-10">
-          <h3 className="gd-section-title">Bench: install from this page</h3>
-          <FcFlasher hasUsb={isWebUsbAvailable()} hasSerial={isWebSerialAvailable()} say={say} onBusyChange={() => undefined} />
-        </div>
-      ) : null}
-
-      {release ? (
-        <details className="gd-details">
-          <summary>File details</summary>
-          <dl>
-            <dt>File</dt>
-            <dd>{release.url?.split('/').pop()}</dd>
-            <dt>Board name</dt>
-            <dd>{release.source?.buildTarget ?? board.fc}</dd>
-            <dt>Size</dt>
-            <dd>{release.size.toLocaleString('en')} bytes</dd>
-            <dt>SHA-256</dt>
-            <dd>{release.sha256}</dd>
-            {release.source ? (
-              <>
-                <dt>Source</dt>
-                <dd>
-                  Betaflight is GPL-3.0. This build:{' '}
-                  <a href={release.source.firmwareUrl} target="_blank" rel="noopener noreferrer">
-                    firmware
-                  </a>{' '}
-                  and{' '}
-                  <a href={release.source.configUrl} target="_blank" rel="noopener noreferrer">
-                    board config {release.source.configRef}
-                  </a>
-                  .
-                </dd>
-              </>
-            ) : null}
-          </dl>
-        </details>
+      {release?.source ? (
+        <p className="gd-source">
+          {release.url?.split('/').pop()} · SHA-256 {release.sha256} · Betaflight is GPL-3.0:{' '}
+          <a href={release.source.firmwareUrl} target="_blank" rel="noopener noreferrer">
+            source
+          </a>
+          ,{' '}
+          <a href={release.source.configUrl} target="_blank" rel="noopener noreferrer">
+            board config
+          </a>
+          , built with <code>OPTIONS=&quot;USE_MAG USE_BARO&quot;</code>.
+        </p>
       ) : null}
     </>
   );
 }
 
-function EscPanel({board, say}: {board: Board; say: (t: string) => void}) {
-  const bench = useDirectInstallEnabled();
+function EscPanel({board}: {board: Board; say: (t: string) => void}) {
   return (
     <>
       <h2 id="gd-panel-title" className="gd-panel-title">
-        {board.name} {board.size}
+        {ESC_FIRMWARE} for {board.name} {board.size}
       </h2>
       <p className="gd-panel-sub">
-        Ships with {ESC_FIRMWARE}
-        {board.size === '30×30' ? ', the same build as the 20×20' : ''}. There is no newer build for it yet, so there is
-        nothing to install. You can change its settings.
+        Your ESC already runs the latest firmware for it. Here is how to change its settings, such as motor direction. You
+        need Chrome or Edge, your flight controller on USB and a charged battery.
       </p>
 
       <ol className="gd-steps">
         <li>
-          <p className="gd-step-title">Connect through the flight controller</p>
+          <p className="gd-step-title">Props off, connect</p>
           <p className="gd-step-text">
-            Propellers off. Plug the flight controller into the computer by USB, then plug in the battery: the ESC runs on
-            battery power.
+            Take all props off. Plug the flight controller into the computer with USB. Close Betaflight Configurator.
           </p>
         </li>
         <li>
-          <p className="gd-step-title">Read the settings</p>
+          <p className="gd-step-title">Plug in the battery</p>
+          <p className="gd-step-text">The ESC runs on battery power. The motors beep once it is powered.</p>
+        </li>
+        <li>
+          <p className="gd-step-title">Read the ESC</p>
           <p className="gd-step-text">
             Open{' '}
             <a href="https://esc-configurator.com" target="_blank" rel="noopener noreferrer">
               esc-configurator.com
-            </a>{' '}
-            in Chrome or Edge, click Connect, then Read Settings.
+            </a>
+            , click Connect, pick your flight controller&apos;s port and click Read Settings. You see one panel per motor,
+            each with {ESC_FIRMWARE}.
           </p>
         </li>
         <li>
-          <p className="gd-step-title">Change and write</p>
+          <p className="gd-step-title">Change and save</p>
           <p className="gd-step-text">
-            Change what you need, such as motor direction, click Write Setup, then Disconnect and unplug the battery.
+            Change what you need, for example reverse a motor instead of swapping its wires. Click Write Setup.
+          </p>
+        </li>
+        <li>
+          <p className="gd-step-title">Disconnect and test</p>
+          <p className="gd-step-text">
+            Click Disconnect and unplug the battery. In Betaflight Configurator, open the Motors tab and spin each motor at
+            low throttle to check the direction.
           </p>
         </li>
       </ol>
 
-      <p className="gd-note">Do not flash AM32 files from elsewhere: they are not built for this board.</p>
-
-      <div className="gd-links">
-        <Link prefetch="intent" to={guidePath('flash-openesc', 'connect')}>
-          Step-by-step guide
-        </Link>
-        <Link prefetch="intent" to={guidePath('flash-openesc', 'verify')}>
-          Check the motors
-        </Link>
-      </div>
-
-      {bench ? (
-        <div className="mt-10">
-          <h3 className="gd-section-title">Bench: ESC tools</h3>
-          <EscFlasher hasSerial={isWebSerialAvailable()} say={say} onBusyChange={() => undefined} />
-        </div>
-      ) : null}
+      <section className="gd-trouble" aria-labelledby="gd-trouble-esc">
+        <h3 id="gd-trouble-esc" className="gd-section-title">
+          If something goes wrong
+        </h3>
+        <dl>
+          <dt>No port in the list</dt>
+          <dd>The flight controller must run Betaflight, not boot mode. Close other tabs or apps using it and try another cable.</dd>
+          <dt>No ESCs found</dt>
+          <dd>The battery is not plugged in, or the ESC cable is loose at one end.</dd>
+          <dt>Betaflight Configurator won&apos;t connect afterwards</dt>
+          <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, plug USB back in.</dd>
+          <dt>esc-configurator offers a firmware update</dt>
+          <dd>Skip it. Other AM32 files are not made for this board.</dd>
+        </dl>
+      </section>
     </>
   );
 }

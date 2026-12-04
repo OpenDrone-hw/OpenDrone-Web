@@ -24,7 +24,8 @@
  *
  * Status (2026-12-04):
  *   - OpenFC Lite 30x30 and 20x20: PINNED, same-origin, Betaflight 2026.6.3 with
- *     the ODRO board targets: the images new boards ship (LITE_PIN, MINI_PIN).
+ *     the images that passed FC QC (LITE_PIN: ODRO OPENFC_LITE; MINI_PIN: OPDR
+ *     OPENFC_LITE_MINI_RP2350A).
  *     Download and copy only: no one-button evidence for these SHAs yet.
  *   - OpenESC 20x20 and 30x30: no public AM32 build. Both sizes ship AM32 2.21
  *     OPENESC_20_F421 (QC record); there is no OPENESC_30 AM32 target.
@@ -71,7 +72,7 @@ const BOARDS = {
     kind: 'betaflight-uf2',
     firmware: 'Betaflight (OPENFC_LITE_MINI_RP2350A)',
     channelWhileUnpinned: 'alpha',
-    notes: 'Betaflight 2026.6.3, ODRO target OPENFC_LITE_MINI.',
+    notes: 'Betaflight 2026.6.3, OPDR target OPENFC_LITE_MINI_RP2350A.',
   },
   OPENESC_20_F421: {
     kind: 'am32-hex',
@@ -93,11 +94,14 @@ export type PinnedTarget = keyof typeof BOARDS;
 // PINNED: one line per board. null = not published.
 // ---------------------------------------------------------------------------
 /**
- * OpenFC Lite 30x30 and 20x20: the images new boards ship (testing repo
- * software/firmware/fc_images, 2026-12-03). Betaflight 2026.6.3 (OpenDrone-hw
- * opendrone/2026.6 d6939ca) with the board targets of the upstream config PR
- * (betaflight/config#1284, manufacturer ODRO, OPENFC_LITE / OPENFC_LITE_MINI,
- * config 3b9d568), OPTIONS="USE_MAG USE_BARO". The release policy is
+ * OpenFC Lite 30x30 and 20x20: the exact images that passed FC QC
+ * (testing Records/qc/fc-qc.csv, 8 passes each). Betaflight 2026.6.3,
+ * OPTIONS="USE_MAG USE_BARO".
+ *   - 30x30: OpenDrone-hw opendrone/2026.6 d6939ca + the ODRO target of the
+ *     upstream config PR (betaflight/config#1284, OPENFC_LITE, config 3b9d568).
+ *   - 20x20: f5f05a4 + OPDR config 673b338, target OPENFC_LITE_MINI_RP2350A
+ *     (the build the Mini passed QC with; the ODRO Mini build was never QC'd).
+ * The release policy is
  * OpenDrone .github RELEASES.md "Firmware": a target not yet in an upstream
  * release ships as that release's tag built with the board's target files.
  * Channel beta: a Betaflight release built with a board target that is not
@@ -121,11 +125,16 @@ export const LITE_PIN: FirmwarePin = {
 
 export const MINI_PIN: FirmwarePin = {
   version: 'Betaflight 2026.6.3',
-  url: '/firmware/openfc-lite-mini/OpenFC-Lite-Mini_betaflight-2026.6.3-d6939ca_cfg-3b9d568_OPENFC_LITE_MINI.uf2',
-  sha256: 'fa3d607f5fa90932e33db4090d8965c1a3cdc7d9d88f2b7744a75107ae22cca9',
-  size: 892416,
+  url: '/firmware/openfc-lite-mini/OpenFC-Lite-Mini_betaflight-2026.6.3-f5f05a4_cfg-673b338_OPENFC_LITE_MINI_RP2350A.uf2',
+  sha256: 'd489c7a7f2aca037af8bce38565ba8daab54338bbd73aadcc2047e39e1eedf53',
+  size: 892928,
   channel: 'beta',
-  source: {...SOURCE_2026_6_3, buildTarget: 'OPENFC_LITE_MINI'},
+  source: {
+    firmwareUrl: 'https://github.com/OpenDrone-hw/betaflight/tree/f5f05a4fce',
+    configUrl: 'https://github.com/OpenDrone-hw/betaflight-config/tree/673b3380f1',
+    configRef: '673b338',
+    buildTarget: 'OPENFC_LITE_MINI_RP2350A',
+  },
 };
 
 export const PINNED: Readonly<Record<PinnedTarget, FirmwarePin | null>> = {

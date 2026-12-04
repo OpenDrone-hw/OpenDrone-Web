@@ -105,7 +105,7 @@ export function guidePath(familyId: string, slug: string): string {
 
 /** The board names Betaflight reports (`version` in the CLI) for the published builds. */
 export const LITE_TARGET = LITE_PIN.source?.buildTarget ?? 'OPENFC_LITE';
-export const MINI_TARGET = MINI_PIN.source?.buildTarget ?? 'OPENFC_LITE_MINI';
+export const MINI_TARGET = MINI_PIN.source?.buildTarget ?? 'OPENFC_LITE_MINI_RP2350A';
 /** The Betaflight version of the published builds, e.g. "2026.6.3". */
 export const FC_VERSION = LITE_PIN.version.replace(/^Betaflight\s+/, '');
 /** What every OpenESC ships with (QC record); both sizes run the same image. */
@@ -175,7 +175,7 @@ const OPENFC: GuideFamily = {
       steps: [
         {
           title: 'Save your settings',
-          text: 'Open [the Betaflight app](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab type `diff all`, press Enter and click **Save to File**. Skip this on a brand-new board.',
+          text: 'Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab type `diff all`, press Enter and click **Save to File**. Skip this on a brand-new board.',
           see: 'A text file with your settings in your downloads folder.',
         },
         {
@@ -206,7 +206,7 @@ const OPENFC: GuideFamily = {
           fix: 'Try another cable first: many only charge. Plug straight into the computer, not a hub, and hold BOOT before the cable goes in.',
         },
         {
-          problem: 'The board connects in the Betaflight app instead.',
+          problem: 'The board connects in Betaflight Configurator instead.',
           fix: 'It started normally. Unplug, hold BOOT first, then plug in.',
         },
         {
@@ -222,7 +222,7 @@ const OPENFC: GuideFamily = {
       description:
         'Download the checked Betaflight file for an OpenFC Lite 30×30 or 20×20 and copy it onto the RP2350 drive. Works in every browser.',
       intro: [
-        `The [firmware page](/guides/flash) has the Betaflight ${FC_VERSION} build our boards ship with, for both the 30×30 and the 20×20. You copy it onto the board like a file onto a USB stick, in any browser.`,
+        `The [firmware page](/guides/flash) has Betaflight ${FC_VERSION} for both the 30×30 and the 20×20: the build new boards ship with. You copy it onto the board like a file onto a USB stick, in any browser.`,
         'Updating resets the board\'s settings, so save them first ([bootloader mode](/guides/flash-openfc/boot-mode), step 1).',
       ],
       tools: FC_TOOLS,
@@ -245,15 +245,15 @@ const OPENFC: GuideFamily = {
         },
         {
           title: 'Put your settings back',
-          text: 'Connect in the Betaflight app, open the CLI, paste the saved `diff all` text, press Enter, then type `save`.',
-          see: 'The board restarts with your settings.',
+          text: 'On a 30×30, open your saved `diff all` file in a text editor first and delete the `board_name` and `manufacturer_id` lines: the new build has another board name and refuses the old one. Then connect in Betaflight Configurator, paste the text into the CLI, press Enter and type `save`.',
+          see: 'The board restarts. Run `diff` in the CLI: your ports, modes and rates are listed. If it shows almost nothing, the paste was refused; on a 30×30 check that both lines are gone and paste again.',
         },
       ],
       sections: [
         {
-          heading: 'Coming from the 2026.12 alpha',
+          heading: 'Updating a board from before December 2026',
           paragraphs: [
-            `Most boards from the first batch shipped a Betaflight 2026.12 alpha that calls itself \`OPENFC_LITE_RP2350B\` or \`OPENFC_LITE_MINI_RP2350A\`. The ${FC_VERSION} build calls itself \`${LITE_TARGET}\` or \`${MINI_TARGET}\`, the names in the upstream Betaflight target. Paste your \`diff all\` as usual; if the CLI refuses a line, set that one by hand in the app.`,
+            `On a 30×30, the board name changes from \`OPENFC_LITE_RP2350B\` to \`${LITE_TARGET}\`, the name Betaflight uses. Delete the \`board_name\` and \`manufacturer_id\` lines from your saved \`diff all\` before you paste it, or \`save\` is refused and the board stays on defaults. On a 20×20 the name stays \`${MINI_TARGET}\`: paste as it is.`,
           ],
         },
         {
@@ -271,7 +271,11 @@ const OPENFC: GuideFamily = {
         },
         {
           problem: 'After the copy, the board comes back as the RP2350 drive.',
-          fix: 'It did not accept the file, usually the file for the other board. Download the one for the board printed on yours and copy again.',
+          fix: 'The copy did not finish or the file is damaged. Download it again from the [firmware page](/guides/flash) and copy again.',
+        },
+        {
+          problem: 'I copied the file for the other size.',
+          fix: 'Both sizes use the same chip, so the board accepts either file and starts, but with the wrong pin layout. Run `version` in the CLI: if the board name does not match the board printed on yours, put it in bootloader mode with the BOOT button and copy the right file.',
         },
         {
           problem: 'The copy stopped halfway or the cable came out.',
@@ -284,14 +288,14 @@ const OPENFC: GuideFamily = {
       label: 'Check',
       title: 'Check the firmware on your OpenFC',
       description:
-        'Connect an OpenFC in the Betaflight app, run the CLI version command and confirm the board name and Betaflight version.',
+        'Connect an OpenFC in Betaflight Configurator, run the CLI version command and confirm the board name and Betaflight version.',
       intro: ['The update is done when the drive disappears. Confirm the board runs the right firmware and kept your settings.'],
       tools: FC_TOOLS,
       callouts: [FC_SAFETY],
       steps: [
         {
-          title: 'Connect in the Betaflight app',
-          text: 'Unplug and replug USB without touching BOOT. Open [the Betaflight app](https://app.betaflight.com) and click **Connect**.',
+          title: 'Connect in Betaflight Configurator',
+          text: 'Unplug and replug USB without touching BOOT. Open [Betaflight Configurator](https://app.betaflight.com) and click **Connect**.',
           see: 'The app connects.',
         },
         {
@@ -302,8 +306,8 @@ const OPENFC: GuideFamily = {
         },
         {
           title: 'Check your settings',
-          text: 'If ports, modes or rates are back to defaults, paste your saved `diff all` into the CLI and type `save`.',
-          see: 'Your settings are back.',
+          text: 'Run `diff` in the CLI. If ports, modes or rates are back to defaults, paste your saved `diff all` and type `save` (on a 30×30, delete its `board_name` and `manufacturer_id` lines first).',
+          see: '`diff` lists your settings.',
         },
       ],
       troubleshooting: [
@@ -313,7 +317,7 @@ const OPENFC: GuideFamily = {
         },
         {
           problem: 'The board name is not the board you have.',
-          fix: 'The other board\'s file went on. Download the right one from the [firmware page](/guides/flash) and install again.',
+          fix: 'The file for the other size went on; the chip accepts both. Hold BOOT while plugging in USB, then copy the right file from the [firmware page](/guides/flash).',
         },
         {
           problem: 'The board keeps coming up as the RP2350 drive.',
@@ -356,7 +360,7 @@ const OPENFC: GuideFamily = {
         },
         {
           problem: 'I have no saved `diff all`.',
-          fix: 'Set the board up again in the Betaflight app, then save a `diff all` so next time it is one paste.',
+          fix: 'Set the board up again in Betaflight Configurator, then save a `diff all` so next time it is one paste.',
         },
         {
           problem: 'Still stuck.',
@@ -389,7 +393,7 @@ const OPENESC: GuideFamily = {
       steps: [
         {
           title: 'Propellers off, USB in',
-          text: 'Remove all four propellers. Plug the flight controller into the computer. Do not press BOOT: it has to run Betaflight. Close the Betaflight app so the port is free.',
+          text: 'Remove all four propellers. Plug the flight controller into the computer. Do not press BOOT: it has to run Betaflight. Close Betaflight Configurator so the port is free.',
         },
         {
           title: 'Plug in the battery',
@@ -404,20 +408,20 @@ const OPENESC: GuideFamily = {
         {
           title: 'Disconnect, then unplug the battery',
           text: 'Click **Disconnect**, then unplug the battery.',
-          see: 'The flight controller connects in the Betaflight app again.',
+          see: 'The flight controller connects in Betaflight Configurator again.',
         },
       ],
       troubleshooting: [
         {
           problem: 'The browser lists no port.',
-          fix: 'Check the flight controller runs Betaflight (not bootloader mode), try another data cable, and close the Betaflight app or any tab that holds the port.',
+          fix: 'Check the flight controller runs Betaflight (not bootloader mode), try another data cable, and close Betaflight Configurator or any tab that holds the port.',
         },
         {
           problem: 'No ESCs are found.',
           fix: 'The battery was not in, so the ESCs had no power. Plug it in and read again. Check the 8-pin cable at both ends.',
         },
         {
-          problem: 'The Betaflight app no longer connects afterwards.',
+          problem: 'Betaflight Configurator no longer connects afterwards.',
           fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug USB back in.',
         },
         {
@@ -468,7 +472,7 @@ const OPENESC: GuideFamily = {
       label: 'Check',
       title: 'Check your OpenESC and motors',
       description:
-        'Read all four channels of an OpenESC, confirm they run the same AM32 version, then test each motor in the Betaflight app with props off.',
+        'Read all four channels of an OpenESC, confirm they run the same AM32 version, then test each motor in Betaflight Configurator with props off.',
       intro: ['Confirm all four channels run the same firmware and every motor spins the right way.'],
       tools: ESC_TOOLS,
       callouts: [ESC_SAFETY],
@@ -480,7 +484,7 @@ const OPENESC: GuideFamily = {
         },
         {
           title: 'Test the motors',
-          text: 'Disconnect in esc-configurator. In the Betaflight app, open the **Motors** tab, accept the safety notice and spin each motor briefly at low speed.',
+          text: 'Disconnect in esc-configurator. In Betaflight Configurator, open the **Motors** tab, accept the safety notice and spin each motor briefly at low speed.',
           see: 'Each motor spins smoothly in the direction the motor diagram shows.',
         },
         {
@@ -502,7 +506,7 @@ const OPENESC: GuideFamily = {
           fix: 'Unplug the battery and check that motor\'s wires and solder joints. If you are stuck, open a [support ticket](/support).',
         },
         {
-          problem: 'The Betaflight app does not connect after reading the ESCs.',
+          problem: 'Betaflight Configurator does not connect after reading the ESCs.',
           fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug USB back in.',
         },
       ],
@@ -539,7 +543,7 @@ const OPENESC: GuideFamily = {
           fix: 'Check the 8-pin cable and that motor\'s signal solder joint, then read again.',
         },
         {
-          problem: 'The Betaflight app no longer connects.',
+          problem: 'Betaflight Configurator no longer connects.',
           fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug USB back in.',
         },
       ],
