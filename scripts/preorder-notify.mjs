@@ -208,7 +208,7 @@ const COPY = {
       '',
       `SWITCH: we replace it with ${switchTo} (quantity ${qty}), which ships on the date already promised for your order. If ${switchTo} costs less than you paid, we refund the difference; if it costs more, you pay nothing extra.`,
       ...(us
-        ? ['', `${switchTo}, like every receiver we sell, needs its US radio authorization before we can ship it to the United States. If that is not in place in time, we tell you, and you can still choose a refund.`]
+        ? ['', `If we cannot ship ${switchTo} to the United States in time, we tell you, and you can still choose a refund.`]
         : []),
       '',
       `If we do not hear from you by ${replyBy}, we cancel ${product} and refund everything you paid for it within 14 days after that date.`,
@@ -258,7 +258,7 @@ const COPY = {
       '',
       `OMRUILEN: wij vervangen het door ${switchTo} (aantal: ${qty}), verzonden op de datum die al voor uw bestelling geldt. Kost ${switchTo} minder dan u betaalde, dan betalen wij het verschil terug; kost het meer, dan betaalt u niets extra.`,
       ...(us
-        ? ['', `${switchTo} heeft, zoals elke ontvanger die wij verkopen, een Amerikaanse radiovergunning nodig voor wij het naar de Verenigde Staten kunnen verzenden. Is die er niet op tijd, dan laten wij het u weten en kunt u nog altijd voor een terugbetaling kiezen.`]
+        ? ['', `Kunnen wij ${switchTo} niet op tijd naar de Verenigde Staten verzenden, dan laten wij het u weten en kunt u nog altijd voor een terugbetaling kiezen.`]
         : []),
       '',
       `Horen wij niets van u vóór ${replyBy}, dan annuleren wij ${product} en betalen wij alles wat u ervoor betaalde binnen 14 dagen na die datum terug.`,
@@ -308,7 +308,7 @@ const COPY = {
       '',
       `ÉCHANGE : nous le remplaçons par ${switchTo} (quantité : ${qty}), expédié à la date déjà prévue pour votre commande. Si ${switchTo} coûte moins que ce que vous avez payé, nous remboursons la différence ; s’il coûte plus, vous ne payez rien de plus.`,
       ...(us
-        ? ['', `Comme tout récepteur que nous vendons, ${switchTo} doit obtenir son autorisation radio américaine avant de pouvoir être expédié aux États-Unis. Si elle n’est pas obtenue à temps, nous vous prévenons et vous pouvez toujours choisir un remboursement.`]
+        ? ['', `Si nous ne pouvons pas expédier ${switchTo} aux États-Unis à temps, nous vous prévenons et vous pouvez toujours choisir un remboursement.`]
         : []),
       '',
       `Sans réponse de votre part avant le ${replyBy}, nous annulons ${product} et remboursons tout ce que vous avez payé pour cet article sous 14 jours après cette date.`,

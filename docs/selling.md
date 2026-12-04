@@ -346,7 +346,8 @@ in the buyer's language (English, Dutch or French):
   The email offers a refund or a switch to the other product (a price
   difference in the buyer's favour is refunded, never charged), states the
   30-day reply deadline after which the item is refunded, and tells a US
-  buyer the receiver still needs its US radio authorization. Wholesale orders
+  buyer that a refund stays open if the replacement cannot ship to the US in
+  time. Wholesale orders
   are listed, not emailed.
 
 Without `--send` it prints every email and sends nothing. With `--send` it

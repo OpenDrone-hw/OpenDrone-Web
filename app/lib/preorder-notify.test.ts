@@ -145,11 +145,12 @@ describe('preorder-notify', () => {
     assert.match(en.text, /SWITCH: we replace it with OpenRX Mono \(quantity 1\)/);
     assert.match(en.text, /by 3 January 2027, we cancel OpenRX Gemini and refund/);
     assert.match(en.text, /The rest of your order does not change/);
-    assert.doesNotMatch(en.text, /US radio authorization/);
+    assert.doesNotMatch(en.text, /United States/);
     assert.match(en.html, /<strong style="color: #ffb700;">SWITCH<\/strong>/);
     assert.doesNotMatch(en.text, /\u2014/);
     const us = renderEmail('cancelled', {...fields, us: true, others: false});
-    assert.match(us.text, /needs its US radio authorization/);
+    assert.match(us.text, /If we cannot ship OpenRX Mono to the United States in time/);
+    assert.doesNotMatch(us.text, /authori[sz]ation|FCC|certif/i);
     assert.match(us.text, /refund includes the shipping costs/);
     const nl = renderEmail('cancelled', {...fields, locale: 'nl', replyBy: formatDate('2027-01-03', 'nl')});
     assert.match(nl.text, /OMRUILEN: wij vervangen het door OpenRX Mono/);
