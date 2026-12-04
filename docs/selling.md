@@ -342,13 +342,20 @@ in the buyer's language (English, Dutch or French):
 - Not shipped by `shipsBy`: `--kind missed --sku <SKU> --batch <N> --new-date "<new ship date>"`.
   The email offers a refund or to wait, and states the 30-day reply deadline
   after which the item is refunded.
+- A product we stopped making: `--kind cancelled --sku <SKU> --switch-to <SKU>`.
+  The email offers a refund or a switch to the other product (a price
+  difference in the buyer's favour is refunded, never charged), states the
+  30-day reply deadline after which the item is refunded, and tells a US
+  buyer the receiver still needs its US radio authorization. Wholesale orders
+  are listed, not emailed.
 
 Without `--send` it prints every email and sends nothing. With `--send` it
 sends through Resend from `SUPPORT_FROM_EMAIL` with replies to
 `PUBLIC_COMPANY_EMAIL`, and tags each order `notified-<kind>:<SKU>:<N>` (a
 rerun skips those orders; `--again` resends). Record each answer with
-`--record "#<order>" --sku <SKU> --choice refund|wait --apply`, which tags the
-order `preorder-refund:<SKU>` or `preorder-wait:<SKU>`. Refunds are made in
+`--record "#<order>" --sku <SKU> --choice refund|wait|switch --apply`, which
+tags the order `preorder-refund:<SKU>`, `preorder-wait:<SKU>` or
+`preorder-switch:<SKU>`. Refunds and switches (an order edit) are made in
 Shopify admin.
 
 ## Preview emails

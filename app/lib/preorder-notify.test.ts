@@ -6,13 +6,14 @@ import {
   localeOf,
   maskEmail,
   parseArgs,
+  productName,
   renderEmail,
   selectRecipients,
 } from '../../scripts/preorder-notify.mjs';
 import {parseArgs as parseReleaseArgs, describeApply, describeOverfull, describePlans} from '../../scripts/release-batch.mjs';
 import {isCountedOrder} from './preorder-fulfilment.ts';
 
-const SKUS = ['OPENFC-LITE-2020', 'OPENRX-LITE'];
+const SKUS = ['OPENFC-LITE-2020', 'OPENRX-LITE', 'OPENRX-LITE-UFL', 'OPENRX-GEMINI', 'OPENRX-MONO'];
 
 type Line = {sku: string; name: string; currentQuantity: number};
 function order(name: string, lines: Line[], extra: Record<string, unknown> = {}) {
@@ -36,7 +37,7 @@ describe('preorder-notify', () => {
     assert.equal(opts.send, false);
     assert.equal(opts.batch, 1);
     assert.throws(() => parseArgs(['--kind', 'moved', '--sku', 'OPENRX-LITE', '--send'], SKUS), /--new-date is required/);
-    assert.throws(() => parseArgs(['--kind', 'late', '--sku', 'OPENRX-LITE', '--new-date', 'x'], SKUS), /moved or missed/);
+    assert.throws(() => parseArgs(['--kind', 'late', '--sku', 'OPENRX-LITE', '--new-date', 'x'], SKUS), /moved, missed or cancelled/);
     assert.throws(() => parseArgs(['--kind', 'moved', '--sku', 'NOPE', '--new-date', 'x'], SKUS), /campaign SKU/);
     assert.throws(() => parseArgs(['--record', '1001', '--sku', 'OPENRX-LITE'], SKUS), /--choice/);
   });
@@ -113,6 +114,49 @@ describe('preorder-notify', () => {
     const fr = renderEmail('moved', {order: '#1002', product: 'OpenFC Lite', qty: 1, newDate: 'mi-novembre 2026', email: 'b@example.com', locale: localeOf('fr')});
     assert.match(fr.text, /mi-novembre 2026/);
     assert.equal(localeOf(null), 'en');
+  });
+
+  it('parses a cancelled email with the product offered in its place', () => {
+    const opts = parseArgs(['--kind', 'cancelled', '--sku', 'OPENRX-GEMINI', '--switch-to', 'OPENRX-MONO'], SKUS);
+    assert.equal(opts.switchTo, 'OPENRX-MONO');
+    assert.throws(() => parseArgs(['--kind', 'cancelled', '--sku', 'OPENRX-GEMINI'], SKUS), /--switch-to/);
+    assert.throws(() => parseArgs(['--kind', 'cancelled', '--sku', 'OPENRX-GEMINI', '--switch-to', 'OPENRX-GEMINI'], SKUS), /--switch-to/);
+    assert.throws(() => parseArgs(['--kind', 'cancelled', '--sku', 'OPENRX-GEMINI', '--switch-to', 'OPENRX-MONO', '--new-date', 'x'], SKUS), /not for cancelled/);
+    assert.throws(() => parseArgs(['--kind', 'missed', '--sku', 'OPENRX-LITE', '--new-date', 'x', '--switch-to', 'OPENRX-MONO'], SKUS), /cancelled emails only/);
+    assert.equal(parseArgs(['--record', '#1001', '--sku', 'OPENRX-GEMINI', '--choice', 'switch'], SKUS).choice, 'switch');
+  });
+
+  it('renders the cancelled email: refund or switch, refund without a reply, in three languages', () => {
+    const fields = {
+      order: '#1007',
+      product: productName('OPENRX-GEMINI', 'OpenRX - Gemini'),
+      qty: 1,
+      switchTo: productName('OPENRX-MONO', 'OPENRX-MONO'),
+      replyBy: formatDate('2027-01-03', 'en'),
+      others: true,
+      us: false,
+      email: 'buyer@example.com',
+      locale: 'en',
+    };
+    const en = renderEmail('cancelled', fields);
+    assert.match(en.subject, /#1007: OpenRX Gemini is cancelled/);
+    assert.match(en.text, /We have stopped making OpenRX Gemini/);
+    assert.match(en.text, /REFUND: we cancel OpenRX Gemini/);
+    assert.match(en.text, /SWITCH: we replace it with OpenRX Mono \(quantity 1\)/);
+    assert.match(en.text, /by 3 January 2027, we cancel OpenRX Gemini and refund/);
+    assert.match(en.text, /The rest of your order does not change/);
+    assert.doesNotMatch(en.text, /US radio authorization/);
+    assert.match(en.html, /<strong style="color: #ffb700;">SWITCH<\/strong>/);
+    assert.doesNotMatch(en.text, /\u2014/);
+    const us = renderEmail('cancelled', {...fields, us: true, others: false});
+    assert.match(us.text, /needs its US radio authorization/);
+    assert.match(us.text, /refund includes the shipping costs/);
+    const nl = renderEmail('cancelled', {...fields, locale: 'nl', replyBy: formatDate('2027-01-03', 'nl')});
+    assert.match(nl.text, /OMRUILEN: wij vervangen het door OpenRX Mono/);
+    assert.match(nl.text, /vóór 3 januari 2027/);
+    const fr = renderEmail('cancelled', {...fields, locale: 'fr', replyBy: formatDate('2027-01-03', 'fr')});
+    assert.match(fr.text, /ÉCHANGE : nous le remplaçons par OpenRX Mono/);
+    assert.match(fr.html, /<strong style="color: #ffb700;">ÉCHANGE<\/strong>/);
   });
 
   it('masks addresses in the dry run', () => {
