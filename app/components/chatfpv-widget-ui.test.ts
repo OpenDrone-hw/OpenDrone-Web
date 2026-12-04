@@ -65,7 +65,7 @@ describe('no floating launcher on phones (audit round 3 A4)', () => {
     assert.match(entry, />\s*Ask ChatFPV\s*</);
     assert.match(entry, /Questions\?/);
     assert.match(layout, /<ChatFpvMenuEntry \/>/);
-    assert.equal((product.match(/<ChatFpvInlineLink \/>/g) ?? []).length, 2);
+    assert.equal((product.match(/<ChatFpvInlineLink \/>/g) ?? []).length, 3);
   });
 
   it('shows the entries only where a widget is mounted', () => {

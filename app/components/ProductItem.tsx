@@ -52,6 +52,7 @@ export function ProductItem({
   priceFrom,
   imageOverride,
   comingSoon,
+  paused = false,
   quickAdd,
 }: {
   product: ProductCardFragment;
@@ -88,6 +89,9 @@ export function ProductItem({
   /** Unreleased product - renders greyed and non-clickable with a "Coming
    *  soon" badge instead of a link (nothing to buy or open yet). */
   comingSoon?: boolean;
+  /** A version not in production: a link to its page with a "Not in
+   *  production" badge, no price and no quick-add. */
+  paused?: boolean;
   /** Hover quick-add: adds this card's variant without opening the PDP. */
   quickAdd?: ProductQuickAdd;
 }) {
@@ -137,7 +141,7 @@ export function ProductItem({
   const status = useProductStatus(product.handle);
   const roadmapStatus = useRoadmapStatus(product.handle);
   const launchPending = !isPurchasableStatus(status);
-  const showPrice = !launchPending;
+  const showPrice = !launchPending && !paused;
   // The quick-add SKU is batch 1 stock in the EU: "Add to cart", not "Pre-order" (ShipChip `useGeoInStock`).
   // A board's pre-order offer is not a node of its own: look it up next to its buy-now variant.
   const offers = product.variants.nodes.flatMap((v) => (v.preorderOffer ? [v, v.preorderOffer] : [v]));
@@ -148,7 +152,7 @@ export function ProductItem({
   // Rendered as a SIBLING of the card link, never inside it - a form inside
   // an anchor is invalid HTML and hijacks the navigation click.
   const quickAddNode =
-    quickAdd && !comingSoon && !launchPending && !feature ? (
+    quickAdd && !comingSoon && !paused && !launchPending && !feature ? (
       <div className="product-card-quickadd">
           <AddToCartButton
             className="product-card-quickadd-btn"
@@ -191,8 +195,12 @@ export function ProductItem({
     quickAddVariant ??
     product.variants.nodes.find((v) => v.campaign) ??
     null;
-  const campaign = status === 'preorder' && !comingSoon ? (cardVariant?.campaign ?? null) : null;
-  const badge = soldOut ? (
+  const campaign = status === 'preorder' && !comingSoon && !paused ? (cardVariant?.campaign ?? null) : null;
+  const badge = paused ? (
+    <span className="product-card-badge is-soldout">
+      {copyText('product-chrome.buy_paused') ?? 'Not in production'}
+    </span>
+  ) : soldOut ? (
     <span className="product-card-badge is-soldout">
       {copyText('product-chrome.buy_stock_out') ?? 'Sold out'}
     </span>

@@ -125,6 +125,14 @@ preorder campaign") the batch is produced whatever its count and the site alread
 "Batch confirmed"; without it the order is placed once the target is reached.
 Customer mail about a moved date stays a human send.
 
+**A version stops being made:** set `paused: true` on its tier in
+`content/products/<handle>.json` and set its Shopify variant's inventory policy
+to DENY. Its card and product page read "Not in production", without price,
+ship date or quick-add, and offer a signup tagged
+`notify-<handle>-<tier>`. Keep its `content/preorders.json` entry while
+orders for it are open: the hold pass and `scripts/preorder-notify.mjs` read
+it.
+
 **Emergency lock:** the JSON `development` override locks that handle's lifecycle
 resolution. Either `PUBLIC_COMING_SOON` other than `0` or checkout writes
 other than `1` closes cart POSTs before catalog access. Review the deployed

@@ -104,15 +104,15 @@
       "sku": "ACC-STRAP-15X200",
       "handle": "battery-strap-15-x-200-mm-woven-logo",
       "quantity": 1,
-      "with": ["OPENFRAME-3", "OPENFC-LITE-2020", "OPENESC-2020", "OPENMOTOR-1604", "OPENMOTOR-1604-4S", "OPENRX-LITE"],
-      "perQuad": ["OPENFRAME-3", "OPENFC-LITE-2020", "OPENESC-2020", "OPENRX-LITE"]
+      "with": ["OPENFRAME-3", "OPENFC-LITE-2020", "OPENESC-2020", "OPENMOTOR-1604", "OPENMOTOR-1604-4S"],
+      "perQuad": ["OPENFRAME-3", "OPENFC-LITE-2020", "OPENESC-2020"]
     },
     {
       "sku": "ACC-STRAP-20X220",
       "handle": "battery-strap",
       "quantity": 1,
-      "with": ["OPENFRAME-5", "OPENFC-LITE-3030", "OPENESC-3030", "OPENMOTOR-2306", "OPENMOTOR-2306-4S", "OPENRX-LITE-UFL", "OPENRX-MONO", "OPENRX-GEMINI"],
-      "perQuad": ["OPENFRAME-5", "OPENFC-LITE-3030", "OPENESC-3030", "OPENRX-LITE-UFL", "OPENRX-MONO", "OPENRX-GEMINI"]
+      "with": ["OPENFRAME-5", "OPENFC-LITE-3030", "OPENESC-3030", "OPENMOTOR-2306", "OPENMOTOR-2306-4S", "OPENRX-LITE-UFL", "OPENRX-MONO"],
+      "perQuad": ["OPENFRAME-5", "OPENFC-LITE-3030", "OPENESC-3030", "OPENRX-LITE-UFL", "OPENRX-MONO"]
     },
     {
       "sku": "ACC-PROP-3-HQ-T3X2X3-DUR",
@@ -150,7 +150,7 @@
       "handle": "elrs-868-915-mhz-2-4-ghz-u-fl-t-style-antenna",
       "role": "antenna",
       "quantity": 1,
-      "with": ["OPENRX-MONO", "OPENRX-GEMINI"]
+      "with": ["OPENRX-MONO"]
     }
   ]
 }

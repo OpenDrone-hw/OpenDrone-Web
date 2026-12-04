@@ -7,8 +7,9 @@ import {copyText} from '~/lib/copy';
 import {formatPrice} from '~/lib/catalog';
 
 /**
- * The version selector for a product *line* (OpenRX: Lite/Lite-UFL/Mono/
- * Gemini; OpenESC: 20x20/30x30): one segmented button per version, name
+ * The version selector for a product *line* (OpenRX: Lite-UFL/Mono, with
+ * Lite and Gemini paused; OpenESC: 20x20/30x30): one segmented button per
+ * version, name
  * and price. Clicking one both updates the on-page preview (`onSelect`)
  * and, when a matching catalog variant exists, navigates to select it so
  * price and stock follow.
@@ -77,13 +78,15 @@ export function VariantLadder({
     // marks it unavailable. Pre-setup (no matching option) stays
     // selectable for preview.
     const soldOut = Boolean(optionValue && optionValue.exists && !optionValue.available);
+    // Not in production: readable, never priced, never "sold out".
+    const paused = Boolean(content.paused);
     // Each version's own price on its button, as FPV shops show it on
     // the option: the buyer compares without clicking through.
     // Buy now or pre-order: the button shows the price of the chosen offer.
     const first = optionValue?.firstSelectableVariant;
     const shownVariant = offer === 'preorder' && first?.preorderOffer ? first.preorderOffer : first;
     const price =
-      showPrices && !comingSoon && shownVariant
+      showPrices && !comingSoon && !paused && shownVariant
         ? formatPrice(
             shownVariant.price.amount,
             shownVariant.price.currencyCode,
@@ -94,10 +97,12 @@ export function VariantLadder({
       name: shopSize(content.label ?? value),
       selected: norm(value) === norm(activeValue),
       disabled,
-      tone: comingSoon ? 'comingsoon' : soldOut ? 'soldout' : undefined,
+      tone: comingSoon ? 'comingsoon' : paused || soldOut ? 'soldout' : undefined,
       flag: comingSoon
         ? copyText('product-chrome.ladder_flag_coming_soon')
-        : soldOut
+        : paused
+          ? copyText('product-chrome.ladder_flag_paused')
+          : soldOut
           ? copyText('product-chrome.ladder_flag_sold_out')
           : undefined,
       price,

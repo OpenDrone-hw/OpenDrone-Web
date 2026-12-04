@@ -118,6 +118,7 @@ import preorders from '../../content/preorders.json';
 import {trackEvent} from '~/lib/growth/plausible';
 import {attributionProps} from '~/lib/growth/attribution';
 import {NewsletterSignup} from '~/components/NewsletterSignup';
+import {pausedNotifyHandle} from '~/lib/product-content';
 import {ProductGhostTile} from '~/components/ProductGhostTile';
 import {StepBar} from '~/components/PreorderMeter';
 import {Availability, preorderWords} from '~/components/Availability';
@@ -1072,6 +1073,8 @@ function ProductPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogAxisValue]);
   const activeVariant = content.variants?.[activeTier];
+  // A version not in production (OpenRX Lite, Gemini): readable, not for sale.
+  const pausedTier = Boolean(activeVariant?.paused);
   // ChatFPV's widget context: the product title plus the selected variant
   // (e.g. "OpenESC 30x30"), so an answer about specs matches the size the
   // visitor is actually looking at instead of the bare handle. Computed
@@ -2057,6 +2060,32 @@ function ProductPage() {
           {copyText('product-chrome.buy_idea_repo_cta')}
         </a>
       ) : null}
+      <ChatFpvInlineLink />
+    </div>
+  ) : pausedTier && !isBundle ? (
+    // A version not in production: no price and no button, the reason and a
+    // signup for this version alone. The rest of the page stays readable.
+    <div className="product-buy is-comingsoon" data-buy-module>
+      <div className="product-buy-price">
+        <span className="product-buy-soon">{say('product-chrome.buy_paused', 'Not in production')}</span>
+        {shownSku ? (
+          <span className="product-buy-sku">
+            {copyText('product-chrome.buy_sku_prefix')} {shownSku}
+          </span>
+        ) : null}
+      </div>
+      <p className="product-buy-ship">
+        {say('product-chrome.buy_paused_note', 'We do not make this version now. Orders are closed; the design stays open source.')}
+      </p>
+      <NewsletterSignup
+        notify={{
+          productHandle: pausedNotifyHandle(product.handle, activeTier),
+          productTitle: `${product.title} ${activeVariant?.label ?? activeTier}`,
+          paused: true,
+        }}
+        turnstileSiteKey={rootData?.turnstileSiteKey ?? null}
+        className="product-buy-notify"
+      />
       <ChatFpvInlineLink />
     </div>
   ) : (

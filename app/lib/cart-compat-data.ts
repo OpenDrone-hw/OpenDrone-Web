@@ -33,7 +33,8 @@ export type RxProtocol = 'CRSF' | 'SBUS';
 /** Cell range, min to max, inclusive. */
 export type Cells = readonly [number, number];
 
-type Base = {name: string; handle: string; revision?: string};
+/** `paused`: not in production; still checked in a cart, never offered as a swap. */
+type Base = {name: string; handle: string; revision?: string; paused?: true};
 export type FcPart = Base & {kind: 'fc'; mount: StackMount; cells: Cells; escHarness: EscHarness; motorProtocols: readonly EscProtocol[]; rxProtocols: readonly RxProtocol[]};
 export type EscPart = Base & {kind: 'esc'; mount: StackMount; cells: Cells; fcHarness: EscHarness; protocol: EscProtocol; batteryPlug: BatteryPlug};
 export type FramePart = Base & {kind: 'frame'; stackMounts: readonly StackMount[]; motorMounts: readonly MotorMount[]; propSize: PropSize};
@@ -65,12 +66,12 @@ export const COMPAT_PARTS: Record<string, CompatPart> = {
   // The 2306's mount and shaft are not published yet (null on the product page).
   'OPENMOTOR-2306': {kind: 'motor', name: 'OpenMotor 2306 6S', handle: 'openmotor', mount: null, ratedCells: 6, shaft: null, propSize: 5},
   'OPENMOTOR-2306-4S': {kind: 'motor', name: 'OpenMotor 2306 4S', handle: 'openmotor', mount: null, ratedCells: 4, shaft: null, propSize: 5},
-  'OPENRX-LITE': {kind: 'rx', name: 'OpenRX Lite', handle: 'openrx', protocol: 'CRSF', bands: ['2.4GHz'], antennaPlug: null},
+  'OPENRX-LITE': {kind: 'rx', name: 'OpenRX Lite', handle: 'openrx', paused: true, protocol: 'CRSF', bands: ['2.4GHz'], antennaPlug: null},
   'OPENRX-LITE-UFL': {kind: 'rx', name: 'OpenRX Lite-UFL', handle: 'openrx', protocol: 'CRSF', bands: ['2.4GHz'], antennaPlug: 'U.FL'},
   // Sub-GHz is listed as both 868 and 915 MHz (the radio covers both; the product page says "sub-GHz"), so rx-region
   // stays quiet for these until a region-locked part is added.
   'OPENRX-MONO': {kind: 'rx', name: 'OpenRX Mono', handle: 'openrx', protocol: 'CRSF', bands: ['2.4GHz', '868MHz', '915MHz'], antennaPlug: 'U.FL'},
-  'OPENRX-GEMINI': {kind: 'rx', name: 'OpenRX Gemini', handle: 'openrx', protocol: 'CRSF', bands: ['2.4GHz', '868MHz', '915MHz'], antennaPlug: 'U.FL'},
+  'OPENRX-GEMINI': {kind: 'rx', name: 'OpenRX Gemini', handle: 'openrx', paused: true, protocol: 'CRSF', bands: ['2.4GHz', '868MHz', '915MHz'], antennaPlug: 'U.FL'},
   'ACC-ANT-T': {kind: 'antenna', name: '2.4 GHz T antenna', handle: 'elrs-antenna-24', bands: ['2.4GHz'], plug: 'U.FL'},
   'ACC-ANT-DUAL-T': {kind: 'antenna', name: '868/915 MHz + 2.4 GHz T antenna', handle: 'elrs-868-915-mhz-2-4-ghz-u-fl-t-style-antenna', bands: ['2.4GHz', '868MHz', '915MHz'], plug: 'U.FL'},
   // 35 V ships with the 2–6S OpenESC 20×20, 50 V with the 2–8S OpenESC 30×30.

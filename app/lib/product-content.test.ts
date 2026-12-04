@@ -7,6 +7,7 @@ import {
   hiddenWhileSoldOut,
   canonicalOptionValue,
   isInternalSku,
+  pausedNotifyHandle,
   variantDisplayName,
   lineDisplayName,
   specSheet,
@@ -566,5 +567,19 @@ describe('stack plug pin order', () => {
       });
       assert.equal(esc.pins[3].kind, 'nc');
     }
+  });
+});
+
+describe('paused tiers', () => {
+  it('pauses OpenRX Lite and Gemini and keeps Lite-UFL and Mono for sale', () => {
+    const tiers = PRODUCT_CONTENT.openrx?.variants ?? {};
+    assert.deepEqual(Object.keys(tiers).filter((k) => tiers[k].paused), ['Lite', 'Gemini']);
+    assert.deepEqual(Object.keys(tiers).filter((k) => !tiers[k].paused), ['Lite-UFL', 'Mono']);
+  });
+
+  it('names a notify tag per paused tier', () => {
+    assert.equal(pausedNotifyHandle('openrx', 'Gemini'), 'openrx-gemini');
+    assert.equal(pausedNotifyHandle('openrx', 'Lite'), 'openrx-lite');
+    assert.equal(pausedNotifyHandle('openrx', 'Lite-UFL'), 'openrx-lite-ufl');
   });
 });

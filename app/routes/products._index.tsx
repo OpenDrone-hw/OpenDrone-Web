@@ -138,6 +138,8 @@ type Card = {
   /** A product line whose every tier is still coming soon - shown as a
    *  greyed, non-clickable teaser rather than a buyable card. */
   comingSoon?: boolean;
+  /** A tier not in production (`paused` in its product file). */
+  paused?: boolean;
   /** Hover quick-add: this card's own hand-off link. */
   quickAdd?: ProductQuickAdd;
   /** Build size from content/builds.json ('3-inch', '5-inch'), or null
@@ -406,8 +408,9 @@ export default function ProductsIndex() {
       // sold from the list (sales-model.ts).
       const announced = announcedProduct(content);
       if (axis && liveTiers.length > 0 && !announced) {
-        for (const [value] of liveTiers) {
+        for (const [value, tier] of liveTiers) {
           const sv = variantFor(p, axis, value);
+          const paused = Boolean(tier.paused);
           // The card shows the offer its cart button sells: an in-stock board
           // at its in-stock price; the cart moves it to the pre-order when the
           // order also holds a March item (settleOffers).
@@ -424,10 +427,11 @@ export default function ProductsIndex() {
             to: `/products/${p.handle}?${encodeURIComponent(axis)}=${encodeURIComponent(value)}`,
             price,
             image: sv?.image ?? p.featuredImage,
-            onSale: sv ? saleVariant(sv) : productOnSale(p),
+            onSale: !paused && (sv ? saleVariant(sv) : productOnSale(p)),
+            paused,
             // A second option axis (the motor's 4S or 6S winding) is the
             // buyer's choice on the product page, never a silent default.
-            quickAdd: offer && !content?.secondAxis
+            quickAdd: offer && !content?.secondAxis && !paused
               ? {
                   href: offer.cartAddUrl,
                   available: Boolean(offer.availableForSale),
@@ -836,6 +840,7 @@ export default function ProductsIndex() {
                     imageSizes="(min-width: 64em) 300px, (min-width: 45em) 33vw, 50vw"
                     onSale={card.onSale}
                     comingSoon={card.comingSoon}
+                    paused={card.paused}
                     quickAdd={card.quickAdd}
                   />
                 ))}

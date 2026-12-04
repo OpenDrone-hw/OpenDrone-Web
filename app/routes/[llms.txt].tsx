@@ -2,6 +2,7 @@ import type {Route} from './+types/[llms.txt]';
 import {
   PRODUCT_CONTENT,
   isConceptProduct,
+  isPausedVariant,
   isPurchasableStatus,
   resolveStatus,
 } from '~/lib/product-content';
@@ -82,7 +83,9 @@ export async function loader({context, request}: Route.LoaderArgs) {
       // Each variant's own promise: variants of one product can ship with
       // different batches.
       const stockWord = (v: (typeof p.variants.nodes)[number]) =>
-        !v.availableForSale
+        isPausedVariant(p.handle, v.selectedOptions)
+          ? 'not in production'
+          : !v.availableForSale
           ? 'out of stock'
           : status === 'preorder'
             ? `pre-order, ${regionScoped(variantPreorderNote(p.handle, v))}`
