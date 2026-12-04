@@ -4,9 +4,9 @@
   "name": "OpenRX",
   "lineName": "RX",
   "skus": [
-    "OPENRX-LITE",
     "OPENRX-LITE-UFL",
     "OPENRX-MONO",
+    "OPENRX-LITE",
     "OPENRX-GEMINI"
   ],
   "status": "preorder",
@@ -14,10 +14,10 @@
     "line1": "",
     "line2Italic": "",
     "line3": "",
-    "lead": "It picks up the commands from your radio and passes them over serial (CRSF) to a controller, such as a flight controller. All four versions work with a radio that has 2.4 GHz ExpressLRS. Not sure which to pick? Take Lite for a 3-inch build or Lite-UFL for a 5-inch. Take Mono or Gemini only if the radio also has a sub-GHz ExpressLRS module."
+    "lead": "It picks up the commands from your radio and passes them over serial (CRSF) to a controller, such as a flight controller. Both versions work with a radio that has 2.4 GHz ExpressLRS. Take Lite-UFL for a 3-inch build or Mono for a 5-inch. Mono also runs sub-GHz when the radio has a sub-GHz ExpressLRS module. Lite and Gemini are not in production; their designs stay open."
   },
   "whatIsThis": {
-    "intro": "A receiver picks up the commands from your radio and passes them over serial (CRSF) to a controller, such as a flight controller. OpenRX runs ExpressLRS, which uses LoRa, so it keeps a solid link even on the busy 2.4 GHz band. It connects to the flight controller with CRSF over one UART, runs on 5 V, and updates over Betaflight passthrough or UART. There are four versions, from the Lite with a ceramic antenna to the Gemini with two radios.",
+    "intro": "A receiver picks up the commands from your radio and passes them over serial (CRSF) to a controller, such as a flight controller. OpenRX runs ExpressLRS, which uses LoRa, so it keeps a solid link even on the busy 2.4 GHz band. It connects to the flight controller with CRSF over one UART, runs on 5 V, and updates over Betaflight passthrough or UART. Two versions are made: Lite-UFL, 2.4 GHz with a U.FL antenna, and Mono, 2.4 GHz and sub-GHz on one LR1121 radio.",
     "needs": [
       "A radio with an ExpressLRS transmitter, internal or module, on 2.4 GHz",
       "DJI remotes and motion controllers do not use ExpressLRS and cannot control this receiver. You need a radio with ExpressLRS built in, or a radio with a module bay and an ExpressLRS module.",
@@ -35,7 +35,7 @@
     "logo": "/logos/expresslrs.svg",
     "logoDark": true
   },
-  "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite",
+  "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL",
   "credits": [
     "bastian2001",
     "Just4Stan"
@@ -178,160 +178,6 @@
   ],
   "optionAxis": "Model",
   "variants": {
-    "Lite": {
-      "subtitle": "ELRS 2.4GHz, SX1281, ceramic antenna, CRSF",
-      "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite",
-      "oshwaUid": "BE000030",
-      "highlights": [
-        [
-          "Band",
-          "2.4 GHz"
-        ],
-        [
-          "Antenna",
-          "Ceramic"
-        ],
-        [
-          "Radio",
-          "SX1281"
-        ],
-        [
-          "Telemetry power",
-          "13 dBm (20 mW)"
-        ],
-        [
-          "Dimensions",
-          "10.0 × 11.5 mm"
-        ]
-      ],
-      "pins": [
-        {
-          "ref": "①",
-          "part": "SX1281 - 2.4 GHz LoRa radio",
-          "refs": [
-            "U3"
-          ]
-        },
-        {
-          "ref": "②",
-          "part": "ESP32-C3 - MCU",
-          "refs": [
-            "U1"
-          ]
-        },
-        {
-          "ref": "③",
-          "part": "2.4 GHz band-pass filter",
-          "refs": [
-            "FL1"
-          ]
-        },
-        {
-          "ref": "④",
-          "part": "ELRS link antenna",
-          "refs": [
-            "AE2"
-          ]
-        },
-        {
-          "ref": "⑤",
-          "part": "Wi-Fi antenna",
-          "refs": [
-            "AE1"
-          ]
-        },
-        {
-          "ref": "⑥",
-          "part": "52 MHz TCXO",
-          "refs": [
-            "OSC1"
-          ]
-        },
-        {
-          "ref": "⑦",
-          "part": "TLV75533 - 3.3 V LDO",
-          "refs": [
-            "U2"
-          ]
-        },
-        {
-          "ref": "⑨",
-          "part": "WS2812B - RGB status LED",
-          "refs": [
-            "D1"
-          ]
-        },
-        {
-          "ref": "⑧",
-          "part": "Solder pads, boot pad",
-          "refs": [
-            "TP1",
-            "TP2",
-            "TP3",
-            "TP4",
-            "TP5"
-          ]
-        }
-      ],
-      "boardArt": {
-        "src": "/boards/openrx-lite/board.svg",
-        "inspectUrl": "https://kicanvas.org/?github=https://github.com/OpenDrone-hw/OpenRX-Lite/blob/main/hardware/OpenRX-Lite.kicad_pcb",
-        "schematicUrl": "https://kicanvas.org/?github=https://github.com/OpenDrone-hw/OpenRX-Lite/blob/main/hardware/OpenRX-Lite.kicad_sch"
-      },
-      "inTheBox": [
-        {
-          "qty": "1×",
-          "item": "Guide"
-        },
-        {
-          "qty": "1×",
-          "item": "ESD bag"
-        }
-      ],
-      "inTheBoxImage": {
-        "src": "/boxes/openrx/lite.png",
-        "width": 1600,
-        "height": 889,
-        "v": "3931999acdf7",
-        "boxes": [
-          {
-            "item": 0,
-            "x": 16.05,
-            "y": 48.45,
-            "w": 8.09,
-            "h": 14.51
-          },
-          {
-            "item": 1,
-            "x": 39.42,
-            "y": 9.9,
-            "w": 7.51,
-            "h": 80.25
-          },
-          {
-            "item": 2,
-            "x": 64.14,
-            "y": 67.71,
-            "w": 17.87,
-            "h": 22.77
-          },
-          {
-            "item": 3,
-            "x": 48.95,
-            "y": 9.55,
-            "w": 48.25,
-            "h": 56.22
-          },
-          {
-            "item": 4,
-            "x": 2.8,
-            "y": 5.06,
-            "w": 34.59,
-            "h": 89.88
-          }
-        ]
-      }
-    },
     "Lite-UFL": {
       "subtitle": "ELRS 2.4GHz, SX1281, U.FL, CRSF",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL",
@@ -699,6 +545,161 @@
         ]
       }
     },
+    "Lite": {
+      "subtitle": "ELRS 2.4GHz, SX1281, ceramic antenna, CRSF",
+      "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite",
+      "oshwaUid": "BE000030",
+      "highlights": [
+        [
+          "Band",
+          "2.4 GHz"
+        ],
+        [
+          "Antenna",
+          "Ceramic"
+        ],
+        [
+          "Radio",
+          "SX1281"
+        ],
+        [
+          "Telemetry power",
+          "13 dBm (20 mW)"
+        ],
+        [
+          "Dimensions",
+          "10.0 × 11.5 mm"
+        ]
+      ],
+      "pins": [
+        {
+          "ref": "①",
+          "part": "SX1281 - 2.4 GHz LoRa radio",
+          "refs": [
+            "U3"
+          ]
+        },
+        {
+          "ref": "②",
+          "part": "ESP32-C3 - MCU",
+          "refs": [
+            "U1"
+          ]
+        },
+        {
+          "ref": "③",
+          "part": "2.4 GHz band-pass filter",
+          "refs": [
+            "FL1"
+          ]
+        },
+        {
+          "ref": "④",
+          "part": "ELRS link antenna",
+          "refs": [
+            "AE2"
+          ]
+        },
+        {
+          "ref": "⑤",
+          "part": "Wi-Fi antenna",
+          "refs": [
+            "AE1"
+          ]
+        },
+        {
+          "ref": "⑥",
+          "part": "52 MHz TCXO",
+          "refs": [
+            "OSC1"
+          ]
+        },
+        {
+          "ref": "⑦",
+          "part": "TLV75533 - 3.3 V LDO",
+          "refs": [
+            "U2"
+          ]
+        },
+        {
+          "ref": "⑨",
+          "part": "WS2812B - RGB status LED",
+          "refs": [
+            "D1"
+          ]
+        },
+        {
+          "ref": "⑧",
+          "part": "Solder pads, boot pad",
+          "refs": [
+            "TP1",
+            "TP2",
+            "TP3",
+            "TP4",
+            "TP5"
+          ]
+        }
+      ],
+      "boardArt": {
+        "src": "/boards/openrx-lite/board.svg",
+        "inspectUrl": "https://kicanvas.org/?github=https://github.com/OpenDrone-hw/OpenRX-Lite/blob/main/hardware/OpenRX-Lite.kicad_pcb",
+        "schematicUrl": "https://kicanvas.org/?github=https://github.com/OpenDrone-hw/OpenRX-Lite/blob/main/hardware/OpenRX-Lite.kicad_sch"
+      },
+      "inTheBox": [
+        {
+          "qty": "1×",
+          "item": "Guide"
+        },
+        {
+          "qty": "1×",
+          "item": "ESD bag"
+        }
+      ],
+      "inTheBoxImage": {
+        "src": "/boxes/openrx/lite.png",
+        "width": 1600,
+        "height": 889,
+        "v": "3931999acdf7",
+        "boxes": [
+          {
+            "item": 0,
+            "x": 16.05,
+            "y": 48.45,
+            "w": 8.09,
+            "h": 14.51
+          },
+          {
+            "item": 1,
+            "x": 39.42,
+            "y": 9.9,
+            "w": 7.51,
+            "h": 80.25
+          },
+          {
+            "item": 2,
+            "x": 64.14,
+            "y": 67.71,
+            "w": 17.87,
+            "h": 22.77
+          },
+          {
+            "item": 3,
+            "x": 48.95,
+            "y": 9.55,
+            "w": 48.25,
+            "h": 56.22
+          },
+          {
+            "item": 4,
+            "x": 2.8,
+            "y": 5.06,
+            "w": 34.59,
+            "h": 89.88
+          }
+        ]
+      },
+      "paused": true
+    },
     "Gemini": {
       "subtitle": "ELRS Gemini Xrossband, 2x LR1121, 2x U.FL, CRSF",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Gemini",
@@ -931,7 +932,8 @@
             "h": 46.28
           }
         ]
-      }
+      },
+      "paused": true
     }
   },
   "keywords": [

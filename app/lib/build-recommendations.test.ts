@@ -125,8 +125,12 @@ describe('extraSuggestionSpecs', () => {
 
   it('offers the spare antenna that matches the receiver', () => {
     assert.deepEqual(skus(['OPENRX-LITE-UFL']), ['ACC-STRAP-20X220', 'ACC-ANT-T']);
-    assert.deepEqual(skus(['OPENRX-GEMINI']), ['ACC-STRAP-20X220', 'ACC-ANT-DUAL-T']);
-    assert.deepEqual(skus(['OPENRX-LITE']), ['ACC-STRAP-15X200']);
+    assert.deepEqual(skus(['OPENRX-MONO']), ['ACC-STRAP-20X220', 'ACC-ANT-DUAL-T']);
+  });
+
+  it('offers nothing around a receiver that is not in production', () => {
+    assert.deepEqual(skus(['OPENRX-GEMINI']), []);
+    assert.deepEqual(skus(['OPENRX-LITE']), []);
   });
 
   it('offers one strap per quad, never one per motor', () => {

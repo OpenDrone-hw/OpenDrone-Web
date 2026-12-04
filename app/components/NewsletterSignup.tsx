@@ -41,6 +41,8 @@ interface NewsletterSignupProps {
     /** A sold-out product that already sold: "email me when it is back in
      *  stock" instead of the launch-list wording. */
     restock?: boolean;
+    /** A version not in production: "email me if it comes back". */
+    paused?: boolean;
   } | null;
   /**
    * Copy id for the heading, in place of the normal `newsletter.signup_title`
@@ -157,7 +159,10 @@ export function NewsletterSignup({
   const isWide = variant === 'wide';
   const isFooter = variant === 'footer';
   const isNotify = Boolean(notify);
-  const isRestock = Boolean(notify?.restock);
+  // Restock and paused share one layout; `mode` picks their copy keys.
+  const isPaused = Boolean(notify?.paused);
+  const isRestock = isPaused || Boolean(notify?.restock);
+  const mode = isPaused ? 'paused' : 'restock';
   // Restock wording: copy keys with plain fallbacks until the copy file
   // carries them.
   const say = (key: string, fallback: string) =>
@@ -202,7 +207,7 @@ export function NewsletterSignup({
       <div>
         {isRestock ? (
           <p className="gold-tag font-mono text-[12px] uppercase tracking-[0.2em] text-[var(--color-gold-text)] mb-0.5">
-            {say('signup_eyebrow_restock', 'Back in stock')}
+            {isPaused ? say('signup_eyebrow_paused', 'Notify list') : say('signup_eyebrow_restock', 'Back in stock')}
           </p>
         ) : (
           <Txt
@@ -228,7 +233,7 @@ export function NewsletterSignup({
           }
         >
           {isRestock ? (
-            say('signup_title_restock', 'Email me when it can be ordered.')
+            isPaused ? say('signup_title_paused', 'Email me if it comes back.') : say('signup_title_restock', 'Email me when it can be ordered.')
           ) : (
             <Txt id={titleKey} />
           )}
@@ -243,8 +248,10 @@ export function NewsletterSignup({
         >
           {isRestock ? (
             say(
-              'signup_lede_restock',
-              'One email when {product} can be ordered again, plus occasional engineering notes. One click to leave, any time.',
+              `signup_lede_${mode}`,
+              isPaused
+                ? '{product} is not in production. One email if we make it again, plus occasional engineering notes. One click to leave, any time.'
+                : 'One email when {product} can be ordered again, plus occasional engineering notes. One click to leave, any time.',
             ).replace('{product}', notify!.productTitle)
           ) : isNotify ? (
             <>
@@ -275,8 +282,10 @@ export function NewsletterSignup({
           <p className="text-[12px] text-[var(--color-text-muted)] leading-snug">
             {isRestock
               ? say(
-                  'signup_restock_done',
-                  'You are on the list. We will email you when this product is back in stock.',
+                  `signup_${mode}_done`,
+                  isPaused
+                    ? 'You are on the list. We will email you if we make this product again.'
+                    : 'You are on the list. We will email you when this product is back in stock.',
                 )
               : serverMessage}
           </p>

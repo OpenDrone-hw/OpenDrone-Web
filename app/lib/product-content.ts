@@ -313,6 +313,12 @@ export type VariantContent = {
    *  card: a designed model that is not yet a purchasable catalog variant.
    *  It shows on the ladder for line completeness but can't be added to cart. */
   comingSoon?: boolean;
+  /** A tier that is not in production (made before, cancelled, may return).
+   *  It stays selectable so its specs, board and contents can be read, but
+   *  its card reads "Not in production" without a price and the buy module
+   *  offers a signup tagged `notify-<product handle>-<tier>` instead. The
+   *  Shopify variant stops selling on its own (inventory policy DENY). */
+  paused?: boolean;
   /** OSHWA open-source-hardware certification UID for this specific tier (each
    *  certified board has its own UID, e.g. "BE000026"). The PDP renders a
    *  certification chip linking to `certification.oshwa.org/<uid>.html` for the
@@ -1315,4 +1321,23 @@ export function pageContent(handle: string): ProductContent {
 /** Whether a product's images are CAD renders rather than photos. */
 export function imagesAreRenders(handle: string | null | undefined): boolean {
   return Boolean(handle && PRODUCT_CONTENT[handle]?.imagesAreRenders);
+}
+
+/** The notify handle of a paused tier: "openrx" + "Lite-UFL" gives "openrx-lite-ufl". */
+export function pausedNotifyHandle(productHandle: string, tier: string): string {
+  return `${productHandle}-${tier}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** Whether a catalog variant is a paused tier of its product (by the
+ *  product's option axis), e.g. OpenRX with Model = Gemini. */
+export function isPausedVariant(
+  handle: string,
+  options: ReadonlyArray<{name: string; value: string}>,
+): boolean {
+  const content = PRODUCT_CONTENT[handle];
+  const axis = content?.optionAxis?.trim().toLowerCase();
+  if (!axis || !content?.variants) return false;
+  const value = options.find((o) => o.name.trim().toLowerCase() === axis)?.value.trim().toLowerCase();
+  const key = Object.keys(content.variants).find((k) => k.trim().toLowerCase() === value);
+  return Boolean(key && content.variants[key].paused);
 }
