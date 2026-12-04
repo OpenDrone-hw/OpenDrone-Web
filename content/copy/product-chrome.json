@@ -566,6 +566,7 @@
   "firmware_freedom_link": "Warranty",
   "firmware_flash_link": "Flash firmware",
   "firmware_flash_unavailable": "Firmware download: not available yet",
+  "firmware_esc_settings": "Change ESC settings",
   "teardown_render_note": "Render from the design files. Silkscreen may differ.",
   "board_role_component_side": "Component side",
   "board_role_signal_components": "Signal + components",

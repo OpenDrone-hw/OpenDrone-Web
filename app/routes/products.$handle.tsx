@@ -105,7 +105,7 @@ import {
 } from '~/lib/product-content';
 import {useProductStatus} from '~/lib/coming-soon';
 import {StagingBenchText} from '~/lib/flasher/ui/status';
-import {tierFirmwarePublished} from '~/lib/flasher/published';
+import {flashBoardKey, tierFirmwarePublished} from '~/lib/flasher/published';
 import {shipPromiseFor} from '~/lib/preorder';
 import {fetchStatusFlagsFast, statusForHandle} from '~/lib/roadmap-data';
 import {parseCampaignConfig, priceLadder, promiseBatchMonth, tiersFor} from '~/lib/preorder-campaign';
@@ -3201,14 +3201,22 @@ function ProductPage() {
             </p>
             {/* Flasher links: FC and ESC only. "Flash firmware" only for a
                 tier whose firmware is published in the manifest
-                (tierFirmwarePublished); otherwise "not available yet", except
+                (tierFirmwarePublished); the OpenESC links to its settings steps
+                (no newer AM32 build exists); otherwise "not available yet", except
                 on the staging bench build, which offers every tier.
                 /guides/flash has its own Permissions-Policy, so this is a
                 full document load. */}
             {product.handle === 'openfc-lite' || product.handle === 'openesc' ? (
               <p>
-                <Link prefetch="none" reloadDocument to="/guides/flash">
-                  {tierFirmwarePublished(product.handle, activeTier) ? (
+                <Link
+                  prefetch="none"
+                  reloadDocument
+                  to={`/guides/flash${flashBoardKey(product.handle, activeTier) ? `?board=${flashBoardKey(product.handle, activeTier)}` : ''}`}
+                >
+                  {product.handle === 'openesc' ? (
+                    // Both sizes ship AM32 2.21 and no newer build exists: what a buyer can do is change settings.
+                    say('product-chrome.firmware_esc_settings', 'Change ESC settings')
+                  ) : tierFirmwarePublished(product.handle, activeTier) ? (
                     say('product-chrome.firmware_flash_link', 'Flash firmware')
                   ) : (
                     <StagingBenchText

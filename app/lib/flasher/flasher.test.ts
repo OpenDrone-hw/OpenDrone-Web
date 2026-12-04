@@ -295,14 +295,13 @@ describe('PINNED release assets (one line per board)', () => {
     size: 76543,
     channel: 'stable',
   };
-  it('ships with only the OpenFC-Lite pinned; every other board offers nothing', () => {
-    for (const [t, v] of Object.entries(PINNED)) if (t !== 'OPENFC_LITE_RP2350B') assert.equal(v, null, t);
+  it('ships both OpenFC Lite boards pinned (beta until their target is upstream); the ESCs offer nothing', () => {
+    for (const [t, v] of Object.entries(PINNED)) if (!t.startsWith('OPENFC_')) assert.equal(v, null, t);
     assert.equal(FIRMWARE_MANIFEST.length, Object.keys(PINNED).length);
-    for (const r of FIRMWARE_MANIFEST) assert.equal(isPublished(r), r.target === 'OPENFC_LITE_RP2350B', r.target);
-    assert.equal(FIRMWARE_MANIFEST.find((x) => x.target === 'OPENFC_LITE_MINI_RP2350A')!.published, false);
+    for (const r of FIRMWARE_MANIFEST) assert.equal(isPublished(r), r.target.startsWith('OPENFC_'), r.target);
     for (const t of ['OPENFC_LITE_RP2350B', 'OPENFC_LITE_MINI_RP2350A'] as const) {
       const r = FIRMWARE_MANIFEST.find((x) => x.target === t)!;
-      assert.equal(r.channel, 'alpha', 'FC builds stay labelled alpha');
+      assert.notEqual(r.channel, 'stable', 'an FC build with a target that is not upstream is never labelled stable');
     }
   });
   it('a null pin is blocked as not published and never fetched', async () => {

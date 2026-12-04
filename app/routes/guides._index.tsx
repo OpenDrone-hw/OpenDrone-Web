@@ -2,26 +2,26 @@ import {Link} from 'react-router';
 import type {Route} from './+types/guides._index';
 import {buildBreadcrumbJsonLd, buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {GUIDE_FAMILIES, guidePath, jsonLd} from '~/lib/guides';
-import {Txt} from '~/components/Txt';
 import {copyText} from '~/lib/copy';
-import {useDirectInstallEnabled} from '~/lib/flasher/ui/use-direct-install';
+import '../styles/routes/guides.css';
 
 /** OpenFrame build guides: static PDFs in public/build-guides/, built in the production repo (frames/OpenFrame/reviewer-guide). */
 const BUILD_GUIDES = [
-  {slug: 'openframe-3', title: 'OpenFrame 3″'},
-  {slug: 'openframe-5', title: 'OpenFrame 5″'},
+  {slug: 'openframe-3', title: 'OpenFrame 3″', photo: '/boxes/openframe/3in-w528.webp'},
+  {slug: 'openframe-5', title: 'OpenFrame 5″', photo: '/boxes/openframe/5in-w528.webp'},
 ];
 
 /**
- * /guides - index of the beginner firmware guides. Content lives in
- * `app/lib/guides.ts`; the page chrome strings in `content/copy/guides.json`.
+ * /guides: build guides for the frame kits, then the firmware guides per board
+ * family. Guide content lives in `app/lib/guides.ts`; page strings in
+ * `content/copy/guides.json`.
  */
 export const meta: Route.MetaFunction = () =>
   buildSeoMeta({
-    title: copyText('guides.meta_title') ?? 'Firmware guides',
+    title: copyText('guides.meta_title') ?? 'Guides',
     description:
       copyText('guides.meta_description') ??
-      'Step-by-step guides for updating the firmware on OpenDrone boards.',
+      'Build guides for the OpenFrame kits and firmware guides for the OpenFC and OpenESC.',
     type: 'article',
     canonical: `${SITE_ORIGIN}/guides`,
   });
@@ -31,8 +31,6 @@ export async function loader(_args: Route.LoaderArgs) {
 }
 
 export default function GuidesIndex() {
-  // Same gate as the firmware page's Update firmware button, read after mount (server render = gate off).
-  const direct = useDirectInstallEnabled();
   return (
     <article className="page-shell guide-page">
       <script
@@ -41,94 +39,78 @@ export default function GuidesIndex() {
           __html: jsonLd(
             buildBreadcrumbJsonLd([
               {name: 'OpenDrone', path: '/'},
-              {name: copyText('guides.title') ?? 'Firmware guides', path: '/guides'},
+              {name: copyText('guides.title') ?? 'Guides', path: '/guides'},
             ]),
           ),
         }}
       />
-      <div className="reading-column">
+      <div className="gd-column">
         <header className="page-header">
-          <Txt id="guides.eyebrow" as="p" className="page-eyebrow" fallback="Guides" />
-          <Txt id="guides.title" as="h1" className="page-title" fallback="Firmware guides" />
+          <p className="page-eyebrow">{copyText('guides.eyebrow') ?? 'Guides'}</p>
+          <h1 className="page-title">{copyText('guides.title') ?? 'Guides'}</h1>
+          <p className="gd-lead">{copyText('guides.lead') ?? 'Build your kit, then keep its firmware up to date.'}</p>
         </header>
-        <div className="rich-content">
-          <Txt id="guides.lead" as="p" className="page-description" />
 
-          <section>
-            <Txt
-              id="guides.safety_heading"
-              as="h2"
-              className="mt-8 text-[22px]"
-              fallback="Before you start, every time"
-            />
-            <ul className="list-disc">
-              <Txt id="guides.safety_points" as="li" />
-            </ul>
-          </section>
+        <section className="gd-section" aria-labelledby="gd-build">
+          <h2 id="gd-build" className="gd-section-title">
+            {copyText('guides.build_heading') ?? 'Build'}
+          </h2>
+          <div className="gd-boards">
+            {BUILD_GUIDES.map((g) => (
+              <a key={g.slug} className="gd-board" href={`/build-guides/${g.slug}.pdf`}>
+                <span className="gd-board-photo">
+                  <img src={g.photo} alt="" width={400} height={400} loading="lazy" decoding="async" />
+                </span>
+                <span className="gd-board-text">
+                  <span className="gd-board-name block">{g.title}</span>
+                  <span className="gd-board-meta block">{copyText('guides.build_read') ?? 'Build guide, PDF'}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+          <p className="gd-note">
+            {copyText('guides.build_print_lead') ?? 'To print:'}{' '}
+            {BUILD_GUIDES.map((g, i) => (
+              <span key={g.slug}>
+                {i ? ', ' : ''}
+                <a href={`/build-guides/${g.slug}-booklet-a4.pdf`}>{g.title} booklet</a>
+              </span>
+            ))}
+            {copyText('guides.build_print_tail') ?? '. A4, double-sided on the long edge, folded to A5.'}
+          </p>
+        </section>
 
-          <section>
-            <Txt id="guides.browser_heading" as="h2" className="mt-8 text-[22px]" fallback="What you need" />
-            <ul className="list-disc">
-              <Txt id="guides.browser_points" as="li" />
-            </ul>
-          </section>
-
-          {/* The web flasher, listed as a guide of its own. Heading and text are
-              placeholders until the audience pass supplies the wording. */}
-          <section className="mt-10">
-            <h2 className="text-[22px]">
-              <Txt id="guides.flasher_heading" fallback="Update firmware" />
-            </h2>
-            <Txt id={direct ? 'guides.flash_cta_note_direct' : 'guides.flash_cta_note'} as="p" />
-            {/* Full document load: /guides/flash's USB/serial Permissions-Policy
-                only applies to a freshly loaded document. */}
-            <a href="/guides/flash" className="btn-primary btn-sm mt-3 inline-block">
-              {copyText('guides.flash_cta') ?? 'Open the firmware page'}
-            </a>
-          </section>
-
-          <section id="build-guides" className="mt-10">
-            <h2 className="text-[22px]">
-              <Txt id="guides.build_heading" fallback="Build guides" />
-            </h2>
-            <Txt id="guides.build_lead" as="p" />
-            <ul className="list-disc">
-              {BUILD_GUIDES.map((g) => (
-                <li key={g.slug}>
-                  {g.title}: <a href={`/build-guides/${g.slug}.pdf`}>{copyText('guides.build_read') ?? 'read (PDF)'}</a>
-                  {', '}
-                  <a href={`/build-guides/${g.slug}-booklet-a4.pdf`}>{copyText('guides.build_print') ?? 'print as an A5 booklet (A4, double-sided, long edge)'}</a>
-                </li>
-              ))}
-            </ul>
-          </section>
-
+        <section className="gd-section" aria-labelledby="gd-firmware">
+          <h2 id="gd-firmware" className="gd-section-title">
+            {copyText('guides.flasher_heading') ?? 'Firmware'}
+          </h2>
+          {/* Full document load: /guides/flash's USB/serial Permissions-Policy only applies to a freshly loaded document. */}
+          <a href="/guides/flash" className="btn-primary gd-cta mb-2 inline-block">
+            {copyText('guides.flash_cta') ?? 'Update firmware'}
+          </a>
           {GUIDE_FAMILIES.map((family) => (
-            <section key={family.id} className="mt-10">
-              <h2 className="text-[22px]">
-                {family.board}: {family.firmware}
-              </h2>
-              <p className="text-[var(--color-text-muted)]">{family.blurb}</p>
-              <ol className="list-decimal">
-                {family.tool ? (
-                  // Unnumbered (display:block, so no list counter): the steps keep their 1..n.
-                  // A full document load, for /guides/flash's USB/serial Permissions-Policy.
-                  <li className="block">
-                    <a href={family.tool.href}>{direct ? family.tool.directTitle : family.tool.title}</a>
-                  </li>
-                ) : null}
-                {family.pages.map((p) => (
-                  <li key={p.slug}>
-                    <Link prefetch="intent" to={guidePath(family.id, p.slug)}>
-                      {p.title}
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <div key={family.id} className="gd-family">
+              <div className="gd-family-photo">
+                <img src={`/boards/${family.photo}/front-w400.webp`} alt="" width={400} height={400} loading="lazy" decoding="async" />
+              </div>
+              <div>
+                <h3 className="gd-family-name">
+                  {family.board}: {family.firmware}
+                </h3>
+                <p className="gd-family-blurb">{family.blurb}</p>
+                <ol>
+                  {family.pages.map((p) => (
+                    <li key={p.slug}>
+                      <Link prefetch="intent" to={guidePath(family.id, p.slug)}>
+                        {p.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           ))}
-
-        </div>
+        </section>
       </div>
     </article>
   );
