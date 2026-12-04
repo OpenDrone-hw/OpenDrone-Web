@@ -15,9 +15,9 @@ const goodPin: FirmwarePin = {
   channel: 'alpha',
 };
 
-/** The production manifest with one board pinned. */
+/** A manifest with exactly one board pinned (the others null), to test the tier mapping on its own. */
 const withPin = (target: PinnedTarget) =>
-  (Object.keys(PINNED) as PinnedTarget[]).map((t) => pinToRelease(t, t === target ? goodPin : PINNED[t]));
+  (Object.keys(PINNED) as PinnedTarget[]).map((t) => pinToRelease(t, t === target ? goodPin : null));
 
 test('every PDP tier maps to a known manifest target', () => {
   const targets = new Set(FIRMWARE_MANIFEST.map((r) => r.target));
@@ -69,4 +69,13 @@ test('firmwareIdText: version + 7-char SHA, each only when present', () => {
   assert.equal(firmwareIdText({version: '', sha256: 'ab'.repeat(32)}), 'SHA-256 abababa');
   assert.equal(firmwareIdText({version: 'v1', sha256: ''}), 'v1');
   assert.equal(firmwareIdText({version: '', sha256: 'nope'}), '');
+});
+
+test('flashBoardKey: the PDP link opens the matching /guides/flash board card', async () => {
+  const {flashBoardKey} = await import('./published.ts');
+  assert.equal(flashBoardKey('openfc-lite', '30×30'), 'openfc-lite');
+  assert.equal(flashBoardKey('openfc-lite', '20x20'), 'openfc-lite-mini');
+  assert.equal(flashBoardKey('openesc', '30×30'), 'openesc-30x30');
+  assert.equal(flashBoardKey('openesc', '20×20'), 'openesc-20x20');
+  assert.equal(flashBoardKey('openframe', '20×20'), null);
 });

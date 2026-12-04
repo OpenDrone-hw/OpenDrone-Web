@@ -1,0 +1,298 @@
+/* /guides and /guides/flash: board cards with real photos, one calm panel, details at the bottom.
+   Tokens only (app.css): no new colours, sizes from the --fs and --sp scales. */
+
+.gd-column {
+  max-width: 820px;
+  margin-inline: auto;
+}
+
+.gd-lead {
+  margin-top: var(--sp-3);
+  max-width: 38rem;
+  color: var(--color-text-muted);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+}
+
+.gd-section {
+  margin-top: var(--sp-7);
+}
+
+.gd-section-title {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+  color: var(--color-text-muted);
+  margin-bottom: var(--sp-4);
+}
+
+/* Board cards: a photo on the site's paper colour, the name, one quiet line. */
+.gd-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--sp-3);
+}
+
+.gd-board {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 160ms ease;
+}
+
+.gd-board:hover {
+  border-color: var(--color-border-strong);
+}
+
+.gd-board[aria-checked='true'],
+.gd-board[aria-current='page'] {
+  border-color: var(--color-gold);
+}
+
+.gd-board:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.gd-board-photo {
+  aspect-ratio: 4 / 3;
+  background: var(--od-color-neutral-surface-light);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.gd-board-photo img {
+  display: block;
+  width: 78%;
+  height: 78%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.gd-board-text {
+  padding: var(--sp-3) var(--sp-3) var(--sp-4);
+}
+
+.gd-board-name {
+  font-weight: 600;
+  font-size: var(--fs-base);
+}
+
+.gd-board-meta {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+/* The panel of the chosen board. */
+.gd-panel {
+  margin-top: var(--sp-6);
+  min-height: 12rem;
+}
+
+.gd-panel-title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.gd-panel-sub {
+  margin-top: var(--sp-1);
+  color: var(--color-text-muted);
+}
+
+.gd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+
+.gd-status {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.gd-status[data-tone='ok'] {
+  color: var(--color-stock);
+}
+
+.gd-status[data-tone='error'] {
+  color: var(--color-error);
+}
+
+/* Numbered steps: a plain list with the site's mono numerals, no boxes. */
+.gd-steps {
+  margin-top: var(--sp-6);
+  counter-reset: gd-step;
+  list-style: none;
+  padding: 0;
+}
+
+.gd-steps > li {
+  counter-increment: gd-step;
+  position: relative;
+  padding: var(--sp-4) 0 var(--sp-4) 2.5rem;
+  border-top: 1px solid var(--color-border);
+  line-height: 1.6;
+}
+
+.gd-steps > li::before {
+  content: counter(gd-step);
+  position: absolute;
+  left: 0;
+  top: var(--sp-4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--color-gold-text);
+}
+
+.gd-step-title {
+  font-weight: 600;
+}
+
+.gd-step-text {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+}
+
+.gd-note {
+  margin-top: var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.gd-links {
+  margin-top: var(--sp-5);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+  font-size: var(--fs-sm);
+}
+
+.gd-links a {
+  color: var(--color-gold-text);
+}
+
+.gd-links a:hover {
+  color: var(--color-gold-text-hover);
+}
+
+/* Technical details: one quiet disclosure at the very bottom. */
+.gd-details {
+  margin-top: var(--sp-7);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.gd-details summary {
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.gd-details dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-4);
+}
+
+.gd-details dt {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+}
+
+.gd-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--color-text);
+}
+
+/* /guides index: guide lists per board family. */
+.gd-family {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: var(--sp-5);
+  padding: var(--sp-5) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.gd-family-photo {
+  aspect-ratio: 1;
+  background: var(--od-color-neutral-surface-light);
+  border-radius: var(--r-md);
+  display: grid;
+  place-items: center;
+}
+
+.gd-family-photo img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+
+.gd-family-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.gd-family-blurb {
+  margin-top: var(--sp-1);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.gd-family ol {
+  margin-top: var(--sp-3);
+  padding-left: 1.25rem;
+  list-style: decimal;
+  font-size: var(--fs-base);
+  line-height: 1.9;
+}
+
+.gd-family ol a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 3px;
+}
+
+.gd-family ol a:hover {
+  text-decoration-color: var(--color-gold);
+}
+
+.gd-cta {
+  margin-top: var(--sp-3);
+}
+
+@media (max-width: 560px) {
+  .gd-boards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gd-family {
+    grid-template-columns: 5rem 1fr;
+    gap: var(--sp-4);
+  }
+}
+
+/* .btn-primary is full width by default (cart, PDP); here it sizes to its label. */
+.gd-actions .btn-primary,
+.gd-cta.btn-primary {
+  width: auto;
+  padding-inline: var(--sp-6);
+}

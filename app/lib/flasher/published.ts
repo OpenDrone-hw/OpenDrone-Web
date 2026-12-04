@@ -35,3 +35,11 @@ export function firmwareIdText(r: Pick<FirmwareRelease, 'version' | 'sha256'>): 
   const sha = typeof r.sha256 === 'string' && /^[0-9a-f]{64}$/.test(r.sha256) ? `SHA-256 ${r.sha256.slice(0, 7)}` : '';
   return [version, sha].filter(Boolean).join(', ');
 }
+
+/** The /guides/flash board card (?board=) for a PDP tier, or null when the product has none. */
+export function flashBoardKey(handle: string, tier: string): string | null {
+  const size = /^(\d+)/.exec(tier.trim())?.[1];
+  if (handle === 'openfc-lite') return size === '20' ? 'openfc-lite-mini' : size === '30' ? 'openfc-lite' : null;
+  if (handle === 'openesc') return size === '20' ? 'openesc-20x20' : size === '30' ? 'openesc-30x30' : null;
+  return null;
+}

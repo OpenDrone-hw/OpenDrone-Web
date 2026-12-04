@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
   buildHowToJsonLd,
-  ESC_COMING_STATUS,
+  ESC_FIRMWARE,
+  FC_VERSION,
+  LITE_TARGET,
+  MINI_TARGET,
   findFamily,
   findGuide,
   GUIDE_FAMILIES,
@@ -10,7 +13,7 @@ import {
   jsonLd,
   plainText,
 } from './guides.ts';
-import type {Callout, GuidePage} from './guides.ts';
+import type {GuidePage} from './guides.ts';
 
 const ALL_PAGES = GUIDE_FAMILIES.flatMap((f) => f.pages.map((p) => ({f, p})));
 
@@ -83,10 +86,12 @@ test('internal links point at real routes', () => {
   }
 });
 
-test('the OpenFC guides name both Betaflight targets', () => {
+test('the OpenFC guides name both board names of the published builds, and the alpha names they replace', () => {
   const text = strings().join('\n');
-  assert.match(text, /OPENFC_LITE_RP2350B/);
-  assert.match(text, /OPENFC_LITE_MINI_RP2350A/);
+  assert.equal(LITE_TARGET, 'OPENFC_LITE');
+  assert.equal(MINI_TARGET, 'OPENFC_LITE_MINI');
+  for (const n of [LITE_TARGET, MINI_TARGET, 'OPENFC_LITE_RP2350B', 'OPENFC_LITE_MINI_RP2350A']) assert.match(text, new RegExp(n));
+  assert.match(text, new RegExp(FC_VERSION.replaceAll('.', '\\.')));
 });
 
 test('the Linux udev rule matches the RP2350 bootloader USB id', () => {
@@ -118,18 +123,15 @@ test('jsonLd cannot close the script element', () => {
   assert.deepEqual(JSON.parse(out), {x: '</script><script>alert(1)</script>'});
 });
 
-test('ESC pages that mention installing carry the "coming after bench verification" status', () => {
+test('ESC pages say both sizes run the same AM32 build and never call the 30x30 unavailable', () => {
   const esc = findFamily('flash-openesc');
   assert.ok(esc);
-  for (const slug of ['flash', 'recovery']) {
-    const page: GuidePage | undefined = esc.pages.find((p: GuidePage) => p.slug === slug);
-    assert.ok(page);
-    assert.ok(page.callouts.some((c: Callout) => c.title === ESC_COMING_STATUS), slug);
-    assert.equal(page.howTo, false, `${slug}: no HowTo for steps that cannot be done yet`);
-  }
-  const flash = esc.pages.find((p) => p.slug === 'flash');
-  assert.ok(flash);
-  assert.match(flash.description, /coming after bench verification/i);
+  const text = JSON.stringify(esc);
+  assert.match(text, new RegExp(ESC_FIRMWARE));
+  assert.doesNotMatch(text, /coming after bench verification|not listed yet|coming soon/i);
+  const settings: GuidePage | undefined = esc.pages.find((p) => p.slug === 'flash');
+  assert.ok(settings);
+  assert.match(settings.title, /settings/i);
 });
 
 test('ESC guides never tell a beginner to flash with our tool or a third-party file', () => {
@@ -141,15 +143,12 @@ test('ESC guides never tell a beginner to flash with our tool or a third-party f
   }
 });
 
-test('FC install guide: the Lite Mini file is not published yet, direct install is OpenFC-Lite only, never "switched off"', () => {
+test('FC guides: both sizes are published; no stale "not published", "later" or one-button claims', () => {
+  const text = JSON.stringify(findFamily('flash-openfc'));
+  assert.doesNotMatch(text, /not published yet|comes later|switched off|one button/i);
   const loc = findGuide('flash-openfc', 'flash');
   assert.ok(loc);
-  assert.ok(loc.page.callouts.some((c) => /not published yet/i.test(c.title)));
-  assert.ok(loc.page.sections?.some((s) => /OpenFC Lite 30×30 only/i.test(s.heading)));
-  assert.doesNotMatch(JSON.stringify(loc.page), /switched off/i);
-  assert.doesNotMatch(JSON.stringify(buildHowToJsonLd(loc, 'https://opendrone.be')), /switched off/i);
-  for (const slug of ['boot-mode', 'recovery']) assert.doesNotMatch(JSON.stringify(findGuide('flash-openfc', slug)?.page), /switched off/i, slug);
-  assert.ok(findGuide('flash-openfc', 'recovery')?.page.callouts.some((c) => /not published yet/i.test(c.title)));
+  assert.match(loc.page.intro.join(' '), /30×30 and the 20×20/);
 });
 
 test('HowTo JSON-LD is kept for the actionable FC pages', () => {
@@ -162,7 +161,7 @@ test('F5/F6: ESC pages tell the reader how to leave passthrough and never promis
   for (const slug of ['connect', 'verify', 'recovery']) {
     const page = findGuide('flash-openesc', slug)?.page;
     assert.ok(page, slug);
-    assert.ok(page.troubleshooting.some((t) => /power-cycle the flight controller to leave passthrough/i.test(t.fix)), slug);
+    assert.ok(page.troubleshooting.some((t) => /still in ESC passthrough/i.test(t.fix)), slug);
   }
   const connect = findGuide('flash-openesc', 'connect')?.page;
   assert.ok(connect?.steps.some((s) => /Disconnect/.test(s.title)));
