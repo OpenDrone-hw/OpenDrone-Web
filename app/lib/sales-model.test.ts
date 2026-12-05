@@ -28,6 +28,7 @@ import {
   salesTokens,
 } from './sales-model.ts';
 import {mapShopifyCatalog} from './shopify-storefront.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 /**
  * The point of the sales model: every everyday change to what the shop sells
@@ -37,7 +38,7 @@ import {mapShopifyCatalog} from './shopify-storefront.ts';
  */
 
 type Raw = any;
-const RAW: Raw = JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8'));
+const RAW: Raw = preordersWithSteps();
 const edited = (edit: (raw: Raw) => void): Raw => {
   const raw = structuredClone(RAW);
   edit(raw);

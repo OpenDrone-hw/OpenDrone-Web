@@ -8,9 +8,10 @@ import {forwardedCountry, handleShopifyCartAction, withCountry, type ShopifyCart
 import {handleCartCountry} from './shopify-cart-country.ts';
 import {cartReplannedFor, cartTag, planCartPage} from './cart-replan.ts';
 import type {CartLineInput, CartLineUpdate, ShopifyCart, ShopifyCartLine} from './shopify-storefront.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 const CAMPAIGN = parseCampaignConfig(
-  JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')),
+  preordersWithSteps(),
 );
 const NOW = new Date('2026-10-01T12:00:00Z');
 const ENV = {SHOPIFY_CHECKOUT_WRITE_ENABLED: '1', PUBLIC_COMING_SOON: '0', PUBLIC_US_SALES: '1'} as const;

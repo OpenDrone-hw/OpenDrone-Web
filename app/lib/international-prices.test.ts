@@ -5,8 +5,9 @@ import type {Catalog} from './catalog.ts';
 import {applyCampaign, campaignState, internationalRegion, isInternationalRegion, parseCampaignConfig, regionOf, type Region} from './preorder-campaign.ts';
 import {withInternationalPrices} from './international-prices.ts';
 import {lineAttributes} from './shopify-cart-action.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
-const config = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+const config = parseCampaignConfig(preordersWithSteps());
 const base: Catalog = {
   schema: 1, generated_at: '', max_age: 0, currency: 'EUR', prices_include_vat: true,
   shop_url: 'https://example.myshopify.com', cart_url: '/cart', add_url: '/api/shopify/cart',
