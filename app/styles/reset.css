@@ -46,7 +46,7 @@ a {
 }
 
 a:hover {
-  /* No underline on hover — links cue hover via colour/brightness instead
+  /* No underline on hover: links cue hover via colour/brightness instead
      (app.css owns the per-context hover styles). Underline-on-hover is opted
      into explicitly where wanted (prose/legal/support links). */
   cursor: pointer;
@@ -79,11 +79,15 @@ section {
   }
 }
 
+/* No box of its own: every fieldset on the site sets its own spacing, and a
+   1rem default indented the wholesale quantity groups off the form edge. */
 fieldset {
   display: flex;
   flex-direction: column;
-  margin-bottom: 0.5rem;
-  padding: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 form {

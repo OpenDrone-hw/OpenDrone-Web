@@ -58,7 +58,7 @@ export async function action({request, context}: Route.ActionArgs) {
   return data<TradeResult>({ok: true});
 }
 
-const field = 'mt-2 block w-full rounded-[var(--r-xs)] border border-[var(--color-border)] bg-transparent px-3 py-2.5 font-sans text-[16px] normal-case tracking-normal text-[var(--color-text)] focus:border-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] aria-[invalid=true]:border-[var(--od-pcb-copper)]';
+const field = 'wholesale-field mt-2 block w-full rounded-[var(--btn-r)] border border-[var(--color-border)] bg-transparent px-3 py-2.5 font-sans text-[16px] normal-case tracking-normal text-[var(--color-text)] focus:border-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] aria-[invalid=true]:border-[var(--od-pcb-copper)]';
 const label = 'block min-w-0 font-sans text-[13px] text-[var(--color-text-muted)]';
 
 function FieldError({message, id}: {message?: string; id: string}) {
@@ -145,7 +145,7 @@ function ApplicationForm() {
           {products.map(group => (
             <fieldset key={group.product} className="m-0 min-w-0 border-0 p-0">
               <legend className="mb-1 p-0 font-sans text-[13px] font-medium text-[var(--color-text)]">{group.product}</legend>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3">
                 {group.items.map(item => (
                   <label key={item.sku} className={label}>{item.variant || group.product}
                     <input name={`qty_${item.sku}`} type="number" min={0} max={100000} step={1} inputMode="numeric" placeholder="0" className={field} aria-invalid={!!errors.quantities} />
