@@ -1,5 +1,5 @@
 import {Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore} from 'react';
-import {Await, useRouteLoaderData} from 'react-router';
+import {Await, useNavigationType, useRouteLoaderData} from 'react-router';
 import type {loader as RootLoader} from '~/root';
 import {Link} from '~/components/nav';
 import {Txt} from '~/components/Txt';
@@ -32,6 +32,8 @@ const HeroFilm = lazy(() => import('./HeroFilm').then((m) => ({default: m.HeroFi
 const FILM_VH = 760;
 
 let gpu: boolean | undefined;
+/** The homepage has mounted before in this page's life (deep links: see below). */
+let homeMountedBefore = false;
 const SOFTWARE_GL = /swiftshader|llvmpipe|software|basic render/i;
 export function hasHardwareWebGL() {
   if (gpu !== undefined) return gpu;
@@ -66,6 +68,8 @@ export function HomeFilm({
   fallback: React.ReactNode;
 }) {
   const section = useRef<HTMLDivElement>(null);
+  const navType = useNavigationType();
+  const deepLinked = useRef(false);
   const [size, setSize] = useState<string>(DEFAULT_HERO_SIZE);
   // null until the client has checked for a GPU: the shell renders the opening.
   const [can3D, setCan3D] = useState<boolean | null>(null);
@@ -89,8 +93,15 @@ export function HomeFilm({
     const hash = location.hash.slice(1).toLowerCase();
     const sec = section.current;
     if (!hash || !sec) return;
+    // A POP on the first mount is the page load itself (honour the hash, unless
+    // the browser says it is a Back/Forward load); a POP later is Back/Forward
+    // inside the app, where the browser's scroll restoration should win.
+    const firstMount = !homeMountedBefore;
+    homeMountedBefore = true;
+    if (navType === 'POP' && !firstMount) return;
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    if (nav?.type === 'back_forward') return;
+    if ((firstMount && nav?.type === 'back_forward') || deepLinked.current) return;
+    deepLinked.current = true;
     const f = shotScroll(hash);
     if (f === null) return;
     const top = sec.getBoundingClientRect().top + scrollY;
@@ -114,6 +125,9 @@ export function HomeFilm({
   }, [heroBuilds, size]);
 
   const endHeading = useRef<HTMLHeadingElement>(null);
+  // Set while the parts-list button moves focus itself, so the kit's own
+  // focus handler does not turn its smooth scroll into a jump.
+  const ownFocus = useRef(false);
   const toEnd = (e: React.MouseEvent | React.FocusEvent | null, smooth = true) => {
     const sec = section.current;
     if (!sec) return;
@@ -131,7 +145,9 @@ export function HomeFilm({
   };
   const goToList = (e: React.MouseEvent) => {
     // Focus first: a focus call after a smooth scroll can cancel it.
+    ownFocus.current = true;
     endHeading.current?.focus({preventScroll: true});
+    ownFocus.current = false;
     toEnd(e);
   };
 
@@ -206,7 +222,7 @@ export function HomeFilm({
           id="build"
           onFocus={(e) => {
             // Keyboard focus only: not a click in the kit, not a tab refocus.
-            if (isKeyboardFocus(e.target)) toEnd(null, false);
+            if (!ownFocus.current && isKeyboardFocus(e.target)) toEnd(null, false);
           }}
         >
           <h2 className="film-end__title" ref={endHeading} tabIndex={-1}>

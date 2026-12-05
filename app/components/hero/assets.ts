@@ -85,8 +85,18 @@ export async function loadAssembly(
 ): Promise<Assembly> {
   const {signal, renderer} = opts;
   // Every request fails after a stall instead of leaving the film black.
-  const withTimeout = (ms: number) =>
-    typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function' ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : signal;
+  const withTimeout = (ms: number) => {
+    // Without AbortSignal.any (Safari before 17.4): one controller fed by both.
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(new DOMException('timed out', 'TimeoutError')), ms);
+    const stop = () => {
+      clearTimeout(t);
+      c.abort(signal.reason);
+    };
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, {once: true});
+    return c.signal;
+  };
   const get = async <T,>(file: string) => {
     const r = await fetch(modelUrl(folder, file), {signal: withTimeout(20_000)});
     if (!r.ok) throw new Error(`${folder}/${file} ${r.status}`);
@@ -96,7 +106,11 @@ export async function loadAssembly(
   const studioP = get<StudioJson>('studio.json');
   const explodeP = get<{units: ExplodeDef[]; groups: Record<string, string[]>}>('explode.json');
   const chunksP = get<{chunks: Chunk[]}>('chunks.json');
-  const carbonP = new THREE.TextureLoader().loadAsync(modelUrl('carbon', 'twill-normal.png')).catch(() => null);
+  // The weave is optional: after 15 s the carbon goes plain instead of the film waiting.
+  const carbonP = Promise.race([
+    new THREE.TextureLoader().loadAsync(modelUrl('carbon', 'twill-normal.png')),
+    new Promise<null>((r) => setTimeout(() => r(null), 15_000)),
+  ]).catch(() => null);
   for (const p of [studioP, explodeP, chunksP] as Array<Promise<unknown>>) void p.catch(() => {});
 
   const [studio, ex, manifest, carbonNormal] = await Promise.all([studioP, explodeP, chunksP, carbonP]);

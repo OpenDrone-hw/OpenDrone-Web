@@ -37,7 +37,7 @@ const SEGS = timeline(SHOTS);
 
 
 
-type CamState = {target: THREE.Vector3; box: THREE.Vector3[]; fit: boolean; yaw: number; pitch: number; fov: number; roll: number; shift: [number, number]};
+type CamState = {target: THREE.Vector3; box: THREE.Vector3[]; reach: number; fit: boolean; yaw: number; pitch: number; fov: number; roll: number; shift: [number, number]};
 
 /** Critically damped smoothing; velocity carries across retargets. */
 function damp(cur: number, goal: number, vel: {v: number}, time: number, dt: number) {
@@ -289,6 +289,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         return {
           target: b.getCenter(new THREE.Vector3()),
           box: corners,
+          reach: b.getBoundingSphere(new THREE.Sphere()).radius,
           fit: Boolean(shot.fit),
           yaw: shot.yaw,
           pitch: shot.pitch,
@@ -367,7 +368,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       if (!g) {
         // Through the far dim tier, so a ghost is dark and grey, not a fully lit
         // x-ray of the part.
-        g = twinOf(src, 'far').clone();
+        g = src.clone();
         g.onBeforeCompile = twinOf(src, 'far').onBeforeCompile;
         g.customProgramCacheKey = () => 'dim';
         g.transparent = true;
@@ -441,6 +442,9 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       const shot = SHOTS[shotIdx];
       if (!shot?.focus) return;
       const focus = new Set(groupUnits(shot));
+      // The subject has not landed yet (a deep link on a cold load): nothing
+      // to set apart, so nothing is dimmed; the chunk landing resets this.
+      if (shot.frameKinds && ![...focus].some((u) => shot.frameKinds!.includes(u.kind))) return;
       // The core (frameKinds) is what must never be covered; the rest of the
       // group (grommets, screws) may ghost too when it stands in front of it.
       const core = new Set(shot.frameKinds ? [...focus].filter((u) => shot.frameKinds!.includes(u.kind)) : focus);
@@ -483,15 +487,16 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       tierU.mid.uDimB.value = 1 - 0.5 * k;
       tierU.mid.uDimS.value = 1 - 0.35 * k;
       for (const g of ghostSet) {
-        g.opacity = 1 - 0.96 * k;
+        g.opacity = 1 - 0.94 * k;
         // Mostly opaque (mid crossfade): write depth, or its back faces show.
         g.depthWrite = g.opacity > 0.6;
-        g.visible = g.opacity > 0.05;
+        g.visible = g.opacity > 0.03;
       }
     };
 
     /* ---------------------------------------------------------- the camera */
     const cam = {target: new THREE.Vector3(), pos: new THREE.Vector3(), fov: 24, roll: 0, sx: 0, sy: 0};
+    let curReach = 0;
     const camVel = Array.from({length: 9}, () => ({v: 0}));
     let camSeeded = false;
     const want = {target: new THREE.Vector3(), pos: new THREE.Vector3(), fov: 24, roll: 0, sx: 0, sy: 0};
@@ -561,6 +566,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       want.roll = THREE.MathUtils.lerp(A.roll, B.roll, t);
       want.sx = THREE.MathUtils.lerp(A.shift[0], B.shift[0], t);
       want.sy = THREE.MathUtils.lerp(A.shift[1], B.shift[1], t);
+      curReach = THREE.MathUtils.lerp(A.reach, B.reach, t);
       return ph;
     };
     const applyCamera = (dt: number) => {
@@ -589,31 +595,14 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
 
     /* ------------------------------------------------------------ captions */
     const anchorOf = new Map<number, THREE.Object3D[]>();
-    // What a callout points at: the part that makes it what it is. On a board,
-    // its biggest chip (the MCU, a MOSFET, the RX chip); on the frame, the top
-    // plate; otherwise the shot's core part.
+    // What a callout points at: the board itself (its SMD parts are merged
+    // into one mesh per colour, so no single chip can be picked), the top
+    // plate for the frame, otherwise the shot's core part.
     const anchorNodes = (shot: ShotDef): THREE.Object3D[] => {
       const g = groupUnits(shot);
       const core = shot.frameKinds ? g.filter((u) => shot.frameKinds!.includes(u.kind)) : g;
       const top = shot.focus === 'frame' ? g.filter((u) => u.kind === 'top') : [];
       if (top.length) return top.map((u) => u.node);
-      if (shot.focus === 'fc' || shot.focus === 'esc' || shot.focus === 'rx') {
-        let best: THREE.Mesh | null = null;
-        let bestV = 0;
-        const size = new THREE.Vector3();
-        for (const u of core) {
-          u.node.traverse((o) => {
-            if (!(o instanceof THREE.Mesh) || !/^smd\|/.test((o.material as THREE.Material).userData?.normal?.name ?? (o.material as THREE.Material).name)) return;
-            const v = tmpBox.setFromObject(o).getSize(size);
-            const vol = v.x * v.y * v.z;
-            if (vol > bestV) {
-              bestV = vol;
-              best = o;
-            }
-          });
-        }
-        if (best) return [best];
-      }
       return (core.length ? core : g).map((u) => u.node);
     };
     const tmpV = new THREE.Vector3();
@@ -872,13 +861,14 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           // before the props stop.
           const lift = Math.max(0, (alive - 0.55) / 0.45);
           if (asm) asm.world.position.y = droneRadius * 0.07 * lift * lift;
-          // The motor close-up: a slow quarter turn on its shaft over its segment.
-          // The motor is four-fold symmetric, so it lands seated square again.
+          // The motor close-up: a slow half turn on its shaft over its segment.
+          // The bell's markings repeat every 180 degrees, so it lands matching
+          // the other three motors.
           if (motorTurn) {
             const mi = SHOTS.findIndex((x) => x.id === 'motor');
             const seg = SEGS[mi];
             const turn = THREE.MathUtils.clamp((pos - seg.start) / (seg.end - seg.start), 0, 1);
-            qSpin.setFromAxisAngle(Y_AXIS, (Math.PI / 2) * turn * turn * (3 - 2 * turn));
+            qSpin.setFromAxisAngle(Y_AXIS, Math.PI * turn * turn * (3 - 2 * turn));
             motorTurn.u.node.quaternion.copy(motorTurn.q0).multiply(qSpin);
             vA.copy(motorTurn.centre).applyQuaternion(motorTurn.q0);
             vB.copy(motorTurn.centre).applyQuaternion(motorTurn.u.node.quaternion);
@@ -900,8 +890,10 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         // clutter behind the subject sinks into the dark.
         const subjectDist = camera.position.distanceTo(cam.target);
         const fk = THREE.MathUtils.clamp(lastBright / 0.85, 0, 1);
-        fog.near = THREE.MathUtils.lerp(subjectDist * 1.05, subjectDist + droneRadius * 0.1, fk);
-        fog.far = THREE.MathUtils.lerp(subjectDist * 2.8, subjectDist + droneRadius * 0.8, fk);
+        // Never into the subject: the near plane is past its own depth.
+        const reach = curReach;
+        fog.near = THREE.MathUtils.lerp(subjectDist * 1.05, subjectDist + reach + droneRadius * 0.1, fk);
+        fog.far = THREE.MathUtils.lerp(subjectDist * 2.8, subjectDist + reach + droneRadius * 0.8, fk);
         renderer.render(scene, camera);
         updateCaptions(pos);
         if (Math.abs(pos - lastP) > 1e-5) {

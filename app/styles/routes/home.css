@@ -566,7 +566,15 @@
 /* On short laptops the list scrolls, never the whole kit: the button stays in
    view. 470 px is the header, the title, the size switch, the kit heading, the
    note and the button. */
-.film-end .hero-build-parts {
+.film .film-end .hero-buy--guide .hero-build-parts {
   max-height: min(390px, calc(100svh - 470px));
   overflow-y: auto;
+}
+/* The stack offer card and the buy-now/pre-order switch take room above the
+   list: it gives that room back. */
+.film .film-end .hero-buy--guide:has(.hero-stack-offer) .hero-build-parts {
+  max-height: min(390px, calc(100svh - 600px));
+}
+.film .film-end .hero-buy--guide .hero-build-choice .hero-build-parts {
+  max-height: min(390px, calc(100svh - 540px));
 }
