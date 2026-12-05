@@ -180,6 +180,21 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
       right: phone || hidden || !p ? 0 : sr.right - p.left + 8,
       top: phone ? 0 : head && !hidden ? head.bottom - sr.top + 12 : 92,
       bottom: phone ? 0 : hidden ? 96 : 24,
+      // The heading's box: the bench keeps its parts out of it.
+      reserve:
+        phone || !head
+          ? null
+          : (() => {
+              const mark = st.querySelector('.bench-mark svg')?.getBoundingClientRect();
+              const line = st.querySelector('.bench-line')?.getBoundingClientRect();
+              if (!mark || !line) return null;
+              return {
+                x0: Math.min(mark.left, line.left) - sr.left,
+                y0: mark.top - sr.top,
+                x1: Math.max(mark.right, line.right) - sr.left,
+                y1: line.bottom - sr.top,
+              };
+            })(),
     });
   }, []);
   useEffect(() => {

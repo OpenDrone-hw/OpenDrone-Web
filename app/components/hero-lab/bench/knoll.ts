@@ -23,7 +23,7 @@ export type KnollItem = {
   aside?: boolean;
 };
 
-export type KnollSlot = {id: string; x: number; y: number};
+export type KnollSlot = {id: string; x: number; y: number; line: number};
 export type KnollGroupBox = {group: string; row: number; x0: number; y0: number; x1: number; y1: number; count: number; aside?: boolean};
 export type KnollLayout = {
   slots: Map<string, KnollSlot>;
@@ -100,7 +100,7 @@ export function knoll(items: KnollItem[], opts: {maxWidth: number; unit: number}
       if (gi) x += g.aside && !line.groups[gi - 1].aside ? gapAside : gapGroup;
       const x0 = x;
       for (const it of g.items) {
-        slots.set(it.id, {id: it.id, x: x + it.w / 2, y: cy});
+        slots.set(it.id, {id: it.id, x: x + it.w / 2, y: cy, line: li});
         x += it.w + g.gap;
       }
       x -= g.gap;

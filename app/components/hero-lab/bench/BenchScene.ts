@@ -23,13 +23,17 @@ export type BenchEvents = {
   onFailed: (why: unknown) => void;
 };
 
+/** Screen room the overlays take, and the heading's box (stage pixels) that
+ *  the parts above the boards keep clear of on the bench. */
+export type Insets = {right: number; top: number; bottom: number; reserve?: {x0: number; y0: number; x1: number; y1: number} | null};
+
 export type BenchScene = {
   setSelected(roles: ReadonlySet<MatRole>): void;
   setHover(role: MatRole | null): void;
   focus(role: MatRole | null): void;
   build(on: boolean): void;
   /** Screen room the overlays take: the right panel and the header. */
-  setInsets(insets: {right: number; top: number; bottom: number}): void;
+  setInsets(insets: Insets): void;
   /** Any input during the opening: straight to the mat. */
   skipIntro(): void;
   dispose(): void;
@@ -84,6 +88,8 @@ type Part = {
   dur: number;
   /** Arc height of the flight home. */
   arc: number;
+  /** Layout line on the mat. */
+  line: number;
   /** Hover lift, 0 to 1, and where it is going. */
   lv: number;
   lto: number;
@@ -378,7 +384,7 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
 
   let W = 1;
   let H = 1;
-  let insets = {right: 0, top: 0, bottom: 0};
+  let insets: Insets = {right: 0, top: 0, bottom: 0};
 
   // ---------------------------------------------------------------- state
   let asm: Assembly | null = null;
@@ -819,6 +825,7 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
         t0: tm.t0 * scale,
         dur: tm.dur * durScale,
         arc: Math.min(droneR * 0.9, droneR * 0.12 + dist * 0.35),
+        line: slot.line,
         lv: 0,
         lto: 0,
         shadow: null,
@@ -857,8 +864,44 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     });
 
     // The mat.
+    // Keep the heading's corner clear: from the bench camera, every line above
+    // the boards that runs under the heading slides right until it clears it.
+    let shiftMax = 0;
+    const r = insets.reserve;
+    const boardLine = (roleParts.get('flight-controller') ?? roleParts.get('esc') ?? [])[0]?.line;
+    if (r && boardLine !== undefined) {
+      Object.assign(cam, matView());
+      applyCam();
+      a.parts.updateMatrixWorld(true);
+      const toMat = (sx: number, sy: number) => {
+        ndc.set((sx / W) * 2 - 1, -(sy / H) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        return ray.ray.intersectPlane(plane, hit) ? {x: hit.x, y: -hit.z} : null;
+      };
+      // Up to the top of the screen: what sits above the heading is under the header.
+      const a0 = toMat(r.x0, 0);
+      const a1 = toMat(r.x1, r.y1);
+      if (a0 && a1) {
+        const pad = unit * 1.6;
+        const box = {x0: Math.min(a0.x, a1.x), x1: Math.max(a0.x, a1.x) + pad, y0: Math.min(a0.y, a1.y) - pad, y1: Math.max(a0.y, a1.y)};
+        for (let line = 0; line < boardLine; line++) {
+          const ps = parts.filter((p) => p.line === line);
+          let dx = 0;
+          for (const p of ps) {
+            const hitY = p.fy + p.fh / 2 > box.y0 && p.fy - p.fh / 2 < box.y1;
+            if (hitY && p.fx - p.fw / 2 < box.x1) dx = Math.max(dx, box.x1 - (p.fx - p.fw / 2));
+          }
+          if (!dx) continue;
+          for (const p of ps) {
+            p.fx += dx;
+            p.pK.x += dx;
+          }
+          shiftMax = Math.max(shiftMax, dx);
+        }
+      }
+    }
     const margin = unit * 3.2;
-    matSize = {w: layout.width + margin * 2, h: layout.height + margin * 2.4};
+    matSize = {w: layout.width + margin * 2 + shiftMax * 2, h: layout.height + margin * 2.4};
     const asideBox = layout.groups.filter((g) => g.aside);
     const aside = asideBox.length
       ? {
@@ -885,16 +928,16 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     a.parts.add(decal);
     // Each part's soft contact shadow and its highlight, under it on the mat.
     const soft = softRect();
-    const plane = new THREE.PlaneGeometry(1, 1);
+    const quad = new THREE.PlaneGeometry(1, 1);
     for (const p of parts) {
       // A wire or an antenna covers little of its box: the sun's shadow is enough.
       if (LIE_ACROSS.has(p.kind) || p.kind === 'antenna') continue;
       const sm = new THREE.MeshBasicMaterial({map: soft, color: 0x000000, transparent: true, depthWrite: false, opacity: 0});
-      p.shadow = new THREE.Mesh(plane, sm);
+      p.shadow = new THREE.Mesh(quad, sm);
       p.shadow.position.set(p.fx, p.fy, 0.0003);
       p.shadow.renderOrder = -1;
       const hm = new THREE.MeshBasicMaterial({map: soft, color: 0xfbb600, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, toneMapped: false});
-      p.halo = new THREE.Mesh(plane, hm);
+      p.halo = new THREE.Mesh(quad, hm);
       const hp = Math.min(droneR * 0.12, Math.max(p.fw, p.fh) * 0.8);
       p.halo.scale.set(p.fw + hp, p.fh + hp, 1);
       p.halo.position.set(p.fx, p.fy, 0.0004);
@@ -908,7 +951,7 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
       decalMat.dispose();
       decalTex.dispose();
       soft.dispose();
-      plane.dispose();
+      quad.dispose();
       for (const p of parts) {
         p.shadow?.material.dispose();
         p.halo?.material.dispose();
