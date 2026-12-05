@@ -580,3 +580,15 @@
 .film .film-end .hero-buy--guide .hero-build-choice .hero-build-parts {
   max-height: min(390px, calc(100svh - 540px));
 }
+
+/* One left edge in the kit column: rows and button flush with the heading. */
+.film-end .hero-build-parts {
+  padding-left: 0;
+  padding-right: 0;
+}
+.film-end .hero-build-buy,
+.film-end .hero-build-add {
+  margin-left: 0;
+  margin-right: 0;
+  width: 100%;
+}

@@ -50,9 +50,9 @@ export const PANELS: Panel[] = [
   // Its flag puts a crisp dark band across flat carbon seen from high above,
   // so a top-down plate reads as black lacquer with a highlight edge, not as a
   // uniform silver sheen.
-  {at: [-3.66, 6.4, -3.93], size: [5, 7.8], colour: [2.1, 2.05, 1.95], form: 'card', flag: [0.8, 0.93]},
+  {at: [-3.66, 6.4, -3.93], size: [5, 7.8], colour: [2.1, 2.05, 1.95], form: 'card', flag: [0.74, 0.82]},
   // A strip camera-left of the motor close-up: a crisp line down the bell.
-  {at: [2.5, 1.5, -4.33], size: [0.35, 5], colour: [5, 4.9, 4.7]},
+  {at: [1.5, 1.5, -4.33], size: [0.5, 5], colour: [9, 8.8, 8.4]},
 ];
 
 /** Builds the environment texture. The caller disposes it. */

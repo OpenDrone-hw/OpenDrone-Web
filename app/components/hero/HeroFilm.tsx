@@ -199,9 +199,11 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       c.width = c.height = 128;
       const g = c.getContext('2d')!;
       const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-      grad.addColorStop(0, 'rgba(40,36,32,0.8)');
-      grad.addColorStop(0.55, 'rgba(34,31,28,0.45)');
-      grad.addColorStop(1, 'rgba(34,31,28,0)');
+      // Brighter than the contact shadow is dark, and wider than it, so a lit
+      // ring of floor shows around the shadow.
+      grad.addColorStop(0, 'rgba(78,70,61,0.72)');
+      grad.addColorStop(0.5, 'rgba(62,56,49,0.42)');
+      grad.addColorStop(1, 'rgba(48,43,38,0)');
       g.fillStyle = grad;
       g.fillRect(0, 0, 128, 128);
       const t = new THREE.CanvasTexture(c);
@@ -345,7 +347,9 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
             // background colour instead of below it.
             .replace(
               '#include <fog_fragment>',
-              'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, uDimS) * uDimB;\n#include <fog_fragment>',
+              // Toward the background colour (#0b0a09, output space), not black:
+              // a dimmed part sinks into the dark instead of cutting a hole in it.
+              'gl_FragColor.rgb = mix(vec3(0.043, 0.039, 0.035), mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, uDimS), uDimB);\n#include <fog_fragment>',
             );
         };
         // Both tiers are one program; only the uniforms differ.
@@ -460,7 +464,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       for (const u of focus) {
         if (core.has(u) || ghostUnits.has(u)) continue;
         const c = tmpBox.setFromObject(u.node).getCenter(new THREE.Vector3());
-        if (!coreSphere || c.distanceTo(coreSphere.center) < coreSphere.radius * 1.3) u.node.traverse((o) => mid.add(o));
+        if (!shot.restFar && (!coreSphere || c.distanceTo(coreSphere.center) < coreSphere.radius * 1.3)) u.node.traverse((o) => mid.add(o));
       }
       asm.parts.traverse((o) => {
         if (!(o instanceof THREE.Mesh) || o.userData.disc) return;
@@ -645,7 +649,9 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         // End on the part, a little in from its silhouette on the caption side.
         const rPx = (s.radius / Math.max(1e-6, s.center.distanceTo(camera.position))) * (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
         const span = Math.max(1, Math.hypot(x - x0, y - y0));
-        const k = Math.min(0.9, (rPx * 0.15) / span);
+        // Most callouts end near the subject's centre (the MCU sits there); the
+        // ESC's centre is a field of FETs, so its line stops nearer its edge.
+        const k = Math.min(0.9, (rPx * (shot.id === 'esc' ? 0.55 : 0.15)) / span);
         const x1 = x + (x0 - x) * k;
         const y1 = y + (y0 - y) * k;
         line.setAttribute('x1', x0.toFixed(1));
@@ -687,8 +693,8 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       grad.addColorStop(0, 'rgba(22,22,24,0.25)');
       grad.addColorStop(0.2, 'rgba(22,22,24,0.3)');
       grad.addColorStop(0.6, 'rgba(24,24,27,0.42)');
-      grad.addColorStop(0.88, 'rgba(24,24,27,0.25)');
-      grad.addColorStop(1, 'rgba(24,24,27,0)');
+      grad.addColorStop(0.86, 'rgba(24,24,27,0.25)');
+      grad.addColorStop(0.97, 'rgba(24,24,27,0)');
       g.fillStyle = grad;
       g.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
@@ -707,7 +713,10 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
     // The motor in its close-up turns slowly on its shaft (local y) over the hold.
     let motorTurn: {u: Unit; q0: THREE.Quaternion; centre: THREE.Vector3} | null = null;
     let alive = 0;
-    let spin = 0;
+    // Props clocked 60 degrees (half their 120 degree blade spacing) on the
+    // shaft: from the wide shots' angles no blade points at the lens, where it
+    // would foreshorten into a sliver that reads as a prop standing on edge.
+    let spin = Math.PI / 3;
     // Seconds since the last shot arrived, or -1 when away from it.
     let armT = -1;
     const qSpin = new THREE.Quaternion();
@@ -767,7 +776,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           const disc = new THREE.Mesh(discGeo, discMat);
           disc.userData.disc = true;
           const discQ = q0.clone().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis));
-          disc.scale.copy(u.node.scale).multiplyScalar(sweep || Math.max(size.x, size.y, size.z) / 2);
+          disc.scale.copy(u.node.scale).multiplyScalar((sweep || Math.max(size.x, size.y, size.z) / 2) * 0.94);
           disc.visible = false;
           disc.renderOrder = 2;
           u.node.parent?.add(disc);
@@ -878,9 +887,9 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           shadowMat.opacity = 0.8 * seated * (1 - 0.4 * lift);
           poolMat.opacity = seated;
           pool.position.set(droneCentre.x, floorY - droneRadius * 0.025, droneCentre.z);
-          pool.scale.setScalar(droneRadius * 1.7);
+          pool.scale.setScalar(droneRadius * 2.1);
           shadow.position.set(droneCentre.x, floorY - droneRadius * 0.02, droneCentre.z);
-          shadow.scale.setScalar(droneRadius * 1.1);
+          shadow.scale.setScalar(droneRadius * 0.95);
         }
         if (movingNodes.size) updateHeroMatrices(movingNodes);
         scene.updateMatrixWorld();
