@@ -300,7 +300,7 @@ export class Stage {
       };
     }
     if (name === 'cover') {
-      return {target: this.droneCentre.clone(), dist: fitDist(this.droneRadius, 24, 1.18), yaw: 2.58, pitch: 0.62, fov: 24, sx: 0, sy: -0.12};
+      return {target: this.droneCentre.clone(), dist: fitDist(this.droneRadius, 24, 1.12), yaw: 2.58, pitch: 0.62, fov: 24, sx: 0, sy: -0.04};
     }
     return null;
   }
@@ -310,7 +310,7 @@ export class Stage {
     // page's step curve, with an ease into the first move off the drawing.
     const lift = this.fcLift(ph);
     const keys: Array<[number, CamKey | null]> = [
-      [CH.copper - 0.45, this.key('top')],
+      [CH.copper - 0.36, this.key('top')],
       [CH.copper, this.key('stack')],
       [CH.fc, this.key('fc')],
       [CH.esc, this.key('esc', lift)],
@@ -328,12 +328,15 @@ export class Stage {
       // Off the drawing the camera starts from rest; chapter moves already
       // ride the step's own curve.
       if (i === 0) t = ease.inQuad(t);
+      // Into the cover the camera backs out early, before the parts fly in,
+      // so nothing passes through the lens.
+      const td = b === CH.cover ? 1 - (1 - t) ** 3 : t;
       const sep = Math.min(1, A.target.distanceTo(B.target) / Math.max(1e-6, this.droneRadius * 0.6));
       const arc = Math.sin(Math.PI * t);
       const yawDelta = Math.atan2(Math.sin(B.yaw - A.yaw), Math.cos(B.yaw - A.yaw));
       return {
-        target: A.target.clone().lerp(B.target, t),
-        dist: Math.exp(THREE.MathUtils.lerp(Math.log(A.dist), Math.log(B.dist), t)) * (1 + 0.35 * arc * sep),
+        target: A.target.clone().lerp(B.target, td),
+        dist: Math.exp(THREE.MathUtils.lerp(Math.log(A.dist), Math.log(B.dist), td)) * (1 + 0.35 * arc * sep * (b === CH.cover ? 0 : 1)),
         yaw: A.yaw + yawDelta * t,
         pitch: THREE.MathUtils.lerp(A.pitch, B.pitch, t) + 0.08 * arc * sep,
         fov: THREE.MathUtils.lerp(A.fov, B.fov, t),
@@ -352,12 +355,12 @@ export class Stage {
   /** Copper spread (0 flat .. 1 apart), brightness and mesh state per board. */
   private copperAt(role: string, ph: number) {
     if (role === 'fc') {
-      const rise = smoother(span(ph, CH.copper - 0.42, CH.copper));
+      const rise = smoother(span(ph, CH.copper - 0.36, CH.copper));
       const fuse = smoother(span(ph, CH.copper + 0.05, CH.copper + 0.5));
       const spread = rise * (1 - fuse);
       const meet = CH.copper + 0.5;
       const flash = Math.exp(-(((ph - meet) / 0.06) ** 2));
-      const on = span(ph, CH.copper - 0.58, CH.copper - 0.48);
+      const on = span(ph, CH.copper - 0.5, CH.copper - 0.42);
       const off = 1 - span(ph, meet, meet + 0.3);
       // Flat and top-down at the hand-off only the top layer shows, so it
       // matches the outline the drawing left; the rest appear as they rise.
@@ -401,7 +404,9 @@ export class Stage {
     for (const s of this.stacks) {
       const c = this.copperAt(s.board.role, ph);
       for (const u of s.units) {
-        u.node.visible = c.mesh;
+        // The receiver's antenna lead waits for the assembly: in the close-up
+        // it would cut across the lens.
+        u.node.visible = c.mesh && (u.kind !== 'rxant' || ph > CH.rx + 0.3);
         u.node.position.copy(u.base);
         if (s.board.role === 'fc' && lift > 0) u.node.position.add(offsetAt(u.moves, 0.32 * lift, tmp));
       }
@@ -424,8 +429,8 @@ export class Stage {
     }
 
     // Everything else flies home over the last chapter, frame first.
-    const t0 = CH.rx + 0.08;
-    const t1 = CH.cover - 0.1;
+    const t0 = CH.rx + 0.3;
+    const t1 = CH.cover - 0.04;
     for (const [u, k] of this.arrival) {
       const start = t0 + k * (t1 - t0) * 0.55;
       const q = smoother(span(ph, start, start + (t1 - t0) * 0.45));

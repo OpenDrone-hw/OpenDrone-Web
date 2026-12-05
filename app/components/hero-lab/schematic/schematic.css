@@ -147,8 +147,8 @@
   left: 0;
   right: 0;
   margin: 0 auto;
-  bottom: clamp(5.5rem, 11vh, 7.5rem);
-  width: min(44rem, 90vw);
+  bottom: 1.6rem;
+  width: min(40rem, 50vw);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -367,6 +367,14 @@
   height: auto;
   display: block;
 }
+.sx-chapter--cover .sx-note {
+  margin-top: 0.7rem;
+  font-size: 0.78rem;
+}
+.sx-chapter--cover .sx-cover__line {
+  font-size: 1.15rem;
+  margin-bottom: 0.8rem;
+}
 .sx-cover__line {
   margin: 0 0 1.1rem;
   font-family: var(--font-display);
@@ -532,7 +540,7 @@
 /* ---------------------------------------------------------------- static */
 
 .sx--static {
-  padding-top: var(--header-height, 72px);
+  padding-top: 0;
 }
 .sx-s-hero {
   position: relative;
@@ -540,8 +548,8 @@
 }
 .sx-s-drawing {
   position: relative;
-  height: min(46vh, 26rem);
-  margin: 0 calc(var(--sx-pad) * -1);
+  height: min(34vh, 20rem);
+  margin: -1rem calc(var(--sx-pad) * -1) 0.5rem;
 }
 .sx-s-drawing canvas {
   position: absolute;
@@ -551,6 +559,15 @@
 }
 .sx-s-copy {
   max-width: 36rem;
+}
+@media (max-width: 820px) {
+  .sx-s-copy .sx-hero-title {
+    font-size: 2.4rem;
+    margin-bottom: 0.8rem;
+  }
+  .sx-s-copy .sx-body--lead {
+    font-size: 1rem;
+  }
 }
 .sx-s-copy .sx-sizes,
 .sx-s-copy .sx-actions {

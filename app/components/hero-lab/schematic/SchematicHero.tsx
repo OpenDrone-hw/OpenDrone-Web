@@ -661,7 +661,7 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
       const cells = sheetCells(fcSheets.length, W, H);
       // The opening frame: the MCU sheet across the screen, right of the copy.
       const openCell = {x: W * 0.4, y: H * 0.1, w: W * 0.58, h: H * 0.84};
-      const toOutline = smoother(span(pos, CH.sheets + 0.02, CH.sheets + 0.38));
+      const toOutline = smoother(span(pos, CH.sheets, CH.sheets + 0.42));
       const topSize = Math.min(W * 0.36, H * 0.56);
       if (stage3d) stage3d.topSize = topSize;
       fcSheets.forEach((sh, i) => {
@@ -687,15 +687,15 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
         if (toOutline > 0) {
           const k = toOutline;
           pl = {cx: lerp(pl.cx, W / 2, k), cy: lerp(pl.cy, H / 2, k), scale: pl.scale * lerp(1, 0.25, k)};
-          alpha *= 1 - smoother(span(pos, CH.sheets + 0.05, CH.sheets + 0.34));
+          alpha *= 1 - smoother(span(pos, CH.sheets + 0.08, CH.sheets + 0.4));
         }
         if (pos >= CH.copper - 0.3) alpha = 0;
         list.push({sheet: sh, ...pl, progress: isMain ? progress : progress, alpha, width: lerp(0.85, 0.7, Math.min(1, pos))});
       });
       if (S.outline) {
         const o = S.outline;
-        const draw = smoother(span(pos, CH.sheets + 0.12, CH.sheets + 0.5));
-        const fade = stageReady ? 1 - span(pos, CH.copper - 0.5, CH.copper - 0.4) : 1 - span(pos, CH.fc - 0.4, CH.fc);
+        const draw = smoother(span(pos, CH.sheets + 0.16, CH.sheets + 0.56));
+        const fade = stageReady ? 1 - span(pos, CH.copper - 0.42, CH.copper - 0.34) : 1 - span(pos, CH.fc - 0.4, CH.fc);
         const scale = topSize / o.box.w;
         if (draw > 0 && fade > 0 && pos < CH.fc) list.push({sheet: o, cx: W / 2, cy: H / 2, scale, progress: draw, alpha: fade, width: 1.1});
       }
@@ -726,7 +726,7 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
       gtx.restore();
 
       // -------- 3D
-      const glOn = stageReady ? span(pos, CH.copper - 0.6, CH.copper - 0.48) : 0;
+      const glOn = stageReady ? span(pos, CH.copper - 0.52, CH.copper - 0.42) : 0;
       host.style.opacity = String(glOn);
       if (stage3d && glOn > 0) stage3d.render(pos);
 
@@ -854,8 +854,8 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
               to sky.
             </h1>
             <p className="sx-body sx-body--lead">
-              Every board in this drone is open: the KiCad schematic, the copper, the parts list. Behind this text, the {fcFacts.name}{' '}
-              schematic is drawing itself from the published file.
+              Every board in this drone is open: the KiCad schematic, the copper, the parts list. On the right, the {fcFacts.name}{' '}
+              schematic draws itself from the published file.
             </p>
             <Picker data={data} className="sx-sizes" />
             <KitActions comingSoon={comingSoon} />
@@ -948,7 +948,7 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
           </span>
         </nav>
 
-        <a href="#kit" className={`sx-pill${active === 0 ? ' is-hidden' : ''}`} onClick={toKit} tabIndex={active === 0 ? -1 : 0}>
+        <a href="#kit" className={`sx-pill${active === 0 || active === CH.cover ? ' is-hidden' : ''}`} onClick={toKit} tabIndex={active === 0 || active === CH.cover ? -1 : 0}>
           <span className="sx-pill__name">{sizeLabel} kit</span>
           {kitCount ? (
             <span className="sx-pill__meta">
