@@ -172,7 +172,11 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
   useEffect(() => {
     sceneRef.current?.focus(open);
     // On a phone the facts sit under the mat: bring them up to the part.
-    if (open && matchMedia('(max-width: 768px)').matches) panel.current?.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'nearest'});
+    // The panel's top comes to just past the middle: the part above, its facts below.
+    const p = panel.current;
+    if (open && p && matchMedia('(max-width: 768px)').matches) {
+      scrollTo({top: p.getBoundingClientRect().top + scrollY - innerHeight * 0.55, behavior: reduced ? 'auto' : 'smooth'});
+    }
   }, [open, reduced]);
 
   useEffect(() => {
@@ -392,7 +396,7 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
               <HeroWordmark progress={1} className="is-filled" />
             </h1>
             <p className="bench-line">
-              Every part of the {size}″ build, laid out. Open hardware, every design file on GitHub.
+              Every part of the {size}″ build, laid out to scale. The boards and the frame are open hardware, every design file on GitHub.
             </p>
           </header>
 

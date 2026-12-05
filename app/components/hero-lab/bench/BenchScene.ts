@@ -557,8 +557,8 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
       const d = dim.get(role)?.v ?? 0;
       for (const m of mats as THREE.MeshStandardMaterial[]) {
         const base = m.userData.base as THREE.Color;
-        m.color.copy(base).multiplyScalar(1 - 0.78 * d);
-        m.envMapIntensity = (m.userData.env as number) * (1 - 0.8 * d);
+        m.color.copy(base).multiplyScalar(1 - 0.86 * d);
+        m.envMapIntensity = (m.userData.env as number) * (1 - 0.86 * d);
       }
     }
   }
@@ -822,7 +822,6 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     sc.updateProjectionMatrix();
 
     ready = true;
-    if (new URLSearchParams(location.search).has('benchdebug')) (window as unknown as {__bench: unknown}).__bench = {cam, insets, matSize, W, H, layout, dim, roleMats};
     // The opening: the drone as the brand shows it, then it lays itself out
     // on the mat while the camera rises over the bench.
     if (opts.intro && !reduced) {
@@ -833,9 +832,9 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
       introTimer = setTimeout(() => {
         if (disposed || !intro || buildTarget !== 1) return;
         buildTarget = 0;
-        apartRate = 1.1;
+        apartRate = 1.3;
         moveCam(matView(), buildTotal / apartRate);
-      }, 1300);
+      }, 1800);
     } else Object.assign(cam, matView());
     camTo = {...cam};
     refreshDim();
