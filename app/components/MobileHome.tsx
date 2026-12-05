@@ -60,8 +60,9 @@ const HOME_LEDGER: Array<{key: string; value?: string; countUp?: boolean}> = [
 ];
 
 /**
- * Phone homepage (≤768px). The desktop homepage IS the WebGL hero scene +
- * scroll-pinned choreography (DesktopHome in routes/_index.tsx) - ~6.3 MB of
+ * Phone homepage (≤768px), also the static homepage for desktops without a
+ * hardware GPU or with reduced motion. The desktop homepage is the WebGL
+ * film (components/hero/HomeFilm) - several MB of
  * GLBs and a scroll story tuned for a mouse, deliberately never loaded on a
  * phone. This is the mobile counterpart: not a plain fallback but a hero in its
  * own right - the animated wordmark, a floating "stack" of the real board

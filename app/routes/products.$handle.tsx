@@ -517,7 +517,7 @@ function repoName(url: string | null | undefined): string | null {
 
 /**
  * Client-only loader for the exploded 3D frame viewer. The viewer pulls in
- * three.js + @react-three/fiber, so - like the homepage's HeroScene - we
+ * three.js + @react-three/fiber, so - like the homepage's film - we
  * code-split it and import it in the browser only, keeping the r3f runtime
  * out of the server render and the PDP's initial chunk.
  */

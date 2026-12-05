@@ -48,17 +48,17 @@ export type ShotDef = {
  * down onto the flight controller, low across the stack for the ESC, low and
  * sideways on the receiver, top-down on the bare frame with everything floating
  * around it, and the motor last, closest. It all goes back together and the
- * drone comes alive beside the parts list.
+ * drone runs a motor test beside the parts list.
  */
 export const SHOTS: ShotDef[] = [
-  {id: 'open', explode: 0, fill: 1.28, yaw: 0.52, pitch: 0.1, fov: 26, shift: [0.2, -0.05], travel: 0, hold: 0.7},
-  {id: 'apart', explode: 1, fill: 1.3, yaw: 0.98, pitch: 0.4, fov: 26, shift: [0.04, 0], roll: 0.06, travel: 1.4, hold: 1.1},
-  {id: 'fc', beat: 'fc', explode: 1, focus: 'fc', frameKinds: ['fc'], fill: 0.6, yaw: 0.85, pitch: 1.18, fov: 15, shift: [0.3, 0], dim: 0.85, travel: 1, hold: 0.8},
-  {id: 'esc', beat: 'esc', explode: 1, focus: 'esc', frameKinds: ['esc'], fill: 0.64, yaw: 0.22, pitch: 0.3, fov: 14, shift: [0.3, 0.04], dim: 0.85, travel: 0.8, hold: 0.8},
-  {id: 'rx', beat: 'rx', explode: 1, focus: 'rx', frameKinds: ['rx'], fill: 0.5, yaw: 1.65, pitch: 0.24, fov: 13, shift: [0.3, 0], dim: 0.85, travel: 0.8, hold: 0.8},
-  {id: 'frame', beat: 'frame', explode: 1, focus: 'frame', fill: 1.04, yaw: 0.7, pitch: 1.42, fov: 22, shift: [0.22, 0], dim: 0.55, travel: 1, hold: 0.8},
-  {id: 'motor', beat: 'motor', explode: 1, focus: 'motor', frameKinds: ['motor'], fill: 0.66, yaw: -0.15, pitch: 0.22, fov: 13, shift: [0.3, 0.02], dim: 0.85, travel: 1.1, hold: 0.9},
-  {id: 'built', explode: 0, fill: 0.9, yaw: 0.5, pitch: 0.26, fov: 24, shift: [-0.36, -0.02], travel: 1.4, hold: 1.2},
+  {id: 'open', explode: 0, fill: 1.55, yaw: 0.52, pitch: 0.1, fov: 26, shift: [0.3, 0.06], travel: 0, hold: 1.1},
+  {id: 'apart', explode: 1, fill: 1.3, yaw: 0.98, pitch: 0.48, fov: 26, shift: [0.04, 0], roll: 0.06, travel: 1.4, hold: 0.7},
+  {id: 'fc', beat: 'fc', explode: 1, focus: 'fc', frameKinds: ['fc'], fill: 0.6, yaw: 0.85, pitch: 1.05, fov: 15, shift: [0.3, 0], dim: 0.85, travel: 1, hold: 1},
+  {id: 'esc', beat: 'esc', explode: 1, focus: 'esc', frameKinds: ['esc'], fill: 0.64, yaw: 0.22, pitch: 0.3, fov: 14, shift: [0.3, 0.04], dim: 0.85, travel: 0.8, hold: 1},
+  {id: 'rx', beat: 'rx', explode: 1, focus: 'rx', frameKinds: ['rx'], fill: 0.5, yaw: 1.65, pitch: 0.24, fov: 13, shift: [0.3, 0], dim: 0.85, travel: 0.6, hold: 0.8},
+  {id: 'frame', beat: 'frame', explode: 1, focus: 'frame', fill: 1.04, yaw: 0.7, pitch: 1.42, fov: 22, shift: [0.22, 0], dim: 0.55, travel: 1, hold: 0.9},
+  {id: 'motor', beat: 'motor', explode: 1, focus: 'motor', frameKinds: ['motor'], fill: 0.8, yaw: -0.15, pitch: 0.12, fov: 13, shift: [0.3, 0.02], dim: 0.85, travel: 1.1, hold: 1.3},
+  {id: 'built', explode: 0, fill: 1.08, yaw: 0.42, pitch: 0.32, fov: 24, shift: [0.32, -0.02], travel: 1.4, hold: 1.2},
 ];
 
 export type Segment = {index: number; start: number; travelEnd: number; end: number};
@@ -150,4 +150,21 @@ export function lerpAngle(a: number, b: number, t: number) {
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
+}
+
+/** Product pages and short links use these names for the same places. */
+const SHOT_ALIASES: Record<string, string> = {
+  motors: 'motor',
+  radio: 'rx',
+  build: 'built',
+  'build-guide': 'built',
+  kit: 'built',
+  parts: 'built',
+};
+
+/** Scroll fraction (0..1) of a shot's hold for a URL hash (/#fc, /#motors), or null. */
+export function shotScroll(hash: string, shots: readonly ShotDef[] = SHOTS): number | null {
+  const id = SHOT_ALIASES[hash] ?? hash;
+  const i = shots.findIndex((s) => s.id === id);
+  return i < 0 ? null : holdCentre(timeline(shots)[i]);
 }

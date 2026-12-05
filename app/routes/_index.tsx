@@ -18,10 +18,10 @@ import '../styles/routes/home.css';
 /**
  * The homepage's words live in `content/copy/home.json`, shared with
  * `MobileHome` (its keys are prefixed `m_`; the Shop label is one key used by
- * both layouts so it is edited once). Everything else here is machinery -
- * scroll progress, reveal windows, splash phases, the `--hero-p` custom
- * property - and none of it is copy. Product titles, prices and the load
- * manifest's piece labels are runtime data, not editable strings.
+ * both layouts so it is edited once). The desktop film lives in
+ * `components/hero/`; its callout copy is the beat copy in
+ * `public/models/<design>/studio.json`. Product titles and prices are runtime
+ * data, not editable strings.
  */
 export const meta: Route.MetaFunction = ({location}) =>
   buildSeoMeta({

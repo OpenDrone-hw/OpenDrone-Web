@@ -1,5 +1,6 @@
 import {Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore} from 'react';
-import {Await} from 'react-router';
+import {Await, useRouteLoaderData} from 'react-router';
+import type {loader as RootLoader} from '~/root';
 import {Link} from '~/components/nav';
 import {Txt} from '~/components/Txt';
 import {HeroWordmark} from '~/components/HeroWordmark';
@@ -9,6 +10,7 @@ import {HeroStackOffer} from '~/components/HeroStackOffer';
 import {SceneErrorBoundary} from '~/components/SceneErrorBoundary';
 import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
 import type {HeroBuild} from '~/lib/hero-build';
+import {shotScroll} from './shots';
 import {CommunitySection} from '~/components/Discord';
 import {OpenHardwareLedger} from '~/components/MobileHome';
 import type {DiscordCounts} from '~/lib/discord-community';
@@ -82,16 +84,31 @@ export function HomeFilm({
   useEffect(() => {
     const hash = location.hash.slice(1).toLowerCase();
     if (!hash || !section.current) return;
-    void import('./HeroFilm').then(({shotScroll}) => {
-      const f = shotScroll(hash);
-      const sec = section.current;
-      if (f === null || !sec) return;
-      const top = sec.getBoundingClientRect().top + scrollY;
-      scrollTo({top: top + f * (sec.offsetHeight - innerHeight), behavior: 'instant' as ScrollBehavior});
-    });
+    const f = shotScroll(hash);
+    const sec = section.current;
+    if (f === null) return;
+    const top = sec.getBoundingClientRect().top + scrollY;
+    scrollTo({top: top + f * (sec.offsetHeight - innerHeight), behavior: 'instant' as ScrollBehavior});
   }, []);
 
-  const endHeading = useRef<HTMLParagraphElement>(null);
+  // Global PUBLIC_COMING_SOON gate, as the kit reads it; fail closed.
+  const comingSoon = useRouteLoaderData<typeof RootLoader>('root')?.comingSoon ?? true;
+  // The kit's own links carry the variant the film shows (5-inch: the 30x30
+  // ESC, the 2306 motor), so a callout opens the same product the kit lists.
+  const [partLinks, setPartLinks] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve(heroBuilds).then((builds) => {
+      const build = builds.find((b) => b.size === size);
+      if (live) setPartLinks(Object.fromEntries((build?.parts ?? []).map((p) => [p.handle, p.url])));
+    }).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [heroBuilds, size]);
+
+  const endHeading = useRef<HTMLHeadingElement>(null);
+  const lastFocus = useRef<HTMLElement | null>(null);
   const toEnd = (e: React.MouseEvent | React.FocusEvent | null, smooth = true) => {
     const sec = section.current;
     if (!sec) return;
@@ -101,13 +118,21 @@ export function HomeFilm({
     if (Math.abs(scrollY - y) < 4) return;
     scrollTo({top: y, behavior: reduced || !smooth ? ('instant' as ScrollBehavior) : 'smooth'});
   };
+  // Both the skip link and the parts-list button land focus on the kit's
+  // heading, so keyboard and screen reader users arrive where the eye does.
   const skipToEnd = (e: React.MouseEvent) => {
     toEnd(e, false);
     endHeading.current?.focus({preventScroll: true});
   };
+  const goToList = (e: React.MouseEvent) => {
+    toEnd(e);
+    endHeading.current?.focus({preventScroll: true});
+  };
 
   // The static page clears the fixed site header itself only on phones.
-  if (can3D === false) return <div className="film-fallback">{fallback}</div>;
+  // Reduced motion gets the static page too: 7.6 screens of pinned film is
+  // motion it asked not to have, cut or not.
+  if (can3D === false || reduced) return <div className="film-fallback">{fallback}</div>;
   return (
     <>
     <div className="film" ref={section} style={{height: `${FILM_VH}vh`}} data-open="">
@@ -118,20 +143,41 @@ export function HomeFilm({
         <div className="film-vignette" aria-hidden="true" />
         <div className="film-grain" aria-hidden="true" />
 
-        <div className="film-open">
+        <div
+          className="film-open"
+          onFocus={(e) => {
+            // Shift-Tab back into the opening brings the opening back.
+            const t = e.target as HTMLElement;
+            if (t.matches(':focus-visible') && t !== lastFocus.current && scrollY > (section.current?.offsetTop ?? 0) + 4) {
+              scrollTo({top: section.current?.offsetTop ?? 0, behavior: 'instant' as ScrollBehavior});
+            }
+            lastFocus.current = t;
+          }}
+        >
           <h1 className="film-open__mark" aria-label="OpenDrone">
             <HeroWordmark progress={1} className="is-filled" />
           </h1>
           <Txt id="home.film_line" as="p" className="film-open__line" fallback="Open-source drone parts, designed in Belgium." />
           <div className="film-open__actions">
-            <a href="#build" className="film-btn" onClick={(e) => toEnd(e)}>
-              <Txt id="home.film_cta" fallback="See the parts list" />
+            {comingSoon ? (
+              // Nothing can be bought yet: the honest first action is the
+              // launch list, the same place the kit's button goes.
+              <Link prefetch="intent" to="/newsletter" className="film-btn">
+                <Txt id="home.build_notify" fallback="Get launch news" />
+              </Link>
+            ) : null}
+            <a href="#build" className={comingSoon ? 'film-link' : 'film-btn'} onClick={goToList}>
+              <Txt id="home.film_to_list" fallback="See the parts list" />
+              {comingSoon ? <span aria-hidden="true"> ↓</span> : null}
             </a>
-            <Link prefetch="intent" to="/products" className="film-link">
-              <Txt id="home.m_browse" fallback="Browse the full catalog" />
-              <span aria-hidden="true"> →</span>
-            </Link>
+            {comingSoon ? null : (
+              <Link prefetch="intent" to="/products" className="film-link">
+                <Txt id="home.m_browse" fallback="Browse the full catalog" />
+                <span aria-hidden="true"> →</span>
+              </Link>
+            )}
           </div>
+          <Txt id="home.film_parts_only" as="p" className="film-open__note" fallback="Parts, not a ready-to-fly drone." />
           <p className="film-open__proof">
             <Txt id="home.m_ledger_licence_value" />
             <span aria-hidden="true">·</span>
@@ -146,28 +192,25 @@ export function HomeFilm({
         {can3D ? (
           <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
             <Suspense fallback={null}>
-              <HeroFilm model={`od${size}`} section={section} reduced={reduced} onFailed={() => setCan3D(false)} />
+              <HeroFilm model={`od${size}`} section={section} partLinks={partLinks} onFailed={() => setCan3D(false)} />
             </Suspense>
           </SceneErrorBoundary>
-        ) : null}
-        {can3D ? (
-          <div className="film-cue" aria-hidden="true">
-            <Txt id="home.scroll_hint" fallback="scroll to explore" />
-            <span className="film-cue__line" />
-          </div>
         ) : null}
 
         <div
           className="film-end"
           id="build"
           onFocus={(e) => {
-            // Keyboard focus only: a mouse click in the kit must not move the page.
-            if ((e.target as HTMLElement).matches(':focus-visible')) toEnd(null, false);
+            // Keyboard focus only (a mouse click in the kit must not move the
+            // page), and not a tab regaining focus on the same element.
+            const t = e.target as HTMLElement;
+            if (t.matches(':focus-visible') && t !== lastFocus.current) toEnd(null, false);
+            lastFocus.current = t;
           }}
         >
-          <p className="film-end__title" ref={endHeading} tabIndex={-1}>
+          <h2 className="film-end__title" ref={endHeading} tabIndex={-1}>
             <Txt id="home.film_end" fallback="Choose your parts." />
-          </p>
+          </h2>
           <div className="film-end__sizes" role="group" aria-label="Airframe size">
             {HERO_AIRFRAMES.map((a) => (
               <button
@@ -210,6 +253,9 @@ export function HomeFilm({
     </div>
     <div className="film-after">
       <OpenHardwareLedger />
+      <Link prefetch="intent" to="/products" className="film-btn film-after__browse">
+        <Txt id="home.m_browse" fallback="Browse the full catalog" />
+      </Link>
       <CommunitySection counts={discord} />
     </div>
     </>

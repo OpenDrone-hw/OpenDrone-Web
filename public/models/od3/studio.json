@@ -51,11 +51,11 @@
     {
       "id": "motor",
       "title": "OpenMotor",
-      "note": "1604",
+      "note": "1604, 2850KV",
       "select": {
         "group": "motor"
       },
-      "caption": "Brushless, sold per motor, four per quad.",
+      "caption": "Brushless, four per quad. An OEM motor, not an open design.",
       "hint": "Three wires each to the ESC.",
       "href": "/products/openmotor",
       "handle": "openmotor",

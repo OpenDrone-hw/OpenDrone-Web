@@ -51,11 +51,11 @@
     {
       "id": "motor",
       "title": "OpenMotor",
-      "note": "2306",
+      "note": "2306, 1950KV, 6S",
       "select": {
         "group": "motor"
       },
-      "caption": "Brushless, sold per motor, four per quad.",
+      "caption": "Brushless, four per quad. An OEM motor, not an open design.",
       "hint": "Three wires each to the ESC.",
       "href": "/products/openmotor",
       "handle": "openmotor",

@@ -256,8 +256,7 @@
 .film-leaders { z-index: 2; }
 .film-caption { z-index: 3; }
 .film-open,
-.film-end,
-.film-cue { z-index: 4; }
+.film-end { z-index: 4; }
 .film-fallback {
   padding-top: var(--header-height, 72px);
 }
@@ -292,18 +291,15 @@
   pointer-events: none;
 }
 .film[data-open] .film-open,
-.film-open:focus-within {
+.film-open:has(:focus-visible) {
   pointer-events: auto;
-}
-.film-open:focus-within {
-  opacity: 1;
 }
 .film-open__mark {
   margin: 0;
   line-height: 0;
 }
 .film-open__mark .hero-wordmark-svg {
-  height: clamp(2.6rem, 4.6vw, 4.4rem);
+  height: clamp(3.6rem, 6.2vw, 6.6rem);
   width: auto;
 }
 .film-open__line {
@@ -355,40 +351,6 @@
   outline-offset: 4px;
 }
 
-/* A thin scroll cue: a line that keeps drawing downward. */
-.film-cue {
-  position: absolute;
-  right: clamp(1.5rem, 5vw, 5rem);
-  bottom: clamp(2rem, 9vh, 6rem);
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  opacity: var(--film-open);
-}
-.film-cue__line {
-  position: relative;
-  width: 1px;
-  height: 3rem;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--color-text) 15%, transparent);
-}
-.film-cue__line::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--color-text-muted);
-  animation: film-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-}
-@keyframes film-cue {
-  0% { transform: translateY(-100%); }
-  60%, 100% { transform: translateY(100%); }
-}
-
 /* Part callouts: a mono drawing label with a leader line to the part. */
 .film-leaders {
   position: absolute;
@@ -404,7 +366,7 @@
   opacity: 0;
 }
 .film-leaders circle {
-  fill: var(--color-gold);
+  fill: var(--color-text);
   opacity: 0;
 }
 .film-caption {
@@ -437,7 +399,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   line-height: 1.6;
-  color: color-mix(in srgb, var(--color-text) 52%, transparent);
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
 }
 .film-caption__link {
   display: inline-block;
@@ -446,13 +408,20 @@
   font-size: 0.7rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--color-gold);
+  color: color-mix(in srgb, var(--color-text) 86%, transparent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 4px;
+}
+.film-caption__link:hover {
+  color: var(--color-text);
 }
 
-/* Last shot: the rebuilt drone on the left, the kit on the right. */
+/* Last shot: the parts list on the left, the rebuilt drone on the right with
+   its nose turned toward it. */
 .film-end {
   position: absolute;
-  right: clamp(1.5rem, 4vw, 4rem);
+  left: clamp(1.5rem, 5vw, 5rem);
   top: calc(var(--header-height, 72px) + 1.5rem);
   bottom: 2rem;
   width: min(25rem, 34vw);
@@ -461,7 +430,7 @@
   justify-content: center;
   gap: 1.1rem;
   opacity: var(--film-end);
-  transform: translateX(calc((1 - var(--film-end)) * 32px));
+  transform: translateX(calc((1 - var(--film-end)) * -32px));
   pointer-events: none;
 }
 .film[data-end] .film-end {
@@ -503,7 +472,6 @@
   overflow: auto;
 }
 @media (prefers-reduced-motion: reduce) {
-  .film-cue__line::after { animation: none; }
   .film-canvas canvas { transition: none; }
 }
 
@@ -516,7 +484,7 @@
   font-size: 0.68rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--color-text) 48%, transparent);
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
 }
 .film-open__proof a {
   color: inherit;
@@ -549,4 +517,31 @@
   padding: clamp(4rem, 10vh, 8rem) max(clamp(1.5rem, 5vw, 5rem), calc((100% - 72rem) / 2));
   display: grid;
   gap: clamp(3rem, 8vh, 6rem);
+}
+
+.film-open__note {
+  margin: 0.9rem 0 0;
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+}
+.film-after__browse {
+  justify-self: start;
+}
+/* The kit on the film: no card box, no gold but the button. */
+.film-end .hero-build-guide,
+.film-end .hero-build-choice {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+.film-end input[type='checkbox'] {
+  accent-color: var(--color-text);
+}
+
+/* .hero-buy--guide brings the kit's list caps and type sizes, but also a fixed
+   width and pointer-events: auto from the old floating card. On the film the
+   panel decides both: the kit must never catch a click while it is invisible. */
+.film-end .hero-buy--guide {
+  pointer-events: inherit;
+  width: auto;
+  max-width: none;
 }

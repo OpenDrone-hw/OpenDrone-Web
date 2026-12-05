@@ -4,6 +4,7 @@ import {updateHeroMatrices} from '~/lib/hero-geometry';
 import {heroCaption} from '~/lib/product-content';
 import {Link} from '~/components/nav';
 import {Txt} from '~/components/Txt';
+import {copyText} from '~/lib/copy';
 import {applyExplode, loadAssembly, offsetAt, type Assembly, type BeatCopy, type Unit} from './assets';
 import {dressStudio} from './studio';
 import {
@@ -34,14 +35,6 @@ const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const SEGS = timeline(SHOTS);
 
 
-/** Scroll fraction (0..1) of a shot's hold, for deep links (/#fc, /#motors). */
-export function shotScroll(hash: string): number | null {
-  // Product pages and short links use these names for the same places.
-  const alias: Record<string, string> = {motors: 'motor', radio: 'rx', build: 'built', 'build-guide': 'built', kit: 'built', parts: 'built'};
-  const id = alias[hash] ?? hash;
-  const i = SHOTS.findIndex((s) => s.id === id);
-  return i < 0 ? null : holdCentre(SEGS[i]);
-}
 
 type CamState = {target: THREE.Vector3; box: THREE.Vector3[]; yaw: number; pitch: number; fov: number; roll: number; shift: [number, number]};
 
@@ -61,22 +54,23 @@ export type HeroFilmProps = {
   model: string;
   /** The tall section whose scroll drives the film. */
   section: RefObject<HTMLElement | null>;
-  reduced?: boolean;
+  /** Product page per handle, with the variant the film shows. */
+  partLinks?: Record<string, string>;
   onReady?: () => void;
   /** The film cannot run (load failed, context lost, frame threw): show the static page. */
   onFailed?: () => void;
 };
 
-export function HeroFilm({model, section, reduced: reducedProp = false, onReady, onFailed}: HeroFilmProps) {
+export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: HeroFilmProps) {
   const host = useRef<HTMLDivElement>(null);
   const captionRefs = useRef<Array<HTMLDivElement | null>>([]);
   const lineRefs = useRef<Array<SVGLineElement | null>>([]);
   const dotRefs = useRef<Array<SVGCircleElement | null>>([]);
   const focusShot = useRef<((i: number) => void) | null>(null);
+  // The element that last took focus: a tab regaining focus re-fires focus on
+  // it, and that must not jump the page back to its shot.
+  const lastFocus = useRef<HTMLElement | null>(null);
   const [beats, setBeats] = useState<BeatCopy[]>([]);
-  // Read every frame, so a change of preference never rebuilds the GPU context.
-  const reducedRef = useRef(reducedProp);
-  reducedRef.current = reducedProp;
   const failedRef = useRef(onFailed);
   failedRef.current = onFailed;
 
@@ -172,7 +166,6 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
     // A breath of hand-held life: the view leans a degree toward the pointer.
     const lean = {x: 0, y: 0, tx: 0, ty: 0};
     const onPointer = (e: PointerEvent) => {
-      if (reducedRef.current) return;
       lean.tx = (e.clientX / innerWidth) * 2 - 1;
       lean.ty = (e.clientY / innerHeight) * 2 - 1;
       wake();
@@ -183,6 +176,9 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
     /* ------------------------------------------------------------ studio */
     const studio = dressStudio(renderer, scene);
     cleanup.push(() => studio.dispose());
+    // Depth: what lies well behind the subject sinks into the background.
+    const fog = new THREE.Fog(0x0b0a09, 1, 3);
+    scene.fog = fog;
 
     // A soft contact shadow for the assembled drone: a radial gradient disc.
     const shadowTex = (() => {
@@ -258,7 +254,9 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
         return m.get(key)!;
       };
       states = SHOTS.map((shot) => {
-        const b = frameAt(shot.explode, shot) ?? new THREE.Box3(new THREE.Vector3(-0.1, -0.1, -0.1), new THREE.Vector3(0.1, 0.1, 0.1));
+        // A part not loaded yet (a deep link on a cold load) frames the drone
+        // that is there; the camera eases onto the part once it lands.
+        const b = frameAt(shot.explode, shot) ?? frameAt(shot.explode, {...shot, focus: undefined, frameKinds: undefined}) ?? new THREE.Box3(new THREE.Vector3(-0.1, -0.1, -0.1), new THREE.Vector3(0.1, 0.1, 0.1));
         const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(
           (i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z),
         );
@@ -289,28 +287,39 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
     };
 
     /* ------------------------------------------------------------ focus dim */
-    // Parts outside the shot's group render through dimmed twins of their
-    // materials, so the shown part reads without a spotlight that would break
-    // the one-studio lighting.
-    const twins = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+    // Parts outside the shot's subject render through twins of their materials
+    // that are fully lit, then darkened and desaturated in the shader after
+    // lighting and tone mapping: they keep their form (highlights, gradients)
+    // and simply step back, under the same one-studio light. Two tiers: the
+    // subject's own hardware (grommets, screws) steps back a little, the rest
+    // of the drone a lot.
+    type Tier = 'mid' | 'far';
+    const tierU: Record<Tier, {uDimB: {value: number}; uDimS: {value: number}}> = {
+      mid: {uDimB: {value: 1}, uDimS: {value: 1}},
+      far: {uDimB: {value: 1}, uDimS: {value: 1}},
+    };
+    const twins = new Map<string, THREE.MeshStandardMaterial>();
     const twinSet = new Set<THREE.MeshStandardMaterial>();
-    const twinOf = (m: THREE.Material) => {
-      if (twinSet.has(m as THREE.MeshStandardMaterial)) return m as THREE.MeshStandardMaterial;
-      let t = twins.get(m);
+    const twinOf = (m: THREE.Material, tier: Tier) => {
+      const src = ((m.userData?.normal as THREE.Material | undefined) ?? m) as THREE.MeshStandardMaterial;
+      const key = `${src.uuid}|${tier}`;
+      let t = twins.get(key);
       if (!t) {
-        const src = m as THREE.MeshStandardMaterial;
         t = src.clone();
-        // With envMap null three uses scene.environmentIntensity and ignores
-        // envMapIntensity, so the dim would never reach the reflections.
-        t.envMap = studio.env;
-        t.userData = {
-          normal: src,
-          colour: src.color.clone(),
-          metal: src.metalness,
-          env: scene.environmentIntensity,
-          coat: (src as THREE.MeshPhysicalMaterial).clearcoat ?? 0,
+        t.userData = {normal: src};
+        const u = tierU[tier];
+        t.onBeforeCompile = (shader) => {
+          shader.uniforms.uDimB = u.uDimB;
+          shader.uniforms.uDimS = u.uDimS;
+          shader.fragmentShader = shader.fragmentShader
+            .replace('void main() {', 'uniform float uDimB;\nuniform float uDimS;\nvoid main() {')
+            .replace(
+              '#include <premultiplied_alpha_fragment>',
+              'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, uDimS) * uDimB;\n#include <premultiplied_alpha_fragment>',
+            );
         };
-        twins.set(m, t);
+        t.customProgramCacheKey = () => `dim-${tier}`;
+        twins.set(key, t);
         twinSet.add(t);
       }
       return t;
@@ -356,7 +365,7 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
       const right = new THREE.Vector3().crossVectors(fwd, WORLD_UP).normalize();
       const up = new THREE.Vector3().crossVectors(right, fwd);
       const samples: THREE.Vector3[] = [];
-      for (const a of [-0.7, 0, 0.7]) for (const b of [-0.7, 0, 0.7]) samples.push(subj.center.clone().addScaledVector(right, a * subj.radius).addScaledVector(up, b * subj.radius));
+      for (const a of [-0.8, -0.4, 0, 0.4, 0.8]) for (const b of [-0.8, -0.4, 0, 0.4, 0.8]) samples.push(subj.center.clone().addScaledVector(right, a * subj.radius).addScaledVector(up, b * subj.radius));
       const out = new Set<Unit>();
       const subjDist = eye.distanceTo(subj.center);
       const halfV = THREE.MathUtils.degToRad(st.fov) / 2;
@@ -376,7 +385,7 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
         for (const p of samples) {
           ray.origin.copy(eye);
           ray.direction.copy(p).sub(eye).normalize();
-          if (ray.intersectBox(tmpBox, hit) && hit.distanceTo(eye) < eye.distanceTo(p) - subj.radius * 0.6) {
+          if (ray.intersectBox(tmpBox, hit) && hit.distanceTo(eye) < eye.distanceTo(p) - subj.radius * 0.1) {
             out.add(u);
             break;
           }
@@ -406,30 +415,37 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
       for (const u of focus) if (!ghostUnits.has(u)) u.node.traverse((o) => keep.add(o));
       const ghost = new Set<THREE.Object3D>();
       for (const u of ghostUnits) u.node.traverse((o) => ghost.add(o));
+      const mid = new Set<THREE.Object3D>();
+      for (const u of focus) if (!core.has(u) && !ghostUnits.has(u)) u.node.traverse((o) => mid.add(o));
       asm.parts.traverse((o) => {
-        if (!(o instanceof THREE.Mesh) || keep.has(o)) return;
+        if (!(o instanceof THREE.Mesh)) return;
         if (ghost.has(o)) {
           o.material = ghostOf(o.material as THREE.Material);
           ghosted.push(o);
-        } else {
-          o.material = twinOf(o.material as THREE.Material);
+        } else if (mid.has(o) && core.size < focus.size) {
+          o.material = twinOf(o.material as THREE.Material, 'mid');
+          dimmed.push(o);
+        } else if (!keep.has(o)) {
+          o.material = twinOf(o.material as THREE.Material, 'far');
           dimmed.push(o);
         }
       });
     };
     let lastBright = -1;
-    const setBrightness = (b: number) => {
-      if (Math.abs(b - lastBright) < 1e-3) return;
-      lastBright = b;
-      for (const t of twinSet) {
-        const u = t.userData;
-        // Metalness stays: fading it turns a dimmed gold metal into a bright
-        // orange matte surface. Albedo, reflections and coat step back together.
-        t.color.copy(u.colour).multiplyScalar(b);
-        t.envMapIntensity = u.env * b * b;
-        if (t instanceof THREE.MeshPhysicalMaterial) t.clearcoat = u.coat * b;
+    /** amount: the shot's dim, 0 (none) to about 0.85 (a part close-up). */
+    const setBrightness = (amount: number) => {
+      if (Math.abs(amount - lastBright) < 1e-3) return;
+      lastBright = amount;
+      const k = Math.min(1, amount / 0.85);
+      tierU.far.uDimB.value = 1 - 0.84 * k;
+      tierU.far.uDimS.value = 1 - 0.65 * k;
+      tierU.mid.uDimB.value = 1 - 0.5 * k;
+      tierU.mid.uDimS.value = 1 - 0.35 * k;
+      for (const g of ghostSet) {
+        g.opacity = 1 - 0.92 * k;
+        // Mostly opaque (mid crossfade): write depth, or its back faces show.
+        g.depthWrite = g.opacity > 0.6;
       }
-      for (const g of ghostSet) g.opacity = 0.07 + 0.93 * b * b;
     };
 
     /* ---------------------------------------------------------- the camera */
@@ -458,16 +474,14 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
         d = Math.max(d, -fD.dot(fF));
       }
       const tanV = Math.tan(THREE.MathUtils.degToRad(s.fov) / 2);
-      return Math.max(h / (fill * tanV), w / (fill * tanV * camera.aspect)) + d * 0.5;
+      // A shifted subject has less room on its far side: fit that side.
+      const roomX = 1 - Math.abs(s.shift[0]) * 0.5;
+      const roomY = 1 - Math.abs(s.shift[1]) * 0.5;
+      return Math.max(h / (fill * tanV * roomY), w / (fill * tanV * camera.aspect * roomX)) + d * 0.5;
     };
     const solveCamera = (p: number) => {
       if (!states.length) return;
-      let ph = playhead(SEGS, p);
-      if (reducedRef.current && ph.from !== ph.to) {
-        // Reduced motion: cut between shots instead of travelling.
-        const i = ph.raw < 0.5 ? ph.from : ph.to;
-        ph = {from: i, to: i, t: 1, raw: 1, holding: i, holdT: 0.5};
-      }
+      const ph = playhead(SEGS, p);
       const A = states[ph.from];
       const B = states[ph.to];
       const t = ph.t;
@@ -479,14 +493,14 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
       want.target.lerpVectors(A.target, B.target, t);
       let yaw = lerpAngle(A.yaw, B.yaw, t);
       let pitch = THREE.MathUtils.lerp(A.pitch, B.pitch, t);
-      if (!reducedRef.current && ph.from !== ph.to) {
+      if (ph.from !== ph.to) {
         // Pull out and crane up between two subjects far apart, then dive in.
         const sep = Math.min(1, A.target.distanceTo(B.target) / Math.max(1e-6, droneRadius));
         const arc = Math.sin(Math.PI * ph.raw);
         dist *= 1 + 0.45 * arc * sep;
         pitch += 0.1 * arc * sep;
       }
-      if (!reducedRef.current && ph.holding >= 0) {
+      if (ph.holding >= 0) {
         // A slow push while the hold plays, so scrolling never stops the picture.
         dist *= 1 - 0.05 * ph.holdT;
         yaw += 0.05 * (ph.holdT - 0.5);
@@ -506,7 +520,7 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
       return ph;
     };
     const applyCamera = (dt: number) => {
-      const k = reducedRef.current || !camSeeded ? 0 : 0.14;
+      const k = camSeeded ? 0.14 : 0;
       const keys = ['x', 'y', 'z'] as const;
       keys.forEach((a, i) => {
         cam.target[a] = k ? damp(cam.target[a], want.target[a], camVel[i], k, dt) : want.target[a];
@@ -564,9 +578,12 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
         const y = (-tmpV.y * 0.5 + 0.5) * H;
         // From just right of the title's first line (offsets: no forced layout,
         // the caption only ever moves by transform).
+        // The title's text span (inline): its width is the text, not the block;
+        // offsets are relative to the caption box, its offset parent.
         const title = box.firstElementChild as HTMLElement | null;
-        const x0 = box.offsetLeft + (title ? title.offsetLeft + Math.min(title.offsetWidth, title.scrollWidth) : box.offsetWidth) + 18;
-        const y0 = box.offsetTop + (title ? title.offsetTop + Math.min(28, title.offsetHeight / 2) : 14);
+        const text = title?.firstElementChild as HTMLElement | null;
+        const x0 = box.offsetLeft + (text ? text.offsetLeft + text.offsetWidth : box.offsetWidth) + 14;
+        const y0 = box.offsetTop + (title ? title.offsetTop + Math.min(26, title.offsetHeight / 2) : 14);
         // End on the part, a little in from its silhouette on the caption side.
         const rPx = (s.radius / Math.max(1e-6, s.center.distanceTo(camera.position))) * (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
         const span = Math.max(1, Math.hypot(x - x0, y - y0));
@@ -597,8 +614,35 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
     const prevPos = new THREE.Vector3();
     const movingNodes = new Set<THREE.Object3D>();
     // Props spin about their own hub axis (CAD z), around their own centre.
-    type Spinner = {u: Unit; q0: THREE.Quaternion; axis: THREE.Vector3; centre: THREE.Vector3; dir: number};
+    type Spinner = {u: Unit; q0: THREE.Quaternion; axis: THREE.Vector3; centre: THREE.Vector3; dir: number; disc: THREE.Mesh; discQ: THREE.Quaternion};
     let spinners: Spinner[] = [];
+    // A spinning prop reads as a soft disc, the way an eye or a camera sees it.
+    const discTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      const grad = g.createRadialGradient(64, 64, 6, 64, 64, 64);
+      // A light haze, densest at the hub, with the brighter rim where the
+      // blade tips travel fastest and catch the light.
+      grad.addColorStop(0, 'rgba(30,30,32,0.95)');
+      grad.addColorStop(0.16, 'rgba(120,120,126,0.22)');
+      grad.addColorStop(0.75, 'rgba(150,150,156,0.14)');
+      grad.addColorStop(0.93, 'rgba(200,200,206,0.3)');
+      grad.addColorStop(1, 'rgba(200,200,206,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    discTex.colorSpace = THREE.SRGBColorSpace;
+    const discMat = new THREE.MeshBasicMaterial({map: discTex, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide});
+    const discGeo = new THREE.CircleGeometry(1, 48);
+    cleanup.push(() => {
+      discTex.dispose();
+      discMat.dispose();
+      discGeo.dispose();
+    });
+    // The motor in its close-up turns slowly on its shaft (local y) over the hold.
+    let motorTurn: {u: Unit; q0: THREE.Quaternion; centre: THREE.Vector3} | null = null;
     let alive = 0;
     let spin = 0;
     // Seconds since the last shot arrived, or -1 when away from it.
@@ -628,16 +672,42 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
               : size.y <= size.z
                 ? new THREE.Vector3(0, 1, 0)
                 : new THREE.Vector3(0, 0, 1);
-          return {u, q0, axis, centre: box.getCenter(new THREE.Vector3()), dir: /ccw/i.test(u.label) ? -1 : 1};
+          const centre = box.getCenter(new THREE.Vector3());
+          // The disc is the prop's sibling, not its child: a prop node can be a
+          // mesh itself, and hiding the blades must not hide the disc.
+          const disc = new THREE.Mesh(discGeo, discMat);
+          const discQ = q0.clone().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis));
+          const span = [size.x, size.y, size.z].sort((a, b) => b - a)[0];
+          disc.scale.copy(u.node.scale).multiplyScalar(span / 2);
+          disc.visible = false;
+          disc.renderOrder = 2;
+          u.node.parent?.add(disc);
+          movingNodes.add(disc);
+          return {u, q0, axis, centre, dir: /ccw/i.test(u.label) ? -1 : 1, disc, discQ};
         });
+      const shotMotor = SHOTS.find((x) => x.id === 'motor');
+      const mu = shotMotor ? groupUnits(shotMotor).find((u) => u.kind === 'motor') : undefined;
+      if (mu) {
+        const box = new THREE.Box3();
+        mu.node.updateWorldMatrix(true, true);
+        const inv = mu.node.matrixWorld.clone().invert();
+        mu.node.traverse((o) => {
+          if (o instanceof THREE.Mesh) {
+            o.geometry.computeBoundingBox();
+            box.union(o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv));
+          }
+        });
+        motorTurn = {u: mu, q0: mu.node.quaternion.clone(), centre: box.getCenter(new THREE.Vector3())};
+      }
     };
+    const Y_AXIS = new THREE.Vector3(0, 1, 0);
     const frame = () => {
       try {
         const now = performance.now();
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         clock += dt;
-        pos = reducedRef.current ? target : damp(pos, target, posVel, 0.22, dt);
+        pos = damp(pos, target, posVel, 0.22, dt);
         if (Math.abs(pos - target) < 1e-5) pos = target;
         lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 3));
         lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 3));
@@ -661,28 +731,55 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
           }
           const f = focusAt(SHOTS, ph);
           setDim(f.amount > 0.001 ? f.shot : -1);
-          setBrightness(1 - f.amount);
+          setBrightness(f.amount);
           // Alive: from the last shot's arrival. Props spool up over about a
           // second, then a slow idle; the drone lifts a little and breathes.
           const last = SEGS[SEGS.length - 1];
           // Like a motor test on the bench: the props spool up, hold, spool
           // down, and the drone settles. Once per arrival, then the GPU rests.
-          const there = !reducedRef.current && ready && pos > last.travelEnd - (last.travelEnd - last.start) * 0.05;
+          const there = ready && pos > last.travelEnd - (last.travelEnd - last.start) * 0.05;
           if (!there) armT = -1;
           else armT = armT < 0 ? 0 : armT + dt;
+          // Throttle: 0.7 s spool up, 1.4 s hold, 1.8 s coast down.
           const ramp = (x: number) => x * x * (3 - 2 * x);
-          const blip = armT < 0 ? 0 : armT < 0.9 ? ramp(armT / 0.9) : armT < 2.3 ? 1 : armT < 4 ? 1 - ramp((armT - 2.3) / 1.7) : 0;
-          alive += (blip - alive) * (1 - Math.exp(-dt * 8));
-          if (alive < 1e-3 && blip === 0) alive = 0;
-          spin += dt * alive * Math.PI * 2 * 3.1;
+          const throttle = armT < 0 ? 0 : armT < 0.7 ? ramp(armT / 0.7) : armT < 2.1 ? 1 : armT < 3.9 ? 1 - ramp((armT - 2.1) / 1.8) : 0;
+          alive += (throttle - alive) * (1 - Math.exp(-dt * 10));
+          if (alive < 1e-3 && throttle === 0) alive = 0;
+          // Up to 40 rev/s: past a few rev/s the blades blur into a disc.
+          spin += dt * alive * alive * Math.PI * 2 * 40;
+          const blur = Math.min(1, Math.max(0, (alive - 0.15) / 0.3));
+          discMat.opacity = blur;
           for (const sp of spinners) {
             qSpin.setFromAxisAngle(sp.axis, spin * sp.dir);
             sp.u.node.quaternion.copy(sp.q0).multiply(qSpin);
             vA.copy(sp.centre).applyQuaternion(sp.q0);
             vB.copy(sp.centre).applyQuaternion(sp.u.node.quaternion);
             sp.u.node.position.add(vA).sub(vB);
+            sp.disc.visible = blur > 0.01;
+            // On the hub, wherever the explode and the spin put the prop.
+            sp.disc.position.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(sp.u.node.quaternion).add(sp.u.node.position);
+            sp.disc.quaternion.copy(sp.discQ);
+            // The blades hide under the disc once it is dense enough to cover them.
+            sp.u.node.traverse((o) => {
+              if (o !== sp.disc && o instanceof THREE.Mesh) o.visible = blur < 0.75;
+            });
           }
-          if (asm) asm.world.position.y = droneRadius * 0.045 * alive;
+          // Lift follows thrust: nothing below about half throttle, and it lands
+          // before the props stop.
+          const lift = Math.max(0, (alive - 0.55) / 0.45);
+          if (asm) asm.world.position.y = droneRadius * 0.05 * lift * lift;
+          // The motor close-up: a slow turn on its shaft, out and back within its
+          // own segment, so it is seated square on its arm everywhere else.
+          if (motorTurn) {
+            const mi = SHOTS.findIndex((x) => x.id === 'motor');
+            const seg = SEGS[mi];
+            const turn = THREE.MathUtils.clamp((pos - seg.start) / (seg.end - seg.start), 0, 1);
+            qSpin.setFromAxisAngle(Y_AXIS, THREE.MathUtils.degToRad(40) * Math.sin(Math.PI * turn));
+            motorTurn.u.node.quaternion.copy(motorTurn.q0).multiply(qSpin);
+            vA.copy(motorTurn.centre).applyQuaternion(motorTurn.q0);
+            vB.copy(motorTurn.centre).applyQuaternion(motorTurn.u.node.quaternion);
+            motorTurn.u.node.position.add(vA).sub(vB);
+          }
           shadowMat.opacity = 0.55 * Math.max(0, 1 - e * 3) * (1 - 0.45 * alive);
           shadow.position.set(droneCentre.x, floorY - droneRadius * 0.02, droneCentre.z);
           shadow.scale.setScalar(droneRadius * 1.1);
@@ -691,6 +788,9 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
         scene.updateMatrixWorld();
         prevPos.copy(cam.pos);
         applyCamera(dt);
+        const subjectDist = camera.position.distanceTo(cam.target);
+        fog.near = subjectDist * 1.05;
+        fog.far = subjectDist * 2.8;
         renderer.render(scene, camera);
         updateCaptions(pos);
         if (Math.abs(pos - lastP) > 1e-5) {
@@ -711,7 +811,7 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
           Math.abs(lean.ty - lean.y) < 1e-3 &&
           !moving(prevPos, cam.pos) &&
           Math.abs(cam.fov - want.fov) < 1e-3;
-        if (settled && ready && !TEST) stop();
+        if (settled && !TEST) stop();
       } catch (err) {
         fail(err);
       }
@@ -785,7 +885,7 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
           if (disposed || !asm) return;
           // Build-in: cold loads play each chunk over a second, a cached
           // reload over a fraction, so nobody waits on a timeline.
-          const dur = reducedRef.current ? 0 : clock < 0.4 ? 0.55 : 1.1;
+          const dur = clock < 0.4 ? 0.55 : 1.1;
           const s = Math.max(clock, nextStart);
           nextStart = s + dur * 0.3;
           for (const u of landed) {
@@ -831,22 +931,34 @@ export function HeroFilm({model, section, reduced: reducedProp = false, onReady,
         )}
       </svg>
       {SHOTS.map((s, i) => {
-        if (!s.beat) return null;
-        const b = beats.find((x) => x.id === s.beat);
-        const plain = (b?.handle && heroCaption(b.handle)) || b?.caption;
+        const b = s.beat ? beats.find((x) => x.id === s.beat) : undefined;
+        // Rendered once the copy is in: an empty heading would be a dead stop.
+        if (!b) return null;
+        const plain = (b.handle && heroCaption(b.handle)) || b.caption;
         return (
           <div
             key={s.id}
             ref={(n) => void (captionRefs.current[i] = n)}
             className="film-caption"
             style={{opacity: 0}}
-            onFocus={() => focusShot.current?.(i)}
+            onFocus={(e) => {
+              const t = e.target as HTMLElement;
+              if (t.matches(':focus-visible') && t !== lastFocus.current) focusShot.current?.(i);
+              lastFocus.current = t;
+            }}
           >
-            <h2 className="film-caption__title">{b?.title}</h2>
+            <h2 className="film-caption__title">
+              <span>{b.title}</span>
+            </h2>
             {plain ? <p className="film-caption__plain">{plain}</p> : null}
-            <p className="film-caption__note">{b?.note}</p>
-            {b?.handle ? (
-              <Link prefetch="intent" className="film-caption__link" to={`/products/${b.handle}`}>
+            <p className="film-caption__note">{b.note}</p>
+            {b.handle ? (
+              <Link
+                prefetch="intent"
+                className="film-caption__link"
+                to={partLinks[b.handle] ?? `/products/${b.handle}`}
+                aria-label={(copyText('home.build_view_aria') ?? 'View {part}').replace('{part}', b.title)}
+              >
                 <Txt id="home.walkthrough_link" fallback="See the product" />
                 <span aria-hidden="true"> →</span>
               </Link>

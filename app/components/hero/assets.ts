@@ -25,7 +25,7 @@ export type ExplodeDef = {
 export type Unit = ExplodeDef & {node: THREE.Object3D; base: THREE.Vector3};
 
 export type BeatCopy = {id: string; title: string; note: string; handle?: string; caption?: string};
-type StudioJson = {yAxisUp?: boolean; beats: BeatCopy[]; lighting?: {exposure?: number}};
+type StudioJson = {yAxisUp?: boolean; beats: BeatCopy[]};
 type Chunk = {id: string; label: string; file: string; bytes: number};
 
 export type Assembly = {
@@ -36,7 +36,6 @@ export type Assembly = {
   units: Map<string, Unit>;
   groups: Record<string, string[]>;
   beats: BeatCopy[];
-  exposure: number;
   dispose(): void;
 };
 
@@ -119,7 +118,6 @@ export async function loadAssembly(
     units,
     groups: ex.groups,
     beats: studio.beats,
-    exposure: studio.lighting?.exposure ?? 1,
     dispose() {
       world.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose();
@@ -153,11 +151,15 @@ export async function loadAssembly(
   const loader = new ModelLoader().setMeshoptDecoder(MeshoptDecoder as never);
   // The first chunk in build order goes out alone at high priority (on a shared
   // link parallel downloads all finish late); the rest follow three at a time.
-  const fetchGlb = (c: Chunk, priority: 'high' | 'low') =>
-    fetch(modelUrl(folder, c.file), {signal, priority} as RequestInit).then((r) => {
+  // A download that stalls without failing must still fail, or the drone
+  // would sit half built with the GPU running: 45 s per chunk.
+  const fetchGlb = (c: Chunk, priority: 'high' | 'low') => {
+    const both = typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, AbortSignal.timeout(45_000)]) : signal;
+    return fetch(modelUrl(folder, c.file), {signal: both, priority} as RequestInit).then((r) => {
       if (!r.ok) throw new Error(`${c.file} ${r.status}`);
       return r.arrayBuffer();
     });
+  };
   // One deferred per chunk, settled when its download finishes. The first goes
   // out alone; after it lands, at most three are in flight, in build order.
   const settle: Array<{resolve: (b: ArrayBuffer) => void; reject: (e: unknown) => void}> = [];

@@ -20,7 +20,7 @@ type Panel = {
   size: [number, number];
   /** Linear HDR radiance. */
   colour: [number, number, number];
-  form?: 'rect' | 'ring';
+  form?: 'rect' | 'ring' | 'card';
 };
 
 /*
@@ -34,14 +34,18 @@ type Panel = {
  *  - low dim fill front-right: the shadow side never goes dead black
  *  - a broad low sweep behind: flat dark carbon seen at a low angle mirrors
  *    it as a soft gradient instead of the black of the room
+ *  - a gloss card behind and above, bright at the top and falling off: almost
+ *    every camera sits on the key's side, so lacquered plates and soldermask
+ *    mirror this card, not the key; it is what makes them read as glossy
  */
 export const PANELS: Panel[] = [
-  {at: [0.5, 5, 4.5], size: [5, 2.6], colour: [7.2, 6.9, 6.5]},
+  {at: [5, 4.8, 4.5], size: [5, 2.6], colour: [7.2, 6.9, 6.5]},
   {at: [-4.6, 1.7, 0.6], size: [0.35, 6], colour: [11, 8.4, 5.6]},
   {at: [-0.6, 1.7, -4.6], size: [0.35, 6], colour: [7, 7, 7.2]},
-  {at: [0, 6, 0], size: [2.2, 2.2], colour: [2.6, 2.6, 2.6], form: 'ring'},
+  {at: [0, 6, 0], size: [2.2, 2.2], colour: [1.8, 1.8, 1.8], form: 'ring'},
   {at: [4.8, 0.8, -0.4], size: [4.5, 2.6], colour: [0.14, 0.15, 0.17]},
-  {at: [-3.6, 1.3, -3.1], size: [7, 2.4], colour: [0.32, 0.3, 0.28]},
+  {at: [-3.6, 1.3, -3.1], size: [7, 2.4], colour: [0.5, 0.48, 0.45]},
+  {at: [-2.5, 3.9, -3], size: [4, 4.6], colour: [3.2, 3.1, 2.95], form: 'card'},
 ];
 
 /** Builds the environment texture. The caller disposes it. */
@@ -65,8 +69,20 @@ export function buildStudioEnvironment(renderer: THREE.WebGLRenderer) {
     const g =
       p.form === 'ring'
         ? new THREE.RingGeometry(p.size[0] * 0.38, p.size[0] * 0.5, 48)
-        : new THREE.PlaneGeometry(p.size[0], p.size[1]);
+        : new THREE.PlaneGeometry(p.size[0], p.size[1], 1, p.form === 'card' ? 16 : 1);
     const m = new THREE.MeshBasicMaterial({color: new THREE.Color(...p.colour), side: THREE.DoubleSide});
+    if (p.form === 'card') {
+      // Bright at the top, falling to a tenth at the bottom: a graded reflection.
+      const pos = g.attributes.position;
+      const colours = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const t = pos.getY(i) / p.size[1] + 0.5;
+        const k = 0.1 + 0.9 * t * t;
+        colours.set([k, k, k], i * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+      m.vertexColors = true;
+    }
     const mesh = new THREE.Mesh(g, m);
     mesh.position.set(...p.at);
     mesh.lookAt(0, 0, 0);
@@ -98,7 +114,7 @@ export function dressStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene, e
 
   // Along the key softbox, weak: a little shape on matte plastics and carbon.
   const key = new THREE.DirectionalLight(0xfff4e6, 1.2);
-  key.position.set(0.5, 5, 4.5);
+  key.position.set(5, 4.8, 4.5);
   scene.add(key, key.target);
 
   return {
@@ -162,11 +178,12 @@ export function lookFor(cls: string, srgb: readonly [number, number, number]): M
       return {metalness: 0, roughness: 0.6};
     case 'rubber':
     case 'antislip':
-      return {metalness: 0, roughness: 0.82};
+      return {metalness: 0, roughness: 0.82, linear: mx > 0.6 ? [0.35, 0.35, 0.35] : undefined};
     case 'camera':
       return {metalness: 0, roughness: 0.3, linear: [0.012, 0.012, 0.013]};
     case 'tag':
-      return {metalness: 0, roughness: 0.28};
+      // The AirTag is white; capped so it never outshines the subject.
+      return {metalness: 0, roughness: 0.28, linear: mx > 0.6 ? [0.35, 0.35, 0.35] : undefined};
     case 'antenna':
       return {metalness: 0, roughness: 0.5};
     case 'fr4':
