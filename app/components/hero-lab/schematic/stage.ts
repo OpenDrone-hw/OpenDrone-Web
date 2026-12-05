@@ -289,11 +289,11 @@ export class Stage {
       if (name === 'esc') target.y += r * 0.45 * liftFc;
       return {
         target,
-        dist: fitDist(name === 'esc' ? r * 1.35 : r * 1.1, 16, name === 'esc' ? 0.62 : 0.5),
+        dist: fitDist(name === 'esc' ? r * 1.35 : r * 1.1, 16, name === 'esc' ? 0.62 : 0.58),
         // The receiver sits at the back: seen from behind and above, so the
         // stack is not in the foreground.
-        yaw: name === 'esc' ? 0.35 : -1.25,
-        pitch: name === 'esc' ? 0.42 : 0.72,
+        yaw: name === 'esc' ? 0.35 : -1.75,
+        pitch: name === 'esc' ? 0.42 : 0.95,
         fov: 16,
         sx: 0.32,
         sy: 0,
