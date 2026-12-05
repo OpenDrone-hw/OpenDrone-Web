@@ -55,6 +55,16 @@ function prefetchModel(folder: string) {
     .catch(() => prefetched.delete(folder));
 }
 
+/** The painted treeline of the static view: a seeded ragged horizon. */
+const TREELINE = (() => {
+  let d = 'M0 640';
+  for (let x = 0; x <= 1600; x += 16) {
+    const h = 14 + 10 * Math.sin(x * 0.011) + 7 * Math.sin(x * 0.047 + 1) + 4 * Math.sin(x * 0.19);
+    d += ` L${x} ${(640 - h).toFixed(1)}`;
+  }
+  return `${d} L1600 640 Z`;
+})();
+
 /** Board renders for the parts that have one, per size: the static bench. */
 const BOARD_RENDER: Record<string, Record<string, string>> = {
   '5': {fc: 'openfc-lite', esc: 'openesc-30x30', rx: 'openrx-mono'},
@@ -89,8 +99,9 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
   const reg = (k: string) => (n: HTMLElement | SVGGElement | null) => void (osdVals.current[k] = n);
 
   useEffect(() => {
-    const forced = new URLSearchParams(location.search).has('forcegl');
-    setCan3D(forced || hasHardwareWebGL());
+    // ?forcegl for headless screenshots, ?nogl to see the static version.
+    const q = new URLSearchParams(location.search);
+    setCan3D(q.has('nogl') ? false : q.has('forcegl') || hasHardwareWebGL());
   }, []);
 
   const osd = osdFor(size);
@@ -148,7 +159,7 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
       const inside = t.t > 4.6 && t.t < 5.6;
       set('rq', `${inside ? 71 + Math.round(8 * Math.sin(t.t * 9)) : 100}`);
       const ahi = v.ahi as SVGGElement | null;
-      if (ahi) ahi.setAttribute('transform', `translate(0 ${(t.pitch * 120).toFixed(1)}) rotate(${((-t.roll * 180) / Math.PI).toFixed(1)})`);
+      if (ahi) ahi.setAttribute('transform', `translate(0 ${(t.pitch * 120).toFixed(1)}) rotate(${((t.roll * 180) / Math.PI).toFixed(1)})`);
     },
     [osd.cells, fullV],
   );
@@ -339,9 +350,18 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
         <div className="fpv-view" hidden={onBench} aria-hidden={onBench}>
           <div className="fpv-sky" aria-hidden="true">
             <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
-              <path d="M0 640 L0 560 Q60 520 120 548 T260 530 T420 552 T560 520 T700 548 L700 470 L760 470 L760 548 Q840 520 960 540 T1180 528 T1380 545 T1600 530 L1600 640 Z" fill="#0d0b0b" />
-              <path d="M760 548 L760 380 L1040 380 L1040 548 Z M780 420 H1020 M780 460 H1020 M780 500 H1020" stroke="#0a0909" strokeWidth="10" fill="none" />
-              <rect x="0" y="636" width="1600" height="264" fill="#141008" />
+              <path d={TREELINE} fill="#120c0c" />
+              <g fill="#0d0a09">
+                {[612, 572, 532].map((y) => (
+                  <rect key={y} x="640" y={y} width="300" height="5" />
+                ))}
+                <rect x="640" y="528" width="150" height="4" />
+                {[644, 712, 800, 868, 934].map((x) => (
+                  <rect key={x} x={x} y="530" width="4" height="110" />
+                ))}
+                <rect x="938" y="512" width="44" height="128" />
+              </g>
+              <rect x="0" y="638" width="1600" height="262" fill="#120e08" />
             </svg>
           </div>
           <div className="fpv-canvas" ref={flyHost} aria-hidden="true" />

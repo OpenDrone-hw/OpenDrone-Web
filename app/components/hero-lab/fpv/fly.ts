@@ -275,7 +275,7 @@ void main(){
   c = mix(c, vec3(.3, .25, .19), track * smoothstep(-2., -10., p.y) * (1. - smoothstep(-48., -54., p.y)) * .7);
   vec3 V = normalize(vW - cameraPosition);
   float back = pow(max(dot(normalize(vec3(V.x, 0., V.z)), normalize(vec3(uSun.x, 0., uSun.z))), 0.), 4.);
-  vec3 light = vec3(.32, .28, .34) + vec3(1., .62, .3) * (.25 + .9 * back * (.4 + .6 * mid));
+  vec3 light = vec3(.42, .36, .42) + vec3(1., .62, .3) * (.32 + .9 * back * (.4 + .6 * mid));
   c *= light;
   gl_FragColor = vec4(fogIt(c, vW, .0055), 1.);
 }`;

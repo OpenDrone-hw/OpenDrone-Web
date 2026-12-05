@@ -71,7 +71,7 @@ export function createBench(
     const portrait = W / H < 0.9;
     if (!portrait) return s;
     // On a phone the copy sits below the drone, not beside it: centre the subject.
-    return {...s, shift: [0, b ? 0.08 : 0.06], fill: b ? s.fill * 1.15 : 0.95};
+    return {...s, shift: [0, b ? 0.08 : 0.02], fill: b ? s.fill * 1.15 : 1.3};
   };
   const tmpBox = new THREE.Box3();
   const boxAt = (e: number, shot: ShotDef) => {

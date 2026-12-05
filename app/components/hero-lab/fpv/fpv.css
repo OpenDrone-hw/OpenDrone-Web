@@ -435,6 +435,20 @@
   font-size: clamp(0.95rem, 1.1vw, 1.15rem);
   color: rgb(244 241 234 / 0.72);
 }
+.fpv-bench::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(44rem, 52vw);
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(11 10 9 / 0.88) 0%, rgb(11 10 9 / 0.6) 55%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.fpv-bench.has-part::after {
+  opacity: 1;
+}
 .fpv-bench.has-part .fpv-bench__mark {
   opacity: 0;
   transform: translate(-50%, -1.2rem);
@@ -670,6 +684,7 @@
 }
 .fpv-rail__sizes .fpv-size,
 .fpv-kit__sizes .fpv-size {
+  white-space: nowrap;
   font: inherit;
   font-size: 0.85rem;
   color: rgb(244 241 234 / 0.7);
@@ -792,13 +807,19 @@
   .fpv-bench.has-part .fpv-bench__canvas {
     bottom: 48%;
   }
+  .fpv-bench::after {
+    inset: auto 0 0 0;
+    width: auto;
+    height: 62%;
+    background: linear-gradient(0deg, rgb(11 10 9 / 0.92) 60%, transparent 100%);
+  }
   .fpv-panel {
     left: 1rem;
     right: 1rem;
     top: auto;
-    bottom: 10.5rem;
+    bottom: 12.6rem;
     width: auto;
-    max-height: 44%;
+    max-height: 38%;
     overflow-y: auto;
     justify-content: flex-start;
     gap: 0.5rem;
