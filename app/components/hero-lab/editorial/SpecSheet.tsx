@@ -64,8 +64,10 @@ export function SpecSheet({sheets, heroBuilds, stackOffer}: {sheets: Sheet[]; he
     setOpen(key);
     const el = rowRefs.current[key];
     if (el) {
-      const top = el.getBoundingClientRect().top + scrollY - 96;
-      scrollTo({top, behavior: reduced ? 'instant' : 'smooth'});
+      // scroll-margin-top keeps the target clear of the site header; the first
+      // row lands with the index heading above it, never under the header.
+      const target = el === el.parentElement?.firstElementChild ? (el.closest('.ed-index')?.querySelector('.ed-index__head') ?? el) : el;
+      target.scrollIntoView({block: 'start', behavior: reduced ? 'instant' : 'smooth'});
       el.querySelector('button')?.focus({preventScroll: true});
     }
   };
@@ -73,7 +75,7 @@ export function SpecSheet({sheets, heroBuilds, stackOffer}: {sheets: Sheet[]; he
     e.preventDefault();
     const el = document.getElementById('ed-kit');
     if (!el) return;
-    scrollTo({top: el.getBoundingClientRect().top + scrollY - 96, behavior: reduced ? 'instant' : 'smooth'});
+    el.scrollIntoView({block: 'start', behavior: reduced ? 'instant' : 'smooth'});
     el.querySelector<HTMLElement>('h2')?.focus({preventScroll: true});
   };
 
@@ -82,6 +84,8 @@ export function SpecSheet({sheets, heroBuilds, stackOffer}: {sheets: Sheet[]; he
 
   return (
     <div className="ed" data-size={sheet.size}>
+      {/* The first screen: strip, plate and figures, sized to the viewport. */}
+      <div className="ed-first">
       {/* ------------------------------------------------ masthead strip */}
       <header className="ed-strip" aria-label="Spec sheet">
         <span className="ed-strip__id">OD-{sheet.size.padStart(2, '0')} / Spec sheet</span>
@@ -113,13 +117,16 @@ export function SpecSheet({sheets, heroBuilds, stackOffer}: {sheets: Sheet[]; he
       {/* ------------------------------------------------ hero plate */}
       <section className="ed-hero" key={sheet.size}>
         <div className="ed-hero__text">
-          <h1 className="ed-mark" aria-label="OpenDrone">
-            <HeroWordmark progress={1} className="is-filled" />
+          <h1 className="ed-mark" aria-label={`OpenDrone: the parts for a ${sheet.size} inch freestyle`}>
+            <span className="ed-mark__clip">
+              <HeroWordmark progress={1} className="is-filled" />
+            </span>
+            <span className="ed-sub" aria-hidden="true">
+              <span className="ed-line">
+                <span>The parts for a {sheet.size}″ freestyle.</span>
+              </span>
+            </span>
           </h1>
-          <p className="ed-head">
-            <span className="ed-line"><span>The parts for</span></span>
-            <span className="ed-line"><span>a {sheet.size}″ freestyle.</span></span>
-          </p>
           <p className="ed-lede">
             Flight controller, ESC, receiver, motors and frame. {openCount} of {sheet.rows.length} are open hardware, every file on GitHub; the
             motors are OEM.
@@ -159,6 +166,7 @@ export function SpecSheet({sheets, heroBuilds, stackOffer}: {sheets: Sheet[]; he
           </div>
         ))}
       </dl>
+      </div>
 
       {/* ------------------------------------------------ parts index */}
       <section className="ed-index" aria-labelledby="ed-index-title">
@@ -229,91 +237,104 @@ export function SpecSheet({sheets, heroBuilds, stackOffer}: {sheets: Sheet[]; he
 
 function CoverPlate({sheet, hot, setHot, onPick}: {sheet: Sheet; hot: PartKey | null; setHot: (k: PartKey | null) => void; onPick: (k: PartKey) => void}) {
   const cover = sheet.cover;
-  if (!cover) return <div className="ed-plate ed-plate--empty" />;
+  if (!cover) return <div className="ed-plate-wrap" />;
   const d = cover.drawing;
   const W = 1000;
   const H = (W * cover.h) / cover.w;
-  const P = (p: [number, number]) => `${(p[0] * W).toFixed(1)},${(p[1] * H).toFixed(1)}`;
+  const X = (p: [number, number]) => p[0] * W;
+  const Y = (p: [number, number]) => p[1] * H;
   const wb = d.wheelbase;
   const figureWb = sheet.figures.find((f) => f.unit === 'mm');
-  // The drawing's numbers are the stated specs; the geometry only places them.
-  let wbLabel: {x: number; y: number; angle: number} | null = null;
+  // Extension lines run from each motor axis a little past the dimension line.
+  const past = (from: [number, number], to: [number, number], k = 0.04): [number, number] => [to[0] + (to[0] - from[0]) * k, to[1] + (to[1] - from[1]) * k];
+  let label: {x: number; y: number; angle: number} | null = null;
   if (wb) {
-    const [ax, ay] = [wb.a[0] * W, wb.a[1] * H];
-    const [bx, by] = [wb.b[0] * W, wb.b[1] * H];
-    wbLabel = {x: ax + (bx - ax) * 0.22, y: ay + (by - ay) * 0.22, angle: (Math.atan2(by - ay, bx - ax) * 180) / Math.PI};
+    const ang = (Math.atan2(Y(wb.b2) - Y(wb.a2), X(wb.b2) - X(wb.a2)) * 180) / Math.PI;
+    // Text sits on the side of the line away from the craft, along the
+    // extension lines' direction.
+    const ex = X(wb.a2) - X(wb.a);
+    const ey = Y(wb.a2) - Y(wb.a);
+    const el = Math.hypot(ex, ey) || 1;
+    label = {x: (X(wb.a2) + X(wb.b2)) / 2 + (ex / el) * 11, y: (Y(wb.a2) + Y(wb.b2)) / 2 + (ey / el) * 11, angle: ang};
   }
   const rowOf = (k: PartKey) => sheet.rows.find((r) => r.key === k);
   return (
-    <figure className="ed-plate">
-      <img
-        className="ed-plate__img"
-        src={cover.src}
-        srcSet={`${cover.srcHalf} 1200w, ${cover.src} 2400w`}
-        sizes="(min-width: 900px) 62vw, 100vw"
-        width={cover.w}
-        height={cover.h}
-        alt={`${sheet.name}, assembled, seen from above the front corner. Render from the CAD files.`}
-        fetchPriority="high"
-        decoding="async"
-      />
-      <svg className="ed-draw" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-        {wb && wbLabel ? (
-          <g className="ed-draw__dim">
-            <line x1={wb.a[0] * W} y1={wb.a[1] * H} x2={wb.b[0] * W} y2={wb.b[1] * H} pathLength={1} />
-            <circle cx={wb.a[0] * W} cy={wb.a[1] * H} r={3.2} />
-            <circle cx={wb.b[0] * W} cy={wb.b[1] * H} r={3.2} />
-            <g transform={`translate(${wbLabel.x} ${wbLabel.y}) rotate(${wbLabel.angle})`}>
-              <rect x={-38} y={-21} width={76} height={15} rx={2} />
-              <text x={0} y={-10} textAnchor="middle">
-                {figureWb ? `${figureWb.value} MM` : `${wb.mm} MM`}
+    <div className="ed-plate-wrap">
+      <figure className="ed-plate">
+        <img
+          className="ed-plate__img"
+          src={cover.src}
+          srcSet={`${cover.srcHalf} 1200w, ${cover.src} 2400w`}
+          sizes="(min-width: 900px) 62vw, 100vw"
+          width={cover.w}
+          height={cover.h}
+          alt={`${sheet.name}, assembled, seen from above the front corner. Render from the CAD files.`}
+          fetchPriority="high"
+          decoding="async"
+        />
+        <div className="ed-plate__sheen" style={{maskImage: `url(${cover.srcHalf})`, WebkitMaskImage: `url(${cover.srcHalf})`}} aria-hidden="true" />
+        <svg className="ed-draw" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          <defs>
+            <marker id="ed-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+              <path d="M0,1.5 L10,5 L0,8.5 z" />
+            </marker>
+          </defs>
+          {wb && label ? (
+            <g className="ed-draw__dim">
+              <line className="ed-draw__ext" x1={X(wb.a)} y1={Y(wb.a)} x2={X(past(wb.a, wb.a2))} y2={Y(past(wb.a, wb.a2))} pathLength={1} />
+              <line className="ed-draw__ext" x1={X(wb.b)} y1={Y(wb.b)} x2={X(past(wb.b, wb.b2))} y2={Y(past(wb.b, wb.b2))} pathLength={1} />
+              <line className="ed-draw__line" x1={X(wb.a2)} y1={Y(wb.a2)} x2={X(wb.b2)} y2={Y(wb.b2)} markerStart="url(#ed-arrow)" markerEnd="url(#ed-arrow)" pathLength={1} />
+              <circle cx={X(wb.a)} cy={Y(wb.a)} r={2.4} />
+              <circle cx={X(wb.b)} cy={Y(wb.b)} r={2.4} />
+              <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${label.angle} ${label.x} ${label.y})`}>
+                {figureWb ? figureWb.value : wb.mm} mm wheelbase
               </text>
             </g>
-          </g>
-        ) : null}
+          ) : null}
+          {d.prop ? (
+            <g className="ed-draw__prop">
+              <polygon points={d.prop.points.map((p) => `${X(p).toFixed(1)},${Y(p).toFixed(1)}`).join(' ')} />
+            </g>
+          ) : null}
+          {d.callouts.map((c) => (
+            <g key={c.key} className={`ed-draw__call${hot === c.key ? ' is-hot' : ''}`}>
+              <line x1={X(c.at)} y1={Y(c.at)} x2={X(c.label)} y2={Y(c.label)} />
+              <circle className="ed-draw__dot" cx={X(c.at)} cy={Y(c.at)} r={2.4} />
+            </g>
+          ))}
+        </svg>
+        {/* Balloons are real buttons: each opens its row in the index. */}
+        {d.callouts.map((c) => {
+          const row = rowOf(c.key);
+          if (!row) return null;
+          return (
+            <button
+              key={c.key}
+              type="button"
+              className={`ed-balloon${hot === c.key ? ' is-hot' : ''}`}
+              style={{left: `${c.label[0] * 100}%`, top: `${c.label[1] * 100}%`}}
+              onMouseEnter={() => setHot(c.key)}
+              onMouseLeave={() => setHot(null)}
+              onFocus={() => setHot(c.key)}
+              onBlur={() => setHot(null)}
+              onClick={() => onPick(c.key)}
+              aria-label={`${row.no} ${row.label}: ${row.title}`}
+            >
+              <span className="ed-balloon__no">{row.no}</span>
+              <span className="ed-balloon__name">{row.label}</span>
+            </button>
+          );
+        })}
         {d.prop ? (
-          <g className="ed-draw__prop">
-            <polygon points={d.prop.points.map(P).join(' ')} pathLength={1} />
-          </g>
+          <span className="ed-plate__propnote" style={{left: `${d.prop.label[0] * 100}%`, top: `${d.prop.label[1] * 100}%`}}>
+            {sheet.size}″ props
+          </span>
         ) : null}
-        {d.callouts.map((c) => (
-          <g key={c.key} className={`ed-draw__call${hot === c.key ? ' is-hot' : ''}`}>
-            <line x1={c.at[0] * W} y1={c.at[1] * H} x2={c.label[0] * W} y2={c.label[1] * H} />
-            <circle className="ed-draw__dot" cx={c.at[0] * W} cy={c.at[1] * H} r={2.6} />
-          </g>
-        ))}
-      </svg>
-      {/* Balloons are real buttons: each opens its row in the index. */}
-      {d.callouts.map((c) => {
-        const row = rowOf(c.key);
-        if (!row) return null;
-        return (
-          <button
-            key={c.key}
-            type="button"
-            className={`ed-balloon${hot === c.key ? ' is-hot' : ''}`}
-            style={{left: `${c.label[0] * 100}%`, top: `${c.label[1] * 100}%`}}
-            onMouseEnter={() => setHot(c.key)}
-            onMouseLeave={() => setHot(null)}
-            onFocus={() => setHot(c.key)}
-            onBlur={() => setHot(null)}
-            onClick={() => onPick(c.key)}
-            aria-label={`${row.no} ${row.label}: ${row.title}`}
-          >
-            <span className="ed-balloon__no">{row.no}</span>
-            <span className="ed-balloon__name">{row.label}</span>
-          </button>
-        );
-      })}
-      {d.prop ? (
-        <span className="ed-plate__propnote" style={{left: `${d.prop.points.reduce((m, p) => Math.max(m, p[0]), 0) * 100}%`, top: `${d.prop.label[1] * 100}%`}}>
-          ⌀ {sheet.size}″ prop
-        </span>
-      ) : null}
-      <figcaption className="ed-plate__cap">
+      </figure>
+      <p className="ed-plate__cap">
         <span>Fig. 1</span> {sheet.name}, as built. Video system shown for scale, not sold here.
-      </figcaption>
-    </figure>
+      </p>
+    </div>
   );
 }
 
