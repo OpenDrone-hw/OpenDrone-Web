@@ -55,6 +55,10 @@
   "signup_notify_badge": "You’re on the launch list",
   "signup_restock_badge": "We will email you",
   "signup_restock_done": "You are on the list. We will email you when this product is back in stock.",
+  "signup_eyebrow_paused": "Notify list",
+  "signup_title_paused": "Email me if it comes back.",
+  "signup_lede_paused": "{product} is not in production. One email if we make it again, plus occasional engineering notes. One click to leave, any time.",
+  "signup_paused_done": "You are on the list. We will email you if we make this product again.",
   "signup_email_label": "Email address",
   "signup_email_placeholder": "you@domain.com",
   "signup_submit_notify_busy": "Saving…",
@@ -87,5 +91,7 @@
   "confirm_title": "Confirm your subscription",
   "confirm_lede": "One click and you are on the list.",
   "confirm_busy": "Confirming",
-  "confirm_submit": "Confirm"
+  "confirm_submit": "Confirm",
+  "signup_inline_label": "Notify me",
+  "signup_inline_done": "You're on the list. We will email you."
 }

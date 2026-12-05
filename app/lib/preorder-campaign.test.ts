@@ -38,6 +38,7 @@ import {
   type CampaignBatch,
 } from './preorder-campaign.ts';
 import {CAMPAIGN_CONFIRMED} from './campaign-file.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 const PENDING =
   'ships about 10 weeks after its target is reached: by 11 March 2027 if the target is reached by 31 December 2026, otherwise you choose a refund or to wait';
@@ -204,18 +205,14 @@ describe('campaignState', () => {
 describe('parseCampaignConfig', () => {
   it('accepts the committed config', () => {
     const config = parseCampaignConfig(
-      JSON.parse(
-        fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8'),
-      ),
+      preordersWithSteps(),
     );
     assert.ok(Object.keys(config.skus).length > 0);
   });
 
   it('keeps the committed pending ship promise in step with the deadline and the latest ship date', () => {
     const config = parseCampaignConfig(
-      JSON.parse(
-        fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8'),
-      ),
+      preordersWithSteps(),
     );
     // Terms 7bis.2 (v2.9): the March 2027 batch is confirmed, so the promise
     // names the ship-by date and no target or deadline.
@@ -442,11 +439,11 @@ describe('priceLadder', () => {
     ]);
   });
 
-  it('matches the tiers in content/preorders.json', () => {
+  it('content/preorders.json sells every SKU at retail: no price step left', () => {
     const config = parseCampaignConfig(JSON.parse(fs.readFileSync('content/preorders.json', 'utf8')));
-    const ladder = priceLadder(59, config.priceTiers);
-    assert.deepEqual(ladder.map((s) => [s.from, s.to]), [[1, 100], [101, 250], [251, null]]);
-    assert.deepEqual(ladder.map((s) => s.price), [47.2, 53.1, 59]);
+    assert.deepEqual(config.priceTiers, []);
+    for (const sku of Object.keys(config.skus)) assert.deepEqual(tiersFor(config, sku), [], sku);
+    assert.deepEqual(priceLadder(59, config.priceTiers).map((s) => s.price), [59]);
   });
 });
 
@@ -639,7 +636,7 @@ describe('shipLabel', () => {
 
   it('matches the configured promise in content/preorders.json', () => {
     const config = parseCampaignConfig(
-      JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')),
+      preordersWithSteps(),
     );
     const short = `Ships by ${shortCampaignDate(latestShipDate(config))}`;
     assert.equal(shipLabelFromPromise(config.pendingShips, 'short'), short);
@@ -649,7 +646,7 @@ describe('shipLabel', () => {
 
   it('reads an order sold on a target as the confirmed batch (terms 2.9, 7bis.3bis)', () => {
     const config = parseCampaignConfig(
-      JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')),
+      preordersWithSteps(),
     );
     assert.equal(config.confirmed, true);
     assert.equal(CAMPAIGN_CONFIRMED, true);
@@ -708,7 +705,7 @@ describe('SKUs that ship with a campaign SKU', () => {
   };
 
   it('parses the real config: every accessory rides a campaign SKU', () => {
-    const real = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+    const real = parseCampaignConfig(preordersWithSteps());
     const rules = Object.entries(real.shipsWith ?? {});
     assert.ok(rules.length > 0);
     for (const [sku, rule] of rules) {
@@ -879,7 +876,7 @@ describe('committed dates derive from content/preorders.json', () => {
     // Belgian paid stock ships to the EU only, set once in paidRegions (founder 2026-11-03); NEAR and INT take March.
     assert.deepEqual(config.paidRegions, ['EU']);
     assert.deepEqual(early.regions, ['EU']);
-    assert.equal(early.ships, 'in stock in Belgium, ships to EU addresses in a few working days');
+    assert.equal(early.ships, 'in stock in Belgium, ships to EU addresses within a week');
     // The March 2027 batch is confirmed; after the deadline it stays open at retail until the founder says otherwise.
     assert.equal(config.confirmed, true);
     assert.equal(config.afterEndsOn, 'retail');
@@ -909,7 +906,7 @@ describe('committed dates derive from content/preorders.json', () => {
     assert.equal(after, config);
     // Every wording paid stock was sold under still names paid stock.
     assert.deepEqual([...paidPromises(config, 'OPENFC-LITE-2020')].sort(), [
-      'in stock in Belgium, ships to EU addresses in a few working days',
+      'in stock in Belgium, ships to EU addresses within a week',
       'ships late November 2026',
       'ships late October 2026',
     ]);
@@ -930,9 +927,11 @@ describe('committed dates derive from content/preorders.json', () => {
   });
 
   it('keeps every product note in step with the campaign', () => {
-    const target = `ships by ${latestShipDate(config)}`;
+    // The March batch's products type no date: their note is the campaign's
+    // promise, written from shipsBy (app/lib/preorder.ts preorderNote).
+    assert.equal(config.pendingShips, `ships by ${latestShipDate(config)}`);
     for (const file of ['openrx', 'openframe', 'openmotor']) {
-      assert.equal(json(`content/products/${file}.json`).statusNote, target, file);
+      assert.equal(json(`content/products/${file}.json`).statusNote, undefined, file);
     }
     for (const file of ['openfc-lite', 'openesc']) {
       assert.equal(json(`content/products/${file}.json`).statusNote, early.ships, file);
@@ -996,16 +995,16 @@ describe('reserved units on a paid batch', () => {
 
   it('keeps the purchase order quantity and reserves the review units of each FC and ESC batch 1', () => {
     const config = parseCampaignConfig(
-      JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')),
+      preordersWithSteps(),
     );
-    // Batch 1 sells 200 per SKU (founder 2026-11-03, 200 to be confirmed by
-    // Kristian): 50 held back. Order #1504 counts as a paid order once paid,
+    // Batch 1 sells 220 per SKU: 30 held back for reviewers, testing and
+    // discards (founder count 2026-11-27: 220 sellable per board). Order #1504 counts as a paid order once paid,
     // so no extra reserve for it (it would count twice); same for #1507 (paid 2026-11-02).
     const reserved: Record<string, number> = {
-      'OPENFC-LITE-2020': 50,
-      'OPENFC-LITE-3030': 50,
-      'OPENESC-2020': 50,
-      'OPENESC-3030': 50,
+      'OPENFC-LITE-2020': 30,
+      'OPENFC-LITE-3030': 30,
+      'OPENESC-2020': 30,
+      'OPENESC-3030': 30,
     };
     for (const [sku, held] of Object.entries(reserved)) {
       const [paid, funding] = config.skus[sku].batches;
@@ -1152,7 +1151,7 @@ describe('batch-1-only orders (founder 2026-11-01)', () => {
 });
 
 describe('the /preorder page stack lane by region (stackPaidShips)', () => {
-  const live = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+  const live = parseCampaignConfig(preordersWithSteps());
   it('shows the paid stack ship date to EU buyers only: UK/CH/NO, INT and US see no November lane', () => {
     assert.equal(stackPaidShips('EU', 'ships late November 2026', live.paidRegions), 'ships late November 2026');
     for (const region of ['NEAR', 'INT', 'US'] as const) {

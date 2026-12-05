@@ -20,9 +20,10 @@ import {
   type CartSummary,
 } from './shopify-cart-action.ts';
 import type {CartLineInput, ShopifyCart, ShopifyCartLine} from './shopify-storefront.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 const CONFIG = parseCampaignConfig(
-  JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')),
+  preordersWithSteps(),
 );
 const NOW = new Date('2026-10-01T12:00:00Z');
 const CHECKOUT = 'https://checkout.opendrone.be/checkouts/cn/ok';

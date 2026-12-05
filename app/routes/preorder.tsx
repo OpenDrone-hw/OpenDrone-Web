@@ -14,7 +14,7 @@ import {shipWord, useGeoInStock, useGeoShipLine} from '~/components/ShipChip';
 import {AddToCartButton} from '~/components/AddToCartButton';
 import {NewsletterSignup} from '~/components/NewsletterSignup';
 import {Txt} from '~/components/Txt';
-import {copy, copyText} from '~/lib/copy';
+import {copy, copyText, editAttrs} from '~/lib/copy';
 import {catalogHasPreorders, formatPrice, toCards} from '~/lib/catalog';
 import {comingSoonFlag} from '~/lib/coming-soon';
 import {
@@ -32,7 +32,6 @@ import {
   campaignDate,
   datedShipParts,
   isInternationalRegion,
-  latestShipDay,
   stackPaidShips,
   shipLabelFromPromise,
   shortCampaignDate,
@@ -47,6 +46,7 @@ import {parseBuilds} from '~/lib/build-recommendations';
 import buildsJson from '../../content/builds.json';
 import {HowOrdering, type HowOrderingStack} from '~/components/HowOrdering';
 import type {MoneyV2, ProductImage, SelectedOption} from '~/lib/product-shapes';
+import {SALES} from '~/lib/sales-model';
 
 /**
  * Ship dates and batch progress stay visible; supporting explanations
@@ -180,7 +180,8 @@ export async function loader({context}: Route.LoaderArgs) {
     }),
   );
 
-  const latestDay = latestShipDay(CAMPAIGN);
+  // The latest ship-by date of any pre-order (sales-model.ts).
+  const latestDay = SALES.shipsBy;
   // Buy now or pre-order: the stacks this visitor can buy now, per size.
   const choice = batchChoiceOn(context.env);
   // Nothing is pre-order any more (a batch has landed): the shop is an
@@ -208,6 +209,10 @@ export async function loader({context}: Route.LoaderArgs) {
     stackStock: stockPromise(stackShips),
     // The March 2027 batch is confirmed: no target, no deadline.
     confirmed: Boolean(CAMPAIGN.confirmed),
+    // The pre-order batch by its ship-by month ("March 2027"), from `shipsBy`.
+    batchMonth: CAMPAIGN.shipsBy
+      ? new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${CAMPAIGN.shipsBy}T00:00:00Z`))
+      : '',
     endsDay: CAMPAIGN.endsOn,
     etaDay: latestDay,
     ends: shortCampaignDate(campaignDate(CAMPAIGN.endsOn)) ?? CAMPAIGN.endsOn,
@@ -372,8 +377,8 @@ export default function PreorderRoute() {
           {usBatchNote?.first || usBatchNote?.stock ? (
             <p className="po-group-line">
               {(usBatchNote.stock
-                ? (copyText('preorder.us_batch_note_stock') ?? 'The FC and ESC stock in Belgium ships to EU addresses only. US orders ship with the {batch} batch.')
-                : (copyText('preorder.us_batch_note') ?? 'FC and ESC batch 1 ({month}) is EU only. US orders ship from the {batch} batch.')
+                ? (copyText('preorder.us_batch_note_stock') ?? '')
+                : (copyText('preorder.us_batch_note') ?? '')
               )
                 .replace('{month}', usBatchNote.first ?? '')
                 .replace('{batch}', usBatchNote.batch)}
@@ -387,10 +392,13 @@ export default function PreorderRoute() {
         <Txt id="preorder.faq_title" as="h2" className="po-group-title" />
         {FAQ.map((key) => {
           const [q, a] = [`preorder.faq_q_${key}`, `preorder.faq_a_${key}`];
+          // "Is the {batch} batch certain?" answers yes: shown only while `confirmed`, its month read from `shipsBy`.
+          if (key === 'missed' && !data.confirmed) return null;
+          const question = key === 'missed' ? copyText(q)?.replace('{batch}', data.batchMonth) : null;
           return copyText(q) ? (
             <details className="po-faq-item" key={key}>
               <summary>
-                <Txt id={q} />
+                {question ? <span {...editAttrs(q)}>{question}</span> : <Txt id={q} />}
               </summary>
               <Txt id={a} as="p" />
             </details>
@@ -456,7 +464,7 @@ function Timeline({data, stock}: {data: ReturnType<typeof useLoaderData<typeof l
     {
       key: 'targets',
       label: stackDay || stock
-        ? (copyText('preorder.timeline_targets') ?? 'RX, frames, motors')
+        ? (copyText('preorder.timeline_targets') ?? '')
         : (copyText('preorder.timeline_targets_us') ?? 'Every product'),
       events: [
         ...(confirmed ? [] : [{day: endsDay, date: ends, what: copyText('preorder.timeline_deadline') ?? 'Deadline', kind: 'deadline'}]),

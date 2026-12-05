@@ -117,10 +117,18 @@ declare global {
     // Checkout mutation gate. The catalog stays read-only unless this is
     // exactly '1'. Production and staging set it in their wrangler [vars].
     SHOPIFY_CHECKOUT_WRITE_ENABLED?: string;
+    /** Dev server only: "1" renders the open shop with checkout writes off (`npm run dev:like-live`). */
+    LOCAL_SHOP_PREVIEW?: string;
     SHOPIFY_STORE_DOMAIN?: string;
     // '1' mails /wholesale applications to the company inbox through Resend.
     TRADE_MAIL_ENABLED?: string;
     SHOPIFY_STOREFRONT_TOKEN?: string;
+    // Secret: the headless channel's private Storefront token. When set, server
+    // calls use it with the buyer's IP, so Shopify rate-limits per visitor
+    // instead of per Cloudflare egress IP (THROTTLED on cartCreate otherwise).
+    SHOPIFY_STOREFRONT_PRIVATE_TOKEN?: string;
+    // Per request, never configured: the visitor's CF-Connecting-IP (server.ts).
+    SHOPIFY_STOREFRONT_BUYER_IP?: string;
     SHOPIFY_STOREFRONT_API_VERSION?: string;
     SHOPIFY_CHECKOUT_DOMAIN?: string;
     // Exact account destination copied from Shopify's customer-account
@@ -151,6 +159,20 @@ declare global {
     // "0" turns off the preorder fulfillment holds and batch tags (webhook
     // and cron). Unset or anything else leaves them on.
     PREORDER_HOLDS_ENABLED?: string;
+    // "1" lets the Worker re-point the wholesale price-group codes after a
+    // price step and hourly (app/lib/wholesale-sync.ts). Anything else plans
+    // and logs only. Never writes on staging.
+    WHOLESALE_SYNC_WRITE_ENABLED?: string;
+    // Signs the "Review and approve" link in a wholesale application mail
+    // (app/lib/wholesale-approve-token.ts), HMAC-SHA256, at least 16
+    // characters (32 random bytes recommended). A Worker secret. Without it
+    // the mail carries the onboarding command only and every link is refused.
+    WHOLESALE_APPROVE_SECRET?: string;
+    // "1" lets the Approve button on /wholesale/approve write the customer,
+    // its exemption, metafields and codes, and mail the retailer
+    // (app/lib/wholesale-approve.ts). Anything else shows the plan only.
+    // Never writes on staging.
+    WHOLESALE_APPROVE_WRITE_ENABLED?: string;
     // Per-SKU sale policy, {"SKU": {"saleMode": "in_stock" | "preorder" |
     // "sold_out", "shipPromise": string | null}}, one entry for every
     // storefront SKU or the catalog refuses to load. A Worker secret; the
@@ -206,7 +228,7 @@ declare global {
     DISCORD_SUPPORT_INVITE?: string;
     PUBLIC_DISCORD_INVITE?: string;
 
-    // Support tickets (app/lib/support/, README "Support"). SUPPORT_DB is
+    // Support tickets (app/lib/support/, docs/support.md "Support tickets"). SUPPORT_DB is
     // the D1 ticket index; the conversation itself lives in one private
     // Discord thread per ticket under DISCORD_SUPPORT_CHANNEL_ID.
     SUPPORT_DB?: D1Database;
@@ -221,7 +243,7 @@ declare global {
     SUPPORT_SESSION_SECRET?: string;
     // Bearer token for POST /api/support/cleanup.
     SUPPORT_CLEANUP_SECRET?: string;
-    // Support CRM (app/lib/support/crm.ts, README "Support tickets"). Both
+    // Support CRM (app/lib/support/crm.ts, docs/support.md "Support CRM (staff API and community route)"). Both
     // flags are [vars], "1" on, off by default. SUPPORT_FILES is the R2
     // bucket for attachments (declared in the wrangler files once it exists).
     // The token and the Access settings are Worker secrets.
@@ -258,7 +280,7 @@ declare global {
     SUPPORT_DEV_SHOPIFY_ADMIN_URL?: string;
     SUPPORT_DEV_GMAIL_API?: string;
 
-    // Customer mail drafts (app/lib/support/mail.ts, README "Mail"). SUPPORT_MAIL_INTAKE_ENABLED is a [var]: "1" on, "dry" report
+    // Customer mail drafts (app/lib/support/mail.ts, docs/support.md "Mail"). SUPPORT_MAIL_INTAKE_ENABLED is a [var]: "1" on, "dry" report
     // only, anything else off. SUPPORT_MAIL_SA_JSON (the service account key
     // file) and SUPPORT_MAIL_MAILBOX are Worker secrets; the allow and deny
     // lists may name suppliers, so they are secrets too, never in the repo.
@@ -278,7 +300,7 @@ declare global {
     RESEND_API_KEY?: string;
     SUPPORT_FROM_EMAIL?: string;
 
-    // ChatFPV (app/lib/support/chatfpv.ts, README "Support tickets"). The
+    // ChatFPV (app/lib/support/chatfpv.ts, docs/support.md "ChatFPV (AI)"). The
     // three switches are [vars], "1" to turn on; CHATFPV_KEY (the store key
     // for /v1/draft) is a Worker secret, read on the server only.
     CHATFPV_URL?: string;
@@ -291,7 +313,7 @@ declare global {
     /** "1": ChatFPV handoff tickets (`#cfh`) open the product page widget (app/lib/accounts/handoff.ts). */
     HANDOFF_ENABLED?: string;
 
-    // Shared accounts (app/lib/accounts/, README "Shared accounts").
+    // Shared accounts (app/lib/accounts/, docs/accounts.md "Shared accounts").
     // ACCOUNTS_ENABLED "1" turns on /account/login, /account/callback,
     // /account/logout, /account, /oauth/* and /api/account/widget-assertion.
     // ACCOUNTS_TEST_IDP is never set in production; it is honoured only on

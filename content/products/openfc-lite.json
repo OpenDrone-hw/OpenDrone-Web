@@ -1,8 +1,14 @@
 {
   "fileNumber": "02",
   "family": "Flight Controller",
+  "name": "OpenFC Lite",
+  "lineName": "FC",
+  "skus": [
+    "OPENFC-LITE-2020",
+    "OPENFC-LITE-3030"
+  ],
   "status": "preorder",
-  "statusNote": "in stock in Belgium, ships to EU addresses in a few working days",
+  "statusNote": "in stock in Belgium, ships to EU addresses within a week",
   "hero": {
     "line1": "",
     "line2Italic": "",
@@ -263,8 +269,8 @@
       "4"
     ],
     [
-      "Motor outputs",
-      "4× DShot, bidirectional"
+      "General-purpose I/O",
+      "4 PWM-capable pins (GPIO28–31) on the 8-pin connector; the Betaflight target runs bidirectional DShot on them"
     ],
     [
       "RX",
@@ -323,6 +329,10 @@
         [
           "UARTs",
           "3"
+        ],
+        [
+          "General-purpose I/O",
+          "4 PWM-capable pins (GPIO22–25) on the 8-pin connector; the Betaflight target runs bidirectional DShot on them"
         ],
         [
           "Input",
@@ -556,10 +566,6 @@
         {
           "qty": "1×",
           "item": "ESD bag"
-        },
-        {
-          "qty": "1×",
-          "item": "Sticker"
         }
       ],
       "plugs": [
@@ -590,22 +596,22 @@
             {
               "label": "M1",
               "kind": "motor",
-              "title": "Motor 1"
+              "title": "General-purpose I/O 1 (ESC signal)"
             },
             {
               "label": "M2",
               "kind": "motor",
-              "title": "Motor 2"
+              "title": "General-purpose I/O 2 (ESC signal)"
             },
             {
               "label": "M3",
               "kind": "motor",
-              "title": "Motor 3"
+              "title": "General-purpose I/O 3 (ESC signal)"
             },
             {
               "label": "M4",
               "kind": "motor",
-              "title": "Motor 4"
+              "title": "General-purpose I/O 4 (ESC signal)"
             }
           ]
         },
@@ -757,10 +763,6 @@
         {
           "qty": "1×",
           "item": "ESD bag"
-        },
-        {
-          "qty": "1×",
-          "item": "Sticker"
         }
       ],
       "inTheBoxImage": {
@@ -871,22 +873,22 @@
         {
           "label": "M1",
           "kind": "motor",
-          "title": "Motor 1"
+          "title": "General-purpose I/O 1 (ESC signal)"
         },
         {
           "label": "M2",
           "kind": "motor",
-          "title": "Motor 2"
+          "title": "General-purpose I/O 2 (ESC signal)"
         },
         {
           "label": "M3",
           "kind": "motor",
-          "title": "Motor 3"
+          "title": "General-purpose I/O 3 (ESC signal)"
         },
         {
           "label": "M4",
           "kind": "motor",
-          "title": "Motor 4"
+          "title": "General-purpose I/O 4 (ESC signal)"
         }
       ]
     },

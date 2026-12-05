@@ -1,8 +1,14 @@
 {
   "fileNumber": "01",
   "family": "4-in-1 ESC",
+  "name": "OpenESC",
+  "lineName": "ESC",
+  "skus": [
+    "OPENESC-2020",
+    "OPENESC-3030"
+  ],
   "status": "preorder",
-  "statusNote": "in stock in Belgium, ships to EU addresses in a few working days",
+  "statusNote": "in stock in Belgium, ships to EU addresses within a week",
   "hero": {
     "line1": "",
     "line2Italic": "",
@@ -369,10 +375,6 @@
         {
           "qty": "1×",
           "item": "ESD bag"
-        },
-        {
-          "qty": "1×",
-          "item": "Sticker"
         }
       ],
       "inTheBoxImage": {
@@ -739,10 +741,6 @@
         {
           "qty": "1×",
           "item": "ESD bag"
-        },
-        {
-          "qty": "1×",
-          "item": "Sticker"
         }
       ],
       "inTheBoxImage": {

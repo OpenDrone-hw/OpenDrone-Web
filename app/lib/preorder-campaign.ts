@@ -123,7 +123,7 @@ export type CampaignBatch = {
   ships?: string;
   /** Paid stock that is on hand in Belgium: it ships within a few working
    *  days of the order, so `ships` names no month ("in stock in Belgium,
-   *  ships to EU addresses in a few working days") and the batch has no
+   *  ships to EU addresses within a week") and the batch has no
    *  delivery date of its own (terms 7.1 govern). */
   inStock?: boolean;
   /** Reviewed final customer delivery date, separate from dispatch. The ship promise names it; null leaves it out. */
@@ -166,8 +166,8 @@ export type CampaignConfig = {
   /** First day whose paid Shopify orders count, YYYY-MM-DD. */
   countFrom: string;
   /** Ship promise for a unit in a batch whose supplier order is not placed.
-   *  It names the target deadline (`endsOn`) and the ship-by date
-   *  (`shipsBy`), as terms 7bis.2 do; the tests hold the three in step. */
+   *  Left out of a confirmed campaign's file: the parser writes it from
+   *  `shipsBy` ("ships by 31 March 2027"), so the date lives in one field. */
   pendingShips: string;
   /** Every funding batch is produced whatever its count (founder 2026-11-11,
    *  terms 2.9): no unit waits for a target, `pendingShips` names the ship-by
@@ -394,7 +394,7 @@ export type CampaignState = {
    *  true and nothing reads as waiting for a target. Set by `applyCampaign`. */
   confirmed?: boolean;
   /** The next unit is paid stock on hand (`CampaignBatch.inStock`): it ships
-   *  within a few working days and has no ship month or delivery day. */
+   *  within a week and has no ship month or delivery day. */
   inStock?: boolean;
   /** The next unit still gets a price step, so Shopify's price is under
    *  retail. */
@@ -446,11 +446,15 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
     throw new Error('preorders: endsOn must be YYYY-MM-DD');
   }
   checkTiers(c.priceTiers, 'priceTiers');
-  if (typeof c.pendingShips !== 'string' || !c.pendingShips.trim()) {
-    throw new Error('preorders: pendingShips is required');
-  }
   if (!isCalendarDay(c.shipsBy) || c.shipsBy <= c.endsOn) {
     throw new Error('preorders: shipsBy must be a calendar date after endsOn');
+  }
+  // A confirmed campaign's promise is the ship-by date alone, so it is
+  // written from `shipsBy` and the date is typed once.
+  const pendingShips =
+    c.pendingShips === undefined && c.confirmed === true ? confirmedShipPromise(c.shipsBy) : c.pendingShips;
+  if (typeof pendingShips !== 'string' || !pendingShips.trim()) {
+    throw new Error('preorders: pendingShips is required');
   }
   if (!c.skus || typeof c.skus !== 'object' || Array.isArray(c.skus)) {
     throw new Error('preorders: skus must be an object');
@@ -564,7 +568,7 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
     }
     if (!servesRegion(pinned, 'US')) throw new Error('preorders: usStock batch must serve the US');
   }
-  return c as CampaignConfig;
+  return {...c, pendingShips} as CampaignConfig;
 }
 
 /** The shared non-EU accessory rule, stored under the existing `usStock` key.
@@ -641,6 +645,11 @@ export function campaignDate(isoDay: string): string {
  */
 export function latestShipDay(config: Pick<CampaignConfig, 'shipsBy'>): string {
   return config.shipsBy;
+}
+
+/** The promise of a confirmed batch: "ships by 31 March 2027". */
+export function confirmedShipPromise(shipsBy: string): string {
+  return `ships by ${campaignDate(shipsBy)}`;
 }
 
 /** The ship-by date in words: "31 March 2027". */
@@ -1041,10 +1050,14 @@ export function shipsWithState(
           ordered: 0,
         }]
       : [];
+  // Pinned to stock on hand with no unit count of its own (a strap that
+  // ships with batch 1): it is stock, sold without a cap, not a pre-order.
+  const onHand = !fromStock && rule.stock === undefined && batch !== undefined && Boolean(lead.batches[batch - 1]?.paid && lead.batches[batch - 1]?.inStock);
   return {
     ...state,
     batches: [...skipped, ...state.batches, ...upcoming],
-    paidStock: fromStock,
+    paidStock: fromStock || onHand,
+    ...(onHand ? {inStock: true} : {}),
     paidLeft: fromStock ? rule.stock! - own : null,
     shipsWith: rule.sku,
     earlyPrice: false,
@@ -1321,10 +1334,10 @@ export function fundingPromise(promise: string | null | undefined): {latestShip:
 }
 
 /** Stock on hand on a chip or a cart line: the short form of its promise. */
-export const STOCK_SHORT = 'In stock, ships in a few working days';
+export const STOCK_SHORT = 'In stock, ships within a week';
 
 /** A promise of stock on hand ("in stock in Belgium, ships to EU addresses
- *  in a few working days", `CampaignBatch.inStock`): it names no month. */
+ *  within a week", `CampaignBatch.inStock`): it names no month. */
 export function stockPromise(promise: string | null | undefined): boolean {
   return /^in stock\b/i.test(promise?.trim() ?? '');
 }

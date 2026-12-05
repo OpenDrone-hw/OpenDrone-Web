@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {createCart, fetchShopifyCatalog, getCart, productRating, storefrontEndpoint, storefrontRequest} from './shopify-storefront.ts';
+import {addCartLines, createCart, fetchShopifyCatalog, getCart, productRating, storefrontEndpoint, storefrontHeaders, storefrontRequest, withStorefrontBuyerIp} from './shopify-storefront.ts';
 
 const ENV = {
   SHOPIFY_STORE_DOMAIN: 'open-drone-test.myshopify.com',
@@ -170,6 +170,29 @@ describe('Shopify hosted checkout handoff', () => {
       /invalid lines/,
     );
   });
+  it('leaves a line Shopify emptied out of the cart and names it for removal', async () => {
+    const id = 'gid://shopify/Cart/test?key=secret';
+    const node = (n: number, quantity: number) => ({
+      id: `gid://shopify/CartLine/${n}?cart=a`,
+      quantity,
+      attributes: [],
+      cost: {totalAmount: {amount: '1.00', currencyCode: 'EUR'}},
+      merchandise: {
+        id: `gid://shopify/ProductVariant/${n}`, title: 'Default Title', sku: 'A', image: null,
+        selectedOptions: [], product: {title: 'A', handle: 'a'},
+      },
+    });
+    const cart = (await getCart(ENV, id, async () => response({cart: {
+      id,
+      checkoutUrl: 'https://checkout.opendrone.be/checkouts/cn/abc',
+      totalQuantity: 1,
+      cost: {subtotalAmount: {amount: '1.00', currencyCode: 'EUR'}, totalAmount: {amount: '1.00', currencyCode: 'EUR'}},
+      lines: {pageInfo: {hasNextPage: false}, nodes: [node(1, 1), node(2, 0)]},
+    }})))!;
+    assert.deepEqual(cart.lines.map((l) => l.id), ['gid://shopify/CartLine/1?cart=a']);
+    assert.deepEqual(cart.zeroLineIds, ['gid://shopify/CartLine/2?cart=a']);
+  });
+
   it('sends only server-resolved merchandise ids and accepts an allowed checkout origin', async () => {
     let variables: Record<string, unknown> | undefined;
     const fetcher: typeof fetch = async (_input, init) => {
@@ -237,6 +260,24 @@ describe('Shopify hosted checkout handoff', () => {
   });
 });
 
+describe('discount code warnings', () => {
+  it('a dealer code slot that matches no line is not a cart failure; a line warning still is', async () => {
+    const cartWith = (warnings: Array<{code: string; message: string}>) => async () => response({
+      cartLinesAdd: {
+        cart: {id: 'gid://shopify/Cart/test?key=secret', checkoutUrl: 'https://checkout.opendrone.be/checkouts/cn/abc', totalQuantity: 0, cost: {subtotalAmount: {amount: '0.0', currencyCode: 'EUR'}, totalAmount: {amount: '0.0', currencyCode: 'EUR'}}, lines: {pageInfo: {hasNextPage: false}, nodes: []}},
+        userErrors: [], warnings,
+      },
+    });
+    const lines = [{merchandiseId: 'gid://shopify/ProductVariant/1', quantity: 1}];
+    const id = 'gid://shopify/Cart/test?key=secret';
+    await addCartLines(ENV, id, lines, cartWith([
+      {code: 'DISCOUNT_NOT_FOUND', message: 'Enter a valid discount code'},
+      {code: 'DISCOUNT_NO_ENTITLED_LINE_ITEMS', message: 'The WS25-X-G3 discount code is not valid for the items in your cart'},
+    ]) as typeof fetch);
+    await assert.rejects(addCartLines(ENV, id, lines, cartWith([{code: 'MERCHANDISE_NOT_ENOUGH_STOCK', message: 'Quantity adjusted'}]) as typeof fetch), /cartLinesAdd failed/);
+  });
+});
+
 describe('productRating', () => {
   it('reads the rating metafield JSON and the count', () => {
     assert.deepEqual(
@@ -294,3 +335,30 @@ describe('storefrontRequest timeout', () => {
   });
 });
 
+
+describe('storefront auth headers', () => {
+  it('uses the public token when no private token is set', () => {
+    const h = storefrontHeaders({...ENV, SHOPIFY_STOREFRONT_BUYER_IP: '203.0.113.7'});
+    assert.equal(h['X-Shopify-Storefront-Access-Token'], ENV.SHOPIFY_STOREFRONT_TOKEN);
+    assert.equal(h['Shopify-Storefront-Private-Token'], undefined);
+    assert.equal(h['Shopify-Storefront-Buyer-IP'], undefined);
+  });
+  it('uses the private token with the buyer IP when set', () => {
+    const h = storefrontHeaders({...ENV, SHOPIFY_STOREFRONT_PRIVATE_TOKEN: 'shpat_private', SHOPIFY_STOREFRONT_BUYER_IP: '203.0.113.7'});
+    assert.equal(h['Shopify-Storefront-Private-Token'], 'shpat_private');
+    assert.equal(h['Shopify-Storefront-Buyer-IP'], '203.0.113.7');
+    assert.equal(h['X-Shopify-Storefront-Access-Token'], undefined);
+  });
+  it('omits the buyer IP header outside a request (cron)', () => {
+    const h = storefrontHeaders({...ENV, SHOPIFY_STOREFRONT_PRIVATE_TOKEN: 'shpat_private'});
+    assert.equal(h['Shopify-Storefront-Buyer-IP'], undefined);
+  });
+  it('copies the env per request and leaves the shared one untouched', () => {
+    const shared = {...ENV};
+    const req = new Request('https://opendrone.be/', {headers: {'CF-Connecting-IP': '198.51.100.4'}});
+    const scoped = withStorefrontBuyerIp(shared, req);
+    assert.equal((scoped as {SHOPIFY_STOREFRONT_BUYER_IP?: string}).SHOPIFY_STOREFRONT_BUYER_IP, '198.51.100.4');
+    assert.equal((shared as {SHOPIFY_STOREFRONT_BUYER_IP?: string}).SHOPIFY_STOREFRONT_BUYER_IP, undefined);
+    assert.equal(withStorefrontBuyerIp(shared, new Request('https://opendrone.be/')), shared);
+  });
+});

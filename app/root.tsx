@@ -18,9 +18,8 @@ import {
 import type {Route} from './+types/root';
 import favicon from '~/assets/favicon.svg';
 import interVarWoff2 from '~/assets/fonts/inter-var.woff2';
-import jetbrainsMonoWoff2 from '~/assets/fonts/jetbrains-mono-Regular.woff2';
 import {comingSoonFlag, resolveAllStatuses, roadmapStatusMap} from '~/lib/coming-soon';
-import {checkoutOpen} from '~/lib/shopify-cart-action';
+import {shopShownOpen} from '~/lib/shopify-cart-action';
 import {fetchStatusFlagsFast} from '~/lib/roadmap-data';
 import {launchedStatusFlags} from '~/lib/launched-roadmap';
 import {CAMPAIGN} from '~/lib/catalog-client';
@@ -137,18 +136,12 @@ export function links() {
     // resolves its url() against that origin, so only an identical hashed
     // URL on both sides makes the preload actually satisfy the font request.
     // - Inter: body text.
-    // - JetBrains Mono: NOT just spec tables - it renders the header nav,
-    //   prices and SKUs sitewide, all above the fold.
+    // JetBrains Mono is deliberately NOT preloaded: its 64 KB competes with the
+    // LCP image on slow mobile links, and app.css has a metric-matched
+    // fallback + font-display: swap, so the swap causes no layout shift.
     {
       rel: 'preload',
       href: interVarWoff2,
-      as: 'font',
-      type: 'font/woff2',
-      crossOrigin: 'anonymous',
-    },
-    {
-      rel: 'preload',
-      href: jetbrainsMonoWoff2,
       as: 'font',
       type: 'font/woff2',
       crossOrigin: 'anonymous',
@@ -187,7 +180,7 @@ export async function loader(args: Route.LoaderArgs) {
   // US consumer preorders: the US rate while the gate and the committed
   // rate both open them, else null (the US buys through shops).
   const usRate = usSalesRate(env);
-  const shopOpen = !globalComingSoon && checkoutOpen(env);
+  const shopOpen = !globalComingSoon && shopShownOpen(env);
   // An open shop files the boards with a paid first batch under beta, as the
   // launch's topic flip will (app/lib/launched-roadmap.ts).
   const statusFlags = launchedStatusFlags(liveFlags, shopOpen, CAMPAIGN);

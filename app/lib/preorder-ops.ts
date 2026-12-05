@@ -15,6 +15,11 @@
  *    (staging shares the production store) or with `PREORDER_HOLDS_ENABLED`
  *    "0" (`preorderHoldsEnabled`).
  *
+ * 3. Wholesale codes, right after step 1 wrote a price change: re-point
+ *    every retailer's price-group codes to the new prices
+ *    (`wholesale-sync.ts`; writes only while `WHOLESALE_SYNC_WRITE_ENABLED`
+ *    is `1`). It never throws and never undoes steps 1 or 2.
+ *
  * A failure in either step is logged, recorded (`preorder-ops-status.ts`)
  * and returned; the pass itself never throws.
  */
@@ -23,9 +28,12 @@ import type {CampaignConfig, UnitRuns} from './preorder-campaign.ts';
 import {syncPreorderHolds} from './preorder-fulfilment.ts';
 import {recordOps} from './preorder-ops-status.ts';
 import {fetchPaidUnitRuns} from './shopify-orders.ts';
-import {priceTierWritesEnabled, syncPriceTiers, type TierChange} from './shopify-price-tier.ts';
+import {admin, priceTierWritesEnabled, syncPriceTiers, type TierChange} from './shopify-price-tier.ts';
+import {parseRule, syncFixedPrices} from './non-eu-prices.js';
+import {US_SALES} from './us-sales.ts';
+import {runWholesaleSync, type WholesaleEnv, type WholesaleSyncResult} from './wholesale-sync.ts';
 
-type OpsEnv = Parameters<typeof syncPriceTiers>[0] & Partial<Pick<Env, 'STAGING_PASSWORD' | 'PREORDER_HOLDS_ENABLED'>>;
+type OpsEnv = Parameters<typeof syncPriceTiers>[0] & Partial<Pick<Env, 'STAGING_PASSWORD' | 'PREORDER_HOLDS_ENABLED'>> & WholesaleEnv;
 
 export type ReconcileResult = {
   changed: TierChange[];
@@ -36,6 +44,8 @@ export type ReconcileResult = {
   held: string[];
   /** Order name to error, or `_` when the hold pass itself failed. */
   holdErrors: Record<string, string>;
+  /** The wholesale code sync after a price step, or null when none ran or it failed. */
+  wholesale: WholesaleSyncResult | null;
 };
 
 /** Holds run on every Worker but staging, which shares the production
@@ -71,7 +81,17 @@ export async function reconcilePreorders(
     if (units) {
       try {
         ({changed, skipped} = await syncPriceTiers(env, config, units, {apply: true, fetcher}));
-        recordOps('priceSync', {detail: changed.length ? `stepped ${changed.map((c) => c.sku).join(', ')}` : undefined});
+        // The International and UK lists hold fixed prices derived from the EU
+        // price: a step moves them too, or non-EU buyers keep the old step.
+        const nonEu = changed.length
+          ? await syncFixedPrices(
+            <T,>(query: string, variables: Record<string, unknown>) => admin<T>(env, query, variables, fetcher),
+            parseRule(US_SALES),
+          )
+          : [];
+        const detail = [changed.length ? `stepped ${changed.map((c) => c.sku).join(', ')}` : '', nonEu.length ? `non-EU ${nonEu.join(', ')}` : '']
+          .filter(Boolean).join('; ');
+        recordOps('priceSync', {detail: detail || undefined});
       } catch (error) {
         recordOps('priceSync', {error});
         priceError = errorText(error, 'price sync failed');
@@ -79,6 +99,8 @@ export async function reconcilePreorders(
     }
     if (priceError) console.error('[preorders] price steps not synced', priceError);
   }
+  // Prices moved: the wholesale codes follow at once (the hourly run is the catch-up).
+  const wholesale = changed.length ? await runWholesaleSync(env, {fetcher, reason: 'price step'}) : null;
 
   let held: string[] = [];
   let holdErrors: Record<string, string> = {};
@@ -102,5 +124,5 @@ export async function reconcilePreorders(
       console.error('[preorders] hold pass incomplete', JSON.stringify(holdErrors));
     }
   }
-  return {changed, skipped, priceError, held, holdErrors};
+  return {changed, skipped, priceError, held, holdErrors, wholesale};
 }

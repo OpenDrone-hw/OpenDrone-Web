@@ -2,9 +2,9 @@
 
 Repository topics describe roadmap lifecycle. Display status and server-side
 purchase authorization are separate gates; a topic change does not open orders.
-Opening or closing checkout is a production configuration change (README
-"Open or close the shop") and needs the founder's go. A merge to `main`
-deploys production.
+Opening or closing checkout is a production configuration change
+([selling.md](selling.md#open-or-close-the-shop)) and needs the founder's go.
+A merge to `main` deploys production.
 
 ## Roadmap taxonomy
 
@@ -101,7 +101,7 @@ only after the topic is observed live. This changes lifecycle presentation;
 it does not replace catalog policy, checkout gates or founder approval.
 
 **Test a checkout change:** use mocked cart dependencies for local tests, then
-push the branch to `staging` (README "Hosting and deploy") and pay with
+push the branch to `staging` (docs/deploy.md "Hosting and deploy") and pay with
 Shopify's test gateway. Never use a production flag change or a JSON `live`
 override as a test shortcut.
 
@@ -120,10 +120,18 @@ Shopify is still under the step, that SKU is closed. If one stays closed,
 check `SHOPIFY_PRICE_TIER_WRITE_ENABLED=1` and the `write_products` scope.
 
 **A funding batch's supplier order is placed:** set that batch's `ships` in
-`content/preorders.json`. With `confirmed: true` (README "Run a preorder
-campaign") the batch is produced whatever its count and the site already reads
+`content/preorders.json`. With `confirmed: true` (docs/selling.md "Run a
+preorder campaign") the batch is produced whatever its count and the site already reads
 "Batch confirmed"; without it the order is placed once the target is reached.
 Customer mail about a moved date stays a human send.
+
+**A version stops being made:** set `paused: true` on its tier in
+`content/products/<handle>.json` and set its Shopify variant's inventory policy
+to DENY. Its card and product page read "Not in production", without price,
+ship date or quick-add, and offer a signup tagged
+`notify-<handle>-<tier>`. Keep its `content/preorders.json` entry while
+orders for it are open: the hold pass and `scripts/preorder-notify.mjs` read
+it.
 
 **Emergency lock:** the JSON `development` override locks that handle's lifecycle
 resolution. Either `PUBLIC_COMING_SOON` other than `0` or checkout writes

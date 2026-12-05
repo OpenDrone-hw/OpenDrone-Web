@@ -8,6 +8,7 @@ import {choiceCatalogData, CHOICE_IDS, CHOICE_POLICY} from './batch-choice-fixtu
 import {regionFor} from './region.ts';
 import {paidBatchMessage} from './shopify-cart-action.ts';
 import {geoBarText, type GeoAvailabilityRegion} from './geo-availability.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 /**
  * The integration of the three PRs (batch 2 confirmed, buy now or pre-order,
@@ -16,7 +17,7 @@ import {geoBarText, type GeoAvailabilityRegion} from './geo-availability.ts';
  */
 
 const CONFIG: CampaignConfig = {
-  ...parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8'))),
+  ...parseCampaignConfig(preordersWithSteps()),
   choiceFrom: '2026-11-20T10:00:00Z',
 };
 const NOW = new Date('2026-11-21T12:00:00Z');

@@ -8,15 +8,17 @@ retail. Customers come from the existing main code; nothing else is read.
 
 Dry run by default: prints the planned writes. `--apply` writes, then runs the
 comparison again and exits non-zero if anything still differs. Idempotent, safe
-to run daily (operations/tools/jobs.json "wholesale-sync").
+to run by hand; the Worker runs the same logic after each price step and hourly
+(app/lib/wholesale-sync.ts).
 """
 import argparse, importlib.util, json, sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wholesale_lib import (CODE_RE, GROUPS, apply_slot, customer_divisor, gql, groups, live_variants, load_env,  # noqa: E402
-                           plan_slot, read_code, slot_code, tax_pricing_problem)
+from wholesale_lib import (CODE_RE, GROUPS, GroupsDoNotFit, apply_slot, base_price_problem, customer_divisor, gql,  # noqa: E402
+                           groups, label, live_variants, load_env, market_country, plan_slot, read_code, slot_code,
+                           tax_pricing_problem, worst_unit_cents)
 
 
 def retailers(env):
@@ -82,7 +84,10 @@ def health(env):
     for cid in owners:
         if cid not in tagged:
             problems.append({"kind": "code-without-tag", "ref": cid, "detail": "has wholesale codes but no wholesale tag"})
-    drift = run(env, False)
+    unfit = []
+    drift = run(env, False, unfit)
+    for main, why in unfit:
+        problems.append({"kind": "price-groups", "ref": main, "detail": why})
     if drift:
         problems.append({"kind": "price-drift", "ref": "wholesale-sync", "detail": f"{drift} slot(s) differ from the live price groups; run wholesale-sync.py --apply"})
     chk = importlib.util.spec_from_file_location("wholesale_check", Path(__file__).resolve().parent / "wholesale-check.py")
@@ -91,34 +96,50 @@ def health(env):
     tax = tax_pricing_problem(env)
     if tax:
         problems.append({"kind": "tax-pricing", "ref": "shop", "detail": f"{tax}: reverse-charge net prices assume constant tax-inclusive prices"})
+    base = base_price_problem(env)
+    if base:
+        problems.append({"kind": "base-price", "ref": "international", "detail": base})
     for main in sorted(mains):
         owner = codes[main]["customers"][0] if main in codes and codes[main]["customers"] else None
-        div = divisor_of(env, owner) if owner else 1.0
+        div, country = retailer_of(env, owner) if owner else (1.0, None)
         if env.get("SHOPIFY_STOREFRONT_TOKEN"):
-            for p in mod.check(env, main, float(CODE_RE.match(main).group(2)), div):
+            for p in mod.check(env, main, float(CODE_RE.match(main).group(2)), div, country):
                 problems.append({"kind": "cart-check", "ref": main, "detail": p})
         else:
             problems.append({"kind": "cart-check", "ref": main, "detail": "SHOPIFY_STOREFRONT_TOKEN missing, cart not checked"})
     return problems
 
 
-def divisor_of(env, customer_id):
-    """The price-base divisor of a retailer (VAT of a reverse-charge customer's country, else 1)."""
-    c = gql(env, "query($id:ID!){customer(id:$id){tags taxExemptions note}}", {"id": customer_id})["customer"]
-    return customer_divisor(c or {})
+def retailer_of(env, customer_id):
+    """(price-base divisor, market country) of a retailer: the VAT of a reverse-charge customer's country, else 1;
+    and the country whose market prices its codes are computed on (None: shop EUR prices)."""
+    c = gql(env, "query($id:ID!){customer(id:$id){tags taxExemptions note}}", {"id": customer_id})["customer"] or {}
+    return customer_divisor(c), market_country(c)
 
 
-def run(env, apply_):
+def run(env, apply_, unfit=None):
+    """Plan (and with apply_ write) every retailer's slots; return the number of slots that differ. A retailer whose
+    prices do not fit GROUPS codes is skipped, reported and appended to `unfit` as (main code, reason): it never stops
+    the run for the others."""
+    unfit = [] if unfit is None else unfit
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    variants = live_variants(env)
+    by_country = {}
     diffs = 0
     for main, rate in sorted(retailers(env).items()):
         first = read_code(env, main)
         if not first or not first["customers"]:
             print(f"{main}: main code missing or without customer, skipped")
             continue
-        div = divisor_of(env, first["customers"][0])
-        gs = groups(variants, rate, div)
+        div, country = retailer_of(env, first["customers"][0])
+        if country not in by_country:  # the retailer's own market prices: 75% of that market's retail
+            by_country[country] = live_variants(env, country)
+        try:
+            gs = groups(by_country[country], rate, div)
+        except GroupsDoNotFit as e:
+            print(f"PROBLEM {main}: {e}; skipped, its codes are unchanged")
+            unfit.append((main, str(e)))
+            continue
+        print(f"{main}: {len(gs)} group(s) on {country or 'shop EUR'} prices, worst {worst_unit_cents(gs, rate, div):.1f} cent per unit")
         for n in range(1, GROUPS + 1):
             code = slot_code(main, n)
             want = gs[n - 1] if n <= len(gs) else None
@@ -127,7 +148,7 @@ def run(env, apply_):
             if action == "none":
                 continue
             diffs += 1
-            detail = f"percentage={want['pct']} variants={','.join(v['sku'] for v in want['variants'])}" if want else ""
+            detail = f"percentage={want['pct']} variants={','.join(label(v) for v in want['variants'])}" if want else ""
             print(f"{'APPLY' if apply_ else 'PLAN '} {code}: {action} {detail}")
             if apply_:
                 apply_slot(env, action, existing, f"Wholesale {main} G{n}", code, want, first["customers"], now)
@@ -147,13 +168,18 @@ def main():
         print(f"wholesale health: {len(problems)} problem(s)")
         sys.exit(1 if problems else 0)
     print(f"mode: {'APPLY' if o.apply else 'DRY RUN (no writes)'}")
-    diffs = run(env, o.apply)
+    unfit = []
+    diffs = run(env, o.apply, unfit)
     if not diffs:
         print("all wholesale codes match the live prices")
     if o.apply and diffs:
         left = run(env, False)
         print("read back OK" if not left else f"READ BACK MISMATCH: {left} slot(s) still differ")
-        sys.exit(0 if not left else 1)
+        if left:
+            sys.exit(1)
+    if unfit:
+        print(f"{len(unfit)} retailer(s) skipped: their prices do not fit {GROUPS} codes")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

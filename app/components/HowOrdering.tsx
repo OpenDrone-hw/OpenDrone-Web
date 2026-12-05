@@ -47,7 +47,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
   const priceLine = data.us
     ? (copyText('product-chrome.buy_us_price_note') ?? 'Duties included')
     : data.international
-      ? (copyText('product-chrome.buy_international_price_note') ?? 'Shipping and applicable sale taxes confirmed at checkout. Import charges may be payable on delivery.')
+      ? (copyText('product-chrome.buy_international_price_note') ?? 'No EU VAT charged. Import taxes may be due on delivery.')
       : paysEuVat(country) || !country
         ? say('pay_vat', 'Prices include VAT')
         : null;
@@ -117,8 +117,8 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
       <div className={`ho-lanes${data.stacks.length ? '' : ' is-single'}`}>
         {data.stacks.length ? (
           <section className="ho-lane" aria-labelledby="ho-stock">
-            <h3 id="ho-stock" className="ho-lane-title">{say('lane_stock_title', 'In stock: the FC and ESC stack')}</h3>
-            <p className="ho-line is-stock">{say('lane_stock_line', 'Ships in days from Belgium, EU only')}</p>
+            <h3 id="ho-stock" className="ho-lane-title">{say('lane_stock_title', 'In stock: the {{stock_lines}} stack')}</h3>
+            <p className="ho-line is-stock">{say('lane_stock_line', 'Ships in days from {{stock_from}}, {{stock_scope}} only')}</p>
             <div className="ho-actions">
               {data.stacks.map((stack) => (
                 <ExpressBuy key={stack.size} lines={stack.lines} className="hero-build-add" product={`stack-${stack.size}-inch`}>
@@ -132,8 +132,16 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
           </section>
         ) : null}
         <section className="ho-lane" aria-labelledby="ho-preorder">
-          <h3 id="ho-preorder" className="ho-lane-title">{say('lane_preorder_title', 'Pre-order: everything')}</h3>
-          <p className="ho-line">{say('lane_preorder_line', 'Every product, FC and ESC included. Ships by {date}, worldwide.', {date: shipBy})}</p>
+          {/* With an in-stock lane beside it, an FC or ESC ordered alone ships
+              from stock; with anything else in the order it ships with it. */}
+          <h3 id="ho-preorder" className="ho-lane-title">
+            {data.stacks.length ? say('lane_preorder_title_rest', 'Pre-order: the rest of the build') : say('lane_preorder_title', 'Pre-order: everything')}
+          </h3>
+          <p className="ho-line">
+            {data.stacks.length
+              ? say('lane_preorder_line_rest', 'Motors, frames, receivers and props. One order ships together by {date}, so an FC or ESC in it waits too, at the early bird price.', {date: shipBy})
+              : say('lane_preorder_line', 'Every product, {{stock_lines}} included. Ships by {date}, worldwide.', {date: shipBy})}
+          </p>
           <div className="ho-actions">
             <Link to="/products" prefetch="intent" className="hero-build-add">
               <span className="btn-label">{say('lane_preorder_cta', 'Pre-order from the products')}</span>

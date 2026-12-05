@@ -30,7 +30,7 @@ describe('web flasher lives at /guides/flash', () => {
     const redirect = read('../redirects/flash.tsx');
     assert.match(redirect, /redirect\(flashRedirectTarget\(request\.url\), 301\)/);
     assert.throws(() => read('../routes/flash.tsx'), /ENOENT/, 'app/routes/flash.tsx must be gone, or flatRoutes serves /flash twice');
-    assert.ok(read('../routes/guides.flash.tsx').includes('<FcFlasher'));
+    assert.ok(read('../routes/guides.flash.tsx').includes('downloadFcFirmware'), 'the firmware page lives at /guides/flash');
   });
 });
 
@@ -98,7 +98,7 @@ describe('links to the flasher', () => {
     assert.match(footer, /reloadDocument=\{to === '\/guides\/flash'\}/);
     assert.match(footer, /\{to: '\/guides', copy: 'nav_guides'\}/, 'footer "Firmware guides" still points at the index');
     assert.match(read('../routes/support.tsx'), /<Link to="\/guides\/flash" reloadDocument/);
-    assert.match(read('../routes/products.$handle.tsx'), /reloadDocument to="\/guides\/flash">/);
+    assert.match(read('../routes/products.$handle.tsx'), /reloadDocument\s+to=\{`\/guides\/flash\$\{flashBoardKey\(/, 'the PDP opens /guides/flash on its board card');
     assert.match(read('../routes/guides.$family.$step.tsx'), /<a href="\/guides\/flash" /);
     assert.match(read('../components/GuideText.tsx'), /if \(isFlashHref\(n\.href\)\)/);
   });

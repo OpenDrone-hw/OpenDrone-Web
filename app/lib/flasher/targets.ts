@@ -153,6 +153,12 @@ export function effectiveFcGates(release?: VerifiedRef | null): {CHIP_PACKAGE_VE
  * PR adds its evidence. Boards without an entry (the Lite Mini, the ESCs)
  * stay copy-only. It never replaces the target, chip-package, installed-
  * firmware, size or hash checks (fcDirectWriteGate, gates.ts).
+ *
+ * HISTORICAL (2026-12-04): the one entry is the 2026.12.0-alpha image, which is no
+ * longer published (the 2026.6.3 pins replaced it), so it enables nothing in
+ * production. It stays as the record of the 2026-11-02 bench run and as the
+ * fixture the direct-write tests use (test/fixtures/firmware). The 2026.6.3 SHAs
+ * need their own bench run before the one-button install returns.
  */
 export const DIRECT_INSTALL_VERIFIED: Readonly<Partial<Record<string, {sha256: string; evidence: string}>>> = {
   OPENFC_LITE_RP2350B: {

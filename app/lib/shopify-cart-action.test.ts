@@ -584,7 +584,7 @@ describe('Shopify cart action: paid batch limit', () => {
       request({sku: 'OPENFC-LITE-2020', qty: '10'}), ENABLED_ENV,
       {fetchCatalog: async () => paidCatalog(240), createCart: async (lines) => { created = lines; return cart(); }},
     );
-    assert.deepEqual(created, [{merchandiseId: PAID_ID, quantity: 10, attributes: [{key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'}, {key: '_ship_promise', value: PAID_PROMISE}, {key: '_batch', value: 'OPENFC-LITE-2020:1'}]}]);
+    assert.deepEqual(created, [{merchandiseId: PAID_ID, quantity: 10, attributes: [{key: 'Shipping', value: 'In stock in Belgium, ships within a week.'}, {key: '_ship_promise', value: PAID_PROMISE}, {key: '_batch', value: 'OPENFC-LITE-2020:1'}]}]);
   });
 
   it('writes the batch promise, not the EU stock line, for a visitor with no known country (same source as the page geo)', async () => {
@@ -969,7 +969,7 @@ describe('Shopify cart action: a line across a price step', () => {
       {fetchCatalog: async () => catalog, createCart: async (lines) => { created = lines; return cart(); }},
     );
     assert.equal(response.status, 303);
-    assert.deepEqual(created, [{merchandiseId: PAID_ID, quantity: 10, attributes: [{key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'}, {key: '_ship_promise', value: PAID_PROMISE}, {key: '_batch', value: 'OPENFC-LITE-2020:1'}]}]);
+    assert.deepEqual(created, [{merchandiseId: PAID_ID, quantity: 10, attributes: [{key: 'Shipping', value: 'In stock in Belgium, ships within a week.'}, {key: '_ship_promise', value: PAID_PROMISE}, {key: '_batch', value: 'OPENFC-LITE-2020:1'}]}]);
   });
 
   it('lets checkout through when the step moved on but the paid batch still covers the line', async () => {
@@ -1033,11 +1033,11 @@ describe('Shopify cart action: one promise for a mixed order', () => {
   const STRAP = 'gid://shopify/ProductVariant/strap';
   const FC_LINE = 'gid://shopify/CartLine/fc?cart=a';
   const RX_LINE = 'gid://shopify/CartLine/rx?cart=a';
-  const OWN_EARLY = 'in stock in Belgium, ships to EU addresses in a few working days';
+  const OWN_EARLY = 'in stock in Belgium, ships to EU addresses within a week';
   const OWN_LATE = 'ships by 31 March 2027';
   const REWRITE = 'ships with the rest of this order by 31 March 2027';
   // An EU line from batch 1 stock: the site's EU line, no Preorder and no Delivery by.
-  const own = (value: string) => [{key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'}, {key: '_ship_promise', value}, {key: '_batch', value: 'OPENFC-LITE-3030:1'}];
+  const own = (value: string) => [{key: 'Shipping', value: 'In stock in Belgium, ships within a week.'}, {key: '_ship_promise', value}, {key: '_batch', value: 'OPENFC-LITE-3030:1'}];
 
   function base(sku: string, handle: string, id: string, preorder: boolean) {
     return {
@@ -1148,7 +1148,7 @@ describe('Shopify cart action: one promise for a mixed order', () => {
     const c = cart([fcLine({orderPromise: REWRITE}), rxLine()]);
     const info = cartLineInfo(c, EU);
     assert.equal(info[FC_LINE].group, `date:${OWN_EARLY}`);
-    assert.equal(info[FC_LINE].shipLabel, 'In stock, ships in a few working days');
+    assert.equal(info[FC_LINE].shipLabel, 'In stock, ships within a week');
     assert.deepEqual(splitPlan(c, info), {keep: [FC_LINE], later: [RX_LINE]});
   });
 
@@ -1345,39 +1345,58 @@ describe('international cart destination handoffs', () => {
 });
 
 describe('Shopify cart action: wholesale code', () => {
-  it('sends the main code with its price-group companions, refuses other codes, clears on empty', async () => {
+  it('sends a wholesale code with its price-group companions, any other code as typed, clears on empty', async () => {
     const sent: string[][] = [];
+    const dealer: Array<string | null> = [];
     const deps: ShopifyCartDependencies = {
       fetchCatalog: async () => CATALOG,
       getCartId: () => 'cart-a',
-      setDiscountCodes: async (_id, codes) => { sent.push(codes); },
+      setDiscountCodes: async (_id, codes) => { sent.push(codes); return codes.map((code) => ({code, applicable: true})); },
+      setDealer: (code) => { dealer.push(code); },
       ...MUST_NOT,
     };
     const ok = await handleShopifyCartAction(request({intent: 'discount', code: ' ws25-fpv24 '}), ENABLED_ENV, deps);
     assert.equal(ok.headers.get('Location'), '/cart');
     assert.deepEqual(sent[0], ['WS25-FPV24', 'WS25-FPV24-G2', 'WS25-FPV24-G3', 'WS25-FPV24-G4']);
-    const bad = await handleShopifyCartAction(request({intent: 'discount', code: 'SUMMER10'}), ENABLED_ENV, deps);
-    // Back with the field open, so the retailer can correct the code.
-    assert.equal(bad.headers.get('Location'), '/cart?wholesale=1&check=code');
-    assert.equal(sent.length, 1);
+    const promo = await handleShopifyCartAction(request({intent: 'discount', code: 'summer10'}), ENABLED_ENV, deps);
+    assert.equal(promo.headers.get('Location'), '/cart');
+    assert.deepEqual(sent[1], ['SUMMER10']);
+    assert.deepEqual(dealer, ['WS25-FPV24', null], 'only a wholesale code makes the session a retailer\'s');
+    const bad = await handleShopifyCartAction(request({intent: 'discount', code: 'NO!CODE'}), ENABLED_ENV, deps);
+    assert.equal(bad.headers.get('Location'), '/cart?check=code');
+    assert.equal(sent.length, 2);
     const cleared = await handleShopifyCartAction(request({intent: 'discount', code: ''}), ENABLED_ENV, deps);
-    assert.equal(cleared.headers.get('Location'), '/cart?wholesale=1');
-    assert.deepEqual(sent[1], []);
+    assert.equal(cleared.headers.get('Location'), '/cart');
+    assert.deepEqual(sent[2], []);
+  });
+  it('takes a code Shopify does not apply out again, with a notice', async () => {
+    const sent: string[][] = [];
+    const res = await handleShopifyCartAction(request({intent: 'discount', code: 'EXPIRED'}), ENABLED_ENV, {
+      fetchCatalog: async () => CATALOG, getCartId: () => 'cart-a', ...MUST_NOT,
+      setDiscountCodes: async (_id, codes) => { sent.push(codes); return codes.map((code) => ({code, applicable: false})); },
+    });
+    assert.equal(res.headers.get('Location'), '/cart?check=code-not-applied');
+    assert.deepEqual(sent, [['EXPIRED'], []]);
   });
   it('returns to the cart with a notice when Shopify fails or does not take the code', async () => {
     const base = {fetchCatalog: async () => CATALOG, getCartId: () => 'cart-a', ...MUST_NOT};
     const failed = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
       ...base, setDiscountCodes: async () => { throw new Error('shopify: cartDiscountCodesUpdate failed'); },
     });
-    assert.equal(failed.headers.get('Location'), '/cart?wholesale=1&check=code-failed');
+    assert.equal(failed.headers.get('Location'), '/cart?check=code-failed');
     const refused = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
       ...base, setDiscountCodes: async (_id, codes) => codes.map((code) => ({code, applicable: false})),
     });
-    assert.equal(refused.headers.get('Location'), '/cart?wholesale=1&check=code-not-applied');
+    assert.equal(refused.headers.get('Location'), '/cart?check=code-not-applied');
     const taken = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
       ...base, setDiscountCodes: async (_id, codes) => codes.map((code, i) => ({code, applicable: i === 0})),
     });
     assert.equal(taken.headers.get('Location'), '/cart');
+    // A cart of in-stock boards only sits in one companion's price group.
+    const companion = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
+      ...base, setDiscountCodes: async (_id, codes) => codes.map((code, i) => ({code, applicable: i === 1})),
+    });
+    assert.equal(companion.headers.get('Location'), '/cart');
   });
   it('declares every discount code list non-null, as the Storefront schema requires', async () => {
     const {CART_DISCOUNT_CODES_UPDATE_MUTATION} = await import('./shopify-storefront.ts');

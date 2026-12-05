@@ -4,9 +4,14 @@
  */
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, readdirSync} from 'node:fs';
 
-const CSS = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+// app.css plus the route-only files split out of it: a rule may live in either.
+const ROUTE_CSS = new URL('./routes/', import.meta.url);
+const CSS = [
+  readFileSync(new URL('./app.css', import.meta.url), 'utf8'),
+  ...readdirSync(ROUTE_CSS).map((f) => readFileSync(new URL(f, ROUTE_CSS), 'utf8')),
+].join('\n');
 
 /** Every declaration block whose selector list names `selector`. */
 function blocksFor(selector: string): string[] {
@@ -110,19 +115,13 @@ describe('buy now or pre-order blocks', () => {
     return plain.slice(at, plain.indexOf('}', at));
   };
 
-  it('puts the two offer cards side by side and stacks them on a phone', () => {
-    assert.match(rule('.offer-choice'), /grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
-    assert.match(plain, /@media \(max-width: 480px\) \{\s*\.offer-choice \{ grid-template-columns: minmax\(0, 1fr\); \}/);
-  });
-
-  it('lets a card shrink inside a 390 px phone and keeps its radio focusable', () => {
-    for (const selector of ['.offer-choice', '.offer-card', '.hero-choice', '.hero-choice-option']) {
+  it('lets a home build mode shrink inside a 390 px phone and keeps its radio focusable', () => {
+    for (const selector of ['.hero-choice', '.hero-choice-option']) {
       assert.match(rule(selector), /min-width:\s*0/, `${selector} must be allowed to shrink`);
     }
     // Hidden by opacity, never display: none, so keyboard and screen readers reach it.
     assert.match(rule('.offer-card-input'), /opacity:\s*0/);
     assert.doesNotMatch(rule('.offer-card-input'), /display:\s*none|visibility:\s*hidden/);
-    assert.match(plain, /\.offer-card:has\(\.offer-card-input:focus-visible\) \{[^}]*outline:/);
     assert.match(plain, /\.hero-choice-option:has\(input:focus-visible\) \{[^}]*outline:/);
   });
 
@@ -142,46 +141,35 @@ describe('buy now or pre-order blocks', () => {
     assert.doesNotMatch(plain, /\.cart-line-badge|\.cart-choice-action/);
   });
 
-  it('keeps the pinned bar one slim row: the switch, never the cards', () => {
-    assert.match(plain, /\.buy-rail\.is-pinned \.offer-card-line,\s*\.buy-rail\.is-pinned \.offer-card-title,\s*\.buy-rail\.is-pinned \.offer-card-price,\s*\.buy-rail\.is-pinned \.offer-addon,\s*\.buy-rail\.is-pinned \.offer-slot,\s*\.buy-rail\.is-pinned \.buy-total,\s*\.buy-rail\.is-pinned \.product-buy:has\(> \.offer-choice\) \.product-buy-price \{ display: none; \}/);
-    // The segments: "Buy now 29.00", "Pre-order 26.10", the price shown even when both cost the same.
-    assert.match(plain, /\.buy-rail\.is-pinned \.offer-card-pin,\s*\.buy-rail\.is-pinned \.offer-card-pinprice \{ display: inline;/);
-    // A phone: name over price, so "Buy the stack now" still fits the row.
-    assert.match(plain, /@media \(max-width: 480px\) \{[^}]*\.buy-rail\.is-pinned \.offer-card-head \{ flex-direction: column;/);
-    assert.match(rule('.buy-rail.is-pinned .offer-choice'), /height:\s*var\(--pin-h, 36px\)/);
-    // One button width for both labels.
-    assert.match(plain, /\.buy-rail\.is-pinned \.product-buy:has\(> \.offer-choice\) \.product-form \.btn-primary \{ min-width:/);
-  });
-
-  it('moves nothing when the mode changes: one status slot, one price column, tabular digits', () => {
-    assert.match(rule('.offer-status'), /min-height:/);
-    assert.match(rule('.offer-status'), /white-space:\s*nowrap/);
+  it('moves nothing when the home build mode changes: one price column, tabular digits', () => {
     assert.match(rule('.hero-build-choice .hero-build-price'), /min-width:\s*\d+px/);
     assert.match(rule('.hero-build-choice .hero-build-price'), /tabular-nums/);
-    assert.match(rule('.offer-card-title,\n.offer-card-price'), /tabular-nums/);
   });
 
-  it('sets the offer cards on the size tile scale and selection style', () => {
-    const title = rule('.offer-card-title,\n.offer-card-price');
-    assert.match(title, /font-size:\s*var\(--fs-sm\)/);
-    assert.match(rule('.offer-card-line'), /font-size:\s*var\(--fs-xs\)/);
-    assert.match(rule('.offer-card'), /padding:\s*var\(--sp-3\)/);
-    assert.match(rule('.offer-choice'), /gap:\s*var\(--sp-2\)/);
-    assert.match(rule('.offer-card.is-selected'), /box-shadow:\s*0 0 0 1\.75px var\(--color-gold\)/);
+  it('buy box: one status line with a coloured dot per state, no text badges', () => {
+    assert.match(rule('.buybox-status'), /min-height:/);
+    assert.match(rule('.buybox-dot'), /background:\s*var\(--color-stock\)/);
+    assert.match(rule('.buybox-status.is-preorder .buybox-dot'), /var\(--color-gold\)/);
+    assert.match(rule('.buybox-status.is-later .buybox-dot'), /var\(--color-text-dim\)/);
   });
 
-  it('reserves the stack add-on row and the stack total slot, so choosing or ticking moves nothing', () => {
+  it('buy box: ticking the partner board changes a number, never the layout', () => {
     assert.match(rule('.offer-addon'), /min-height:/);
     assert.match(rule('.offer-addon-text'), /white-space:\s*nowrap/);
-    assert.match(rule('.product-buy .product-form > .buy-total,\n.product-buy .product-form:has(> .product-qty) > .product-qty ~ .buy-total'), /flex:\s*0 0 4\.75rem/);
-    assert.doesNotMatch(plain, /\.offer-single|\.offer-choice-foot|\.cta-short|\.offer-addon-build(?![-\w])|\.offer-addon-more/);
+    // The total's slot is kept and hidden, not removed, while nothing is ticked.
+    assert.match(rule('.buy-total.is-empty'), /visibility:\s*hidden/);
+    // Buttons never wrap their label.
+    assert.match(plain, /\.buybox \.product-form \.btn-primary,\s*\.buybox \.product-form \.btn-secondary \{[^}]*white-space:\s*nowrap/);
+    assert.doesNotMatch(plain, /\.offer-choice|\.offer-slot|\.offer-status|\.offer-card(?!-input)/);
   });
 
-  it('one offer is a status row on the card scale; a page with two offers keeps the cards height for it', () => {
-    assert.match(rule('.offer-status-row'), /font-size:\s*var\(--fs-xs\)/);
-    assert.match(rule('.offer-status-row-title'), /font-size:\s*var\(--fs-sm\)/);
-    assert.match(rule('.offer-slot > *'), /grid-area:\s*1 \/ 1/);
-    assert.match(rule('.offer-slot-ghost'), /visibility:\s*hidden/);
+  it('buy box: a version that cannot be ordered is dimmed with a slash, not labelled', () => {
+    assert.match(plain, /\.variant-tier\.is-soldout,\s*\.variant-tier\.is-comingsoon \{[^}]*linear-gradient/);
+  });
+
+  it('pinned bar: chips, price and one primary button; a later version shows its status', () => {
+    assert.match(plain, /\.buy-rail\.is-pinned \.buybox-status,[\s\S]*?\.buy-rail\.is-pinned \.product-form \.btn-secondary \{ display: none; \}/);
+    assert.match(plain, /\.buy-rail\.is-pinned \.buybox\.is-later \.buybox-status \{ display: flex;/);
   });
 
   it('hides the hero beat copy on every height where the pre-order block reaches it', () => {
@@ -193,5 +181,37 @@ describe('buy now or pre-order blocks', () => {
     assert.ok(list, 'the block needs its own list height');
     // On the shortest guarded laptop (768 px) the block must end above the header's 180 px zone.
     assert.ok(768 - 36 - (768 - Number(list[2]) + 200) >= 180);
+  });
+});
+
+describe('specs backdrop performance contract', () => {
+  const UI = readFileSync(new URL('./site-ui.css', import.meta.url), 'utf8');
+  const TSX = readFileSync(
+    new URL('../components/ProductSilhouette.tsx', import.meta.url),
+    'utf8',
+  );
+
+  it('renders the board backdrop as a single static <img>', () => {
+    assert.match(
+      TSX,
+      /className="product-silhouette-img"/,
+      'the board backdrop must be one <img>',
+    );
+    assert.doesNotMatch(
+      TSX,
+      /product-silhouette-light--/,
+      'the board backdrop must not carry animated light layers',
+    );
+  });
+
+  it('keeps that <img> flat and unmasked', () => {
+    const img = UI.match(/\.product-silhouette-img\s*\{([^}]*)\}/);
+    assert.ok(img, '.product-silhouette-img rule is missing');
+    assert.match(img[1], /opacity:/, 'the backdrop <img> needs a flat opacity');
+    assert.doesNotMatch(
+      img[1],
+      /mask-image:/,
+      'the backdrop <img> must not be masked (re-composite cost)',
+    );
   });
 });

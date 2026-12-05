@@ -5,16 +5,17 @@ import type {Route} from './+types/cart.$';
 import {compatForLines, compatLocale} from '~/lib/cart-compat';
 import {readLocaleCookie} from '~/lib/i18n';
 import {CompatAlert} from '~/components/commerce/CompatAlert';
-import {batchChoiceOn, fetchPaymentMethods, getCart, updateCartLines, type ShopifyCart, type ShopifyCartLine} from '~/lib/shopify-storefront';
+import {batchChoiceOn, fetchPaymentMethods, getCart, removeCartLines, updateCartLines, type ShopifyCart, type ShopifyCartLine} from '~/lib/shopify-storefront';
 import {
   CART_CHECK,
   DATES_SEEN_FIELD,
   batchChoiceConflict,
-  buyNowToPreorder,
+  regionForDestination,
+  settleSessionCart,
   cartCurrencyMisses,
   cartLineInfo,
   sellsBuyNow,
-  checkoutOpen,
+  shopShownOpen,
   hasMixedShipDates,
   loadSessionCart,
   latestDeliveryBy,
@@ -41,8 +42,7 @@ import {
 } from '~/lib/build-recommendations';
 import buildsJson from '../../content/builds.json';
 import {isPurchasableStatus, lineDisplayName, setSize, shortShipPromise, variantDisplayName} from '~/lib/product-content';
-import {latestShipDate, parseCampaignConfig, shipLabelFromPromise} from '~/lib/preorder-campaign';
-import preordersJson from '../../content/preorders.json';
+import {shipLabelFromPromise} from '~/lib/preorder-campaign';
 import {Txt} from '~/components/Txt';
 import {ShipChip, parcelPromise, soonerMonth, useGeoDutiesNote, useGeoParcel} from '~/components/ShipChip';
 import {LineShipChip, heldBy, parcelDelay} from '~/components/ParcelChip';
@@ -59,7 +59,7 @@ import {usePendingShipTo} from '~/lib/pending-ship-to';
 import {cartReplannedFor, planCartPage} from '~/lib/cart-replan';
 import {paysEuVat} from '~/lib/visitor-country';
 import {trackCheckoutClick} from '~/lib/growth/checkout-beacon';
-import {cartWholesaleCode, wholesaleFieldShown, wholesaleVisit} from '~/lib/wholesale-codes';
+import {cartDiscountCode} from '~/lib/wholesale-codes';
 import {Notice} from '~/components/Notice';
 import type {RootLoader} from '~/root';
 import {
@@ -70,6 +70,8 @@ import {
   storeSplitItems,
   type SplitItem,
 } from '~/lib/cart-client';
+import {fillSalesTokens, SALES, salesDay} from '~/lib/sales-model';
+import '../styles/routes/cart.css';
 
 const CART_KEY = 'shopifyCartId';
 const BUILDS = parseBuilds(buildsJson);
@@ -81,7 +83,7 @@ const MAX_LINE_QUANTITY = 50;
 
 /** A copy string with `{name}` placeholders filled, or the fallback. */
 function t(key: string, fallback: string, vars: Record<string, string | number> = {}): string {
-  return (copyText(`cart.${key}`) ?? fallback).replace(/\{(\w+)\}/g, (match, name: string) =>
+  return fillSalesTokens(copyText(`cart.${key}`) ?? fallback).replace(/\{(\w+)\}/g, (match, name: string) =>
     name in vars ? String(vars[name]) : match,
   );
 }
@@ -129,11 +131,12 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
     if (code) headers.append('Set-Cookie', await writeOptions({...(await readOptions(request, context.env)), code}, context.env));
     throw redirect(APP_CART_PATH, {status: 303, headers});
   }
-  if (!checkoutOpen(context.env) || params['*']) throw redirect('/products', 301);
+  if (!shopShownOpen(context.env) || params['*']) throw redirect('/products', 301);
   let cart = await loadSessionCart(context.env, {
     getCartId: () => context.session.get(CART_KEY) as string | undefined,
     unsetCartId: () => context.session.unset(CART_KEY),
     getCart: (id) => getCart(context.env, id),
+    removeCartLines: (id, lineIds) => removeCartLines(context.env, id, lineIds),
     logError: (message) => console.error('[shopify-cart] cart read failed', message),
   });
   // The destination the header shows is the cart's too: the cart moves to
@@ -144,7 +147,7 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
   let info: Record<string, CartLineInfo> = {};
   let replanned: string | null = null;
   let payments: string[] = [];
-  let movedToPreorder: 'stock-region' | 'elsewhere' | null = null;
+  let movedToPreorder: 'elsewhere' | null = null;
   let notPriced: {currency: string; lines: string[]} | null = null;
   const country = shipCountryForRequest(request);
   if (cart?.lines.length) {
@@ -165,18 +168,21 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
       logError: (message: string, error?: unknown) => console.error(`[shopify-cart] ${message}`, error instanceof Error ? error.message : 'unknown error'),
     };
     let plan = await planCartPage(cart, destination, context.env, cartReplannedFor(request.headers.get('Cookie')), planDependencies);
-    // A cart from before the two lanes: its in-stock boards move to the
-    // pre-order variant of the same board, then the cart is planned again
-    // (ship promise, batch) for that variant.
-    const moves = batchChoiceOn(context.env) && plan.catalog ? buyNowToPreorder(plan.cart, plan.catalog) : [];
-    if (moves.length && plan.catalog) {
+    // In-stock boards ship now unless something in the cart waits for the
+    // March batch; then the whole order ships together and the boards take
+    // their pre-order price (settleOffers). The add and remove actions do the
+    // same; this catches a cart from before, or a Ship to switch.
+    if (batchChoiceOn(context.env) && plan.catalog) {
       try {
-        const sellsNow = sellsBuyNow(plan.catalog);
-        const updated = await updateCartLines(context.env, plan.cart.id, moves);
-        plan = await planCartPage(updated, destination, context.env, null, planDependencies);
-        movedToPreorder = sellsNow ? 'stock-region' : 'elsewhere';
+        const region = regionForDestination(destination);
+        const settled = await settleSessionCart(plan.cart, plan.catalog, region, false, planDependencies.euStockKnown, (id, lines) => updateCartLines(context.env, id, lines));
+        if (settled.to) {
+          plan = await planCartPage(settled.cart, destination, context.env, null, planDependencies);
+          // Outside a stock region the boards cannot ship now: say so once.
+          if (settled.to === 'preorder' && plan.catalog && !sellsBuyNow(plan.catalog)) movedToPreorder = 'elsewhere';
+        }
       } catch (error) {
-        console.error('[shopify-cart] moving in-stock boards to pre-order failed', error instanceof Error ? error.message : 'unknown error');
+        console.error('[shopify-cart] settling in-stock boards failed', error instanceof Error ? error.message : 'unknown error');
       }
     }
     cart = plan.cart;
@@ -203,14 +209,7 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
   const compat = compatForLines(cart?.lines ?? [], country, compatLocale(readLocaleCookie(request.headers.get('Cookie'))));
   // Buy now or pre-order is on: every line says which it is.
   const choice = batchChoiceOn(context.env);
-  // The "Wholesale code" field: only for a retailer's visit while the choice is on.
-  const wholesaleField = wholesaleFieldShown({
-    choice,
-    // Only this URL: nothing remembered from an earlier /wholesale visit.
-    visited: wholesaleVisit(new URL(request.url)),
-    applied: Boolean(cartWholesaleCode(cart?.discountCodes)),
-  });
-  return {cart, info, check, payments, country, shippingFrom, compat, choice, wholesaleField, movedToPreorder, notPriced};
+  return {cart, info, check, payments, country, shippingFrom, compat, choice, movedToPreorder, notPriced};
 }
 
 type Removed = SplitItem[];
@@ -220,16 +219,16 @@ type CartCheck = (typeof CART_CHECK)[keyof typeof CART_CHECK];
 /** The notice per reason the server sent a checkout back to the cart. Every
  *  reason has one: a checkout never lands here without a word. */
 const CHECK_NOTICES: Record<CartCheck, () => string> = {
-  [CART_CHECK.code]: () => t('check_code', 'That is not a wholesale code. Wholesale codes look like WS25-NAME.'),
-  [CART_CHECK.codeNotApplied]: () => t('check_code_not_applied', 'This code does not apply to your cart. Check the code, or mail contact@opendrone.be.'),
-  [CART_CHECK.codeFailed]: () => t('check_code_failed', 'Your code could not be applied just now. Try again in a minute, or mail contact@opendrone.be.'),
+  [CART_CHECK.code]: () => t('check_discount_code', 'That is not a valid discount code.'),
+  [CART_CHECK.codeNotApplied]: () => t('check_discount_not_applied', 'This code does not apply to your cart. Check the code, or ask us at opendrone.be/support.'),
+  [CART_CHECK.codeFailed]: () => t('check_code_failed', 'Your code could not be applied just now. Try again in a minute, or ask us at opendrone.be/support.'),
   [CART_CHECK.paidBatch]: () => t('check_paid_batch', 'Not enough left. Lower the quantity where shown.'),
   [CART_CHECK.shipDate]: () => t('check_ship_date', 'A ship date changed. Check the dates below.'),
   [CART_CHECK.price]: () => t('check_price', 'A price changed. Check the total below.'),
   [CART_CHECK.priceAndDate]: () => t('check_price_and_date', 'A price and a ship date changed. Check the dates and the total below.'),
   [CART_CHECK.mixedDates]: () => t('parcel_note', 'Your order ships in one parcel, when its last item is ready.'),
   [CART_CHECK.batchChoice]: () => t('check_batch_choice', 'An in-stock board could not be moved to pre-order. Remove it here, or buy it from its product page.'),
-  [CART_CHECK.usEuOnly]: () => t('check_us_eu_only', 'An item in your cart ships to EU addresses only. Remove it or choose an EU delivery country.'),
+  [CART_CHECK.usEuOnly]: () => t('check_us_eu_only', 'An item in your cart ships to {{stock_scope}} addresses only. Remove it or choose an {{stock_scope}} delivery country.'),
   [CART_CHECK.market]: () => t('check_market', "Your cart moved to your delivery country's prices. Check the total below."),
 };
 
@@ -239,7 +238,7 @@ function checkNotice(check: string | null): string | null {
 }
 
 export default function CartPage() {
-  const {cart, info, check, payments, country, shippingFrom, compat, choice, wholesaleField, movedToPreorder, notPriced} = useLoaderData<typeof loader>();
+  const {cart, info, check, payments, country, shippingFrom, compat, choice, movedToPreorder, notPriced} = useLoaderData<typeof loader>();
   const rootData = useRouteLoaderData<RootLoader>('root');
   // Lines moved out for a second order: kept in this browser so the list
   // survives a reload and the trip through checkout.
@@ -268,14 +267,7 @@ export default function CartPage() {
       {/* Every cart message: at the top, in the site's notice. */}
       {movedToPreorder ? (
         <Notice dismissible>
-          {movedToPreorder === 'stock-region' ? (
-            <>
-              {t('moved_to_preorder', 'Your in-stock boards were moved to pre-order so everything ships together.')}{' '}
-              {t('moved_to_preorder_now', 'Want them now? Buy them from the product page.')}
-            </>
-          ) : (
-            t('moved_to_preorder_short', 'Your in-stock boards were moved to pre-order.')
-          )}
+          {t('moved_elsewhere', 'In-stock boards ship to EU addresses only, so for this country they ship with the pre-order batch.')}
         </Notice>
       ) : null}
       {notPriced ? (
@@ -295,7 +287,6 @@ export default function CartPage() {
         <PopulatedCart
           cart={cart}
           choice={choice}
-          wholesaleField={wholesaleField}
           info={info}
           payments={payments}
           country={cartQuoteCountry(pendingShipTo ?? country ?? cart.country, rootData?.visitorCountry ?? null, rootData?.usShippingRate ?? null)}
@@ -538,7 +529,7 @@ function CartSuggestions({cart, group}: {cart: ShopifyCart; group: 'build' | 'ex
 function ParcelPanel({lines}: {lines: ShopifyCartLine[]}) {
   const promises = lines.map((l) => l.shipPromise);
   const promise = parcelPromise(promises) ?? promises.find(Boolean) ?? null;
-  // In a stock region batch 1 ships in a few working days: no late-November date;
+  // In a stock region batch 1 ships within a week: no late-November date;
   // the US (on hold) gets none (`geoDeliveryLines`).
   const deliveryBy = latestDeliveryBy(useGeoParcel().deliveryLines(lines));
   if (!promise && !deliveryBy) return null;
@@ -619,12 +610,9 @@ function PopulatedCart({
   shippingFrom,
   onSplit,
   choice = false,
-  wholesaleField = true,
 }: {
-  /** Buy now or pre-order is on: the cart holds pre-orders only. */
+  /** Buy now or pre-order is on: each in-stock board is Buy now or Pre-order (`settleOffers`). */
   choice?: boolean;
-  /** Show the "Wholesale code" field (`wholesaleFieldShown`). */
-  wholesaleField?: boolean;
   cart: ShopifyCart;
   info: Record<string, CartLineInfo>;
   payments: string[];
@@ -657,9 +645,19 @@ function PopulatedCart({
   // Pre-order lane: the cart holds pre-orders, and with any March line the
   // whole order ships together by the batch's date. Said once, at the top.
   const together = choice && cart.lines.some((line) => info[line.id]?.ships === 'preorder');
+  // The March lines a buyer takes out to get the in-stock boards now: once
+  // they are out, the boards move back to stock (settleOffers).
+  const stockLater = together && cart.lines.some((line) => info[line.id]?.stockBoard)
+    ? cart.lines.filter((line) => !info[line.id]?.stockBoard).map((line) => line.id)
+    : [];
+  const allStock = choice && cart.lines.every((line) => info[line.id]?.ships === 'now');
   // UK, CH, NO: "Import VAT and duties: paid by you on delivery, unless collected at checkout."
   const dutiesNote = useGeoDutiesNote();
-  const wholesale = cartWholesaleCode(cart.discountCodes);
+  const discount = cartDiscountCode(cart.discountCodes);
+  // What the codes took off: each line's total before and after them. The
+  // subtotal Shopify reports is already after the codes.
+  const undiscounted = cart.lines.reduce((sum, line) => sum + Number((line.undiscounted ?? line.total).amount), 0);
+  const saved = Math.round((undiscounted - Number(cart.subtotal.amount)) * 100) / 100;
 
   // One parcel per order: when lines ship at different times, the early
   // ones wait for the last. Lines waiting for different funding targets do
@@ -701,13 +699,25 @@ function PopulatedCart({
         <div className="cart-details">
           {euOnlyForUs ? (
             <Notice tone="error">
-              {t('check_non_eu_only', 'An item in your cart ships to EU addresses only. Remove it or choose an EU delivery country.')}
+              {t('check_non_eu_only', 'An item in your cart ships to {{stock_scope}} addresses only. Remove it or choose an {{stock_scope}} delivery country.')}
             </Notice>
           ) : null}
           {choiceOpen ? <Notice tone="warn">{CHECK_NOTICES[CART_CHECK.batchChoice]()}</Notice> : null}
           {together ? (
+            <div className="cart-together" data-cart-together>
+              <p>{t('together', 'Everything in this cart ships together by {date}.', {date: SHIP_BY})}</p>
+              {stockLater.length && stockLater.length < cart.lines.length ? (
+                <SplitButton
+                  cart={cart}
+                  later={stockLater}
+                  label={t('split_stock', 'Want the in-stock boards in a few days? Order them separately.')}
+                  onSplit={onSplit}
+                />
+              ) : null}
+            </div>
+          ) : allStock ? (
             <p className="cart-together" data-cart-together>
-              {t('together', 'Everything in this cart ships together by {date}.', {date: SHIP_BY})}
+              {t('in_stock_all', 'Everything in this cart is in stock and ships within a week.')}
             </p>
           ) : null}
           <div className="cart-sheet-head" aria-hidden="true">
@@ -729,6 +739,18 @@ function PopulatedCart({
             onBusy={(busy) => onPending(busy ? 1 : -1)}
           />
           <dl className="cart-register">
+            {saved > 0 ? (
+              <>
+                <div className="cart-register-row">
+                  <dt>{t('register_items', 'Items')}</dt>
+                  <dd style={pendingStyle}>{formatPrice(undiscounted, cart.subtotal.currencyCode)}</dd>
+                </div>
+                <div className="cart-register-row is-discount">
+                  <dt>{discount ? t('register_discount_code', 'Discount ({code})', {code: discount.code}) : t('register_discount', 'Discount')}</dt>
+                  <dd style={pendingStyle}>−{formatPrice(saved, cart.subtotal.currencyCode)}</dd>
+                </div>
+              </>
+            ) : null}
             <div className="cart-register-row is-total">
               <dt>
                 {vatIncluded
@@ -765,8 +787,8 @@ function PopulatedCart({
           {international ? (
             <p className="cart-summary-note">
               {dutiesNote
-                ? t('international_note_near', 'Shipping is confirmed at checkout.')
-                : t('international_note', 'Shipping and applicable sale taxes are confirmed at checkout. Import duties, import taxes and customs handling charges may be payable on delivery.')}
+                ? t('international_note_near', 'No EU VAT charged. Shipping is confirmed at checkout.')
+                : t('international_note', 'No EU VAT charged. Shipping is confirmed at checkout. Import taxes may be due on delivery.')}
             </p>
           ) : null}
           {/* One parcel, one date: said once here, not under every line. */}
@@ -795,27 +817,29 @@ function PopulatedCart({
             </p>
           ) : (
             <>
-            {wholesale ? (
+            {discount ? (
             <Form method="post" action="/api/shopify/cart" className="cart-code">
               <input type="hidden" name="intent" value="discount" />
               <input type="hidden" name="code" value="" />
               <p className="text-[13px]" role="status">
-                {wholesale.applicable
-                  ? t('wholesale_code_applied', 'Code {code} applied.', {code: wholesale.code})
-                  : t('wholesale_code_inactive', 'Code {code} does not apply to this cart.', {code: wholesale.code})}
+                {discount.applicable
+                  ? t('discount_code_applied', 'Code {code} applied.', {code: discount.code})
+                  : t('discount_code_inactive', 'Code {code} does not apply to this cart.', {code: discount.code})}
               </p>
-              <button type="submit" className="mt-1 text-[13px] underline underline-offset-4">{t('wholesale_code_remove', 'Remove code')}</button>
+              <button type="submit" className="mt-1 text-[13px] underline underline-offset-4">{t('discount_code_remove', 'Remove code')}</button>
             </Form>
-            ) : wholesaleField ? (
+            ) : (
             <Form method="post" action="/api/shopify/cart" className="cart-code">
               <input type="hidden" name="intent" value="discount" />
               <label className="block text-[13px] text-[var(--color-text-muted)]">
-                {t('wholesale_code', 'Wholesale code')}
-                <input name="code" maxLength={24} autoComplete="off" spellCheck={false} placeholder="WS25-NAME" className="mt-1 block w-full rounded-[var(--r-xs)] border border-[var(--color-field-border)] bg-transparent px-3 py-2 text-[16px] uppercase text-[var(--color-text)]" />
+                {t('discount_code', 'Discount code')}
+                <span className="mt-1 flex gap-2">
+                  <input name="code" maxLength={40} autoComplete="off" spellCheck={false} className="block w-full rounded-[var(--r-xs)] border border-[var(--color-field-border)] bg-transparent px-3 py-2 text-[16px] uppercase text-[var(--color-text)]" />
+                  <button type="submit" className="shrink-0 rounded-[var(--r-xs)] border border-[var(--color-field-border)] px-3 text-[13px] text-[var(--color-text)]">{t('discount_code_apply', 'Apply')}</button>
+                </span>
               </label>
-              <button type="submit" className="mt-2 text-[13px] underline underline-offset-4">{t('wholesale_code_apply', 'Apply code')}</button>
             </Form>
-            ) : null}
+            )}
             <Form
               id={CHECKOUT_FORM_ID}
               method="post"
@@ -859,8 +883,8 @@ function PopulatedCart({
 
 const CHECKOUT_FORM_ID = 'cart-checkout';
 
-/** The one ship-by date of the March batch, "31 March 2027". */
-const SHIP_BY = latestShipDate(parseCampaignConfig(preordersJson));
+/** The day every pre-order ships by, "31 March 2027" (sales-model.ts). */
+const SHIP_BY = salesDay(SALES.shipsBy);
 
 /**
  * The phone's checkout bar: subtotal, the parcel's ship date and Checkout,
@@ -961,24 +985,56 @@ function MixedNote({
   info: Record<string, CartLineInfo>;
   onSplit: (items: Removed) => void;
 }) {
+  const plan = splitPlan(cart, info);
+  // The month of the lines the buyer would get sooner by splitting.
+  const sooner = plan ? soonerMonth(cart.lines.map((l) => l.shipPromise)) : null;
+  return (
+    <div className="cart-mixed-note" role="note">
+      <p className="cart-summary-note">{t('parcel_note', 'Your order ships in one parcel, when its last item is ready.')}</p>
+      {plan ? (
+        <SplitButton
+          cart={cart}
+          later={plan.later}
+          label={sooner
+            ? t('split_link', 'Want the {month} items sooner? Order them separately.', {month: sooner})
+            : t('split_link_plain', 'Want the earlier items sooner? Order them separately.')}
+          onSplit={onSplit}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Takes `later` out of this order and remembers it (SplitReminder), so the
+ * rest ships on its own date and the buyer orders those lines afterwards.
+ */
+function SplitButton({
+  cart,
+  later,
+  label,
+  onSplit,
+}: {
+  cart: ShopifyCart;
+  later: string[];
+  label: string;
+  onSplit: (items: Removed) => void;
+}) {
   const revalidator = useRevalidator();
   const onPending = useContext(PendingContext);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const plan = splitPlan(cart, info);
-  // The month of the lines the buyer would get sooner by splitting.
-  const sooner = plan ? soonerMonth(cart.lines.map((l) => l.shipPromise)) : null;
   const split = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!plan || busy) return;
+    if (busy) return;
     setBusy(true);
     setFailed(false);
     onPending(1);
     try {
-      await postCart('/api/shopify/cart', [['intent', 'remove'], ...plan.later.map((id): [string, string] => ['lineId', id])]);
+      await postCart('/api/shopify/cart', [['intent', 'remove'], ...later.map((id): [string, string] => ['lineId', id])]);
       onSplit(
         cart.lines
-          .filter((l) => plan.later.includes(l.id))
+          .filter((l) => later.includes(l.id))
           .map((l) => ({
             id: l.id,
             name: lineName(l),
@@ -995,34 +1051,21 @@ function MixedNote({
       void revalidator.revalidate();
     }
   };
-
   return (
-    <div className="cart-mixed-note" role="note">
-      <p className="cart-summary-note">{t('parcel_note', 'Your order ships in one parcel, when its last item is ready.')}</p>
-      {plan ? (
-        <Form
-          method="post"
-          action="/api/shopify/cart"
-          onSubmit={(event) => void split(event)}
-          className="cart-split-form"
-        >
-          <input type="hidden" name="intent" value="remove" />
-          {plan.later.map((id) => <input key={id} type="hidden" name="lineId" value={id} />)}
-          <button type="submit" className="cart-split-link" disabled={busy}>
-            {busy
-              ? t('split_busy', 'Removing…')
-              : sooner
-                ? t('split_link', 'Want the {month} items sooner? Order them separately.', {month: sooner})
-                : t('split_link_plain', 'Want the earlier items sooner? Order them separately.')}
-          </button>
-        </Form>
-      ) : null}
+    <>
+      <Form method="post" action="/api/shopify/cart" onSubmit={(event) => void split(event)} className="cart-split-form">
+        <input type="hidden" name="intent" value="remove" />
+        {later.map((id) => <input key={id} type="hidden" name="lineId" value={id} />)}
+        <button type="submit" className="cart-split-link" disabled={busy}>
+          {busy ? t('split_busy', 'Removing…') : label}
+        </button>
+      </Form>
       {failed ? (
         <small className="cart-line-error" role="alert">
           {copyText('cart.line_update_failed') ?? 'Could not update. Try again.'}
         </small>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -1060,6 +1103,9 @@ function CartLine({
           />
         </div>
         <div className="cart-sheet-total" style={pending ? {opacity: 0.5} : undefined}>
+          {line.undiscounted ? (
+            <s className="cart-sheet-was">{formatPrice(line.undiscounted.amount, line.undiscounted.currencyCode)}</s>
+          ) : null}
           {formatPrice(line.total.amount, line.total.currencyCode)}
           {line.quantity > 1 ? (
             <small className="cart-sheet-unit">

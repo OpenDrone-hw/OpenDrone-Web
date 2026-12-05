@@ -313,6 +313,12 @@ export type VariantContent = {
    *  card: a designed model that is not yet a purchasable catalog variant.
    *  It shows on the ladder for line completeness but can't be added to cart. */
   comingSoon?: boolean;
+  /** A tier that is not in production (made before, cancelled, may return).
+   *  It stays selectable so its specs, board and contents can be read, but
+   *  its card reads "Not in production" without a price and the buy module
+   *  offers a signup tagged `notify-<product handle>-<tier>` instead. The
+   *  Shopify variant stops selling on its own (inventory policy DENY). */
+  paused?: boolean;
   /** OSHWA open-source-hardware certification UID for this specific tier (each
    *  certified board has its own UID, e.g. "BE000026"). The PDP renders a
    *  certification chip linking to `certification.oshwa.org/<uid>.html` for the
@@ -475,6 +481,15 @@ export type ProductContent = {
    *  ('development' while set, 'live' once cleared), or the legacy
    *  `comingSoon` boolean when present. */
   status?: ProductStatus;
+  /** The product's name where a page names it without the catalog at hand:
+   *  "OpenFC Lite" in "Ships with the OpenFC Lite batch". */
+  name?: string;
+  /** The product line in a list of lines: "FC", "ESC", "RX", "frames".
+   *  Copy reads it through `app/lib/sales-model.ts` ("FC and ESC"). */
+  lineName?: string;
+  /** The Shopify SKUs of this product. `app/lib/sales-model.ts` maps every
+   *  SKU in `content/preorders.json` to its product through this list. */
+  skus?: string[];
   /** `false` marks a resold product (motors, other OEM parts) that has a
    *  content file for its status and copy but is NOT open hardware: no
    *  CERN-OHL-S claim, no "Open for learning" or contributors chapter.
@@ -822,7 +837,7 @@ const SPEC_ORDER = [
   'Burst',
   'BEC',
   'UARTs',
-  'Motor outputs',
+  'General-purpose I/O',
   'Protocol',
   'Telemetry',
   'MOSFETs',
@@ -1193,8 +1208,8 @@ export function resolveStatus(
   globalFlag: boolean,
   flags: Record<string, RoadmapStatus> = {},
   availability?: CatalogAvailability,
+  content: ProductContent | undefined = handle ? PRODUCT_CONTENT[handle] : undefined,
 ): ProductStatus {
-  const content = handle ? PRODUCT_CONTENT[handle] : undefined;
   if (content?.status === 'idea' || content?.status === 'development') {
     return content.status;
   }
@@ -1306,4 +1321,23 @@ export function pageContent(handle: string): ProductContent {
 /** Whether a product's images are CAD renders rather than photos. */
 export function imagesAreRenders(handle: string | null | undefined): boolean {
   return Boolean(handle && PRODUCT_CONTENT[handle]?.imagesAreRenders);
+}
+
+/** The notify handle of a paused tier: "openrx" + "Lite-UFL" gives "openrx-lite-ufl". */
+export function pausedNotifyHandle(productHandle: string, tier: string): string {
+  return `${productHandle}-${tier}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** Whether a catalog variant is a paused tier of its product (by the
+ *  product's option axis), e.g. OpenRX with Model = Gemini. */
+export function isPausedVariant(
+  handle: string,
+  options: ReadonlyArray<{name: string; value: string}>,
+): boolean {
+  const content = PRODUCT_CONTENT[handle];
+  const axis = content?.optionAxis?.trim().toLowerCase();
+  if (!axis || !content?.variants) return false;
+  const value = options.find((o) => o.name.trim().toLowerCase() === axis)?.value.trim().toLowerCase();
+  const key = Object.keys(content.variants).find((k) => k.trim().toLowerCase() === value);
+  return Boolean(key && content.variants[key].paused);
 }

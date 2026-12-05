@@ -1,17 +1,23 @@
 #!/usr/bin/env node
-// Compare the US price uplift in content/us-sales.json with the Shopify US
-// price list, and with --apply write the file's value to the list.
+// Compare the non-EU price lists in Shopify with content/us-sales.json and, with
+// --apply, write the file's values:
+//   United States (USD list): the EUR VAT-inclusive list price + priceUpliftPct, as the
+//     list's percentage adjustment (name "United States USD, duties included (+25%)").
+//     Shopify converts and rounds. No fixed USD prices are planned or written.
+//   International (EUR list, -intlDecreasePct % fallback): one fixed price per active
+//     variant, the base price (list / 1.21) with the nearest ending in basePrice.endings.
+//   United Kingdom (GBP list, once it exists): base x gbpPerEur x (1 + ukVatPct / 100)
+//     with an ending, UK VAT inside.
+// Belgium and the EU keep the EUR list price and have no list here.
 //
-//   npm run us:prices              dry run: prints both, changes nothing
-//   npm run us:prices -- --apply   updates the price list adjustment and the
-//                                  "(+N%)" suffix of its name
+//   npm run us:prices                 dry run: prints every difference, changes nothing
+//   npm run us:prices -- --check      the same, exit 1 on any difference (scheduled check)
+//   npm run us:prices -- --apply      writes the differences, then reads them back
 //
-// The price list is the one for currency USD whose parent adjustment is a
-// percentage increase (name "United States USD, duties included (+25%)").
-// Prices are money: --apply needs the founder's go. Reads
-// SHOPIFY_STORE_DOMAIN, SHOPIFY_ADMIN_API_TOKEN and SHOPIFY_ADMIN_API_VERSION
-// from the environment or .env (the token needs read_products and
-// write_products). Nothing secret is printed.
+// A fixed price does not follow a preorder price step on its own: run this after every
+// step. Prices are money: --apply needs the founder's go. Reads SHOPIFY_STORE_DOMAIN,
+// SHOPIFY_ADMIN_API_TOKEN (read_products, write_products, read_markets) and
+// SHOPIFY_ADMIN_API_VERSION from the environment or .env. Nothing secret is printed.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,54 +26,13 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_VERSION = '2026-07';
 
-export const PRICE_LISTS_QUERY = `#graphql
-  query OpenDroneUsPriceLists {
-    priceLists(first: 50) {
-      nodes { id name currency parent { adjustment { type value } } }
-    }
-  }
-`;
+import {READ_QUERY, FIXED_QUERY, FIXED_ADD, PRICE_LIST_UPDATE, parseRule, nameWithUplift, findUsList, planUplift, withEnding, intlPrice, ukPrice, findOtherLists, planFixedBy, fixedInput, planAll, readFixedLists, taxStrategyProblem} from '../app/lib/non-eu-prices.js';
 
-export const PRICE_LIST_UPDATE = `#graphql
-  mutation OpenDroneUsPriceList($id: ID!, $input: PriceListUpdateInput!) {
-    priceListUpdate(id: $id, input: $input) {
-      priceList { id name parent { adjustment { type value } } }
-      userErrors { field message }
-    }
-  }
-`;
+export {READ_QUERY, FIXED_QUERY, FIXED_ADD, PRICE_LIST_UPDATE, parseRule, nameWithUplift, findUsList, planUplift, withEnding, intlPrice, ukPrice, findOtherLists, planFixedBy, fixedInput, planAll};
 
-/** The name with its "(+N%)" suffix set to `pct`; appended when absent. */
-export function nameWithUplift(name, pct) {
-  const suffix = `(+${pct}%)`;
-  return /\(\+[\d.]+%\)\s*$/.test(name) ? name.replace(/\(\+[\d.]+%\)\s*$/, suffix) : `${name} ${suffix}`;
-}
-
-/** The USD price list that is a percentage increase on the EUR price. */
-export function findUsList(lists) {
-  const matches = lists.filter(
-    (l) => l.currency === 'USD' && l.parent?.adjustment?.type === 'PERCENTAGE_INCREASE',
-  );
-  if (matches.length !== 1) {
-    throw new Error(`expected exactly one USD PERCENTAGE_INCREASE price list, found ${matches.length}`);
-  }
-  return matches[0];
-}
-
-/** What the run would change, or null when Shopify already matches. */
-export function planUplift(list, pct) {
-  const live = Number(list.parent.adjustment.value);
-  const name = nameWithUplift(list.name, pct);
-  if (live === pct && name === list.name) return null;
-  return {id: list.id, from: live, to: pct, name: {from: list.name, to: name}};
-}
-
-export function readUpliftPct(file) {
-  const value = JSON.parse(fs.readFileSync(file, 'utf8')).priceUpliftPct;
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 300) {
-    throw new Error('content/us-sales.json: priceUpliftPct must be a number from 0 to 300');
-  }
-  return value;
+/** The validated rule of the committed file. */
+export function readRule(file) {
+  return parseRule(JSON.parse(fs.readFileSync(file, 'utf8')));
 }
 
 function loadDotenv() {
@@ -95,42 +60,69 @@ async function admin(query, variables) {
   return body.data;
 }
 
+async function readLive(rule) {
+  const live = await readFixedLists(admin, rule);
+  return {variants: live.variants, us: findUsList(live.priceLists), lists: live.lists, taxStrategies: live.taxStrategies};
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help')) {
-    console.log('Usage: npm run us:prices [-- --apply]\nDry run by default; --apply writes content/us-sales.json priceUpliftPct to the Shopify US price list.');
+    console.log('Usage: npm run us:prices [-- --check | --apply]\nDry run by default; --check exits 1 on a difference; --apply writes the US uplift and the International and UK fixed prices.');
     return;
   }
-  const unknown = args.filter((a) => a !== '--apply');
+  const unknown = args.filter((a) => a !== '--apply' && a !== '--check');
   if (unknown.length) throw new Error(`unknown argument: ${unknown[0]}`);
   const apply = args.includes('--apply');
+  const check = args.includes('--check');
   loadDotenv();
-  const pct = readUpliftPct(path.join(ROOT, 'content/us-sales.json'));
-  const list = findUsList((await admin(PRICE_LISTS_QUERY)).priceLists.nodes);
-  console.log(apply ? 'APPLY: updating the Shopify US price list.' : 'DRY RUN: nothing is changed.');
-  console.log(`content/us-sales.json priceUpliftPct: +${pct}%`);
-  console.log(`Shopify price list "${list.name}" (${list.id}): ${list.parent.adjustment.type} ${list.parent.adjustment.value}`);
-  const plan = planUplift(list, pct);
-  if (!plan) {
+  const rule = readRule(path.join(ROOT, 'content/us-sales.json'));
+  const live = await readLive(rule);
+  console.log(apply ? 'APPLY: writing to Shopify.' : 'DRY RUN: nothing is changed.');
+  console.log(`US: list price +${rule.priceUpliftPct}%; International: base (list / 1.21); UK: base x ${rule.gbpPerEur} GBP/EUR x (1 + ${rule.ukVatPct}%); ending ${rule.endings.join('/')}`);
+
+  const usPlan = planUplift(live.us, rule.priceUpliftPct);
+  console.log(`Shopify "${live.us.name}" (US): ${live.us.parent.adjustment.type} ${live.us.parent.adjustment.value}`);
+  if (usPlan) console.log(`  adjustment ${usPlan.from} -> ${usPlan.to}; name "${usPlan.name.from}" -> "${usPlan.name.to}"`);
+  if (!live.lists.length) console.log(`No International base-price list (EUR, -${rule.intlDecreasePct}%) yet: nothing to compare outside the US.`);
+  const taxProblem = live.lists.length ? taxStrategyProblem(live.taxStrategies) : null;
+  if (taxProblem) throw new Error(`${taxProblem}: the base-price rule assumes INCLUDES_TAXES_IN_PRICE (no Belgian VAT deducted by Shopify); review before writing`);
+  const plans = planAll(live.variants, live.lists, rule);
+  for (const l of plans) {
+    console.log(`Shopify "${l.list.name}" (${l.name}): ${l.list.parent.adjustment.type} ${l.list.parent.adjustment.value} (fallback), ${l.fixed.size} fixed prices`);
+    for (const p of l.plan) {
+      const from = p.from ? `${p.from.price.toFixed(2)}${p.from.compareAt != null ? ` (was ${p.from.compareAt.toFixed(2)})` : ''}` : 'none';
+      console.log(`  ${p.sku} ${p.title}: ${from} -> ${p.price.toFixed(2)}${p.compareAt != null ? ` (was ${p.compareAt.toFixed(2)})` : ''} ${l.currency}`);
+    }
+  }
+  const differ = (usPlan ? 1 : 0) + plans.reduce((n, l) => n + l.plan.length, 0);
+  if (!differ) {
     console.log('In sync: nothing to change.');
     return;
   }
-  console.log(`Difference: adjustment ${plan.from} -> ${plan.to}; name "${plan.name.from}" -> "${plan.name.to}"`);
   if (!apply) {
-    console.log('Re-run with --apply to write it (needs the founder\'s go: this changes prices).');
+    console.log(`${differ} difference(s).${check ? '' : " Re-run with --apply to write them (founder's go: this changes prices)."}`);
+    if (check) process.exit(1);
     return;
   }
-  const result = (
-    await admin(PRICE_LIST_UPDATE, {
-      id: plan.id,
-      input: {name: plan.name.to, parent: {adjustment: {type: 'PERCENTAGE_INCREASE', value: plan.to}}},
-    })
-  ).priceListUpdate;
-  if (result.userErrors?.length) throw new Error(result.userErrors.map((e) => e.message).join('; '));
-  const back = findUsList((await admin(PRICE_LISTS_QUERY)).priceLists.nodes);
-  console.log(`Read back: "${back.name}" ${back.parent.adjustment.type} ${back.parent.adjustment.value}`);
-  if (planUplift(back, pct)) throw new Error('read-back does not match content/us-sales.json');
-  console.log('Done. The storefront shows the new US prices on its next catalog read; run the smoke test.');
+  if (usPlan) {
+    const r = (
+      await admin(PRICE_LIST_UPDATE, {
+        id: usPlan.id,
+        input: {name: usPlan.name.to, parent: {adjustment: {type: 'PERCENTAGE_INCREASE', value: usPlan.to}}},
+      })
+    ).priceListUpdate;
+    if (r.userErrors?.length) throw new Error(`US: ${r.userErrors.map((e) => e.message).join('; ')}`);
+  }
+  for (const l of plans) {
+    if (!l.plan.length) continue;
+    const r = (await admin(FIXED_ADD, {id: l.list.id, prices: fixedInput(l.plan, l.currency)})).priceListFixedPricesAdd;
+    if (r.userErrors?.length) throw new Error(`${l.name}: ${r.userErrors.map((e) => e.message).join('; ')}`);
+  }
+  const again = await readLive(rule);
+  const left = (planUplift(again.us, rule.priceUpliftPct) ? 1 : 0) + planAll(again.variants, again.lists, rule).reduce((n, l) => n + l.plan.length, 0);
+  if (left) throw new Error(`read-back: ${left} difference(s) left`);
+  console.log(`Done: ${differ} change(s) written and read back. Run the smoke test.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

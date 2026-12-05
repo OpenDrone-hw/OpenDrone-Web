@@ -5,7 +5,7 @@ import {ExpressBuy} from './ExpressBuy';
 import {useGeoInStock} from './ShipChip';
 import {useComingSoon, useProductStatus} from '~/lib/coming-soon';
 import {copyFill, copyText} from '~/lib/copy';
-import {formatPrice} from '~/lib/catalog';
+import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import {trackEvent} from '~/lib/growth/plausible';
 import {attributionProps} from '~/lib/growth/attribution';
 import type {
@@ -29,20 +29,14 @@ export function ProductForm({
   onQuantityChange,
   showLineTotal = false,
   express,
-  buyAside,
   addUrl,
-  addLabel,
 }: {
-  /** The button's label with `addUrl` ("Pre-order the stack"). */
-  addLabel?: string;
   /** Overrides the add link only (not a bundle): this part and the build
    *  parts ticked beside it, in one add. */
   addUrl?: string;
-  /** A small slot beside the buy button (the stack total). */
-  buyAside?: React.ReactNode;
   /** The Buy now lane: the button goes straight to a checkout of these
    *  in-stock lines (times the quantity) instead of adding to the cart. */
-  express?: {lines: ReadonlyArray<{sku: string; quantity: number}>; label: string} | null;
+  express?: {lines: ReadonlyArray<{sku: string; quantity: number}>; label: string; /** The cart action: unset, no "Add to cart" beside Buy now. */ addUrl?: string} | null;
   productOptions: MappedProductOptions[];
   selectedVariant: ProductVariantFragment | null;
   /** Option names already handled elsewhere (e.g. the comparison ladder
@@ -260,9 +254,22 @@ export function ProductForm({
         </div>
       ) : null}
       {express ? (
+        <>
         <ExpressBuy lines={express.lines} quantity={qty} product={selectedVariant?.product?.handle} disabled={disabled}>
           {express.label}
         </ExpressBuy>
+        {express.addUrl ? (
+          // Same lines as Buy now, into the session cart like the menu's add.
+          <AddToCartButton
+            href={cartAddUrl(express.addUrl, express.lines.map((l) => ({sku: l.sku, quantity: l.quantity * qty})))}
+            disabled={disabled}
+            className='btn-secondary'
+            product={selectedVariant?.product?.handle}
+          >
+            {copyText('product-chrome.buy_cta_add') ?? 'Add to cart'}
+          </AddToCartButton>
+        ) : null}
+        </>
       ) : (
       <AddToCartButton
         href={href}
@@ -277,11 +284,10 @@ export function ProductForm({
         {isBundle
           ? (buyCtaLabel ?? copyText('product-chrome.buy_cta_add') ?? 'Add to cart')
           : selectedVariant?.availableForSale
-            ? (addLabel ?? lineTotalLabel ?? ctaLabelAvailable)
+            ? (lineTotalLabel ?? ctaLabelAvailable)
             : ctaLabelSoldOut}
       </AddToCartButton>
       )}
-      {buyAside}
       {onQuantityChange && !isBundle && maxQuantityNote && qty >= maxQuantity ? (
         <p className="product-qty-note" role="status">
           {maxQuantityNote}

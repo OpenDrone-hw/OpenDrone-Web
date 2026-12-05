@@ -18,13 +18,14 @@ import {lineAttributes} from './shopify-cart-action.ts';
 import {targetPrice} from './shopify-price-tier.ts';
 import {batchPromiseOf} from './accounts/customer-shopify.ts';
 import {orderStatus} from './accounts/order-display.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 // The confirmed batch model (founder 2026-11-11, terms 2.9), on the committed
 // content/preorders.json: batch 1 is stock in Belgium for the EU, the March
 // 2027 batch is produced whatever its count.
 //   node --experimental-strip-types --test app/lib/batch-confirmed.test.ts
 
-const REAL = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+const REAL = parseCampaignConfig(preordersWithSteps());
 const BEFORE = new Date('2026-11-20T12:00:00Z');
 // 16 December 2026, 00:30 in Brussels: the day after `endsOn`.
 const AFTER = new Date('2026-12-15T23:30:00Z');
@@ -156,10 +157,10 @@ describe('after 15 December 2026: one value, three modes', () => {
 describe('batch 1 is stock in Belgium for the EU', () => {
   it('sells an EU unit from stock: no ship month, no delivery date, and it sorts before every dated line', () => {
     const {fc, rx} = read(REAL, BEFORE);
-    assert.equal(fc.ship_promise, 'in stock in Belgium, ships to EU addresses in a few working days');
+    assert.equal(fc.ship_promise, 'in stock in Belgium, ships to EU addresses within a week');
     assert.equal(fc.campaign?.inStock, true);
     assert.equal(fc.campaign?.deliveryByDay, null);
-    assert.equal(shipLabel(fc.campaign!, 'short'), 'In stock, ships in a few working days');
+    assert.equal(shipLabel(fc.campaign!, 'short'), 'In stock, ships within a week');
     assert.equal(shipOrderDay(fc.campaign), STOCK_ORDER_DAY);
     assert.ok(shipOrderDay(fc.campaign)! < shipOrderDay(rx.campaign)!);
   });
@@ -168,8 +169,8 @@ describe('batch 1 is stock in Belgium for the EU', () => {
     const {fc} = read(REAL, BEFORE);
     for (const known of [true, false]) {
       assert.deepEqual(lineAttributes(fc, 'EU', known), [
-        {key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'},
-        {key: '_ship_promise', value: 'in stock in Belgium, ships to EU addresses in a few working days'},
+        {key: 'Shipping', value: 'In stock in Belgium, ships within a week.'},
+        {key: '_ship_promise', value: 'in stock in Belgium, ships to EU addresses within a week'},
         {key: '_batch', value: 'OPENFC-LITE-2020:1'},
       ]);
     }
@@ -183,9 +184,9 @@ describe('batch 1 is stock in Belgium for the EU', () => {
 
   it('reads an order from stock as processing on the account page, not as a pre-order', () => {
     const promise = batchPromiseOf(REAL.skus['OPENFC-LITE-2020'].batches[0], REAL);
-    assert.deepEqual(promise, {kind: 'date', day: STOCK_ORDER_DAY, text: 'ships in a few working days', stock: true});
+    assert.deepEqual(promise, {kind: 'date', day: STOCK_ORDER_DAY, text: 'ships within a week', stock: true});
     const status = orderStatus({cancelled: false, financialStatus: 'PAID', fulfillmentStatus: 'UNFULFILLED', isPreorder: true, promise} as Parameters<typeof orderStatus>[0]);
-    assert.deepEqual(status, {tone: 'processing', label: 'Processing', note: 'Ships in a few working days.'});
+    assert.deepEqual(status, {tone: 'processing', label: 'Processing', note: 'Ships within a week.'});
     const march = batchPromiseOf(REAL.skus['OPENFC-LITE-2020'].batches[1], REAL);
     assert.deepEqual(march, {kind: 'target', day: '2027-03-31', text: 'ships by 31 Mar 2027'});
   });

@@ -1,5 +1,6 @@
 import {BATCH_OPTION, batchOfferOf, titleWithoutBatch, type BatchOffer, type Catalog, type CatalogProduct, type CatalogVariant} from './catalog.ts';
 import {devOverride} from './support/dev-overrides.ts';
+import {defaultSalePolicy, SALES, type SalesModel} from './sales-model.ts';
 
 const DEFAULT_API_VERSION = '2026-07';
 const CART_PATH = '/api/shopify/cart';
@@ -70,7 +71,7 @@ const CART_FIELDS = `#graphql
         id
         quantity
         attributes { key value }
-        cost { totalAmount { amount currencyCode } }
+        cost { subtotalAmount { amount currencyCode } totalAmount { amount currencyCode } }
         merchandise {
           ... on ProductVariant {
             id
@@ -92,7 +93,7 @@ export const CART_CREATE_MUTATION = `#graphql
     cartCreate(input: $input) {
       cart { ...OpenDroneCartFields }
       userErrors { field message }
-      warnings { message }
+      warnings { code message }
     }
   }
 `;
@@ -110,7 +111,7 @@ export const CART_LINES_ADD_MUTATION = `#graphql
     cartLinesAdd(cartId: $cartId, lines: $lines) {
       cart { ...OpenDroneCartFields }
       userErrors { field message }
-      warnings { message }
+      warnings { code message }
     }
   }
 `;
@@ -121,7 +122,7 @@ export const CART_LINES_UPDATE_MUTATION = `#graphql
     cartLinesUpdate(cartId: $cartId, lines: $lines) {
       cart { ...OpenDroneCartFields }
       userErrors { field message }
-      warnings { message }
+      warnings { code message }
     }
   }
 `;
@@ -132,7 +133,7 @@ export const CART_LINES_REMOVE_MUTATION = `#graphql
     cartLinesRemove(cartId: $cartId, lineIds: $lineIds) {
       cart { ...OpenDroneCartFields }
       userErrors { field message }
-      warnings { message }
+      warnings { code message }
     }
   }
 `;
@@ -144,7 +145,7 @@ export const CART_ATTRIBUTES_UPDATE_MUTATION = `#graphql
     cartAttributesUpdate(cartId: $cartId, attributes: $attributes) {
       cart { id }
       userErrors { field message }
-      warnings { message }
+      warnings { code message }
     }
   }
 `;
@@ -183,7 +184,7 @@ export const BATCH_ATTRIBUTE = '_batch';
 export const PREORDER_OWN_ATTRIBUTE = '_preorder_own';
 
 /** The visible line attribute of an EU line sold from batch 1 stock in
- *  Belgium: "In stock in Belgium, ships in a few working days." in place of the
+ *  Belgium: "In stock in Belgium, ships within a week." in place of the
  *  `Preorder` promise and its `Delivery by` date. */
 export const SHIPPING_ATTRIBUTE = 'Shipping';
 
@@ -228,6 +229,8 @@ export type ShopifyCartLine = {
   /** The hidden `_batch` attribute, `SKU:N`. */
   batch?: string | null;
   total: ShopifyMoney;
+  /** The line total before discount codes; set only when a code lowered it. */
+  undiscounted?: ShopifyMoney;
 };
 
 export type ShopifyCart = {
@@ -243,6 +246,9 @@ export type ShopifyCart = {
   /** The cart's `buyerIdentity.countryCode`: the market Shopify prices it
    *  in and checkout opens in. Absent or null when none was set. */
   country?: string | null;
+  /** Lines Shopify holds at quantity 0 (not for sale in this market any
+   *  more): left out of `lines`, to be removed from the cart. */
+  zeroLineIds?: string[];
   lines: ShopifyCartLine[];
 };
 
@@ -268,6 +274,8 @@ type StorefrontEnv = Pick<
   Env,
   | 'SHOPIFY_STORE_DOMAIN'
   | 'SHOPIFY_STOREFRONT_TOKEN'
+  | 'SHOPIFY_STOREFRONT_PRIVATE_TOKEN'
+  | 'SHOPIFY_STOREFRONT_BUYER_IP'
   | 'SHOPIFY_STOREFRONT_API_VERSION'
   | 'SHOPIFY_CHECKOUT_DOMAIN'
   | 'SHOPIFY_PRICES_INCLUDE_VAT'
@@ -280,7 +288,7 @@ export function batchChoiceOn(env: {BATCH_CHOICE?: string} | null | undefined): 
   return env?.BATCH_CHOICE === '1';
 }
 
-type GraphqlResult<T> = {data?: T; errors?: Array<{message?: string}>};
+type GraphqlResult<T> = {data?: T; errors?: Array<{message?: string; extensions?: {code?: string}}>};
 
 function required(env: StorefrontEnv, key: keyof StorefrontEnv): string {
   const value = env[key]?.trim();
@@ -312,6 +320,30 @@ export function storefrontEndpoint(env: StorefrontEnv): string {
 
 const STOREFRONT_TIMEOUT_MS = 10_000;
 
+/** Shopify throttles server-side Storefront calls per client IP. All Worker
+ *  calls leave from Cloudflare, so with the public token every visitor shares
+ *  one bucket and cartCreate answers THROTTLED. The private token plus
+ *  Shopify-Storefront-Buyer-IP gives each visitor their own bucket
+ *  (shopify.dev, Storefront API authentication). Without the private token
+ *  the public one is used as before. */
+export function storefrontHeaders(env: StorefrontEnv): Record<string, string> {
+  const privateToken = env.SHOPIFY_STOREFRONT_PRIVATE_TOKEN?.trim();
+  if (!privateToken) {
+    return {'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': required(env, 'SHOPIFY_STOREFRONT_TOKEN')};
+  }
+  const headers: Record<string, string> = {'Content-Type': 'application/json', 'Shopify-Storefront-Private-Token': privateToken};
+  const buyerIp = env.SHOPIFY_STOREFRONT_BUYER_IP?.trim();
+  if (buyerIp) headers['Shopify-Storefront-Buyer-IP'] = buyerIp;
+  return headers;
+}
+
+/** The Worker env for one request, carrying the visitor's IP for
+ *  storefrontHeaders. A copy, so concurrent requests never share it. */
+export function withStorefrontBuyerIp<E extends object>(env: E, request: Request): E {
+  const ip = request.headers.get('CF-Connecting-IP')?.trim();
+  return ip ? {...env, SHOPIFY_STOREFRONT_BUYER_IP: ip} : env;
+}
+
 export async function storefrontRequest<T>(
   env: StorefrontEnv,
   query: string,
@@ -320,13 +352,7 @@ export async function storefrontRequest<T>(
 ): Promise<T> {
   const response = await fetcher(storefrontEndpoint(env), {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Shopify-Storefront-Access-Token': required(
-        env,
-        'SHOPIFY_STOREFRONT_TOKEN',
-      ),
-    },
+    headers: storefrontHeaders(env),
     body: JSON.stringify({query, variables}),
     // Workers supports follow/manual only. Manual plus the response status
     // check below preserves the fail-closed redirect policy.
@@ -340,7 +366,13 @@ export async function storefrontRequest<T>(
   }
   const result = (await response.json()) as GraphqlResult<T>;
   if (result.errors?.length || !result.data) {
-    throw new Error('shopify: Storefront API rejected the operation');
+    // Codes and messages only (no variables): enough to tell an access,
+    // throttling or schema problem apart in the Worker log.
+    const detail = (result.errors ?? [])
+      .map((e) => [e.extensions?.code, e.message].filter(Boolean).join(': '))
+      .join(' | ')
+      .slice(0, 300);
+    throw new Error(`shopify: Storefront API rejected the operation${detail ? ` (${detail})` : ''}`);
   }
   return result.data;
 }
@@ -421,6 +453,8 @@ export function mapShopifyCatalog(
    *  its entry. Off: that variant is left out, so the catalog reads exactly
    *  as it did before the board had one. */
   batchChoice: boolean = false,
+  /** The sales model a SKU missing from the policy follows (tests pass a fixture). */
+  sales: SalesModel = SALES,
 ): Catalog {
   const expectedCurrency = market === 'US' ? 'USD' : market === 'default' ? 'EUR' : null;
   if (pricesIncludeVat !== '1') {
@@ -477,7 +511,9 @@ export function mapShopifyCatalog(
       }
       seen.add(sku);
       const paired = offerOf(variant) === 'preorder' ? buyNow.get(sku) : undefined;
-      const configured = policy[sku];
+      // A SKU the policy does not name follows content/preorders.json
+      // (sales-model.ts): sold there as a pre-order; any other SKU fails closed.
+      const configured = policy[sku] ?? defaultSalePolicy(sku, sales);
       if (
         !configured ||
         !['in_stock', 'preorder', 'sold_out'].includes(String(configured.saleMode)) ||
@@ -608,7 +644,7 @@ type CartWire = {
       id: string;
       quantity: number;
       attributes: Array<{key: string; value: string}>;
-      cost: {totalAmount: ShopifyMoney};
+      cost: {subtotalAmount?: ShopifyMoney; totalAmount: ShopifyMoney};
       merchandise: {
         id: string;
         title: string;
@@ -624,7 +660,7 @@ type CartWire = {
 type CartPayload = {
   cart: CartWire | null;
   userErrors: Array<{field?: string[]; message: string}>;
-  warnings: Array<{message: string}>;
+  warnings: Array<{code?: string; message: string}>;
 };
 
 function validatedCart(
@@ -644,11 +680,17 @@ function validatedCart(
         !line.id ||
         !line.merchandise.id ||
         !Number.isSafeInteger(line.quantity) ||
-        line.quantity < 1,
+        line.quantity < 0,
     )
   ) {
     throw new Error('shopify: cart response has invalid lines');
   }
+  // Shopify keeps a line at quantity 0 when its market can no longer sell
+  // the variant (sold out under the deny policy, or a Buy now board in a
+  // market its shipping profile does not serve). Such a line is not bought
+  // and must not lock the cart: it is left out and named for removal.
+  const zeroLineIds = cart.lines.nodes.filter((line) => line.quantity === 0).map((line) => line.id);
+  const nodes = cart.lines.nodes.filter((line) => line.quantity > 0);
   const checkout = new URL(cart.checkoutUrl);
   const allowed = new Set(
     [required(env, 'SHOPIFY_STORE_DOMAIN'), env.SHOPIFY_CHECKOUT_DOMAIN]
@@ -672,7 +714,8 @@ function validatedCart(
     ...(cart.buyerIdentity?.countryCode ? {country: cart.buyerIdentity.countryCode.toUpperCase()} : {}),
     ...(cart.attributes ? {attributes: cart.attributes} : {}),
     ...(cart.discountCodes ? {discountCodes: cart.discountCodes} : {}),
-    lines: cart.lines.nodes.map((line) => {
+    ...(zeroLineIds.length ? {zeroLineIds} : {}),
+    lines: nodes.map((line) => {
       // Non-EU lines record their region; absence remains the EU default.
       const shipRegion = line.attributes.find(({key}) => key === SHIP_REGION_ATTRIBUTE)?.value;
       const preorder = line.attributes.find(({key}) => key === PREORDER_ATTRIBUTE)?.value
@@ -707,6 +750,10 @@ function validatedCart(
         ...(availability ? {availability} : {}),
         ...(batch ? {batch} : {}),
         total: line.cost.totalAmount,
+        // The line before its discount codes, when a code lowered it.
+        ...(line.cost.subtotalAmount && Number(line.cost.subtotalAmount.amount) > Number(line.cost.totalAmount.amount) + 0.005
+          ? {undiscounted: line.cost.subtotalAmount}
+          : {}),
       };
     }),
   };
@@ -718,7 +765,11 @@ function payloadCart(
   operation: string,
   expectedId?: string,
 ): ShopifyCart {
-  if (payload.userErrors.length || payload.warnings.length || !payload.cart) {
+  // A discount code warning (a dealer's unused price-group slot, a code no
+  // line is entitled to) says nothing about the lines: the cart shows the
+  // code's own state. Any other warning means Shopify changed a line.
+  const lineWarnings = payload.warnings.filter((w) => !w.code?.startsWith('DISCOUNT_'));
+  if (payload.userErrors.length || lineWarnings.length || !payload.cart) {
     throw new Error(`shopify: ${operation} failed`);
   }
   return validatedCart(env, payload.cart, expectedId);
@@ -798,7 +849,7 @@ export const CART_DISCOUNT_CODES_UPDATE_MUTATION = `#graphql
     cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $discountCodes) {
       cart { id discountCodes { code applicable } }
       userErrors { field message }
-      warnings { message }
+      warnings { code message }
     }
   }
 `;

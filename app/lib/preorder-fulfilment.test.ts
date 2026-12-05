@@ -18,8 +18,13 @@ import {
   holdHealth,
   holdNote,
   overfullBatches,
+  planDeadlines,
   planPreorderHolds,
   planRelease,
+  planReleaseDeadlines,
+  adminGraphql,
+  leadSkuOf,
+  orderBatchesNow,
   shipsFromEuStock,
   syncPreorderHolds,
   EU_STOCK_TAG,
@@ -61,6 +66,8 @@ function order(partial: {
   status?: string;
   foStatus?: string;
   holds?: Array<{id: string; handle: string}>;
+  /** The fulfillment order's "Fulfill by"; omitted: none. */
+  fulfillBy?: string;
   test?: boolean;
   cancelled?: boolean;
   /** Shipping country; omitted: none (EU). */
@@ -108,6 +115,7 @@ function order(partial: {
         {
           id: `gid://shopify/FulfillmentOrder/${seq}`,
           status: partial.foStatus ?? 'OPEN',
+          ...(partial.fulfillBy ? {fulfillBy: partial.fulfillBy} : {}),
           fulfillmentHolds: (partial.holds ?? []).map((h) => ({...h, reasonNotes: null})),
         },
       ],
@@ -119,7 +127,11 @@ function order(partial: {
  *  `orders` and records every mutation. */
 function adminDouble(
   orders: PreorderOrder[],
-  opts: {tagError?: string; variants?: Array<{sku: string; price: string; compareAtPrice: string | null}>} = {},
+  opts: {
+    tagError?: string;
+    deadlineError?: string;
+    variants?: Array<{sku: string; price: string; compareAtPrice: string | null}>;
+  } = {},
 ) {
   const calls: Array<{op: string; variables: Record<string, unknown>}> = [];
   const fetcher = (async (_url: string, init?: RequestInit) => {
@@ -158,6 +170,14 @@ function adminDouble(
         return Response.json({data: {productVariantsBulkUpdate: {userErrors: []}}});
       case 'OpenDronePreorderHold':
         return Response.json({data: {fulfillmentOrderHold: {userErrors: []}}});
+      case 'OpenDronePreorderDeadline':
+        return Response.json({
+          data: {
+            fulfillmentOrdersSetFulfillmentDeadline: {
+              userErrors: opts.deadlineError ? [{field: null, message: opts.deadlineError}] : [],
+            },
+          },
+        });
       case 'OpenDronePreorderTags':
         return Response.json({
           data: {tagsAdd: {userErrors: opts.tagError ? [{field: null, message: opts.tagError}] : []}},
@@ -266,7 +286,7 @@ describe('preorder fulfilment', () => {
     const result = await syncPreorderHolds(ENV, CONFIG, {apply: true, fetcher});
     assert.deepEqual(result.errors, {});
     const ops = calls.map((c) => c.op);
-    assert.deepEqual(ops, ['OpenDronePreorderOrders', 'OpenDronePreorderHold', 'OpenDronePreorderTags']);
+    assert.deepEqual(ops, ['OpenDronePreorderOrders', 'OpenDronePreorderHold', 'OpenDronePreorderTags', 'OpenDronePreorderDeadline']);
     const hold = calls[1].variables as {fulfillmentHold: {reason: string; handle: string; reasonNotes: string}};
     assert.equal(hold.fulfillmentHold.reason, 'OTHER');
     assert.equal(hold.fulfillmentHold.handle, PREORDER_HOLD_HANDLE);
@@ -288,6 +308,75 @@ describe('preorder fulfilment', () => {
     const result = await syncPreorderHolds(ENV, CONFIG, {apply: true, fetcher});
     assert.deepEqual(Object.keys(result.errors), [a.name, b.name]);
     assert.match(result.errors[a.name], /tags: Access denied/);
+  });
+});
+
+describe('fulfillment deadline (Fulfill by)', () => {
+  const held = (fulfillBy?: string) =>
+    order({
+      lines: [['OPENRX-LITE', 1]],
+      tags: ['preorder', 'batch:OPENRX-LITE:1'],
+      foStatus: 'ON_HOLD',
+      holds: [{id: `gid://shopify/FulfillmentHold/${seq + 1}`, handle: PREORDER_HOLD_HANDLE}],
+      ...(fulfillBy ? {fulfillBy} : {}),
+    });
+
+  it('moves a held preorder from the next business day to the ship-by date', () => {
+    const due = held('2026-09-23T11:00:00Z');
+    assert.deepEqual(planDeadlines([due], CONFIG), [
+      {deadline: '2027-03-11T23:59:59Z', ids: [due.fulfillmentOrders.nodes[0].id]},
+    ]);
+  });
+
+  it('leaves a deadline already at the ship-by date, and orders it does not hold', () => {
+    const set = held('2027-03-11T23:59:59Z');
+    // Released: the hold is gone, the order ships now.
+    const released = order({lines: [['OPENRX-LITE', 1]], tags: ['preorder', 'batch:OPENRX-LITE:1']});
+    const euStock = order({lines: [['OPENFC-LITE-2020', 1]], tags: [EU_STOCK_TAG, 'batch:OPENFC-LITE-2020:1']});
+    const unpaid = order({lines: [['OPENRX-LITE', 1]], status: 'PENDING'});
+    assert.deepEqual(planDeadlines([set, released, euStock, unpaid], CONFIG), []);
+  });
+
+  it('includes a fulfillment order held in the same pass', () => {
+    const fresh = order({lines: [['OPENRX-LITE', 1]], fulfillBy: '2026-09-23T11:00:00Z'});
+    const plans = planPreorderHolds([fresh], CONFIG);
+    assert.deepEqual(planDeadlines([fresh], CONFIG, plans), [
+      {deadline: '2027-03-11T23:59:59Z', ids: [fresh.fulfillmentOrders.nodes[0].id]},
+    ]);
+  });
+
+  it('uses the ship-by date an order was sold under', () => {
+    const config = parseCampaignConfig({
+      countFrom: '2026-09-21',
+      endsOn: '2026-12-31', shipsBy: '2027-03-11',
+      priceTiers: [],
+      pendingShips: 'ships about 10 weeks after its target is reached',
+      skus: {'OPENRX-LITE': {batches: [{units: 250}, {units: 1000}]}},
+      soldUnder: {before: '2026-09-22T12:00:00Z', shipsBy: '2027-03-01', paidShips: 'ships late October 2026', deliveryBy: '2027-03-15', deliveryByUS: '2027-03-31'},
+    });
+    const early = held('2026-09-23T11:00:00Z');
+    early.createdAt = '2026-09-22T09:00:00Z';
+    assert.equal(planDeadlines([early], config)[0].deadline, '2027-03-01T23:59:59Z');
+  });
+
+  it('writes deadlines after holds and tags, and plans them on a dry run', async () => {
+    const due = held('2026-09-23T11:00:00Z');
+    const {fetcher, calls} = adminDouble([due]);
+    const dry = await syncPreorderHolds(ENV, CONFIG, {fetcher});
+    assert.equal(dry.deadlines.length, 1);
+    assert.deepEqual(calls.map((c) => c.op), ['OpenDronePreorderOrders']);
+    const result = await syncPreorderHolds(ENV, CONFIG, {apply: true, fetcher});
+    assert.deepEqual(result.errors, {});
+    const write = calls.find((c) => c.op === 'OpenDronePreorderDeadline');
+    assert.deepEqual(write?.variables, {ids: [due.fulfillmentOrders.nodes[0].id], deadline: '2027-03-11T23:59:59Z'});
+  });
+
+  it('names a failed deadline write by date, never by order', async () => {
+    const due = held('2026-09-23T11:00:00Z');
+    const {fetcher} = adminDouble([due], {deadlineError: 'Access denied'});
+    const result = await syncPreorderHolds(ENV, CONFIG, {apply: true, fetcher});
+    assert.deepEqual(Object.keys(result.errors), ['deadline 2027-03-11 part 1']);
+    assert.match(result.errors['deadline 2027-03-11 part 1'], /deadline: Access denied/);
   });
 });
 
@@ -328,6 +417,49 @@ describe('planRelease', () => {
     const [a, b] = planPreorderHolds([plain, worded], CONFIG);
     assert.deepEqual([b.tags, b.note, b.batches], [a.tags, a.note, a.batches]);
     assert.equal(b.tags.includes(PROMISE_MISMATCH_TAG), false);
+  });
+
+  it('releases by the allocation: an order with a stale batch 1 tag waits for the March batch it is allocated', () => {
+    const stale = order({
+      lines: [['OPENFC-LITE-2020', 1], ['OPENRX-LITE', 1]],
+      tags: ['preorder', 'batch:OPENFC-LITE-2020:1', 'batch:OPENRX-LITE:1'],
+      foStatus: 'ON_HOLD',
+      holds: hold('h5'),
+    });
+    const allocated = assignBatches([stale], CONFIG);
+    assert.deepEqual(planRelease([stale], 'OPENFC-LITE-2020', 1, new Set(), {}, undefined, allocated), []);
+    const [plan] = planRelease([stale], 'OPENFC-LITE-2020', 2, new Set(), {}, undefined, allocated);
+    assert.deepEqual(plan.waitsFor, ['batch:OPENRX-LITE:1']);
+    // An eu-stock order keeps its tags: they record the stock it took.
+    const stock = order({lines: [['OPENFC-LITE-2020', 1]], tags: [EU_STOCK_TAG, 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h6')});
+    assert.equal(planRelease([stock], 'OPENFC-LITE-2020', 1, new Set(), {}, undefined, assignBatches([stock], CONFIG)).length, 1);
+  });
+
+  it('keeps an order with a hold of another handle waiting, and names it', () => {
+    const edited = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h7')});
+    edited.fulfillmentOrders.nodes.push({
+      id: 'gid://shopify/FulfillmentOrder/edited',
+      status: 'ON_HOLD',
+      fulfillmentHolds: [{id: 'h8', handle: 'c21a0be4', reasonNotes: null}],
+    });
+    const [plan] = planRelease([edited], 'OPENFC-LITE-2020', 1, new Set());
+    assert.deepEqual(plan.waitsFor, ['another hold (c21a0be4), release it in Shopify admin']);
+    assert.deepEqual(plan.release, [{id: edited.fulfillmentOrders.nodes[0].id, holdIds: ['h7']}]);
+  });
+
+  it('moves a released order\'s Fulfill by from the March date to its batch promise', () => {
+    const march = '2027-03-11T23:59:59Z';
+    const paid = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h9'), fulfillBy: march});
+    const early = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h10'), fulfillBy: '2026-11-20T00:00:00Z'});
+    const plans = planRelease([paid, early], 'OPENFC-LITE-2020', 1, new Set());
+    // Friday 27 November: five working days on is Friday 4 December.
+    assert.deepEqual(planReleaseDeadlines([paid, early], plans, CONFIG, 'OPENFC-LITE-2020', 1, new Date('2026-11-27T15:00:00Z')), [
+      {deadline: '2026-12-04T23:59:59Z', ids: [paid.fulfillmentOrders.nodes[0].id]},
+    ]);
+    // Released with the funding batch: the ship-by date it already has.
+    const funding = order({lines: [['OPENRX-LITE', 1]], tags: ['preorder', 'batch:OPENRX-LITE:1'], foStatus: 'ON_HOLD', holds: hold('h11'), fulfillBy: march});
+    const fundingPlans = planRelease([funding], 'OPENRX-LITE', 1, new Set());
+    assert.deepEqual(planReleaseDeadlines([funding], fundingPlans, CONFIG, 'OPENRX-LITE', 1, new Date('2026-11-27T15:00:00Z')), []);
   });
 
   it('ignores a batch whose line was refunded', () => {
@@ -423,9 +555,9 @@ describe('batch promise mismatch', () => {
     assert.equal(planPreorderHolds([first, done], SMALL).some((p) => p.orderId === done.id), false);
   });
 
-  it('reports a batch whose tags carry more units than it has', () => {
-    const a = order({lines: [['OPENFC-LITE-2020', 2]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1']});
-    const b = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1']});
+  it('reports a batch whose stock tags carry more units than it has', () => {
+    const a = order({lines: [['OPENFC-LITE-2020', 2]], tags: [EU_STOCK_TAG, 'batch:OPENFC-LITE-2020:1']});
+    const b = order({lines: [['OPENFC-LITE-2020', 1]], tags: [EU_STOCK_TAG, 'batch:OPENFC-LITE-2020:1']});
     const c = order({lines: [['OPENFC-LITE-2020', 300]], tags: ['preorder', 'batch:OPENFC-LITE-2020:2']});
     assert.deepEqual(overfullBatches([a, b, c], SMALL), [{sku: 'OPENFC-LITE-2020', batch: 1, units: 2, tagged: 3}]);
     assert.deepEqual(overfullBatches([a], SMALL), []);
@@ -441,10 +573,18 @@ describe('batch promise mismatch', () => {
     const batches = assignBatches([a, b], reserved);
     assert.deepEqual(batches.get(a.id)!.map((x) => [x.batch, x.units]), [[1, 1]]);
     assert.deepEqual(batches.get(b.id)!.map((x) => [x.batch, x.units]), [[1, 1], [2, 1]]);
-    const t1 = order({lines: [['OPENFC-LITE-2020', 2]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1']});
-    const t2 = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1']});
+    const t1 = order({lines: [['OPENFC-LITE-2020', 2]], tags: [EU_STOCK_TAG, 'batch:OPENFC-LITE-2020:1']});
+    const t2 = order({lines: [['OPENFC-LITE-2020', 1]], tags: [EU_STOCK_TAG, 'batch:OPENFC-LITE-2020:1']});
     assert.deepEqual(overfullBatches([t1], reserved), []);
     assert.deepEqual(overfullBatches([t1, t2], reserved), [{sku: 'OPENFC-LITE-2020', batch: 1, units: 2, tagged: 3}]);
+  });
+
+  it('counts a held order by its allocation: a stale paid-batch tag from before the March rule is not overfull', () => {
+    // Tagged batch 1 before founder 2026-11-01; its RX line makes it a March order (allocation: batch 2).
+    const stale = order({lines: [['OPENFC-LITE-2020', 2], ['OPENRX-LITE', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1', 'batch:OPENRX-LITE:1']});
+    const stock = order({lines: [['OPENFC-LITE-2020', 2]], tags: [EU_STOCK_TAG, 'batch:OPENFC-LITE-2020:1']});
+    assert.deepEqual(assignBatches([stale, stock], SMALL).get(stale.id)!.map((b) => [b.sku, b.batch]), [['OPENFC-LITE-2020', 2]]);
+    assert.deepEqual(overfullBatches([stale, stock], SMALL), []);
   });
 
   it('counts the orders the planner would hold that carry no hold', () => {
@@ -465,7 +605,7 @@ describe('reconcilePreorders', () => {
     const result = await reconcilePreorders({...ENV, SHOPIFY_PRICE_TIER_WRITE_ENABLED: '0'}, CONFIG, fetcher);
     assert.deepEqual(result.held, [fresh.name]);
     assert.equal(result.priceError, null);
-    assert.deepEqual(calls.map((c) => c.op), ['OpenDronePreorderOrders', 'OpenDronePreorderHold', 'OpenDronePreorderTags']);
+    assert.deepEqual(calls.map((c) => c.op), ['OpenDronePreorderOrders', 'OpenDronePreorderHold', 'OpenDronePreorderTags', 'OpenDronePreorderDeadline']);
   });
 
   it('still holds when the paid counts fail, and records the failure', async () => {
@@ -643,6 +783,20 @@ describe('US and EU orders in one campaign', () => {
     assert.equal(plans.has(reviewed.id), false);
   });
 
+  it('holds and tags us-review a US order holding a Belgian-stock (Buy now) board, however it reached checkout', () => {
+    // The Buy now boards share the General delivery profile (one shipping rate
+    // per parcel), so Shopify itself does not refuse them for the US: the site
+    // refuses them at add, and this hold is the backstop.
+    const euLine = order({lines: [['OPENFC-LITE-2020', 1]], country: 'US', promise: 'In stock in Belgium, ships within a week', batch: 'OPENFC-LITE-2020:1'});
+    const bare = order({lines: [['OPENFC-LITE-2020', 1, false]], country: 'US'});
+    const plans = new Map(planPreorderHolds([euLine, bare], REGIONAL).map((p) => [p.orderId, p]));
+    for (const o of [euLine, bare]) {
+      const plan = plans.get(o.id);
+      assert.ok(plan?.tags.includes(US_REVIEW_TAG), o.name);
+      assert.deepEqual(plan!.hold, [o.fulfillmentOrders.nodes[0].id]);
+    }
+  });
+
   it('gives a US line for an unlisted SKU the usStock batch and no review; without the US line property it stays under review', () => {
     const withUsStock = parseCampaignConfig({
       countFrom: '2026-09-21',
@@ -806,7 +960,7 @@ describe('EU batch 1 stock ships now (founder 2026-11-03)', () => {
   });
   /** The attributes the cart writes today for a line (shopify-cart-action `lineAttributes`). */
   const euStockLine = [
-    {key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'},
+    {key: 'Shipping', value: 'In stock in Belgium, ships within a week.'},
     {key: SHIP_PROMISE_LINE_ATTRIBUTE, value: 'ships late November 2026'},
     {key: '_batch', value: 'OPENFC-LITE-2020:1'},
   ];
@@ -1034,5 +1188,63 @@ describe('grandfathered lines: mixed orders, and the storefront count agrees wit
     }
     // FC batch 1: 4 EU + 1 grandfathered GB + 2 grandfathered CA (after the refund).
     assert.equal(batchFill(NOW.skus['OPENFC-LITE-2020'].batches, runs['OPENFC-LITE-2020'])[0], 7);
+  });
+});
+
+describe('adminGraphql', () => {
+  it('retries a THROTTLED answer after the wait its cost names, then returns the data', async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    const fetcher = (async () => {
+      calls += 1;
+      if (calls < 3) {
+        return Response.json({
+          errors: [{message: 'Throttled', extensions: {code: 'THROTTLED'}}],
+          extensions: {cost: {requestedQueryCost: 290, throttleStatus: {currentlyAvailable: 90, restoreRate: 100}}},
+        });
+      }
+      return Response.json({data: {ok: true}});
+    }) as unknown as typeof fetch;
+    const data = await adminGraphql<{ok: boolean}>(ENV, 'query X { shop { id } }', {}, fetcher, async (ms) => { waits.push(ms); });
+    assert.deepEqual([data, calls, waits], [{ok: true}, 3, [2000, 2000]]);
+  });
+
+  it('gives up after a few throttled answers, and never retries another error', async () => {
+    let calls = 0;
+    const throttled = (async () => {
+      calls += 1;
+      return Response.json({errors: [{message: 'Throttled', extensions: {code: 'THROTTLED'}}]});
+    }) as unknown as typeof fetch;
+    await assert.rejects(adminGraphql(ENV, 'query X { shop { id } }', {}, throttled, async () => {}), /Throttled/);
+    assert.equal(calls, 5);
+    calls = 0;
+    const denied = (async () => {
+      calls += 1;
+      return Response.json({errors: [{message: 'Access denied'}]});
+    }) as unknown as typeof fetch;
+    await assert.rejects(adminGraphql(ENV, 'query X { shop { id } }', {}, denied, async () => {}), /Access denied/);
+    assert.equal(calls, 1);
+  });
+});
+
+describe('orderBatchesNow and leadSkuOf', () => {
+  const WITH_US = parseCampaignConfig({
+    ...CONFIG,
+    usStock: {sku: 'OPENFC-LITE-2020', batch: 2},
+    shipsWith: {'ACC-PROP-5-HQ-5X43X3-V2S': {sku: 'OPENFC-LITE-2020', batch: 2}},
+  });
+
+  it('reads an accessory-only order under its lead, by allocation, tags only as a fallback', () => {
+    const props = order({lines: [['ACC-PROP-5-HQ-5X43X3-V2S', 3]], tags: ['preorder', 'batch:OPENFC-LITE-2020:2']});
+    const line = props.lineItems.nodes[0];
+    assert.equal(leadSkuOf(props, line, WITH_US), 'OPENFC-LITE-2020');
+    assert.deepEqual(orderBatchesNow(props, assignBatches([props], WITH_US)), [{sku: 'OPENFC-LITE-2020', batch: 2}]);
+    // Not counted (no allocation): its live tags.
+    const unpaid = order({lines: [['ACC-PROP-5-HQ-5X43X3-V2S', 3]], tags: ['batch:OPENFC-LITE-2020:2'], status: 'PENDING'});
+    assert.deepEqual(orderBatchesNow(unpaid, assignBatches([unpaid], WITH_US), WITH_US.shipsWith), [{sku: 'OPENFC-LITE-2020', batch: 2}]);
+    const us = order({lines: [['ACC-OTHER', 1]], country: 'US', usPromise: true});
+    assert.equal(leadSkuOf(us, us.lineItems.nodes[0], WITH_US), 'OPENFC-LITE-2020');
+    const eu = order({lines: [['ACC-OTHER', 1]]});
+    assert.equal(leadSkuOf(eu, eu.lineItems.nodes[0], WITH_US), null);
   });
 });

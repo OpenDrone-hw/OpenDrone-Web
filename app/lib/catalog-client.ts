@@ -16,7 +16,7 @@
 import {withoutBuyNow, type Catalog} from './catalog.ts';
 import {resolveRegion} from './region.ts';
 import {fetchShopifyCatalog} from './shopify-storefront.ts';
-import {REPLAN_REUSE_MS, memoCatalog, readAndRemember, recentCatalog} from './catalog-memo.ts';
+import {REPLAN_REUSE_MS, memoCatalog, type CatalogPersist, readAndRemember, recentCatalog} from './catalog-memo.ts';
 import {appCommerceEnabled} from './commerce/app-api.ts';
 import {appCatalogClient} from './commerce/app-catalog.ts';
 import {
@@ -66,11 +66,17 @@ export function buyerRegion(request: Request | undefined, env: Pick<Env, 'PUBLIC
   return isUsQuote(quote) ? 'US' : isInternationalQuote(quote) ? internationalRegion(quote?.country) : 'EU';
 }
 
-async function withCampaign(env: Env, catalog: Catalog, region: Region, dealer = false): Promise<Catalog> {
+async function withCampaign(
+  env: Env,
+  catalog: Catalog,
+  region: Region,
+  dealer = false,
+  waitUntil?: (p: Promise<unknown>) => void,
+): Promise<Catalog> {
   // A closed store has no campaign preorder variant and never calls the
   // Admin API. Its campaign SKUs still never show a compare-at price.
   if (!needsCampaignCounts(catalog, CAMPAIGN, region)) return {...catalog, campaign_skus: campaignSkus(CAMPAIGN)};
-  const units = await paidUnitRuns(env, CAMPAIGN.countFrom, CAMPAIGN_SKUS, fetch, Date.now, CAMPAIGN).catch(
+  const units = await paidUnitRuns(env, CAMPAIGN.countFrom, CAMPAIGN_SKUS, fetch, Date.now, CAMPAIGN, waitUntil).catch(
     (error: unknown) => {
       console.error(
         '[preorders] paid counts unavailable, closing campaign SKUs',
@@ -83,17 +89,60 @@ async function withCampaign(env: Env, catalog: Catalog, region: Region, dealer =
 }
 
 
+/** Cron: keep this location's shared paid counts warm so the first visitor
+ *  after a quiet minute does not wait on the Admin API. Never throws. */
+export async function warmPaidCounts(env: Env, waitUntil: (p: Promise<unknown>) => void): Promise<void> {
+  await paidUnitRuns(env, CAMPAIGN.countFrom, CAMPAIGN_SKUS, fetch, Date.now, CAMPAIGN, waitUntil).catch(
+    (error: unknown) => console.error('[preorders] warm counts failed', error instanceof Error ? error.message : error),
+  );
+}
+
+/** Catalog copy in this location's Cache API (JSON, `fetchedAt` in a header),
+ *  shared by every isolate there. Best effort: any failure reads as a miss. */
+const catalogPersist: CatalogPersist = {
+  async read(market) {
+    const store = (globalThis as {caches?: {default?: Cache}}).caches?.default;
+    const res = await store?.match(`https://catalog.opendrone.internal/${market}`);
+    if (!res) return null;
+    return {fetchedAt: Number(res.headers.get('x-fetched-at')), catalog: (await res.json()) as Catalog};
+  },
+  async write(market, catalog, fetchedAt) {
+    const store = (globalThis as {caches?: {default?: Cache}}).caches?.default;
+    await store?.put(
+      `https://catalog.opendrone.internal/${market}`,
+      new Response(JSON.stringify(catalog), {
+        headers: {'cache-control': 'max-age=300', 'x-fetched-at': String(fetchedAt)},
+      }),
+    );
+  },
+};
+
 /**
  * `dealer`: the session carries an applied wholesale code (`DEALER_SESSION_KEY`).
  * Outside the EU (and outside the US, which has its own partner) such a buyer
  * is offered batch 1 stock too; the express checkout checks the code again.
  */
-export function createCatalogClient({env, request, dealer = false}: {env: Env; request?: Request; dealer?: boolean}): CatalogClient {
+export function createCatalogClient({
+  env,
+  request,
+  dealer = false,
+  waitUntil,
+}: {
+  env: Env;
+  request?: Request;
+  dealer?: boolean;
+  waitUntil?: (p: Promise<unknown>) => void;
+}): CatalogClient {
   if (appCommerceEnabled(env)) return appCatalogClient(env);
   const cached = catalogReader(env, request, dealer, (market = 'default') =>
-    memoCatalog(market, () =>
-      market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market),
+    memoCatalog(
+      market,
+      () => (market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market)),
+      Date.now,
+      waitUntil,
+      catalogPersist,
     ),
+    waitUntil,
   );
   const read = (market = 'default') =>
     market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market);
@@ -109,11 +158,15 @@ function catalogReader(
   request: Request | undefined,
   dealer: boolean,
   load: (market?: string) => Promise<Catalog>,
+  waitUntil?: (p: Promise<unknown>) => void,
 ): CatalogReader {
   const region = buyerRegion(request, env);
   const country = request ? shipCountryForRequest(request) ?? undefined : undefined;
-  const get = async () => withCampaign(env, await load('default'), 'EU');
-  const forRegion = async (target: Region, destination = country, exportStock = false): Promise<Catalog> => {
+  const get = async () => withCampaign(env, await load('default'), 'EU', false, waitUntil);
+  // A wholesale buyer (`dealer`) outside the EU and the US buys from Belgian
+  // stock too, on every surface that plans for a region: the cart page, the
+  // add, the Ship to switch and checkout, not only the express Buy now.
+  const forRegion = async (target: Region, destination = country, exportStock = dealer && isInternationalRegion(target)): Promise<Catalog> => {
     if (target === 'EU') return get();
     if (isInternationalRegion(target) && !destination) throw new Error('catalog: international destination missing');
     const [catalog, market] = await Promise.all([
@@ -126,7 +179,7 @@ function catalogReader(
         return null;
       }),
     ]);
-    const campaign = await withCampaign(env, catalog, target, exportStock && target !== 'US');
+    const campaign = await withCampaign(env, catalog, target, exportStock && target !== 'US', waitUntil);
     return target === 'US' ? withMarketPrices(campaign, market, CAMPAIGN) : withInternationalPrices(campaign, market);
   };
   // The Buy now lane only where the visitor's region has it (region.ts

@@ -16,6 +16,7 @@ import {pilotMapEnabled, readOwnPin} from '~/lib/pilot-map-data';
 import {supportHeaders} from '~/lib/support/server';
 import {CAMPAIGN} from '~/lib/catalog-client';
 import {Bird, ChevronRight, LifeBuoy, LogOut, Mail, MapPin, Package, Settings, type LucideIcon} from 'lucide-react';
+import '../styles/routes/account.css';
 
 /**
  * GET /account with ACCOUNTS_ENABLED "1": the signed-in dashboard.
@@ -158,7 +159,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
     : null;
   const ordersUrl = customerAccountUrl(env);
   const shopify = import.meta.env.DEV ? devMockAccount(session.shopifyGid) : await readCustomerAccount(env, session.shopifyGid, CAMPAIGN);
-  // The "Pilot map" card: shown while PILOT_MAP_ENABLED is on, says whether this customer is listed (README "Owners map").
+  // The "Pilot map" card: shown while PILOT_MAP_ENABLED is on, says whether this customer is listed (docs/accounts.md "Owners map").
   const pilot = pilotMapEnabled(env) ? {listed: Boolean(await readOwnPin(env.SUPPORT_DB!, session.shopifyGid))} : null;
   // The open panel: ?tab= when it names one, else the panel a notice belongs to, else Orders.
   const rawTab = url.searchParams.get('tab') ?? '';
@@ -198,7 +199,8 @@ export async function action({request, context}: Route.ActionArgs) {
   if (!account?.email) return redirectTo('/account?newsletter=unavailable', [], 303);
   const result =
     intent === 'newsletter-subscribe'
-      ? await subscribeWithShopify(env, account.email)
+      ? // The signed-in customer opts back in explicitly, so an earlier unsubscribe does not block it.
+        await subscribeWithShopify(env, account.email, undefined, null, true)
       : await unsubscribeWithShopify(env, account.email);
   const ok = result === 'subscribed' || result === 'already-subscribed' || result === 'unsubscribed';
   return redirectTo(`/account?newsletter=${ok ? 'ok' : 'unavailable'}`, [], 303);

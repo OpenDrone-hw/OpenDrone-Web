@@ -26,7 +26,7 @@
         "title": "OpenFC Lite"
       },
       "properties": {
-        "Preorder": "in stock in Belgium, ships to EU addresses in a few working days"
+        "Preorder": "in stock in Belgium, ships to EU addresses within a week"
       }
     },
     {
@@ -43,7 +43,7 @@
         "title": "OpenESC"
       },
       "properties": {
-        "Preorder": "in stock in Belgium, ships to EU addresses in a few working days"
+        "Preorder": "in stock in Belgium, ships to EU addresses within a week"
       }
     },
     {
@@ -94,7 +94,7 @@
             "title": "OpenFC Lite"
           },
           "properties": {
-            "Preorder": "in stock in Belgium, ships to EU addresses in a few working days"
+            "Preorder": "in stock in Belgium, ships to EU addresses within a week"
           }
         },
         "quantity": 1
@@ -114,7 +114,7 @@
             "title": "OpenESC"
           },
           "properties": {
-            "Preorder": "in stock in Belgium, ships to EU addresses in a few working days"
+            "Preorder": "in stock in Belgium, ships to EU addresses within a week"
           }
         },
         "quantity": 1

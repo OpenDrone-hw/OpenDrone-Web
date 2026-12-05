@@ -7,6 +7,7 @@ import {
   hiddenWhileSoldOut,
   canonicalOptionValue,
   isInternalSku,
+  pausedNotifyHandle,
   variantDisplayName,
   lineDisplayName,
   specSheet,
@@ -393,7 +394,7 @@ describe('short ship promise', () => {
       shortShipPromise('ships by 31 March 2027 if the target is reached by 15 December 2026, otherwise you choose a refund or to wait'),
       plain,
     );
-    assert.equal(shortShipPromise('in stock in Belgium, ships to EU addresses in a few working days')?.kind, 'date');
+    assert.equal(shortShipPromise('in stock in Belgium, ships to EU addresses within a week')?.kind, 'date');
   });
   it('keeps a dated promise, capitalised', () => {
     assert.deepEqual(shortShipPromise('ships early November 2026'), {
@@ -416,7 +417,7 @@ describe('spec sheet', () => {
     assert.equal(terseSpecValue('Current sensor', 'On-board, 165 A'), '0-165A');
     assert.equal(terseSpecValue('BEC', '10 V switchable + 5 V always-on, 3.5 A'), '5V + 10V, 3.5A');
     assert.equal(terseSpecValue('MCU', 'AT32F421, one per motor'), '4x AT32F421');
-    assert.equal(terseSpecValue('Motor outputs', '4× DShot, bidirectional'), '4x bidir DShot');
+    assert.equal(terseSpecValue('General-purpose I/O', '4 PWM-capable pads (DShot, bidirectional)'), '4 PWM-capable pads (bidir DShot)');
     assert.equal(terseSpecValue('Size', '26.9 × 26.9 mm'), '26.9x26.9 mm');
   });
   it('names the grommet screw size from the box on the mounting row', () => {
@@ -475,7 +476,7 @@ describe('EU launch claims', () => {
       ]),
     ];
     const power = rows.filter(([k]) => k === 'Telemetry power').map(([, v]) => v);
-    assert.ok(power.includes('20 dBm'));
+    assert.ok(power.some((v) => v?.startsWith('20 dBm')));
     assert.doesNotMatch(JSON.stringify(c), /22 dBm|158 mW/);
   });
 
@@ -566,5 +567,19 @@ describe('stack plug pin order', () => {
       });
       assert.equal(esc.pins[3].kind, 'nc');
     }
+  });
+});
+
+describe('paused tiers', () => {
+  it('pauses OpenRX Lite and Gemini and keeps Lite-UFL and Mono for sale', () => {
+    const tiers = PRODUCT_CONTENT.openrx?.variants ?? {};
+    assert.deepEqual(Object.keys(tiers).filter((k) => tiers[k].paused), ['Lite', 'Gemini']);
+    assert.deepEqual(Object.keys(tiers).filter((k) => !tiers[k].paused), ['Lite-UFL', 'Mono']);
+  });
+
+  it('names a notify tag per paused tier', () => {
+    assert.equal(pausedNotifyHandle('openrx', 'Gemini'), 'openrx-gemini');
+    assert.equal(pausedNotifyHandle('openrx', 'Lite'), 'openrx-lite');
+    assert.equal(pausedNotifyHandle('openrx', 'Lite-UFL'), 'openrx-lite-ufl');
   });
 });

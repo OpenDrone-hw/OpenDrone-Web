@@ -5,8 +5,9 @@ import type {Catalog} from './catalog.ts';
 import {applyCampaign, campaignState, internationalRegion, isInternationalRegion, parseCampaignConfig, regionOf, type Region} from './preorder-campaign.ts';
 import {withInternationalPrices} from './international-prices.ts';
 import {lineAttributes} from './shopify-cart-action.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
-const config = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+const config = parseCampaignConfig(preordersWithSteps());
 const base: Catalog = {
   schema: 1, generated_at: '', max_age: 0, currency: 'EUR', prices_include_vat: true,
   shop_url: 'https://example.myshopify.com', cart_url: '/cart', add_url: '/api/shopify/cart',
@@ -58,7 +59,7 @@ test('only EU units fill batch 1; NEAR, INT and US units go to the funding targe
   const ordered = [{region: 'INT', units: 3}, {region: 'NEAR', units: 4}, {region: 'US', units: 2}, {region: 'EU', units: 5}] as const;
   const eu = campaignState(config.skus['OPENFC-LITE-2020'].batches, [...ordered], config.pendingShips, [], null, 'EU');
   assert.equal(eu.batch, 1);
-  assert.equal(eu.paidLeft, 195); // 200 sellable (250 less 50 reserved, to be confirmed) less the 5 EU units
+  assert.equal(eu.paidLeft, 215); // 220 sellable (250 less 30 reserved for reviewers and testing) less the 5 EU units
   assert.equal(eu.targetOrdered, 9); // the 3 INT, 4 NEAR and 2 US units
   for (const region of ['NEAR', 'INT'] as const) {
     const state = campaignState(config.skus['OPENFC-LITE-2020'].batches, [...ordered], config.pendingShips, [], null, region);
@@ -115,7 +116,7 @@ test('checkout states distinct paid-stock, EU funding and international arrival 
     assert.equal(attributes.find(a=>a.key==='Delivery by')?.value,date);
     assert.equal(attributes.find(a=>a.key===(stock?'_ship_promise':'Preorder'))?.value,variant.ship_promise);
     assert.equal(attributes.find(a=>a.key==='Preorder')?.value,stock?undefined:variant.ship_promise);
-    assert.equal(attributes.find(a=>a.key==='Shipping')?.value,stock?'In stock in Belgium, ships in a few working days.':undefined);
+    assert.equal(attributes.find(a=>a.key==='Shipping')?.value,stock?'In stock in Belgium, ships within a week.':undefined);
     // Only NEAR lines tell the buyer they pay import VAT and duties on delivery.
     assert.equal(attributes.find(a=>a.key==='Import VAT and duties')?.value,region==='NEAR' ? 'Paid by you on delivery, unless collected at checkout' : undefined,region);
     assert.doesNotMatch(variant.ship_promise??'',/delivered|30 April|15 April/);
@@ -131,8 +132,8 @@ test('EU batch 1 cart lines say in stock in Belgium with no preorder date; NEAR 
   };
   const eu = attrs('EU');
   assert.deepEqual(eu, [
-    {key: 'Shipping', value: 'In stock in Belgium, ships in a few working days.'},
-    {key: '_ship_promise', value: 'in stock in Belgium, ships to EU addresses in a few working days'},
+    {key: 'Shipping', value: 'In stock in Belgium, ships within a week.'},
+    {key: '_ship_promise', value: 'in stock in Belgium, ships to EU addresses within a week'},
     {key: '_batch', value: 'OPENFC-LITE-2020:1'},
   ]);
   // Nothing visible (no leading underscore) says preorder or names the November date.

@@ -362,3 +362,4 @@ describe('thirdPartyBrand', () => {
     assert.equal(thirdPartyBrand(null), null);
   });
 });
+

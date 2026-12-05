@@ -6,6 +6,7 @@ import {copyText} from '~/lib/copy';
 import {MARKET_COLUMNS, marketRows} from '~/lib/markets';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {usSalesRate} from '~/lib/us-sales';
+import '../styles/routes/markets.css';
 
 /**
  * /markets, "Where we ship": one table of the markets, generated from the
@@ -70,9 +71,9 @@ export default function MarketsRoute() {
           </table>
         </div>
         <ul className="markets-notes">
-          <li>{t('why_prices', 'Prices: EU prices include VAT. Outside the EU, import VAT and duties, if any, are charged on delivery (in the United States they are included in the price).')}</li>
+          <li>{t('why_prices', 'Prices: EU prices include VAT. United States prices include duties. Other countries: the price without EU VAT; import taxes may be due on delivery.')}</li>
           <li>
-            {t('wholesale', 'Shops and dealers outside the EU: in-stock boards available on wholesale orders.')}{' '}
+            {t('wholesale', 'Shops and dealers can apply for wholesale.')}{' '}
             <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Wholesale')}</Link>
           </li>
           {ordinary ? null : (

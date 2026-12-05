@@ -1,13 +1,12 @@
+import {appCss} from './test-css.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {describe, it} from 'node:test';
 import {GEO_NOTICE_COPY, batchOnePromises, geoDeliveryLines, geoPreorderLine} from './geo-availability.ts';
 import {nextLastSeen, noticeFor, noticeText} from './location-notice.ts';
+import {parseCampaignConfig} from './preorder-campaign.ts';
 
-const PREORDERS = JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')) as {
-  pendingShips: string;
-  skus: Record<string, {batches: Array<{paid?: boolean; ships?: string}>}>;
-};
+const PREORDERS = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
 const read = (rel: string) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 describe('noticeFor (when the location notice shows)', () => {
@@ -40,7 +39,7 @@ describe('noticeFor (when the location notice shows)', () => {
 
 describe('noticeText', () => {
   it('names the country and its full line, duties note included', () => {
-    assert.equal(noticeText('BE', 'en'), 'Shipping to Belgium: In stock in Belgium, ships in a few working days.');
+    assert.equal(noticeText('BE', 'en'), 'Shipping to Belgium: In stock in Belgium, ships within a week.');
     assert.equal(
       noticeText('GB', 'en'),
       'Shipping to United Kingdom: Pre-order, ships March 2027. Import VAT and duties: paid by you on delivery, unless collected at checkout.',
@@ -48,6 +47,12 @@ describe('noticeText', () => {
     assert.equal(noticeText('JP', 'en'), 'Shipping to Japan: Pre-order, ships March 2027.');
     assert.equal(noticeText('US', 'en'), 'Shipping to United States: Not shipping to the US yet.');
     assert.equal(noticeText('US', 'en', true), 'Shipping to United States: Pre-order, ships March 2027.');
+  });
+  it('on a cart with lines names only the destination, never the region stock line', () => {
+    assert.equal(noticeText('DE', 'en', false, true), 'Shipping to Germany.');
+    assert.equal(noticeText('BE', 'en', false, true), 'Shipping to Belgium.');
+    assert.doesNotMatch(noticeText('BE', 'en', false, true)!, /in stock|working days/i);
+    assert.equal(noticeText('DE', 'fr', false, true), 'Livraison vers Allemagne.');
   });
   it('has copy in every locale', () => {
     for (const locale of ['en', 'nl', 'fr'] as const) {
@@ -163,7 +168,7 @@ describe('accessibility of the notice and the availability bar (WCAG 2.2 AA)', (
     return (hi! + 0.05) / (lo! + 0.05);
   };
   const tokens = read('../styles/opendrone-tokens.css');
-  const app = read('../styles/app.css');
+  const app = appCss();
   it('bar text on the gold and notice text on the card reach 4.5:1', () => {
     const gold = hex(tokens, '--od-color-brand-gold')!;
     const onAccent = hex(tokens, '--od-color-neutral-surface-dark')!;

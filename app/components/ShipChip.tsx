@@ -12,6 +12,7 @@ import {
 } from '~/lib/geo-availability';
 import {usePendingShipTo, withPendingShipTo} from '~/lib/pending-ship-to';
 import {shippingQuote} from '~/lib/shipping-rates';
+import {productNameOfSku} from '~/lib/sales-model';
 import type {RootLoader} from '~/root';
 import {shipMonth, shortShipPromise} from '~/lib/product-content';
 import {
@@ -45,13 +46,25 @@ export function useShipGeo() {
 
 /**
  * The visitor's line in place of a batch 1 promise ("In stock in Belgium,
- * ships in a few working days." in the EU, "Pre-order, ships March 2027." elsewhere),
+ * ships within a week." in the EU, "Pre-order, ships March 2027." elsewhere),
  * or null to show the promise itself: another batch, or no known country
  * (app/lib/geo-availability.ts).
  */
 export function useGeoShipText(promise: string | null | undefined): string | null {
   const geo = useShipGeo();
-  return geo && promise && BATCH_ONE.has(promise) ? geoShipText(geo.region, geo.locale) : null;
+  const exportLine = useWholesaleExportLine();
+  if (!promise || !BATCH_ONE.has(promise)) return null;
+  return exportLine ?? (geo ? geoShipText(geo.region, geo.locale) : null);
+}
+
+/** A retailer outside the EU and the US with an applied code (root loader
+ *  `wholesaleExport`) buys batch 1 stock: its line in place of the region's
+ *  "Pre-order, ships March 2027", as the product page states it. */
+function useWholesaleExportLine(): string | null {
+  const root = useRouteLoaderData<RootLoader>('root') as {wholesaleExport?: boolean} | undefined;
+  if (!root?.wholesaleExport) return null;
+  return (copyText('product-chrome.offer_status_buy_now_wholesale') ?? 'In stock in {{stock_from}}, wholesale order, ships by courier, import charges on delivery')
+    .replace('{{stock_from}}', 'Belgium');
 }
 
 /**
@@ -61,7 +74,9 @@ export function useGeoShipText(promise: string | null | undefined): string | nul
  */
 export function useGeoShipLine(short = false): (promise: string | null | undefined) => string | null {
   const geo = useShipGeo();
+  const exportLine = useWholesaleExportLine();
   return (promise) => {
+    if (exportLine && promise && BATCH_ONE.has(promise)) return exportLine;
     if (!geo || !promise || !BATCH_ONE.has(promise) || geo.region === 'fallback') return null;
     return short ? GEO_BAR_SHORT[geo.locale][geo.region] : geoShipText(geo.region, geo.locale);
   };
@@ -263,14 +278,11 @@ export function shipLine(
 }
 
 /**
- * The product a shipsWith SKU waits for ("OpenFC Lite"), from its lead SKU.
- * Null without a lead.
+ * The product a shipsWith SKU waits for ("OpenFC Lite"), from its lead SKU
+ * (`name` and `skus` in content/products). Null without a lead.
  */
 export function leadProduct(sku: string | null | undefined): string | null {
-  if (!sku) return null;
-  if (sku.startsWith('OPENFC')) return copyText('preorder.lead_openfc') ?? 'OpenFC Lite';
-  if (sku.startsWith('OPENFRAME')) return copyText('preorder.lead_openframe') ?? 'OpenFrame';
-  return null;
+  return productNameOfSku(sku);
 }
 
 export function ShipLine({
