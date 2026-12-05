@@ -130,7 +130,8 @@ export function RelatedProducts({
       className="related-products"
       aria-label={copyText('product-chrome.related_aria') ?? 'Related products'}
     >
-      <Txt id="product-chrome.related_heading" as="h2" className="section-heading" fallback="Goes with it" />
+      {/* The same heading as every chapter above it. */}
+      <Txt id="product-chrome.related_heading" as="h2" className="chapter-title related-products-title" fallback="Goes with it" />
       <Suspense fallback={<RelatedSkeleton />}>
         <Await resolve={recommendations} errorElement={null}>
           {(items) => {
