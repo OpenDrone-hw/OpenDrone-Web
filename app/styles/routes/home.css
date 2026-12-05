@@ -272,12 +272,6 @@
 .hero-scroll-fade {
   opacity: clamp(0, calc(0.4 - var(--hero-p, 0) * 3), 0.4)
 }
-.hero-drag-hint svg {
-  color: var(--color-gold)
-}
-.hero-scroll-hint svg {
-  color: var(--color-gold)
-}
 .hero-scene-glow {
   background: radial-gradient(
     ellipse at 50% 45%,
@@ -370,30 +364,6 @@
 @media (max-width: 1023px) {
   .home-mobile-browse {
     align-self: flex-start
-  }
-}
-.hero-load-manifest {
-  position: relative;
-  z-index: 26;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.28rem;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.62rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  pointer-events: none;
-  animation: hero-load-manifest-in 0.5s ease both
-}
-.hero-load-piece__mark {
-  width: 1em;
-  text-align: center
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-load-manifest { animation: none
   }
 }
 .spec-table dt {
