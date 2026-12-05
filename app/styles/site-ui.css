@@ -3037,6 +3037,8 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
    rail's edges, the same left and right edges as the sections below. */
 @media (min-width: 1024px) {
   .homepage .hero-wordmark { left: calc((100% - var(--rail-width)) / 2); }
+  /* The GitHub mark follows the wordmark: its own rule still assumed the old 2.5rem start. */
+  .homepage .hero-github { left: calc((100% - var(--rail-width)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem); }
   .homepage .hero-buy--guide { right: calc((100% - var(--rail-width)) / 2); }
 }
 

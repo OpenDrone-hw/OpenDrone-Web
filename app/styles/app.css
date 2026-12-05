@@ -3390,8 +3390,7 @@ button.reset {
    not this one's. Below the cap the shared responsive gutter still governs,
    so nothing changes on a laptop or a phone. */
 .product-page {
-  /* The one rail, as every other page: no narrower product column. */
-  width: var(--rail-width);
+  width: min(var(--rail-width), 1102px);
   margin: 0 auto;
   padding: var(--sp-5) 0 var(--sp-7);
 }
@@ -12168,12 +12167,15 @@ html:root .trust-chip-oshwa-mark {
   margin-top: var(--sp-3);
 }
 /* Desktop fold: the gallery square is capped to the viewport under the
-   header; the buy column starts at the gallery's top edge, so the title does
-   not move when a version with a taller or shorter buy box is chosen. */
+   header, and the buy column is centred on the gallery's height, so the
+   fold holds the whole buy box with no empty band under it. */
 @media (min-width: 960px) {
+  .product-hero {
+    align-items: stretch;
+  }
   .product-hero-copy {
-    align-self: start;
-    justify-content: flex-start;
+    align-self: stretch;
+    justify-content: center;
   }
 }
 /* Size: segmented buttons, name and price on one line, two across. */
