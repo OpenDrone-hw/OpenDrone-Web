@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {loadAssembly, moveEase, type Assembly, type Unit} from '~/components/hero/assets';
 import {dressStudio} from '~/components/hero/studio';
-import {knoll, type KnollItem, type KnollLayout} from './knoll';
+import {knollToAspect, type KnollItem, type KnollLayout} from './knoll';
 import {BUILD_ORDER, roleOfKind, type MatRole} from './bench-data';
 
 /*
@@ -81,8 +81,6 @@ type Part = {
   dur: number;
   /** Arc height of the flight home. */
   arc: number;
-  /** Drop-in on load: start, seconds after the layout is ready. */
-  land: number;
 };
 
 type Cam = {tx: number; ty: number; tz: number; yaw: number; pitch: number; dist: number; sx: number; sy: number};
@@ -218,6 +216,21 @@ function layFlat(kind: string, pts: THREE.Vector3[]) {
     box.makeEmpty();
     for (const p of pts) box.expandByPoint(tmp.copy(p).applyQuaternion(q));
   }
+  if (!KEEP_HEADING.has(kind)) {
+    // Identical parts point the same way: the heavier end (a screw's head,
+    // an arm's motor mount) goes up the mat.
+    const c = box.getCenter(new THREE.Vector3());
+    let m = 0;
+    for (const p of pts) {
+      tmp.copy(p).applyQuaternion(q);
+      m += LIE_ACROSS.has(kind) ? tmp.x - c.x : tmp.y - c.y;
+    }
+    if (m < 0) {
+      q.premultiply(new THREE.Quaternion().setFromAxisAngle(Z, Math.PI));
+      box.makeEmpty();
+      for (const p of pts) box.expandByPoint(tmp.copy(p).applyQuaternion(q));
+    }
+  }
   return {q, box};
 }
 
@@ -252,11 +265,11 @@ function matTexture(w: number, h: number, label: string, aside: {x0: number; y0:
     }
     g.stroke();
   };
-  grid(0.12, 10, Math.max(1, 0.12 * ppm));
-  grid(0.22, 50, Math.max(1, 0.2 * ppm));
+  grid(0.26, 10, Math.max(1, 0.1 * ppm));
+  grid(0.5, 50, Math.max(1, 0.16 * ppm));
   // Ruler ticks along the near and left edges, every millimetre.
   const edge = 4 * ppm;
-  g.strokeStyle = 'rgba(255,255,255,0.3)';
+  g.strokeStyle = 'rgba(255,255,255,0.7)';
   g.lineWidth = Math.max(1, 0.15 * ppm);
   g.beginPath();
   for (let mm = 0; edge + mm * ppm < W - edge; mm++) {
@@ -270,14 +283,14 @@ function matTexture(w: number, h: number, label: string, aside: {x0: number; y0:
     g.lineTo(edge + len * ppm, H - edge - mm * ppm);
   }
   g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.32)';
+  g.fillStyle = 'rgba(255,255,255,0.75)';
   g.font = `${2.3 * ppm}px ui-monospace, Menlo, monospace`;
   g.textBaseline = 'bottom';
   for (let mm = 10; edge + mm * ppm < W - 14 * ppm; mm += 10) g.fillText(String(mm), edge + mm * ppm + 0.6 * ppm, H - edge - 3.6 * ppm);
-  g.font = `600 ${3.2 * ppm}px ui-monospace, Menlo, monospace`;
+  g.font = `600 ${5 * ppm}px ui-monospace, Menlo, monospace`;
   g.textBaseline = 'top';
-  g.fillStyle = 'rgba(255,255,255,0.36)';
-  g.fillText(label, 10 * ppm, 8 * ppm);
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.fillText(label, 12 * ppm, 9 * ppm);
   if (aside) {
     // The video system's place: dashed, it does not come from this shop.
     const pad = 6 * ppm;
@@ -285,16 +298,16 @@ function matTexture(w: number, h: number, label: string, aside: {x0: number; y0:
     const X1 = cx + aside.x1 * 1000 * ppm + pad;
     const Y0 = cy - aside.y1 * 1000 * ppm - pad;
     const Y1 = cy - aside.y0 * 1000 * ppm + pad;
-    g.setLineDash([2.4 * ppm, 1.8 * ppm]);
-    g.strokeStyle = 'rgba(255,255,255,0.55)';
-    g.lineWidth = 0.3 * ppm;
+    g.setLineDash([4 * ppm, 3 * ppm]);
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.lineWidth = 0.7 * ppm;
     g.beginPath();
     g.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 3 * ppm);
     g.stroke();
     g.setLineDash([]);
-    g.font = `600 ${2.5 * ppm}px ui-monospace, Menlo, monospace`;
-    g.fillStyle = 'rgba(255,255,255,0.6)';
-    g.fillText('NOT SOLD HERE: BRING YOUR OWN', X0 + 1 * ppm, Y1 + 1.8 * ppm);
+    g.font = `600 ${4.6 * ppm}px ui-monospace, Menlo, monospace`;
+    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.fillText('NOT SOLD HERE: BRING YOUR OWN', X0 + 1 * ppm, Y1 + 2.4 * ppm);
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -302,12 +315,13 @@ function matTexture(w: number, h: number, label: string, aside: {x0: number; y0:
   return tex;
 }
 
-export function createBench(el: HTMLElement, model: string, opts: {reduced: boolean; portrait: boolean; label: string}, ev: BenchEvents): BenchScene {
+export function createBench(el: HTMLElement, model: string, opts: {reduced: boolean; aspect: number; label: string; intro: boolean}, ev: BenchEvents): BenchScene {
   const {reduced} = opts;
   let disposed = false;
   const cleanup: Array<() => void> = [];
   const controller = new AbortController();
   cleanup.push(() => controller.abort());
+  cleanup.push(() => clearTimeout(introTimer));
 
   const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
@@ -356,8 +370,11 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
   let buildT = 0;
   let buildTarget = 0;
   let buildTotal = 4.5;
-  let landT = -1;
-  let landTotal = 0;
+  /** Taking apart runs this much faster than building (slower in the opening). */
+  let apartRate = 1.5;
+  /** The opening is running: the assembled drone lays itself out on the mat. */
+  let intro = false;
+  let introTimer: ReturnType<typeof setTimeout> | undefined;
   const lift = new Map<MatRole, {v: number; to: number}>();
   const dim = new Map<MatRole, {v: number; to: number}>();
   let selected: ReadonlySet<MatRole> | null = null;
@@ -419,18 +436,19 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     const pitch = 1.5;
     return {tx: 0, ty: 0, tz: 0, yaw: 0, pitch, dist: fitDist(matSize.w, matSize.h, 0.92, pitch), ...shiftFor(insets.right)};
   };
-  const builtView = (): Cam => {
-    // The brand cover: high on the front right corner, the whole drone under
-    // the wordmark, above the kit bar.
+  /** The brand cover: high on the front right corner. Full screen under the
+   *  wordmark and above the kit bar; in the opening, beside the panel. */
+  const builtView = (beside = false): Cam => {
     const pitch = 0.62;
-    const top = Math.min(H * 0.3, 250);
-    const bottom = Math.min(H * 0.16, 140);
+    const top = beside ? insets.top : Math.min(H * 0.3, 250);
+    const bottom = beside ? insets.bottom : Math.min(H * 0.16, 140);
+    const freeW = beside ? Math.max(160, W - insets.right) : W;
     const freeH = Math.max(160, H - top - bottom);
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const fill = 1.18;
-    const dW = (droneR * 2) / (2 * t * (W / H) * fill);
+    const fill = beside ? 0.86 : 1.18;
+    const dW = (droneR * 2) / (2 * t * (freeW / H) * fill);
     const dH = (droneR * 2 * Math.sin(pitch) + droneTop * Math.cos(pitch)) / (2 * t * (freeH / H) * fill);
-    return {tx: 0, ty: droneTop * 0.4, tz: 0, yaw: 0.62, pitch, dist: Math.max(dW, dH), sx: 0, sy: -(top - bottom) / 2};
+    return {tx: 0, ty: droneTop * 0.4, tz: 0, yaw: 0.62, pitch, dist: Math.max(dW, dH), sx: beside ? insets.right / 2 : 0, sy: -(top - bottom) / 2};
   };
   const focusView = (role: MatRole): Cam => {
     const ps = core(role);
@@ -445,7 +463,7 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     const dist = Math.max(fitDist(s.x, s.y, 0.5, pitch), droneR * 2.8);
     return {tx: c.x, ty: 0, tz: -c.y, yaw: 0, pitch, dist, ...shiftFor(insets.right)};
   };
-  const currentView = () => (buildTarget === 1 ? builtView() : focusRole ? focusView(focusRole) : matView());
+  const currentView = () => (buildTarget === 1 ? builtView(intro) : focusRole ? focusView(focusRole) : matView());
 
   /** The parts that frame a role: the frame's plates and arms, not its screws. */
   const core = (role: MatRole) => {
@@ -495,13 +513,12 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
       live = true;
     }
     if (buildT !== buildTarget * buildTotal) {
-      const rate = buildTarget ? 1 : 1.5;
+      const rate = buildTarget ? 1 : apartRate;
       buildT = buildTarget ? Math.min(buildTotal, buildT + dt * rate) : Math.max(0, buildT - dt * rate);
-      if (buildT === buildTarget * buildTotal) ev.onBuilt(buildTarget === 1);
-      live = true;
-    }
-    if (landT >= 0 && landT < landTotal) {
-      landT = Math.min(landTotal, landT + dt);
+      if (buildT === buildTarget * buildTotal) {
+        if (intro) intro = false;
+        else ev.onBuilt(buildTarget === 1);
+      }
       live = true;
     }
     const ease = (m: Map<MatRole, {v: number; to: number}>, speed: number) => {
@@ -535,11 +552,6 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
       n.quaternion.slerpQuaternions(p.qK, p.qA, easeInOut(raw));
       const l = lift.get(p.role)?.v ?? 0;
       n.position.z += easeOut(l) * liftH * (1 - e);
-      if (landT >= 0 && landT < landTotal) {
-        const k = clamp01((landT - p.land) / 0.75);
-        n.position.z += (1 - easeOut(k)) * droneR * 0.6;
-        n.visible = k > 0;
-      } else n.visible = true;
     }
     for (const [role, mats] of roleMats) {
       const d = dim.get(role)?.v ?? 0;
@@ -554,7 +566,7 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
   const refreshDim = () => {
     for (const role of roleParts.keys()) {
       const out = selected ? role !== 'video' && !selected.has(role) : false;
-      const offFocus = focusRole && role !== focusRole ? 0.55 : 0;
+      const offFocus = focusRole && role !== focusRole ? 0.8 : 0;
       const s = dim.get(role) ?? {v: 0, to: 0};
       s.to = Math.max(out ? 1 : 0, offFocus);
       dim.set(role, s);
@@ -682,11 +694,8 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
         aside: role === 'video',
       };
     });
-    const area = items.reduce((s, i) => s + (i.w + unit) * (i.h + unit), 0);
-    const aspect = opts.portrait ? 0.62 : 1.75;
-    const widest = Math.max(...items.map((i) => i.w));
-    const maxWidth = Math.max(widest, Math.sqrt(area * 1.9 * aspect));
-    layout = knoll(items, {maxWidth, unit});
+    // The mat takes the shape of the room it is shown in.
+    layout = knollToAspect(items, {aspect: opts.aspect, unit, margin: unit * 3.2});
 
     // Build timeline: kind by kind in build order; big parts stagger slowly,
     // hardware rattles in quickly.
@@ -741,17 +750,11 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
         t0: tm.t0 * scale,
         dur: tm.dur * durScale,
         arc: Math.min(droneR * 0.9, droneR * 0.12 + dist * 0.35),
-        land: 0,
       };
       parts.push(p);
       if (!roleParts.has(p.role)) roleParts.set(p.role, []);
       roleParts.get(p.role)!.push(p);
     }
-    // Drop-in order: far row to near, left to right.
-    const sorted = [...parts].sort((x, y) => y.fy - x.fy || x.fx - y.fx);
-    sorted.forEach((p, i) => (p.land = (i / Math.max(1, sorted.length - 1)) * 1.4));
-    landTotal = reduced ? 0 : 1.4 + 0.75;
-    landT = reduced ? -1 : 0;
 
     // Per-role materials, so a part left out of the kit can dim on its own.
     const shared = new Map<string, THREE.Material>();
@@ -766,7 +769,7 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
           m = src.clone();
           // Seen from above, lacquered carbon mirrors the studio's top light
           // as grey: less of it keeps the plates black.
-          if (m.name.startsWith('carbon|')) m.envMapIntensity = 0.55;
+          if (m.name.startsWith('carbon|')) m.envMapIntensity = 0.45;
           m.userData.base = src.color.clone();
           m.userData.env = m.envMapIntensity;
           shared.set(key, m);
@@ -819,8 +822,21 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     sc.updateProjectionMatrix();
 
     ready = true;
-    if (new URLSearchParams(location.search).has('benchdebug')) (window as unknown as {__bench: unknown}).__bench = {cam, insets, matSize, W, H, layout};
-    Object.assign(cam, matView());
+    if (new URLSearchParams(location.search).has('benchdebug')) (window as unknown as {__bench: unknown}).__bench = {cam, insets, matSize, W, H, layout, dim, roleMats};
+    // The opening: the drone as the brand shows it, then it lays itself out
+    // on the mat while the camera rises over the bench.
+    if (opts.intro && !reduced) {
+      intro = true;
+      buildTarget = 1;
+      buildT = buildTotal;
+      Object.assign(cam, builtView(true));
+      introTimer = setTimeout(() => {
+        if (disposed || !intro || buildTarget !== 1) return;
+        buildTarget = 0;
+        apartRate = 1.1;
+        moveCam(matView(), buildTotal / apartRate);
+      }, 1300);
+    } else Object.assign(cam, matView());
     camTo = {...cam};
     refreshDim();
     refreshLift();
@@ -864,6 +880,12 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
       refreshLift();
     },
     focus(role) {
+      if (intro && role) {
+        // A click during the opening skips it.
+        intro = false;
+        buildTarget = 0;
+        apartRate = 3;
+      }
       focusRole = role;
       refreshDim();
       refreshLift();
@@ -871,6 +893,8 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     },
     build(on) {
       if (!ready) return;
+      intro = false;
+      apartRate = 1.5;
       buildTarget = on ? 1 : 0;
       if (on) {
         focusRole = null;

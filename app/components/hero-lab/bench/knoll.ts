@@ -55,7 +55,16 @@ export function knoll(items: KnollItem[], opts: {maxWidth: number; unit: number}
   type Line = {groups: Array<{key: string; items: KnollItem[]; gap: number; w: number; h: number; aside: boolean}>; w: number; h: number};
   const lines: Line[] = [];
   for (const row of [...rows.keys()].sort((a, b) => a - b)) {
-    const groups = [...rows.get(row)!.entries()].map(([key, its]) => ({
+    // A group wider than the mat (four props on a phone) splits into even runs.
+    const runs: Array<[string, KnollItem[]]> = [];
+    for (const [key, its] of rows.get(row)!.entries()) {
+      const gap = itemGap(its);
+      const total = its.reduce((s, i) => s + i.w, 0) + gap * (its.length - 1);
+      const n = Math.min(its.length, Math.max(1, Math.ceil(total / opts.maxWidth)));
+      const per = Math.ceil(its.length / n);
+      for (let i = 0; i < its.length; i += per) runs.push([key, its.slice(i, i + per)]);
+    }
+    const groups = runs.map(([key, its]) => ({
       key,
       items: its,
       gap: itemGap(its),
@@ -109,4 +118,26 @@ export function knoll(items: KnollItem[], opts: {maxWidth: number; unit: number}
     y -= line.h + gapRow;
   });
   return {slots, groups: boxes, width, height};
+}
+
+/** The layout whose extent comes closest to an aspect ratio (width / height). */
+export function knollToAspect(items: KnollItem[], opts: {aspect: number; unit: number; margin: number}): KnollLayout {
+  const widest = Math.max(...items.map((i) => i.w));
+  let lo = widest;
+  let hi = items.reduce((s, i) => s + i.w + opts.unit * 2, 0);
+  let best: KnollLayout | null = null;
+  let bestErr = Infinity;
+  for (let k = 0; k < 18; k++) {
+    const mid = (lo + hi) / 2;
+    const l = knoll(items, {maxWidth: mid, unit: opts.unit});
+    const a = (l.width + opts.margin * 2) / (l.height + opts.margin * 2);
+    const err = Math.abs(Math.log(a / opts.aspect));
+    if (err < bestErr) {
+      bestErr = err;
+      best = l;
+    }
+    if (a > opts.aspect) hi = mid;
+    else lo = mid;
+  }
+  return best!;
 }

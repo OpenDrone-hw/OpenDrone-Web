@@ -92,6 +92,10 @@
 .bench-stage[data-mode='built'] .bench-line {
   opacity: 0;
 }
+/* Close on a part: the heading steps back so the parts read. */
+.bench-stage[data-open] .bench-head {
+  opacity: 0;
+}
 
 /* ---------------------------------------------------------------- tooltip */
 .bench-tip {
@@ -317,6 +321,12 @@
   color: var(--color-text-muted);
 }
 
+.bench-hint {
+  margin: 0 0 0.2rem;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
 .bench-panel__foot {
   margin-top: auto;
   padding-top: 1rem;

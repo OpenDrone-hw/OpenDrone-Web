@@ -67,11 +67,9 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
 
   // null until the client knows: the server renders the panel and the mat's place.
   const [can3D, setCan3D] = useState<boolean | null>(null);
-  const [portrait, setPortrait] = useState(false);
   useEffect(() => {
-    const force = new URLSearchParams(location.search).has('forcegl');
-    setCan3D(force || hasHardwareWebGL());
-    setPortrait(innerWidth / innerHeight < 0.9);
+    const q = new URLSearchParams(location.search);
+    setCan3D(q.has('nogl') ? false : q.has('forcegl') || hasHardwareWebGL());
   }, []);
 
   const [ready, setReady] = useState(false);
@@ -85,8 +83,10 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
   const panel = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<BenchScene | null>(null);
-  const openRef = useRef<MatRole | null>(null);
-  openRef.current = open;
+  const phoneRef = useRef(false);
+  useEffect(() => {
+    phoneRef.current = matchMedia('(max-width: 768px)').matches;
+  }, []);
 
   const label = `OPENDRONE ${size}" · PARTS LAID OUT 1:1 · MM`;
 
@@ -103,7 +103,12 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
     void import('./BenchScene')
       .then(({createBench}) => {
         if (!live || !host.current) return;
-        scene = createBench(host.current, `od${size}`, {reduced, portrait, label}, {
+        // The mat's shape: the room the overlays leave (phone: the canvas block).
+        const phone = matchMedia('(max-width: 768px)').matches;
+        const h = host.current.getBoundingClientRect();
+        const pw = panel.current?.getBoundingClientRect().width ?? 0;
+        const aspect = phone ? h.width / h.height : Math.max(1, innerWidth - pw - 40) / Math.max(1, innerHeight - 230);
+        scene = createBench(host.current, `od${size}`, {reduced, aspect, label, intro: true}, {
           onReady: () => setReady(true),
           onHover: (role, at, unitLabel) => {
             setHot(role);
@@ -131,7 +136,7 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
       scene?.dispose();
       sceneRef.current = null;
     };
-    // `label` follows `size`; reduced and portrait are read once per drone.
+    // `label` follows `size`; reduced motion and the mat's shape are read once per drone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [can3D, size]);
 
@@ -164,7 +169,11 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
     return out;
   }, [build, selected]);
   useEffect(() => sceneRef.current?.setSelected(selectedRoles), [selectedRoles, ready]);
-  useEffect(() => sceneRef.current?.focus(open), [open]);
+  useEffect(() => {
+    sceneRef.current?.focus(open);
+    // On a phone the facts sit under the mat: bring them up to the part.
+    if (open && matchMedia('(max-width: 768px)').matches) panel.current?.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'nearest'});
+  }, [open, reduced]);
 
   useEffect(() => {
     if (!open) return;
@@ -363,9 +372,9 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
   return (
     <>
       <section className="bench" aria-label="OpenDrone, the parts on the workbench">
-        <div className="bench-stage" ref={stage} data-mode={mode} data-ready={ready ? '' : undefined} data-gl={can3D === false ? 'off' : undefined}>
+        <div className="bench-stage" ref={stage} data-mode={mode} data-ready={ready ? '' : undefined} data-gl={can3D === false ? 'off' : undefined} data-open={open && can3D ? '' : undefined}>
           <div className="bench-host" ref={host} aria-hidden="true" />
-          {can3D !== false && !ready ? <p className="bench-loading">Laying out the {size}″ build</p> : null}
+          {can3D !== false && !ready ? <p className="bench-loading">Loading the {size}″ build</p> : null}
 
           {can3D === false && build ? (
             <div className="bench-flat" aria-hidden="true">
@@ -405,7 +414,7 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
             </div>
           ) : null}
 
-          <aside className="bench-panel" ref={panel} aria-label={`${size}-inch build`}>
+          <aside className="bench-panel" ref={panel} aria-label={`${size}-inch build`} inert={mode === 'built' && !phoneRef.current}>
             {open ? (
               detail(open)
             ) : (
@@ -415,31 +424,34 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
                   <h2 className="bench-title">
                     {size}″ <Txt id="home.build_title" fallback="build, parts only" />
                   </h2>
-                  <p className="bench-note">
-                    <Txt id="home.film_parts_only" fallback="Parts, not a ready-to-fly drone." /> You solder it together and set it up in Betaflight.
-                  </p>
+                  <Txt id="home.build_note" as="p" className="bench-note" />
                 </div>
                 {list}
                 <div className="bench-panel__foot">
+                  <p className="bench-hint">
+                    Untick anything you already own.{can3D ? ' Point at a part on the mat for its story.' : ''}
+                  </p>
                   {buyKit}
-                  <button type="button" className="bench-build" onClick={() => doBuild(true)} disabled={!ready}>
-                    Build it
-                  </button>
+                  {can3D === false ? null : (
+                    <button type="button" className="bench-build" onClick={() => doBuild(true)} disabled={!ready}>
+                      Build it
+                    </button>
+                  )}
                 </div>
               </>
             )}
           </aside>
 
-          <div className="bench-cover" aria-hidden={mode !== 'built'}>
+          <div className="bench-cover" inert={mode !== 'built'}>
             <div className="bench-cover__bar">
               <span className="bench-cover__kit">
                 {size}″ kit · {build?.parts.length ?? 0} parts
                 {selection?.total != null && selection.currency ? ` · ${formatPrice(selection.total.toFixed(2), selection.currency)}` : ''}
               </span>
-              <button type="button" className="bench-build" onClick={() => doBuild(false)} tabIndex={mode === 'built' ? 0 : -1}>
+              <button type="button" className="bench-build" onClick={() => doBuild(false)}>
                 Take it apart
               </button>
-              <span tabIndex={mode === 'built' ? undefined : -1}>{buyKit}</span>
+              {buyKit}
             </div>
             <p className="bench-cover__note">
               <Txt id="home.film_parts_only" fallback="Parts, not a ready-to-fly drone." />
