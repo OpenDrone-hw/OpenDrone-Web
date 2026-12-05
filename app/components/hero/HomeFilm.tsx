@@ -106,7 +106,7 @@ export function HomeFilm({
     if (f === null) return;
     const top = sec.getBoundingClientRect().top + scrollY;
     scrollTo({top: top + f * (sec.offsetHeight - innerHeight), behavior: 'instant' as ScrollBehavior});
-  }, [can3D, reduced]);
+  }, [can3D, reduced, navType]);
 
   // Global PUBLIC_COMING_SOON gate, as the kit reads it; fail closed.
   const comingSoon = useRouteLoaderData<typeof RootLoader>('root')?.comingSoon ?? true;
