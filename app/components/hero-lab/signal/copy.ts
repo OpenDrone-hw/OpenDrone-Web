@@ -29,7 +29,7 @@ export type DroneCopy = Partial<Record<StopId, StopCopy>>;
 const GENERIC: DroneCopy = {
   xray: {
     eyebrow: 'Inside',
-    headline: 'One stick input, five hops to thrust.',
+    headline: 'One stick input, six stops to thrust.',
     line: 'Under the carbon sit three open boards and four motors. Follow one command from your radio to the props.',
     chips: ['ExpressLRS', 'Betaflight', 'AM32'],
   },
@@ -72,7 +72,7 @@ const OD5: DroneCopy = {
   link: {
     eyebrow: '01 · Radio link · OpenRX Mono',
     headline: 'Your sticks, over the air.',
-    line: 'Your radio sends its stick positions over ExpressLRS; one LR1121 on the receiver hears 2.4 GHz and sub-GHz through a single U.FL antenna.',
+    line: 'Your radio sends its stick positions over ExpressLRS; one LR1121 on the receiver hears 2.4 GHz and sub-GHz, both bands through one U.FL connector.',
     chips: ['LR1121', '2.4 GHz + sub-GHz', 'U.FL', '10 x 17.3 mm'],
     note: 'The radio transmitter is not sold here.',
     board: 'openrx-mono',

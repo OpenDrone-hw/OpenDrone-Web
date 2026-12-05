@@ -18,7 +18,7 @@ The drone stays assembled and becomes an explainer of how it works: past the bra
 | # | Stop | Scene | Words | Buy |
 | --- | --- | --- | --- | --- |
 | 0 | Brand cover | Solid drone from high at the front corner, wordmark over it | Open-source parts, picker, launch news / parts list, "Parts, not a ready-to-fly drone" | Kit (one click) |
-| 1 | Inside | A gold sweep from the nose back turns carbon, motors and props to glass; the boards stay lit; the whole path shows faintly | "One stick input, five hops to thrust." | Kit pill |
+| 1 | Inside | A gold sweep from the nose back turns carbon, motors and props to glass; the boards stay lit; the whole path shows faintly | "One stick input, six stops to thrust." | Kit pill |
 | 2 | Radio link | Rings close in on the antenna tip, the pulse runs down the antenna into the receiver | ExpressLRS; LR1121 dual band (5") or SX1281 (3") | Receiver |
 | 3 | Receiver to FC | Pulse up off the receiver and along the wire onto the flight controller | ESP32-C3 decodes, CRSF over serial, telemetry back | Kit pill |
 | 4 | Flight controller | Two laps round the flight controller: the loop | BMI270 on its own 1.8 V supply, Betaflight on the RP2354B/A | Flight controller |

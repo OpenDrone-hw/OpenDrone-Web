@@ -3,6 +3,8 @@
 /* One stop per gesture while the film is mounted (SignalHero toggles the class). */
 html.sig-snap {
   scroll-snap-type: y mandatory;
+  /* The site pads scroll targets for its fixed header; the stage is full screen. */
+  scroll-padding-top: 0;
 }
 .sig-snap-pt {
   position: absolute;
@@ -60,6 +62,20 @@ html.sig-snap footer {
 @keyframes sig-beacon {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 55%, transparent); }
   70%, 100% { box-shadow: 0 0 0 12px transparent; }
+}
+
+/* A soft shade under the words, so the glass behind them never competes. */
+.sig-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(11, 10, 9, 0.82) 0%, rgba(11, 10, 9, 0.62) 26%, rgba(11, 10, 9, 0) 46%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.sig-scrim.is-on {
+  opacity: 1;
 }
 
 /* One caption per stop, left, vertically centred. It arrives after the camera

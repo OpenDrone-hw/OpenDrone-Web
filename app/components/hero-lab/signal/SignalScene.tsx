@@ -63,7 +63,18 @@ const SCHEDULE: Partial<Record<StopId, Partial<Record<TraceGroup, Sched>>>> = {
   phase: {phase: {at: 0.1, dur: 1.25, stagger: 0.16}},
   thrust: {loop: {at: 1.6, dur: 2.8, laps: 2}},
 };
-const LEVEL = {active: 1, past: 0.32, map: 0.26};
+const LEVEL = {active: 1, past: 0.34, map: 0.34};
+/* Light, not paint: colour adds onto what is behind, alpha is left alone, so
+ * the glass and the pulses glow over the page (and its traces) instead of
+ * cutting dark holes in the transparent canvas. */
+const LIGHT = {
+  blending: THREE.CustomBlending,
+  blendEquation: THREE.AddEquation,
+  blendSrc: THREE.OneFactor,
+  blendDst: THREE.OneFactor,
+  blendSrcAlpha: THREE.ZeroFactor,
+  blendDstAlpha: THREE.OneFactor,
+} as const;
 
 export type SignalSceneProps = {
   model: string;
@@ -165,9 +176,61 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
     let pos = scrollPos();
     const posVel = {v: 0};
     let seeded = false;
-    const onScroll = () => wake();
+    // The step the wheel last asked for, until the page arrives there.
+    let stepTo: number | null = null;
+    const onScroll = () => {
+      if (stepTo !== null && Math.abs(scrollY - (secTop + stepTo * vh)) < 2) stepTo = null;
+      wake();
+    };
     addEventListener('scroll', onScroll, {passive: true});
     cleanup.push(() => removeEventListener('scroll', onScroll));
+
+    /* One wheel gesture, one stop. CSS snapping alone lets a small trackpad
+     * swipe or a single mouse notch spring back, and a hard flick decides for
+     * itself; inside the film the wheel is read as gestures instead and each
+     * gesture scrolls to the next stop. Touch, keys and the scrollbar keep the
+     * page's own snapping. */
+    const inFilm = () => scrollY >= secTop - 2 && scrollY <= secTop + LAST * vh + 2;
+    // A scrollable box under the pointer (the kit's list) keeps its own wheel.
+    const scrollsItself = (t: EventTarget | null, dy: number) => {
+      for (let n = t as HTMLElement | null; n && n !== sec; n = n.parentElement) {
+        if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) {
+          if (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true;
+        }
+      }
+      return false;
+    };
+    let lastWheel = 0;
+    let lastAbs = 0;
+    let spent = false;
+    let spentAt = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || failed) return;
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      if (!dy || !inFilm() || scrollsItself(e.target, dy)) return;
+      const now = performance.now();
+      const gap = now - lastWheel;
+      const abs = Math.abs(dy);
+      // A new gesture: after a pause, a mouse notch, or a fresh flick rising out of a momentum tail.
+      const fresh = gap > 200 || (gap > 80 && abs >= 40) || (spent && now - spentAt > 350 && abs >= 40 && lastAbs < 20 && abs > lastAbs * 2);
+      lastWheel = now;
+      lastAbs = abs;
+      if (fresh) spent = false;
+      const dir = dy > 0 ? 1 : -1;
+      const cur = stepTo ?? Math.round(scrollPos());
+      const atEnd = (dir > 0 && cur >= LAST) || (dir < 0 && cur <= 0);
+      // Past either end, and resting there: the page scrolls on as usual.
+      if (atEnd && stepTo === null && Math.abs(scrollY - (secTop + cur * vh)) < 3) return;
+      e.preventDefault();
+      if (spent || abs < 2) return;
+      spent = true;
+      spentAt = now;
+      const next = Math.max(0, Math.min(LAST, cur + (atEnd ? 0 : dir)));
+      stepTo = next;
+      scrollTo({top: secTop + next * vh, behavior: 'smooth'});
+    };
+    addEventListener('wheel', onWheel, {passive: false});
+    cleanup.push(() => removeEventListener('wheel', onWheel));
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     const roPage = new ResizeObserver(() => {
@@ -278,7 +341,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
       const u = cls[c];
       if (u.ghost) return u.ghost;
       const g = new THREE.ShaderMaterial({
-        uniforms: {...shared, uSolid: u.uSolid, uLit: u.uLit, uTint: {value: new THREE.Color(c === 'shell' ? '#efe7da' : '#f5e3bf')}, uGain: {value: c === 'shell' ? 0.42 : 0.55}},
+        uniforms: {...shared, uSolid: u.uSolid, uLit: u.uLit, uTint: {value: new THREE.Color(c === 'shell' ? '#efe7da' : '#f5e3bf')}, uGain: {value: c === 'shell' ? 0.95 : 1.0}},
         vertexShader: /* glsl */ `
           varying vec3 vSigW; varying vec3 vN; varying vec3 vV;
           void main() {
@@ -297,13 +360,13 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             if (c <= th) discard;
             float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
             float rim = pow(f, 2.6);
-            vec3 col = uTint * (0.018 + rim * 0.5) * uGain * (0.35 + 0.65 * uLit);
+            vec3 col = uTint * (0.022 + rim * 0.55) * uGain * (0.35 + 0.65 * uLit);
             col += uGold * sigBand(c, th) * 0.9;
             gl_FragColor = vec4(col, 1.0);
           }`,
         transparent: true,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        ...LIGHT,
         side: THREE.FrontSide,
       });
       u.ghost = g;
@@ -383,7 +446,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
         transparent: true,
         depthTest: false,
         depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        ...LIGHT,
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.renderOrder = 10;
@@ -964,8 +1027,13 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
         },
         /** A still of the canvas as it is now (stills for the column layout). */
         capture() {
+          // On the page colour: the glass adds light without alpha, so a
+          // transparent capture would lose it.
+          scene.background = new THREE.Color('#0b0a09');
           renderer.render(scene, camera);
-          return renderer.domElement.toDataURL('image/png');
+          const url = renderer.domElement.toDataURL('image/png');
+          scene.background = null;
+          return url;
         },
         scene,
         camera,

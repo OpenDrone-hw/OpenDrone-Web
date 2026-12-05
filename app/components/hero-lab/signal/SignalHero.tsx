@@ -209,6 +209,7 @@ export function SignalHero({
         <div className="film-stage">
           <div className="film-traces sig-traces" aria-hidden="true" />
           <div className="film-vignette" aria-hidden="true" />
+          <div className={`sig-scrim${active > 0 && active < STOPS.length - 1 ? ' is-on' : ''}`} aria-hidden="true" />
           {can3D ? (
             <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
               <Suspense fallback={null}>
