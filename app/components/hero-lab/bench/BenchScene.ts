@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {loadAssembly, moveEase, type Assembly, type Unit} from '~/components/hero/assets';
+import {loadAssembly, type Assembly, type Unit} from '~/components/hero/assets';
 import {dressStudio} from '~/components/hero/studio';
 import {knollToAspect, type KnollItem, type KnollLayout} from './knoll';
 import {BUILD_ORDER, roleOfKind, type MatRole} from './bench-data';
@@ -17,7 +17,7 @@ import {BUILD_ORDER, roleOfKind, type MatRole} from './bench-data';
 
 export type BenchEvents = {
   onReady: (roles: MatRole[]) => void;
-  onHover: (role: MatRole | null, at: {x: number; y: number} | null, unitLabel: string | null) => void;
+  onHover: (role: MatRole | null, at: {x: number; y: number; below?: boolean} | null, unitLabel: string | null) => void;
   onSelect: (role: MatRole) => void;
   onBuilt: (built: boolean) => void;
   onFailed: (why: unknown) => void;
@@ -30,6 +30,8 @@ export type BenchScene = {
   build(on: boolean): void;
   /** Screen room the overlays take: the right panel and the header. */
   setInsets(insets: {right: number; top: number; bottom: number}): void;
+  /** Any input during the opening: straight to the mat. */
+  skipIntro(): void;
   dispose(): void;
 };
 
@@ -41,22 +43,23 @@ const KEEP_UP = new Set(['esc', 'fc', 'rx', 'bottom', 'middle', 'top', 'cross', 
 /** Kinds that keep their own heading on the mat (nose of every plate up the mat). */
 const KEEP_HEADING = new Set(['esc', 'fc', 'rx', 'bottom', 'middle', 'top', 'cross', 'motor', 'pad']);
 
-/** The mat's rows, far to near: props; the frame's carbon; the electronics and
- *  motors; printed parts and the video system; hardware. */
+/** The mat's rows, far to near: props and motors; the frame's carbon; the
+ *  boards, the camera's centre row, the receiver with its antenna beside it;
+ *  printed parts and the video system; hardware. */
 const ROW_OF: Record<string, number> = {
-  prop: 0, rxant: 0,
+  prop: 0,
   arm: 1, bottom: 1, middle: 1, top: 1, cross: 1, side: 1,
-  esc: 2, fc: 2, rx: 2, motor: 2, propnut: 2,
+  esc: 2, fc: 2, rx: 2, rxant: 2, motor: 2,
   pad: 3, bumper: 3, boot: 3, mount: 3, cammount: 3, tagmount: 3, xtmount: 3,
   camera: 3, air: 3, antenna: 3,
 };
 const KIND_ORDER = [
   'prop',
   'arm', 'bottom', 'middle', 'top', 'cross', 'side',
-  'esc', 'fc', 'rx', 'motor', 'propnut',
+  'esc', 'fc', 'rx', 'rxant', 'motor',
   'pad', 'bumper', 'boot', 'mount', 'cammount', 'tagmount', 'xtmount',
   'camera', 'air', 'antenna',
-  'standoff', 'screw', 'washer', 'nut', 'insert', 'grommet', 'rxant',
+  'standoff', 'screw', 'washer', 'nut', 'propnut', 'insert', 'grommet',
 ];
 /** Long parts that lie across the mat instead of up it. */
 const LIE_ACROSS = new Set(['rxant']);
@@ -81,6 +84,12 @@ type Part = {
   dur: number;
   /** Arc height of the flight home. */
   arc: number;
+  /** Hover lift, 0 to 1, and where it is going. */
+  lv: number;
+  lto: number;
+  /** Its soft contact shadow and its highlight on the mat. */
+  shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null;
+  halo: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null;
 };
 
 type Cam = {tx: number; ty: number; tz: number; yaw: number; pitch: number; dist: number; sx: number; sy: number};
@@ -88,6 +97,8 @@ type Cam = {tx: number; ty: number; tz: number; yaw: number; pitch: number; dist
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
 const easeOut = (x: number) => 1 - (1 - x) ** 3;
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+/** A flight: a quick soft start, a long landing, no overshoot. */
+const fly = (t: number) => (1 - (1 - t) ** 3.4) * (t >= 0.2 ? 1 : (t / 0.2) ** 2 * (3 - 2 * (t / 0.2)));
 
 /** Eigenvectors of a symmetric 3x3 (Jacobi), sorted by eigenvalue, largest first. */
 function eigen3(m: number[][]): THREE.Vector3[] {
@@ -181,7 +192,8 @@ function layFlat(kind: string, pts: THREE.Vector3[]) {
     // screw, arm and antenna lies parallel, the way knolling wants.
     const step = Math.max(1, Math.floor(flat.length / 500));
     let best = Infinity;
-    for (let deg = -45; deg < 45; deg += 1) {
+    const span = LIE_ACROSS.has(kind) ? 90 : 45;
+    for (let deg = -span; deg < span; deg += 1) {
       const a = (deg * Math.PI) / 180;
       const cs = Math.cos(a);
       const sn = Math.sin(a);
@@ -198,7 +210,8 @@ function layFlat(kind: string, pts: THREE.Vector3[]) {
         if (y < y0) y0 = y;
         if (y > y1) y1 = y;
       }
-      const area = (x1 - x0) * (y1 - y0);
+      // A long part lying across the row: as flat as it goes.
+      const area = LIE_ACROSS.has(kind) ? y1 - y0 : (x1 - x0) * (y1 - y0);
       if (area < best * 0.995 || (area < best * 1.005 && Math.abs(a) < Math.abs(angle))) {
         if (area < best) best = area;
         angle = a;
@@ -234,9 +247,9 @@ function layFlat(kind: string, pts: THREE.Vector3[]) {
   return {q, box};
 }
 
-/** The mat's surface: a cutting mat, millimetre grid, rulers, the build's imprint.
- *  Drawn as light marks on mid grey; the material's dark colour scales it. */
-function matTexture(w: number, h: number, label: string, aside: {x0: number; y0: number; x1: number; y1: number} | null, maxAniso: number) {
+/** What is printed on the mat besides its grid: the imprint and the dashed
+ *  place of the video system. Transparent, laid over the mat. */
+function matDecal(w: number, h: number, label: string, aside: {x0: number; y0: number; x1: number; y1: number} | null) {
   const ppm = Math.min(6, 4096 / (Math.max(w, h) * 1000)); // pixels per millimetre
   const W = Math.round(w * 1000 * ppm);
   const H = Math.round(h * 1000 * ppm);
@@ -244,52 +257,11 @@ function matTexture(w: number, h: number, label: string, aside: {x0: number; y0:
   cv.width = W;
   cv.height = H;
   const g = cv.getContext('2d')!;
-  g.beginPath();
-  g.roundRect(0, 0, W, H, 10 * ppm);
-  g.clip();
-  g.fillStyle = '#808080';
-  g.fillRect(0, 0, W, H);
   const cx = W / 2;
   const cy = H / 2;
-  const grid = (alpha: number, step: number, width: number) => {
-    g.strokeStyle = `rgba(255,255,255,${alpha})`;
-    g.lineWidth = width;
-    g.beginPath();
-    for (let x = cx % (step * ppm); x < W; x += step * ppm) {
-      g.moveTo(x, 0);
-      g.lineTo(x, H);
-    }
-    for (let y = cy % (step * ppm); y < H; y += step * ppm) {
-      g.moveTo(0, y);
-      g.lineTo(W, y);
-    }
-    g.stroke();
-  };
-  grid(0.26, 10, Math.max(1, 0.1 * ppm));
-  grid(0.5, 50, Math.max(1, 0.16 * ppm));
-  // Ruler ticks along the near and left edges, every millimetre.
-  const edge = 4 * ppm;
-  g.strokeStyle = 'rgba(255,255,255,0.7)';
-  g.lineWidth = Math.max(1, 0.15 * ppm);
-  g.beginPath();
-  for (let mm = 0; edge + mm * ppm < W - edge; mm++) {
-    const len = mm % 10 === 0 ? 3.4 : mm % 5 === 0 ? 2.2 : 1.2;
-    g.moveTo(edge + mm * ppm, H - edge);
-    g.lineTo(edge + mm * ppm, H - edge - len * ppm);
-  }
-  for (let mm = 0; H - edge - mm * ppm > edge; mm++) {
-    const len = mm % 10 === 0 ? 3.4 : mm % 5 === 0 ? 2.2 : 1.2;
-    g.moveTo(edge, H - edge - mm * ppm);
-    g.lineTo(edge + len * ppm, H - edge - mm * ppm);
-  }
-  g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.75)';
-  g.font = `${2.3 * ppm}px ui-monospace, Menlo, monospace`;
-  g.textBaseline = 'bottom';
-  for (let mm = 10; edge + mm * ppm < W - 14 * ppm; mm += 10) g.fillText(String(mm), edge + mm * ppm + 0.6 * ppm, H - edge - 3.6 * ppm);
   g.font = `600 ${5 * ppm}px ui-monospace, Menlo, monospace`;
   g.textBaseline = 'top';
-  g.fillStyle = 'rgba(255,255,255,0.85)';
+  g.fillStyle = 'rgba(255,255,255,0.5)';
   g.fillText(label, 12 * ppm, 9 * ppm);
   if (aside) {
     // The video system's place: dashed, it does not come from this shop.
@@ -299,20 +271,72 @@ function matTexture(w: number, h: number, label: string, aside: {x0: number; y0:
     const Y0 = cy - aside.y1 * 1000 * ppm - pad;
     const Y1 = cy - aside.y0 * 1000 * ppm + pad;
     g.setLineDash([4 * ppm, 3 * ppm]);
-    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.strokeStyle = 'rgba(255,255,255,0.45)';
     g.lineWidth = 0.7 * ppm;
     g.beginPath();
     g.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 3 * ppm);
     g.stroke();
     g.setLineDash([]);
     g.font = `600 ${4.6 * ppm}px ui-monospace, Menlo, monospace`;
-    g.fillStyle = 'rgba(255,255,255,0.95)';
+    g.fillStyle = 'rgba(255,255,255,0.55)';
     g.fillText('NOT SOLD HERE: BRING YOUR OWN', X0 + 1 * ppm, Y1 + 2.4 * ppm);
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAniso;
   return tex;
+}
+
+/** A soft rounded rectangle, white on transparent: every part's contact shadow and highlight. */
+function softRect() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const g = cv.getContext('2d')!;
+  g.filter = 'blur(14px)';
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.roundRect(30, 30, 68, 68, 14);
+  g.fill();
+  const tex = new THREE.CanvasTexture(cv);
+  return tex;
+}
+
+/**
+ * The mat: a charcoal cutting mat with a fine printed grid, drawn in the
+ * shader so the grid stays crisp at any distance, and faded into the page at
+ * its edges so no edge is ever seen, from above or from the cover's corner.
+ */
+function matMaterial(inner: {x: number; y: number}, fade: number) {
+  const m = new THREE.MeshStandardMaterial({color: new THREE.Color(0.0165, 0.0165, 0.0175), roughness: 0.88, metalness: 0, transparent: true, depthWrite: false});
+  // Lit mostly by the sun, so the parts' shadows read on it.
+  m.envMapIntensity = 0.35;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uInner = {value: new THREE.Vector2(inner.x, inner.y)};
+    sh.uniforms.uFade = {value: fade};
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vMat;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = position.xy;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vMat;\nuniform vec2 uInner;\nuniform float uFade;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        {
+          vec2 mm = vMat * 1000.0;
+          vec2 g10 = mm / 10.0;
+          vec2 w10 = fwidth(g10);
+          vec2 d10 = abs(fract(g10 - 0.5) - 0.5) / max(w10, 1e-4);
+          float minor = (1.0 - min(min(d10.x, d10.y), 1.0)) * (1.0 - smoothstep(0.12, 0.35, max(w10.x, w10.y)));
+          vec2 g50 = mm / 50.0;
+          vec2 w50 = fwidth(g50);
+          vec2 d50 = abs(fract(g50 - 0.5) - 0.5) / max(w50 * 1.3, 1e-4);
+          float major = (1.0 - min(min(d50.x, d50.y), 1.0)) * (1.0 - smoothstep(0.1, 0.3, max(w50.x, w50.y)));
+          diffuseColor.rgb *= 1.0 + 0.55 * minor + 1.1 * major;
+          vec2 q = max(abs(vMat) - uInner, 0.0);
+          diffuseColor.a *= 1.0 - smoothstep(0.0, uFade, length(q));
+        }`,
+      );
+  };
+  return m;
 }
 
 export function createBench(el: HTMLElement, model: string, opts: {reduced: boolean; aspect: number; label: string; intro: boolean}, ev: BenchEvents): BenchScene {
@@ -375,7 +399,7 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
   /** The opening is running: the assembled drone lays itself out on the mat. */
   let intro = false;
   let introTimer: ReturnType<typeof setTimeout> | undefined;
-  const lift = new Map<MatRole, {v: number; to: number}>();
+  const halo = new Map<MatRole, {v: number; to: number}>();
   const dim = new Map<MatRole, {v: number; to: number}>();
   let selected: ReadonlySet<MatRole> | null = null;
   let hoverRole: MatRole | null = null;
@@ -432,9 +456,22 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
   };
   const shiftFor = (right: number) => ({sx: right / 2, sy: -(insets.top - insets.bottom) / 2});
 
+  /** Over the bench: centred on the boards and motors row, closer than the whole
+   *  mat, so the boards read and the carbon runs off the edges. */
   const matView = (): Cam => {
     const pitch = 1.5;
-    return {tx: 0, ty: 0, tz: 0, yaw: 0, pitch, dist: fitDist(matSize.w, matSize.h, 0.92, pitch), ...shiftFor(insets.right)};
+    const whole = fitDist(matSize.w, matSize.h, 0.92, pitch);
+    const row = (['esc', 'flight-controller', 'receiver', 'motors'] as MatRole[]).flatMap((r) => (roleParts.get(r) ?? []).filter((p) => p.kind !== 'propnut'));
+    if (!row.length) return {tx: 0, ty: 0, tz: 0, yaw: 0, pitch, dist: whole, ...shiftFor(insets.right)};
+    const box = new THREE.Box2();
+    for (const p of row) {
+      box.expandByPoint(new THREE.Vector2(p.fx - p.fw / 2, p.fy - p.fh / 2));
+      box.expandByPoint(new THREE.Vector2(p.fx + p.fw / 2, p.fy + p.fh / 2));
+    }
+    const c = box.getCenter(new THREE.Vector2());
+    const s = box.getSize(new THREE.Vector2());
+    const dist = THREE.MathUtils.clamp(fitDist(s.x, s.y, 0.8, pitch), whole * 0.5, whole * 0.8);
+    return {tx: c.x, ty: 0, tz: -c.y, yaw: 0, pitch, dist, ...shiftFor(insets.right)};
   };
   /** The brand cover: high on the front right corner. Full screen under the
    *  wordmark and above the kit bar; in the opening, beside the panel. */
@@ -530,8 +567,14 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
         live = true;
       }
     };
-    ease(lift, reduced ? 100 : 4.2);
+    ease(halo, reduced ? 100 : 4);
     ease(dim, reduced ? 100 : 3);
+    for (const p of parts) {
+      if (p.lv === p.lto) continue;
+      const step = dt * (reduced ? 100 : 4.2);
+      p.lv = Math.abs(p.lto - p.lv) <= step ? p.lto : p.lv + Math.sign(p.lto - p.lv) * step;
+      live = true;
+    }
 
     if (ready) pose();
     applyCam();
@@ -542,16 +585,32 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
   /** Every part's place for the current build, landing and lift state. */
   function pose() {
     const liftH = droneR * 0.08;
+    const pad = droneR * 0.07;
+    const building = buildTarget === 1;
     for (const p of parts) {
       const raw = clamp01((buildT - p.t0) / p.dur);
-      const e = moveEase(raw);
       const n = p.u.node;
-      n.position.lerpVectors(p.pK, p.pA, e);
-      // Up, across, down: lift leads, the drop follows the travel.
-      n.position.z += p.arc * Math.sin(Math.PI * clamp01(raw * 1.08 - 0.04)) ** 0.85;
-      n.quaternion.slerpQuaternions(p.qK, p.qA, easeInOut(raw));
-      const l = lift.get(p.role)?.v ?? 0;
-      n.position.z += easeOut(l) * liftH * (1 - e);
+      // Every flight eases the same way whichever way it goes: off quickly
+      // and softly, a long settle onto its place.
+      const f = fly(building ? raw : 1 - raw);
+      if (building) {
+        n.position.lerpVectors(p.pK, p.pA, f);
+        n.quaternion.slerpQuaternions(p.qK, p.qA, f);
+      } else {
+        n.position.lerpVectors(p.pA, p.pK, f);
+        n.quaternion.slerpQuaternions(p.qA, p.qK, f);
+      }
+      // How assembled the part is, 0 on the mat to 1 in the drone.
+      const e = building ? f : 1 - f;
+      n.position.z += p.arc * 4 * f * (1 - f);
+      const l = easeOut(p.lv);
+      n.position.z += l * liftH * (1 - e);
+      const onMat = (1 - e) * (1 - e);
+      if (p.shadow) {
+        p.shadow.material.opacity = 0.62 * onMat * (1 - 0.45 * l);
+        p.shadow.scale.set((p.fw + pad) * (1 + 0.18 * l), (p.fh + pad) * (1 + 0.18 * l), 1);
+      }
+      if (p.halo) p.halo.material.opacity = 0.13 * (halo.get(p.role)?.v ?? 0) * onMat;
     }
     for (const [role, mats] of roleMats) {
       const d = dim.get(role)?.v ?? 0;
@@ -573,11 +632,16 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     }
     wake();
   };
+  /** The pointed-at piece lifts; its product's other pieces get a faint
+   *  highlight. From the panel, a small product (four motors) lifts whole;
+   *  the frame's 46 pieces only light up. */
   const refreshLift = () => {
-    for (const role of roleParts.keys()) {
-      const s = lift.get(role) ?? {v: 0, to: 0};
+    for (const [role, ps] of roleParts) {
+      const s = halo.get(role) ?? {v: 0, to: 0};
       s.to = role === hoverRole || role === panelHover || role === focusRole ? 1 : 0;
-      lift.set(role, s);
+      halo.set(role, s);
+      const whole = ps.length <= 8 && (role === panelHover || role === focusRole);
+      for (const p of ps) p.lto = p === hoverPart || whole ? 1 : 0;
     }
     wake();
   };
@@ -611,11 +675,18 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     }
     return best;
   };
+  /** Where a part's tooltip anchors: above it, or below it near the top. */
   const screenOf = (p: Part) => {
-    const v = new THREE.Vector3(p.fx, p.fy + p.fh / 2, droneR * 0.08);
-    asm?.parts.localToWorld(v);
-    v.project(camera);
-    return {x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H};
+    const at = (y: number) => {
+      const v = new THREE.Vector3(p.fx, y, droneR * 0.08);
+      asm?.parts.localToWorld(v);
+      v.project(camera);
+      return {x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H};
+    };
+    const top = at(p.fy + p.fh / 2);
+    if (top.y > 190) return top;
+    const bottom = at(p.fy - p.fh / 2);
+    return {x: bottom.x, y: bottom.y, below: true};
   };
   let hoverPart: Part | null = null;
   const onMove = (e: PointerEvent) => {
@@ -623,10 +694,8 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     const p = pick(e.clientX, e.clientY);
     if (p?.role !== hoverRole || p !== hoverPart) {
       hoverPart = p;
-      if (p?.role !== hoverRole) {
-        hoverRole = p?.role ?? null;
-        refreshLift();
-      }
+      hoverRole = p?.role ?? null;
+      refreshLift();
       renderer.domElement.style.cursor = p ? 'pointer' : '';
       ev.onHover(hoverRole, p ? screenOf(p) : null, p?.u.label ?? null);
     }
@@ -750,6 +819,10 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
         t0: tm.t0 * scale,
         dur: tm.dur * durScale,
         arc: Math.min(droneR * 0.9, droneR * 0.12 + dist * 0.35),
+        lv: 0,
+        lto: 0,
+        shadow: null,
+        halo: null,
       };
       parts.push(p);
       if (!roleParts.has(p.role)) roleParts.set(p.role, []);
@@ -795,17 +868,51 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
           y1: Math.max(...asideBox.map((g) => g.y1)),
         }
       : null;
-    const tex = matTexture(matSize.w, matSize.h, opts.label, aside, renderer.capabilities.getMaxAnisotropy());
-    const matMat = new THREE.MeshStandardMaterial({color: new THREE.Color(0.017, 0.018, 0.021), map: tex, roughness: 0.9, metalness: 0, transparent: true});
-    // Lit mostly by the sun, so the parts' shadows read on it.
-    matMat.envMapIntensity = 0.3;
-    mat = new THREE.Mesh(new THREE.PlaneGeometry(matSize.w, matSize.h), matMat);
+    // The mat runs far past the layout and fades into the page.
+    const inner = {x: matSize.w / 2, y: matSize.h / 2};
+    const fadeW = Math.max(matSize.w, matSize.h) * 0.45;
+    const side = (Math.max(inner.x, inner.y) + fadeW) * 2.2;
+    const matMat = matMaterial(inner, fadeW);
+    mat = new THREE.Mesh(new THREE.PlaneGeometry(side, side), matMat);
     mat.receiveShadow = true;
+    mat.renderOrder = -3;
     a.parts.add(mat);
+    const decalTex = matDecal(matSize.w, matSize.h, opts.label, aside);
+    const decalMat = new THREE.MeshBasicMaterial({map: decalTex, transparent: true, depthWrite: false, opacity: 0.32, toneMapped: false});
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(matSize.w, matSize.h), decalMat);
+    decal.position.z = 0.0001;
+    decal.renderOrder = -2;
+    a.parts.add(decal);
+    // Each part's soft contact shadow and its highlight, under it on the mat.
+    const soft = softRect();
+    const plane = new THREE.PlaneGeometry(1, 1);
+    for (const p of parts) {
+      // A wire or an antenna covers little of its box: the sun's shadow is enough.
+      if (LIE_ACROSS.has(p.kind) || p.kind === 'antenna') continue;
+      const sm = new THREE.MeshBasicMaterial({map: soft, color: 0x000000, transparent: true, depthWrite: false, opacity: 0});
+      p.shadow = new THREE.Mesh(plane, sm);
+      p.shadow.position.set(p.fx, p.fy, 0.0003);
+      p.shadow.renderOrder = -1;
+      const hm = new THREE.MeshBasicMaterial({map: soft, color: 0xfbb600, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending, toneMapped: false});
+      p.halo = new THREE.Mesh(plane, hm);
+      const hp = Math.min(droneR * 0.12, Math.max(p.fw, p.fh) * 0.8);
+      p.halo.scale.set(p.fw + hp, p.fh + hp, 1);
+      p.halo.position.set(p.fx, p.fy, 0.0004);
+      p.halo.renderOrder = -1;
+      a.parts.add(p.shadow, p.halo);
+    }
     cleanup.push(() => {
       mat?.geometry.dispose();
       matMat.dispose();
-      tex.dispose();
+      decal.geometry.dispose();
+      decalMat.dispose();
+      decalTex.dispose();
+      soft.dispose();
+      plane.dispose();
+      for (const p of parts) {
+        p.shadow?.material.dispose();
+        p.halo?.material.dispose();
+      }
     });
 
     // Shadow camera over the mat (three space: the mat lies in y = 0).
@@ -873,6 +980,13 @@ export function createBench(el: HTMLElement, model: string, opts: {reduced: bool
     setSelected(roles) {
       selected = roles;
       refreshDim();
+    },
+    skipIntro() {
+      if (!intro || !ready) return;
+      clearTimeout(introTimer);
+      buildTarget = 0;
+      apartRate = 5;
+      moveCam(matView(), 0.9);
     },
     setHover(role) {
       panelHover = role;

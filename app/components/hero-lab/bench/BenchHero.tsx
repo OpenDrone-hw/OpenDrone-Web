@@ -30,6 +30,8 @@ import './bench.css';
  * drone. The shop is the hero: the kit's buy button is on the first screen.
  */
 
+const INTRO_KEY = 'od-bench-intro';
+
 const subscribeReduced = (cb: () => void) => {
   const mq = matchMedia('(prefers-reduced-motion: reduce)');
   mq.addEventListener('change', cb);
@@ -39,7 +41,7 @@ const subscribeReduced = (cb: () => void) => {
 const roleLabel = (role: MatRole) =>
   role === 'video' ? 'Camera + VTX' : copyText(`home.build_role_${role}`) ?? BUILD_ROLES[role].label;
 
-type Tip = {role: MatRole; x: number; y: number; label: string | null};
+type Tip = {role: MatRole; x: number; y: number; below?: boolean; label: string | null};
 
 export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; discord: Promise<DiscordCounts | null>}) {
   const comingSoon = useRouteLoaderData<RootLoader>('root')?.comingSoon ?? true;
@@ -108,11 +110,19 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
         const h = host.current.getBoundingClientRect();
         const pw = panel.current?.getBoundingClientRect().width ?? 0;
         const aspect = phone ? h.width / h.height : Math.max(1, innerWidth - pw - 40) / Math.max(1, innerHeight - 230);
-        scene = createBench(host.current, `od${size}`, {reduced, aspect, label, intro: true}, {
+        // The take-apart opening plays once per session; later it opens on the mat.
+        let intro = false;
+        try {
+          intro = !sessionStorage.getItem(INTRO_KEY);
+          sessionStorage.setItem(INTRO_KEY, '1');
+        } catch {
+          intro = false;
+        }
+        scene = createBench(host.current, `od${size}`, {reduced, aspect, label, intro}, {
           onReady: () => setReady(true),
           onHover: (role, at, unitLabel) => {
             setHot(role);
-            setTip(role && at ? {role, x: at.x, y: at.y, label: unitLabel} : null);
+            setTip(role && at ? {role, x: at.x, y: at.y, below: at.below, label: unitLabel} : null);
           },
           onSelect: (role) => {
             setTip(null);
@@ -139,6 +149,22 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
     // `label` follows `size`; reduced motion and the mat's shape are read once per drone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [can3D, size]);
+
+  // Any input during the opening skips it: wheel, touch, click or key.
+  useEffect(() => {
+    if (!ready) return;
+    const skip = () => sceneRef.current?.skipIntro();
+    const opts = {passive: true, capture: true} as const;
+    const events = ['wheel', 'pointerdown', 'keydown', 'touchstart'] as const;
+    for (const e of events) addEventListener(e, skip, opts);
+    const stop = setTimeout(() => {
+      for (const e of events) removeEventListener(e, skip, opts);
+    }, 12_000);
+    return () => {
+      clearTimeout(stop);
+      for (const e of events) removeEventListener(e, skip, opts);
+    };
+  }, [ready]);
 
   // The overlays' room, so the camera frames the mat in what is left.
   const measure = useCallback(() => {
@@ -401,7 +427,7 @@ export function BenchHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
           </header>
 
           {tip && tipCopy && mode === 'mat' && !open ? (
-            <div className="bench-tip" style={{left: tip.x, top: tip.y}} role="status">
+            <div className={`bench-tip${tip.below ? ' is-below' : ''}`} style={{left: tip.x, top: tip.y}} role="status">
               <strong>{tipPart && tip.role === 'props' ? tipPart.title : tipCopy.title}</strong>
               {tipCopy.note ? <span className="bench-tip__note">{tipCopy.note}</span> : null}
               {tip.role === 'frame' && tip.label ? <span className="bench-tip__unit">{tip.label}</span> : null}

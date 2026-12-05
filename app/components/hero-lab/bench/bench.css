@@ -115,6 +115,10 @@
   animation: bench-tip-in 0.18s ease-out;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
+.bench-tip.is-below {
+  transform: translate(-50%, 14px);
+  animation: none;
+}
 @keyframes bench-tip-in {
   from { opacity: 0; transform: translate(-50%, calc(-100% - 8px)); }
 }
@@ -701,5 +705,26 @@
   }
   .bench-stage {
     padding-top: 0.75rem;
+  }
+}
+
+/* A soft vignette: the corners settle into the page and the heading keeps a
+   quiet patch of mat to sit on. Never a hard edge. */
+.bench-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(44rem 22rem at 0% 0%, rgba(11, 10, 9, 0.82), rgba(11, 10, 9, 0) 70%),
+    radial-gradient(140% 120% at 45% 55%, rgba(11, 10, 9, 0) 55%, rgba(11, 10, 9, 0.55) 100%);
+}
+.bench-stage[data-mode='built']::after {
+  background: radial-gradient(140% 120% at 50% 55%, rgba(11, 10, 9, 0) 55%, rgba(11, 10, 9, 0.55) 100%);
+}
+@media (max-width: 768px) {
+  .bench-stage::after {
+    display: none;
   }
 }
