@@ -84,8 +84,11 @@ export async function loadAssembly(
   },
 ): Promise<Assembly> {
   const {signal, renderer} = opts;
+  // Every request fails after a stall instead of leaving the film black.
+  const withTimeout = (ms: number) =>
+    typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function' ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : signal;
   const get = async <T,>(file: string) => {
-    const r = await fetch(modelUrl(folder, file), {signal});
+    const r = await fetch(modelUrl(folder, file), {signal: withTimeout(20_000)});
     if (!r.ok) throw new Error(`${folder}/${file} ${r.status}`);
     return (await r.json()) as T;
   };
@@ -154,8 +157,7 @@ export async function loadAssembly(
   // A download that stalls without failing must still fail, or the drone
   // would sit half built with the GPU running: 45 s per chunk.
   const fetchGlb = (c: Chunk, priority: 'high' | 'low') => {
-    const both = typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, AbortSignal.timeout(45_000)]) : signal;
-    return fetch(modelUrl(folder, c.file), {signal: both, priority} as RequestInit).then((r) => {
+    return fetch(modelUrl(folder, c.file), {signal: withTimeout(45_000), priority} as RequestInit).then((r) => {
       if (!r.ok) throw new Error(`${c.file} ${r.status}`);
       return r.arrayBuffer();
     });

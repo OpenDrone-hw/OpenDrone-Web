@@ -7,6 +7,7 @@ import {Txt} from '~/components/Txt';
 import {copyText} from '~/lib/copy';
 import {applyExplode, loadAssembly, offsetAt, type Assembly, type BeatCopy, type Unit} from './assets';
 import {dressStudio} from './studio';
+import {isKeyboardFocus} from './refocus';
 import {
   SHOTS,
   captionAlpha,
@@ -36,7 +37,7 @@ const SEGS = timeline(SHOTS);
 
 
 
-type CamState = {target: THREE.Vector3; box: THREE.Vector3[]; yaw: number; pitch: number; fov: number; roll: number; shift: [number, number]};
+type CamState = {target: THREE.Vector3; box: THREE.Vector3[]; fit: boolean; yaw: number; pitch: number; fov: number; roll: number; shift: [number, number]};
 
 /** Critically damped smoothing; velocity carries across retargets. */
 function damp(cur: number, goal: number, vel: {v: number}, time: number, dt: number) {
@@ -67,9 +68,6 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
   const lineRefs = useRef<Array<SVGLineElement | null>>([]);
   const dotRefs = useRef<Array<SVGCircleElement | null>>([]);
   const focusShot = useRef<((i: number) => void) | null>(null);
-  // The element that last took focus: a tab regaining focus re-fires focus on
-  // it, and that must not jump the page back to its shot.
-  const lastFocus = useRef<HTMLElement | null>(null);
   const [beats, setBeats] = useState<BeatCopy[]>([]);
   const failedRef = useRef(onFailed);
   failedRef.current = onFailed;
@@ -274,7 +272,9 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           const g = groupUnits(shot);
           const core = shot.frameKinds ? g.filter((u) => shot.frameKinds!.includes(u.kind)) : g;
           tmpBox.makeEmpty();
-          for (const u of core.length ? core : g) tmpBox.expandByObject(u.node);
+          // A core part not landed yet frames nothing here, so the caller falls
+          // back to the drone, never to a lone boot or screw of the group.
+          for (const u of core) tmpBox.expandByObject(u.node);
           m.set(key, tmpBox.isEmpty() ? null : tmpBox.clone());
         }
         return m.get(key)!;
@@ -289,6 +289,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         return {
           target: b.getCenter(new THREE.Vector3()),
           box: corners,
+          fit: Boolean(shot.fit),
           yaw: shot.yaw,
           pitch: shot.pitch,
           fov: shot.fov,
@@ -339,12 +340,15 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           shader.uniforms.uDimS = u.uDimS;
           shader.fragmentShader = shader.fragmentShader
             .replace('void main() {', 'uniform float uDimB;\nuniform float uDimS;\nvoid main() {')
+            // Before fog, so a dimmed part far back still fades into the
+            // background colour instead of below it.
             .replace(
-              '#include <premultiplied_alpha_fragment>',
-              'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, uDimS) * uDimB;\n#include <premultiplied_alpha_fragment>',
+              '#include <fog_fragment>',
+              'gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, uDimS) * uDimB;\n#include <fog_fragment>',
             );
         };
-        t.customProgramCacheKey = () => `dim-${tier}`;
+        // Both tiers are one program; only the uniforms differ.
+        t.customProgramCacheKey = () => 'dim';
         twins.set(key, t);
         twinSet.add(t);
       }
@@ -365,7 +369,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         // x-ray of the part.
         g = twinOf(src, 'far').clone();
         g.onBeforeCompile = twinOf(src, 'far').onBeforeCompile;
-        g.customProgramCacheKey = () => 'dim-far-ghost';
+        g.customProgramCacheKey = () => 'dim';
         g.transparent = true;
         g.depthWrite = false;
         g.userData = {normal: src};
@@ -448,7 +452,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       const mid = new Set<THREE.Object3D>();
       for (const u of focus) if (!core.has(u) && !ghostUnits.has(u)) u.node.traverse((o) => mid.add(o));
       asm.parts.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
+        if (!(o instanceof THREE.Mesh) || o.userData.disc) return;
         if (ghost.has(o)) {
           o.material = ghostOf(o.material as THREE.Material);
           ghosted.push(o);
@@ -505,9 +509,11 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         d = Math.max(d, -fD.dot(fF));
       }
       const tanV = Math.tan(THREE.MathUtils.degToRad(s.fov) / 2);
-      // A shifted subject has less room on its far side: fit that side.
-      const roomX = 1 - Math.abs(s.shift[0]) * 0.5;
-      const roomY = 1 - Math.abs(s.shift[1]) * 0.5;
+      // A shot that must clear a panel (the ending, beside the kit) fits the
+      // room left on its far side by the shift; the others are tuned by eye.
+      const fits = s.fit;
+      const roomX = fits ? 1 - Math.abs(s.shift[0]) : 1;
+      const roomY = fits ? 1 - Math.abs(s.shift[1]) : 1;
       return Math.max(h / (fill * tanV * roomY), w / (fill * tanV * camera.aspect * roomX)) + d * 0.5;
     };
     const solveCamera = (p: number) => {
@@ -707,20 +713,26 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
     const vA = new THREE.Vector3();
     const vB = new THREE.Vector3();
     const prepareSpinners = () => {
+      // Measured with every part seated, where a prop sits on its motor.
+      const saved = units.map((u) => u.node.position.clone());
+      applyExplode(units, 0);
+      asm?.world.updateMatrixWorld(true);
+      const motors = units.filter((u) => u.kind === 'motor').map((u) => ({u, c: new THREE.Box3().setFromObject(u.node).getCenter(new THREE.Vector3())}));
       spinners = units
         .filter((u) => u.kind === 'prop')
         .map((u) => {
           const q0 = u.node.quaternion.clone();
           const box = new THREE.Box3();
-          u.node.updateWorldMatrix(true, true);
           const inv = u.node.matrixWorld.clone().invert();
+          const meshes: THREE.Mesh[] = [];
           u.node.traverse((o) => {
             if (o instanceof THREE.Mesh) {
+              meshes.push(o);
               o.geometry.computeBoundingBox();
               box.union(o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv));
             }
           });
-          // A prop is a flat disc: its hub axis is its thinnest direction.
+          // A prop is flat: its hub axis is its thinnest direction, pointed up.
           const size = box.getSize(new THREE.Vector3());
           const axis =
             size.x <= size.y && size.x <= size.z
@@ -728,19 +740,42 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
               : size.y <= size.z
                 ? new THREE.Vector3(0, 1, 0)
                 : new THREE.Vector3(0, 0, 1);
-          const centre = box.getCenter(new THREE.Vector3());
+          if (axis.clone().transformDirection(u.node.matrixWorld).y < 0) axis.negate();
+          // The hub is on its motor's shaft, not at the box centre: a tri-blade's
+          // box centre sits well off the hub. The motor is round, so its box
+          // centre is on the shaft.
+          const boxCentre = box.getCenter(new THREE.Vector3());
+          const worldCentre = boxCentre.clone().applyMatrix4(u.node.matrixWorld);
+          const near = motors.reduce<{c: THREE.Vector3} | null>((m, x) => (!m || x.c.distanceTo(worldCentre) < m.c.distanceTo(worldCentre) ? x : m), null);
+          const centre = near ? u.node.worldToLocal(near.c.clone()) : boxCentre.clone();
+          centre.addScaledVector(axis, boxCentre.dot(axis) - centre.dot(axis));
+          // Sweep radius: the farthest vertex from the hub axis.
+          let sweep = 0;
+          const v = new THREE.Vector3();
+          for (const m of meshes) {
+            const toNode = inv.clone().multiply(m.matrixWorld);
+            const pos = m.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i += 3) {
+              v.fromBufferAttribute(pos, i).applyMatrix4(toNode).sub(centre);
+              v.addScaledVector(axis, -v.dot(axis));
+              sweep = Math.max(sweep, v.length());
+            }
+          }
           // The disc is the prop's sibling, not its child: a prop node can be a
           // mesh itself, and hiding the blades must not hide the disc.
           const disc = new THREE.Mesh(discGeo, discMat);
+          disc.userData.disc = true;
           const discQ = q0.clone().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis));
-          const span = [size.x, size.y, size.z].sort((a, b) => b - a)[0];
-          disc.scale.copy(u.node.scale).multiplyScalar(span / 2);
+          disc.scale.copy(u.node.scale).multiplyScalar(sweep || Math.max(size.x, size.y, size.z) / 2);
           disc.visible = false;
           disc.renderOrder = 2;
           u.node.parent?.add(disc);
           movingNodes.add(disc);
-          return {u, q0, axis, centre, dir: /ccw/i.test(u.label) ? -1 : 1, disc, discQ};
+          // CW seen from above is a negative turn about the up-pointing axis.
+          return {u, q0, axis, centre, dir: /ccw/i.test(u.label) ? 1 : -1, disc, discQ};
         });
+      units.forEach((u, i) => u.node.position.copy(saved[i]));
+      asm?.world.updateMatrixWorld(true);
       const shotMotor = SHOTS.find((x) => x.id === 'motor');
       const mu = shotMotor ? groupUnits(shotMotor).find((u) => u.kind === 'motor') : undefined;
       if (mu) {
@@ -808,8 +843,9 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           for (const sp of spinners) {
             qSpin.setFromAxisAngle(sp.axis, spin * sp.dir);
             sp.u.node.quaternion.copy(sp.q0).multiply(qSpin);
-            vA.copy(sp.centre).applyQuaternion(sp.q0);
-            vB.copy(sp.centre).applyQuaternion(sp.u.node.quaternion);
+            // Keep the hub still: the local hub point, scaled, in parent space.
+            vA.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(sp.q0);
+            vB.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(sp.u.node.quaternion);
             sp.u.node.position.add(vA).sub(vB);
             sp.disc.visible = blur > 0.01;
             // On the hub, wherever the explode and the spin put the prop.
@@ -1005,9 +1041,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
             className="film-caption"
             style={{opacity: 0}}
             onFocus={(e) => {
-              const t = e.target as HTMLElement;
-              if (t.matches(':focus-visible') && t !== lastFocus.current) focusShot.current?.(i);
-              lastFocus.current = t;
+              if (isKeyboardFocus(e.target)) focusShot.current?.(i);
             }}
           >
             <h2 className="film-caption__title">

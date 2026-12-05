@@ -561,3 +561,10 @@
   width: auto;
   max-width: none;
 }
+/* On short laptops the list scrolls, never the whole kit: the button stays in
+   view. 470 px is the header, the title, the size switch, the kit heading, the
+   note and the button. */
+.film-end .hero-build-parts {
+  max-height: min(390px, calc(100svh - 470px));
+  overflow-y: auto;
+}

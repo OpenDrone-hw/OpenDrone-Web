@@ -11,6 +11,7 @@ import {SceneErrorBoundary} from '~/components/SceneErrorBoundary';
 import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
 import type {HeroBuild} from '~/lib/hero-build';
 import {shotScroll} from './shots';
+import {isKeyboardFocus} from './refocus';
 import {CommunitySection} from '~/components/Discord';
 import {OpenHardwareLedger} from '~/components/MobileHome';
 import type {DiscordCounts} from '~/lib/discord-community';
@@ -80,16 +81,21 @@ export function HomeFilm({
     if (asked) setSize(asked);
   }, []);
 
-  // Deep links from product pages (/#fc, /#motors, /#build) land on that shot.
+  // Deep links from product pages (/#fc, /#motors, /#build) land on that shot:
+  // only when the film runs, and not on Back/Forward, where the browser's own
+  // scroll restoration is what the visitor expects.
   useEffect(() => {
+    if (can3D !== true || reduced) return;
     const hash = location.hash.slice(1).toLowerCase();
-    if (!hash || !section.current) return;
-    const f = shotScroll(hash);
     const sec = section.current;
+    if (!hash || !sec) return;
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type === 'back_forward') return;
+    const f = shotScroll(hash);
     if (f === null) return;
     const top = sec.getBoundingClientRect().top + scrollY;
     scrollTo({top: top + f * (sec.offsetHeight - innerHeight), behavior: 'instant' as ScrollBehavior});
-  }, []);
+  }, [can3D, reduced]);
 
   // Global PUBLIC_COMING_SOON gate, as the kit reads it; fail closed.
   const comingSoon = useRouteLoaderData<typeof RootLoader>('root')?.comingSoon ?? true;
@@ -108,7 +114,6 @@ export function HomeFilm({
   }, [heroBuilds, size]);
 
   const endHeading = useRef<HTMLHeadingElement>(null);
-  const lastFocus = useRef<HTMLElement | null>(null);
   const toEnd = (e: React.MouseEvent | React.FocusEvent | null, smooth = true) => {
     const sec = section.current;
     if (!sec) return;
@@ -125,8 +130,9 @@ export function HomeFilm({
     endHeading.current?.focus({preventScroll: true});
   };
   const goToList = (e: React.MouseEvent) => {
-    toEnd(e);
+    // Focus first: a focus call after a smooth scroll can cancel it.
     endHeading.current?.focus({preventScroll: true});
+    toEnd(e);
   };
 
   // The static page clears the fixed site header itself only on phones.
@@ -147,11 +153,9 @@ export function HomeFilm({
           className="film-open"
           onFocus={(e) => {
             // Shift-Tab back into the opening brings the opening back.
-            const t = e.target as HTMLElement;
-            if (t.matches(':focus-visible') && t !== lastFocus.current && scrollY > (section.current?.offsetTop ?? 0) + 4) {
+            if (isKeyboardFocus(e.target) && scrollY > (section.current?.offsetTop ?? 0) + 4) {
               scrollTo({top: section.current?.offsetTop ?? 0, behavior: 'instant' as ScrollBehavior});
             }
-            lastFocus.current = t;
           }}
         >
           <h1 className="film-open__mark" aria-label="OpenDrone">
@@ -201,11 +205,8 @@ export function HomeFilm({
           className="film-end"
           id="build"
           onFocus={(e) => {
-            // Keyboard focus only (a mouse click in the kit must not move the
-            // page), and not a tab regaining focus on the same element.
-            const t = e.target as HTMLElement;
-            if (t.matches(':focus-visible') && t !== lastFocus.current) toEnd(null, false);
-            lastFocus.current = t;
+            // Keyboard focus only: not a click in the kit, not a tab refocus.
+            if (isKeyboardFocus(e.target)) toEnd(null, false);
           }}
         >
           <h2 className="film-end__title" ref={endHeading} tabIndex={-1}>

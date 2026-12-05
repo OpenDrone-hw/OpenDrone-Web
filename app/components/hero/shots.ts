@@ -31,6 +31,8 @@ export type ShotDef = {
   fov: number;
   /** Where the subject's centre sits on screen, in half-viewports (x right, y up). */
   shift?: [number, number];
+  /** Fit the subject into the room the shift leaves (a shot beside a panel). */
+  fit?: boolean;
   /** Camera roll, radians. Used once, for drama. */
   roll?: number;
   /** How far the rest of the drone steps back while this shot's parts are shown. */
@@ -60,7 +62,7 @@ export const SHOTS: ShotDef[] = [
   {id: 'rx', beat: 'rx', explode: 1, focus: 'rx', frameKinds: ['rx'], fill: 0.46, yaw: 1.2, pitch: 0.45, fov: 16, shift: [0.3, 0], dim: 0.85, travel: 0.6, hold: 0.6},
   {id: 'motor', beat: 'motor', explode: 1, focus: 'motor', frameKinds: ['motor'], fill: 0.8, yaw: -0.15, pitch: 0.12, fov: 13, shift: [0.3, 0.02], dim: 0.85, travel: 1.1, hold: 1.3},
   {id: 'frame', beat: 'frame', explode: 1, focus: 'frame', fill: 1.12, yaw: 0.87, pitch: 1.18, fov: 22, shift: [0.24, -0.04], dim: 0.8, travel: 1, hold: 0.9},
-  {id: 'built', explode: 0, fill: 1, yaw: 0.42, pitch: 0.32, fov: 24, shift: [0.37, -0.04], travel: 1.4, hold: 1.2},
+  {id: 'built', explode: 0, fill: 1.3, yaw: 0.42, pitch: 0.32, fov: 24, shift: [0.37, -0.04], fit: true, travel: 1.4, hold: 1.2},
 ];
 
 export type Segment = {index: number; start: number; travelEnd: number; end: number};
