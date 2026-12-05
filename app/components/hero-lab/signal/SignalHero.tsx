@@ -320,6 +320,11 @@ export function SignalHero({
  * phones, reduced motion and desktops without a hardware GPU. Board renders
  * stand in for the 3D boards; the motor and props show their shop pictures.
  */
+/** Stills rendered from the film for the column layout (public/hero-lab/signal). */
+const STILL_MODELS = new Set(['od5', 'od3']);
+const STILL_STOPS = new Set(['open', 'link', 'crsf', 'gyro', 'dshot', 'phase', 'thrust']);
+const still = (model: string, id: string) => (STILL_MODELS.has(model) && STILL_STOPS.has(id) ? `/hero-lab/signal/${model}-${id}.webp` : null);
+
 function SignalColumn({model, kit, comingSoon, picker, actions}: {model: string; kit: HeroBuild | null; comingSoon: boolean; picker: React.ReactNode; actions: React.ReactNode}) {
   const stops = STOPS.map((s) => ({s, c: copyFor(model, s.id)})).filter((x) => x.c && x.s.id !== 'xray');
   const intro = copyFor(model, 'xray');
@@ -330,6 +335,7 @@ function SignalColumn({model, kit, comingSoon, picker, actions}: {model: string;
           <HeroWordmark progress={1} className="is-filled" />
         </h1>
         <p className="film-open__line">Open-source drone parts, designed in Belgium.</p>
+        {still(model, 'open') ? <img className="sig-col__hero" src={still(model, 'open')!} alt="The assembled drone, seen from above at the front corner" width={900} height={720} fetchPriority="high" /> : null}
         {picker}
         {actions}
         <Txt id="home.film_parts_only" as="p" className="film-open__note" fallback="Parts, not a ready-to-fly drone." />
@@ -344,7 +350,7 @@ function SignalColumn({model, kit, comingSoon, picker, actions}: {model: string;
       <ol className="sig-col__path">
         {stops.map(({s, c}) => {
           const part = partFor(kit, s.role);
-          const img = c!.board ? `/boards/${c!.board}/front-w528.webp` : (s.id === 'phase' || s.id === 'thrust') && part?.image ? part.image : null;
+          const img = still(model, s.id) ?? (c!.board ? `/boards/${c!.board}/front-w528.webp` : (s.id === 'phase' || s.id === 'thrust') && part?.image ? part.image : null);
           return (
             <li key={s.id} className="sig-col__stop">
               <span className="sig-col__node" aria-hidden="true" />
@@ -359,7 +365,7 @@ function SignalColumn({model, kit, comingSoon, picker, actions}: {model: string;
                 </ul>
               ) : null}
               {c!.note ? <p className="film-caption__note">{c!.note}</p> : null}
-              {img ? <img className="sig-col__img" src={img} alt={part?.title ?? c!.eyebrow} loading="lazy" decoding="async" /> : null}
+              {img ? <img className="sig-col__img" src={img} alt={`${c!.eyebrow}: ${c!.headline}`} loading="lazy" decoding="async" /> : null}
               <BuyRow part={part} kit={kit} comingSoon={comingSoon} label="See the product" />
             </li>
           );

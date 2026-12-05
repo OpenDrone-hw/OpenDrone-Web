@@ -63,7 +63,7 @@ const SCHEDULE: Partial<Record<StopId, Partial<Record<TraceGroup, Sched>>>> = {
   phase: {phase: {at: 0.1, dur: 1.25, stagger: 0.16}},
   thrust: {loop: {at: 1.6, dur: 2.8, laps: 2}},
 };
-const LEVEL = {active: 1, past: 0.42, map: 0.26};
+const LEVEL = {active: 1, past: 0.32, map: 0.26};
 
 export type SignalSceneProps = {
   model: string;
@@ -363,7 +363,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
       }`;
     const addTrace = (group: TraceGroup, k: number, pts: THREE.Vector3[], opts: {closed?: boolean; liftA?: number; liftB?: number; liftFrom?: number; liftTo?: number; radius?: number} = {}) => {
       const curve = new THREE.CatmullRomCurve3(pts, Boolean(opts.closed), 'centripetal');
-      const geo = new THREE.TubeGeometry(curve, opts.closed ? 96 : 72, opts.radius ?? droneRadius * 0.0034, 6, Boolean(opts.closed));
+      const geo = new THREE.TubeGeometry(curve, opts.closed ? 96 : 72, opts.radius ?? droneRadius * 0.0024, 6, Boolean(opts.closed));
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uLift: liftU,
@@ -399,9 +399,10 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
     // Radio waves: rings that close in on the antenna tip.
     const rings: THREE.Mesh[] = [];
     const ringMat = new THREE.MeshBasicMaterial({color: GOLD, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide});
-    const ringGeo = new THREE.RingGeometry(0.985, 1, 96);
+    const ringGeo = new THREE.RingGeometry(0.988, 1, 128);
     const antTip = new THREE.Vector3();
-    let antLen = 0.02;
+    let antSet = false;
+    let antReach = 0.05;
     cleanup.push(() => {
       for (const t of traces) {
         t.mesh.geometry.dispose();
@@ -532,7 +533,8 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
           });
       }
       antTip.copy(tip);
-      antLen = Math.max(droneRadius * 0.08, tip.distanceTo(rxC));
+      antSet = ant.length > 0;
+      antReach = Math.max(droneRadius * 0.08, tip.distanceTo(rxC));
       addTrace('ant', 0, [tip, tip.clone().lerp(base, 0.5), base, rxC.clone().setY(rxBox.max.y)]);
 
       // CRSF: up off the receiver, over to the flight controller's edge, onto its centre.
@@ -574,7 +576,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
           const p1 = s.clone().lerp(e, 0.2).setY(armY).addScaledVector(side, o);
           const p2 = s.clone().lerp(e, 0.8).setY(armY).addScaledVector(side, o);
           const p3 = e.clone().addScaledVector(side, o * 0.6);
-          addTrace('phase', j, [p0, p1, p2, p3], {radius: droneRadius * 0.0026});
+          addTrace('phase', j, [p0, p1, p2, p3], {radius: droneRadius * 0.0019});
         }
       });
 
@@ -634,6 +636,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
         asm!.world.updateMatrixWorld(true);
         const sel = s.frame.flatMap(select);
         const b = sel.length ? boxOf(sel.map((u) => u.node)) : boxOf(units.map((u) => u.node));
+        if (s.frame.includes('anchor:ant') && antSet) b.expandByPoint(antTip);
         const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
         return {target: b.getCenter(new THREE.Vector3()), box: corners};
       });
@@ -889,8 +892,8 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             r.visible = true;
             r.quaternion.copy(camera.quaternion);
             const e = 1 - (1 - k) * (1 - k);
-            r.scale.setScalar(antLen * (0.25 + 5.5 * (1 - e)));
-            (r.material as THREE.MeshBasicMaterial).opacity = Math.sin(Math.PI * k) * 0.75;
+            r.scale.setScalar(antReach * (0.04 + 0.75 * (1 - e)));
+            (r.material as THREE.MeshBasicMaterial).opacity = Math.sin(Math.PI * k) * 0.6;
           });
 
           // Motors turn over on arriving at the power stop.
@@ -949,6 +952,20 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
         },
         get ready() {
           return ready;
+        },
+        get running() {
+          return running;
+        },
+        get arrived() {
+          return arrived;
+        },
+        get since() {
+          return arrived >= 0 ? clock - arrivedAt : -1;
+        },
+        /** A still of the canvas as it is now (stills for the column layout). */
+        capture() {
+          renderer.render(scene, camera);
+          return renderer.domElement.toDataURL('image/png');
         },
         scene,
         camera,

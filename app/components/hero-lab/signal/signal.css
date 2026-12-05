@@ -282,10 +282,17 @@ html.sig-snap footer {
 }
 .sig-col__img {
   display: block;
-  width: min(100%, 18rem);
+  width: 100%;
   height: auto;
   margin-top: 1.2rem;
-  border-radius: 0.5rem;
+  border-radius: 0.6rem;
+}
+.sig-col__hero {
+  display: block;
+  width: calc(100% + 2.5rem);
+  max-width: none;
+  height: auto;
+  margin: 0.5rem -1.25rem 0;
 }
 .sig-col__kit {
   margin-top: 3rem;
@@ -307,4 +314,8 @@ html.sig-snap footer {
   .sig-cue__dot {
     animation: none;
   }
+}
+
+.sig-col .film-btn {
+  white-space: nowrap;
 }

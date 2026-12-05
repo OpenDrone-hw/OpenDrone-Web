@@ -21,7 +21,7 @@ export type StopId = 'open' | 'xray' | 'link' | 'crsf' | 'gyro' | 'dshot' | 'pha
 
 export type StopDef = {
   id: StopId;
-  /** Parts the camera frames: `kind:<kind>` or `group:<explode group>`; empty frames the whole drone. */
+  /** Parts the camera frames: `kind:<kind>`, `group:<explode group>` or `anchor:ant` (the antenna tip); empty frames the whole drone. */
   frame: string[];
   /** Camera azimuth around the subject, radians (world +z is the nose). */
   yaw: number;
@@ -52,13 +52,13 @@ export type StopDef = {
 const SHELL_GLASS = {shell: 0, motor: 0, prop: 0};
 
 export const STOPS: StopDef[] = [
-  {id: 'open', frame: [], yaw: 2.58, pitch: 0.62, fov: 24, fill: 1.08, shift: [0.02, -0.14], solid: {shell: 1, motor: 1, prop: 1}, lift: 0, traces: 'none'},
+  {id: 'open', frame: [], yaw: 2.58, pitch: 0.62, fov: 24, fill: 0.9, shift: [0.02, -0.08], solid: {shell: 1, motor: 1, prop: 1}, lift: 0, traces: 'none'},
   {id: 'xray', frame: [], yaw: 2.2, pitch: 0.78, fov: 24, fill: 0.95, shift: [0.3, -0.04], solid: SHELL_GLASS, lit: ['fc', 'esc', 'rx'], lift: 0, traces: 'map'},
-  {id: 'link', frame: ['kind:rx', 'kind:rxant'], yaw: -2.2, pitch: 0.5, fov: 20, fill: 0.62, shift: [0.32, -0.02], solid: SHELL_GLASS, lit: ['rx'], lift: 0, traces: ['air', 'ant'], role: 'receiver', rail: 'Radio'},
+  {id: 'link', frame: ['kind:rx', 'anchor:ant'], yaw: -0.9, pitch: 0.4, fov: 18, fill: 0.8, shift: [0.32, -0.02], solid: SHELL_GLASS, lit: ['rx'], lift: 0, traces: ['air', 'ant'], role: 'receiver', rail: 'Radio'},
   {id: 'crsf', frame: ['kind:rx', 'kind:fc'], yaw: -2.75, pitch: 0.85, fov: 18, fill: 0.78, shift: [0.32, -0.02], solid: SHELL_GLASS, lit: ['rx', 'fc'], lift: 0, traces: ['crsf'], rail: 'Receiver'},
-  {id: 'gyro', frame: ['kind:fc'], yaw: 2.3, pitch: 1.02, fov: 16, fill: 0.68, shift: [0.32, 0], solid: SHELL_GLASS, lit: ['fc'], lift: 0, traces: ['loop'], role: 'flight-controller', rail: 'Flight controller'},
-  {id: 'dshot', frame: ['kind:fc', 'kind:esc'], yaw: 2.05, pitch: 0.36, fov: 16, fill: 0.74, shift: [0.32, 0], solid: SHELL_GLASS, lit: ['fc', 'esc'], lift: 1, traces: ['dshot'], role: 'esc', rail: 'ESC'},
-  {id: 'phase', frame: ['kind:esc', 'group:motor'], yaw: 0.95, pitch: 0.62, fov: 20, fill: 0.86, shift: [0.3, -0.02], solid: {shell: 0, motor: 1, prop: 0}, lit: ['esc', 'motor'], lift: 1, traces: ['phase'], action: 'turn', role: 'motors', rail: 'Motor'},
+  {id: 'gyro', frame: ['kind:fc'], yaw: 2.3, pitch: 1.02, fov: 16, fill: 0.4, shift: [0.32, 0], solid: SHELL_GLASS, lit: ['fc'], lift: 0, traces: ['loop'], role: 'flight-controller', rail: 'Flight controller'},
+  {id: 'dshot', frame: ['kind:fc', 'kind:esc'], yaw: 2.05, pitch: 0.36, fov: 16, fill: 0.6, shift: [0.32, 0], solid: SHELL_GLASS, lit: ['fc', 'esc'], lift: 1, traces: ['dshot'], role: 'esc', rail: 'ESC'},
+  {id: 'phase', frame: [], yaw: 1.7, pitch: 0.95, fov: 22, fill: 0.92, shift: [0.3, -0.02], solid: {shell: 0, motor: 1, prop: 0}, lit: ['esc', 'motor'], lift: 1, traces: ['phase'], action: 'turn', role: 'motors', rail: 'Motor'},
   {id: 'thrust', frame: [], yaw: 1.25, pitch: 0.5, fov: 24, fill: 1.0, shift: [0.3, -0.04], solid: {shell: 0, motor: 1, prop: 1}, lift: 1, traces: ['loop'], action: 'spin', role: 'props', rail: 'Prop'},
   {id: 'built', frame: [], yaw: 0.42, pitch: 0.32, fov: 24, fill: 1.12, shift: [0.37, -0.04], solid: {shell: 1, motor: 1, prop: 1}, lift: 0, traces: 'none'},
 ];
