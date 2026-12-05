@@ -194,6 +194,32 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       return new THREE.CanvasTexture(c);
     })();
     const shadowMat = new THREE.MeshBasicMaterial({map: shadowTex, transparent: true, depthWrite: false, opacity: 0});
+    // A pool of warm floor under the assembled drone: something to stand on,
+    // so the contact shadow and the lift of the motor test read.
+    const poolTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(29,26,23,0.5)');
+      grad.addColorStop(0.6, 'rgba(29,26,23,0.22)');
+      grad.addColorStop(1, 'rgba(29,26,23,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const poolMat = new THREE.MeshBasicMaterial({map: poolTex, transparent: true, depthWrite: false, opacity: 0, fog: false});
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), poolMat);
+    pool.rotation.x = -Math.PI / 2;
+    pool.renderOrder = -2;
+    scene.add(pool);
+    cleanup.push(() => {
+      pool.geometry.dispose();
+      poolMat.dispose();
+      poolTex.dispose();
+    });
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), shadowMat);
     shadow.rotation.x = -Math.PI / 2;
     shadow.renderOrder = -1;
@@ -335,7 +361,11 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       const src = ((m.userData?.normal as THREE.Material | undefined) ?? m) as THREE.MeshStandardMaterial;
       let g = ghosts.get(src);
       if (!g) {
-        g = src.clone();
+        // Through the far dim tier, so a ghost is dark and grey, not a fully lit
+        // x-ray of the part.
+        g = twinOf(src, 'far').clone();
+        g.onBeforeCompile = twinOf(src, 'far').onBeforeCompile;
+        g.customProgramCacheKey = () => 'dim-far-ghost';
         g.transparent = true;
         g.depthWrite = false;
         g.userData = {normal: src};
@@ -442,9 +472,10 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       tierU.mid.uDimB.value = 1 - 0.5 * k;
       tierU.mid.uDimS.value = 1 - 0.35 * k;
       for (const g of ghostSet) {
-        g.opacity = 1 - 0.92 * k;
+        g.opacity = 1 - 0.96 * k;
         // Mostly opaque (mid crossfade): write depth, or its back faces show.
         g.depthWrite = g.opacity > 0.6;
+        g.visible = g.opacity > 0.05;
       }
     };
 
@@ -503,7 +534,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       if (ph.holding >= 0) {
         // A slow push while the hold plays, so scrolling never stops the picture.
         dist *= 1 - 0.05 * ph.holdT;
-        yaw += 0.05 * (ph.holdT - 0.5);
+        yaw += (SHOTS[ph.holding].drift ?? 0.05) * (ph.holdT - 0.5);
       }
       yaw += lean.x * 0.03;
       pitch = THREE.MathUtils.clamp(pitch + lean.y * 0.018, 0.05, 1.5);
@@ -545,6 +576,33 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
 
     /* ------------------------------------------------------------ captions */
     const anchorOf = new Map<number, THREE.Object3D[]>();
+    // What a callout points at: the part that makes it what it is. On a board,
+    // its biggest chip (the MCU, a MOSFET, the RX chip); on the frame, the top
+    // plate; otherwise the shot's core part.
+    const anchorNodes = (shot: ShotDef): THREE.Object3D[] => {
+      const g = groupUnits(shot);
+      const core = shot.frameKinds ? g.filter((u) => shot.frameKinds!.includes(u.kind)) : g;
+      const top = shot.focus === 'frame' ? g.filter((u) => u.kind === 'top') : [];
+      if (top.length) return top.map((u) => u.node);
+      if (shot.focus === 'fc' || shot.focus === 'esc' || shot.focus === 'rx') {
+        let best: THREE.Mesh | null = null;
+        let bestV = 0;
+        const size = new THREE.Vector3();
+        for (const u of core) {
+          u.node.traverse((o) => {
+            if (!(o instanceof THREE.Mesh) || !/^smd\|/.test((o.material as THREE.Material).userData?.normal?.name ?? (o.material as THREE.Material).name)) return;
+            const v = tmpBox.setFromObject(o).getSize(size);
+            const vol = v.x * v.y * v.z;
+            if (vol > bestV) {
+              bestV = vol;
+              best = o;
+            }
+          });
+        }
+        if (best) return [best];
+      }
+      return (core.length ? core : g).map((u) => u.node);
+    };
     const tmpV = new THREE.Vector3();
     const updateCaptions = (p: number) => {
       SHOTS.forEach((shot, i) => {
@@ -566,9 +624,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         // Leader line from the caption to the part, like a drawing callout.
         let nodes = anchorOf.get(i);
         if (!nodes) {
-          const g = groupUnits(shot);
-          const core = shot.frameKinds ? g.filter((u) => shot.frameKinds!.includes(u.kind)) : g;
-          nodes = (core.length ? core : g).map((u) => u.node);
+          nodes = anchorNodes(shot);
           anchorOf.set(i, nodes);
         }
         const s = sphereOf(nodes);
@@ -587,7 +643,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         // End on the part, a little in from its silhouette on the caption side.
         const rPx = (s.radius / Math.max(1e-6, s.center.distanceTo(camera.position))) * (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
         const span = Math.max(1, Math.hypot(x - x0, y - y0));
-        const k = Math.min(0.9, (rPx * 0.45) / span);
+        const k = Math.min(0.9, (rPx * 0.15) / span);
         const x1 = x + (x0 - x) * k;
         const y1 = y + (y0 - y) * k;
         line.setAttribute('x1', x0.toFixed(1));
@@ -622,19 +678,19 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       c.width = c.height = 128;
       const g = c.getContext('2d')!;
       const grad = g.createRadialGradient(64, 64, 6, 64, 64, 64);
-      // A light haze, densest at the hub, with the brighter rim where the
-      // blade tips travel fastest and catch the light.
-      grad.addColorStop(0, 'rgba(30,30,32,0.95)');
-      grad.addColorStop(0.16, 'rgba(120,120,126,0.22)');
-      grad.addColorStop(0.75, 'rgba(150,150,156,0.14)');
-      grad.addColorStop(0.93, 'rgba(200,200,206,0.3)');
-      grad.addColorStop(1, 'rgba(200,200,206,0)');
+      // Dark smoke, densest at the hub, a little denser where the blade tips
+      // sweep; lit by the studio like the blades it stands for.
+      grad.addColorStop(0, 'rgba(18,18,20,0.95)');
+      grad.addColorStop(0.16, 'rgba(26,26,29,0.5)');
+      grad.addColorStop(0.7, 'rgba(30,30,33,0.34)');
+      grad.addColorStop(0.92, 'rgba(40,40,44,0.5)');
+      grad.addColorStop(1, 'rgba(30,30,33,0)');
       g.fillStyle = grad;
       g.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
     })();
     discTex.colorSpace = THREE.SRGBColorSpace;
-    const discMat = new THREE.MeshBasicMaterial({map: discTex, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide});
+    const discMat = new THREE.MeshStandardMaterial({map: discTex, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide, roughness: 0.35, metalness: 0});
     const discGeo = new THREE.CircleGeometry(1, 48);
     cleanup.push(() => {
       discTex.dispose();
@@ -748,7 +804,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           // Up to 40 rev/s: past a few rev/s the blades blur into a disc.
           spin += dt * alive * alive * Math.PI * 2 * 40;
           const blur = Math.min(1, Math.max(0, (alive - 0.15) / 0.3));
-          discMat.opacity = blur;
+          discMat.opacity = blur * 0.85;
           for (const sp of spinners) {
             qSpin.setFromAxisAngle(sp.axis, spin * sp.dir);
             sp.u.node.quaternion.copy(sp.q0).multiply(qSpin);
@@ -768,19 +824,23 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           // before the props stop.
           const lift = Math.max(0, (alive - 0.55) / 0.45);
           if (asm) asm.world.position.y = droneRadius * 0.05 * lift * lift;
-          // The motor close-up: a slow turn on its shaft, out and back within its
-          // own segment, so it is seated square on its arm everywhere else.
+          // The motor close-up: a slow quarter turn on its shaft over its segment.
+          // The motor is four-fold symmetric, so it lands seated square again.
           if (motorTurn) {
             const mi = SHOTS.findIndex((x) => x.id === 'motor');
             const seg = SEGS[mi];
             const turn = THREE.MathUtils.clamp((pos - seg.start) / (seg.end - seg.start), 0, 1);
-            qSpin.setFromAxisAngle(Y_AXIS, THREE.MathUtils.degToRad(40) * Math.sin(Math.PI * turn));
+            qSpin.setFromAxisAngle(Y_AXIS, (Math.PI / 2) * turn * turn * (3 - 2 * turn));
             motorTurn.u.node.quaternion.copy(motorTurn.q0).multiply(qSpin);
             vA.copy(motorTurn.centre).applyQuaternion(motorTurn.q0);
             vB.copy(motorTurn.centre).applyQuaternion(motorTurn.u.node.quaternion);
             motorTurn.u.node.position.add(vA).sub(vB);
           }
-          shadowMat.opacity = 0.55 * Math.max(0, 1 - e * 3) * (1 - 0.45 * alive);
+          const seated = Math.max(0, 1 - e * 3);
+          shadowMat.opacity = 0.8 * seated * (1 - 0.4 * lift);
+          poolMat.opacity = seated;
+          pool.position.set(droneCentre.x, floorY - droneRadius * 0.025, droneCentre.z);
+          pool.scale.setScalar(droneRadius * 1.5);
           shadow.position.set(droneCentre.x, floorY - droneRadius * 0.02, droneCentre.z);
           shadow.scale.setScalar(droneRadius * 1.1);
         }
@@ -788,9 +848,12 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         scene.updateMatrixWorld();
         prevPos.copy(cam.pos);
         applyCamera(dt);
+        // Fog closes in on a close-up (a cheap stand-in for depth of field): the
+        // clutter behind the subject sinks into the dark.
         const subjectDist = camera.position.distanceTo(cam.target);
-        fog.near = subjectDist * 1.05;
-        fog.far = subjectDist * 2.8;
+        const fk = THREE.MathUtils.clamp(lastBright / 0.85, 0, 1);
+        fog.near = THREE.MathUtils.lerp(subjectDist * 1.05, subjectDist + droneRadius * 0.25, fk);
+        fog.far = THREE.MathUtils.lerp(subjectDist * 2.8, subjectDist + droneRadius * 1.4, fk);
         renderer.render(scene, camera);
         updateCaptions(pos);
         if (Math.abs(pos - lastP) > 1e-5) {

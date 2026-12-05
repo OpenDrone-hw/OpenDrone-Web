@@ -44,8 +44,8 @@ export const PANELS: Panel[] = [
   {at: [-0.6, 1.7, -4.6], size: [0.35, 6], colour: [7, 7, 7.2]},
   {at: [0, 6, 0], size: [2.2, 2.2], colour: [1.8, 1.8, 1.8], form: 'ring'},
   {at: [4.8, 0.8, -0.4], size: [4.5, 2.6], colour: [0.14, 0.15, 0.17]},
-  {at: [-3.6, 1.3, -3.1], size: [7, 2.4], colour: [0.5, 0.48, 0.45]},
-  {at: [-2.5, 3.9, -3], size: [4, 4.6], colour: [3.2, 3.1, 2.95], form: 'card'},
+  {at: [-3.6, 1.6, -3.1], size: [9, 3.2], colour: [2.3, 2.22, 2.1], form: 'card'},
+  {at: [-5, 4.85, -4.6], size: [4, 4.6], colour: [3.2, 3.1, 2.95], form: 'card'},
 ];
 
 /** Builds the environment texture. The caller disposes it. */
@@ -72,12 +72,13 @@ export function buildStudioEnvironment(renderer: THREE.WebGLRenderer) {
         : new THREE.PlaneGeometry(p.size[0], p.size[1], 1, p.form === 'card' ? 16 : 1);
     const m = new THREE.MeshBasicMaterial({color: new THREE.Color(...p.colour), side: THREE.DoubleSide});
     if (p.form === 'card') {
-      // Bright at the top, falling to a tenth at the bottom: a graded reflection.
+      // Bright at the top, falling off linearly: a graded reflection that reads
+      // as a gradient on every flat glossy surface that mirrors it.
       const pos = g.attributes.position;
       const colours = new Float32Array(pos.count * 3);
       for (let i = 0; i < pos.count; i++) {
         const t = pos.getY(i) / p.size[1] + 0.5;
-        const k = 0.1 + 0.9 * t * t;
+        const k = 0.15 + 0.85 * t;
         colours.set([k, k, k], i * 3);
       }
       g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
@@ -183,7 +184,7 @@ export function lookFor(cls: string, srgb: readonly [number, number, number]): M
       return {metalness: 0, roughness: 0.3, linear: [0.012, 0.012, 0.013]};
     case 'tag':
       // The AirTag is white; capped so it never outshines the subject.
-      return {metalness: 0, roughness: 0.28, linear: mx > 0.6 ? [0.35, 0.35, 0.35] : undefined};
+      return {metalness: 0, roughness: 0.5, linear: mx > 0.6 ? [0.2, 0.2, 0.2] : undefined};
     case 'antenna':
       return {metalness: 0, roughness: 0.5};
     case 'fr4':

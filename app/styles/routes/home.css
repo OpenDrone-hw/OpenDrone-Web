@@ -465,7 +465,7 @@
 }
 .film-size.is-active {
   color: var(--color-text);
-  border-bottom-color: var(--color-gold);
+  border-bottom-color: var(--color-text);
 }
 .film-end__kit {
   min-height: 0;
@@ -527,14 +527,30 @@
 .film-after__browse {
   justify-self: start;
 }
-/* The kit on the film: no card box, no gold but the button. */
+/* The kit on the film: no card, no shadow, rows on hairlines, text set
+   left like the rest of the film; gold only on the button. */
 .film-end .hero-build-guide,
 .film-end .hero-build-choice {
   background: transparent;
-  border-color: color-mix(in srgb, var(--color-text) 12%, transparent);
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  border-radius: 0;
+  box-shadow: none;
 }
-.film-end input[type='checkbox'] {
-  accent-color: var(--color-text);
+.film-end .hero-build-guide > .hero-build-ship,
+.film-end .hero-build-ship {
+  text-align: left;
+  padding-left: 0;
+  padding-right: 0;
+}
+.film-end .hero-build-heading {
+  padding-left: 0;
+  padding-right: 0;
+}
+.film-end .hero-build-check input:checked + span {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: #141210;
 }
 
 /* .hero-buy--guide brings the kit's list caps and type sizes, but also a fixed
