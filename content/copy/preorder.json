@@ -94,5 +94,6 @@
   "early_price": "Early bird price.",
   "early_retail_short": "Retail {price}",
   "early_note_stock": "Early bird prices.",
-  "why_meta_title": "Why pre-order"
+  "why_meta_title": "Why pre-order",
+  "lane_preorder_line_rest_retail": "Motors, frames, receivers and props. One order ships together by {date}, so an FC or ESC in it waits too."
 }

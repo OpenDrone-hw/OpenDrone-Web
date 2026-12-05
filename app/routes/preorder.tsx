@@ -214,6 +214,8 @@ export async function loader({context}: Route.LoaderArgs) {
       ? new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${CAMPAIGN.shipsBy}T00:00:00Z`))
       : '',
     endsDay: CAMPAIGN.endsOn,
+    // A price step left anywhere: the early bird still runs.
+    earlyBird: Object.keys(CAMPAIGN.skus).some((sku) => tiersFor(CAMPAIGN, sku).length > 0),
     etaDay: latestDay,
     ends: shortCampaignDate(campaignDate(CAMPAIGN.endsOn)) ?? CAMPAIGN.endsOn,
     eta: shortCampaignDate(campaignDate(latestDay)) ?? latestDay,
@@ -279,6 +281,7 @@ export default function PreorderRoute() {
           data={{
             stacks: data.stacks,
             endsDay: data.endsDay,
+            earlyBird: data.earlyBird,
             shipDay: data.etaDay,
             afterEndsOn: data.afterEndsOn,
             today: data.today,

@@ -20,6 +20,8 @@ export type HowOrderingData = {
   /** ISO days from content/preorders.json: the early bird end, the ship-by date. */
   endsDay: string;
   shipDay: string;
+  /** Any SKU still sells under retail on a price step (content/preorders.json `priceTiers`). */
+  earlyBird: boolean;
   /** What happens after endsDay (content/preorders.json `afterEndsOn`). */
   afterEndsOn: 'closed' | 'retail' | 'earlyBird';
   /** The server's day, so the "Today" mark renders the same on hydration. */
@@ -43,7 +45,8 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
   const country = (useRouteLoaderData('root') as {visitorCountry?: string | null} | undefined)?.visitorCountry ?? null;
   const shipBy = campaignDate(data.shipDay);
   const ends = campaignDate(data.endsDay);
-  const earlyOpen = data.today <= data.endsDay;
+  // The early bird runs while a price step is left and its end date is ahead.
+  const earlyOpen = data.earlyBird && data.today <= data.endsDay;
   const priceLine = data.us
     ? (copyText('product-chrome.buy_us_price_note') ?? 'Duties included')
     : data.international
@@ -139,7 +142,9 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
           </h3>
           <p className="ho-line">
             {data.stacks.length
-              ? say('lane_preorder_line_rest', 'Motors, frames, receivers and props. One order ships together by {date}, so an FC or ESC in it waits too, at the early bird price.', {date: shipBy})
+              ? earlyOpen
+                ? say('lane_preorder_line_rest', 'Motors, frames, receivers and props. One order ships together by {date}, so an FC or ESC in it waits too, at the early bird price.', {date: shipBy})
+                : say('lane_preorder_line_rest_retail', 'Motors, frames, receivers and props. One order ships together by {date}, so an FC or ESC in it waits too.', {date: shipBy})
               : say('lane_preorder_line', 'Every product, {{stock_lines}} included. Ships by {date}, worldwide.', {date: shipBy})}
           </p>
           <div className="ho-actions">
