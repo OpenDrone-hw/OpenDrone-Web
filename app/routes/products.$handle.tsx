@@ -37,6 +37,7 @@ import {
 import {AddonRow} from '~/components/OfferChoice';
 import {BuyStatus} from '~/components/BuyStatus';
 import {buyState, buyStateWords} from '~/lib/buy-state';
+import {BUILD_DISCOUNT_OFF} from '~/lib/build-discount';
 import {buyUrl, commerceHandoff} from '~/lib/shop-links';
 import {Txt} from '~/components/Txt';
 import {ConceptPlate} from '~/components/ConceptPlate';
@@ -2149,7 +2150,9 @@ function ProductPage() {
           ) : null}
           {!later && build ? (
             <Link prefetch="intent" to={fullBuildHref(build.size)} className="product-buy-terms-link" data-full-build-link>
-              {say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
+              {rootData?.buildDiscount
+                ? say('product-chrome.full_build_link_discount', 'Full {size}-inch build, {percent}% off', {size: build.size, percent: Math.round(BUILD_DISCOUNT_OFF * 100)})
+                : say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
             </Link>
           ) : null}
         </span>

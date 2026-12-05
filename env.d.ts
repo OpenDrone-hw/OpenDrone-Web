@@ -258,6 +258,9 @@ declare global {
     // Bearer token for the full body of GET /api/status/campaign (paid counts, price sync, holds); without it the
     // route answers only allOpen and the status code. Worker secret.
     CAMPAIGN_STATUS_TOKEN?: string;
+    // The hidden Shopify code behind the build discount (app/lib/build-discount.ts): the cart adds it to a cart that
+    // holds a whole build and takes it out otherwise. Worker secret; unset, there is no build discount.
+    BUILD_DISCOUNT_CODE?: string;
     SUPPORT_STAFF_ACCESS_TEAM_DOMAIN?: string;
     SUPPORT_STAFF_ACCESS_AUD?: string;
     SUPPORT_STAFF_ACCESS_CLIENT_ID?: string;

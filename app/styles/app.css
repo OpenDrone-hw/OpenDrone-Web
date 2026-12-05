@@ -7179,6 +7179,13 @@ a.what-chain-chip:hover {
 .cart-register-row.is-discount dd {
   color: var(--color-gold);
 }
+/* The build discount hint under the totals: one quiet line, gold only on the figure's word. */
+.cart-build-hint {
+  margin: var(--sp-2) 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
 
 .cart-sheet-total .product-price {
   font-family: var(--font-mono);

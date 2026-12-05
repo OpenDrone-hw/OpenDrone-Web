@@ -18,6 +18,7 @@ import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {shortCampaignDate} from '~/lib/preorder-campaign';
 import {SALES, salesDay} from '~/lib/sales-model';
+import {BUILD_DISCOUNT_OFF} from '~/lib/build-discount';
 
 /**
  * One build block per drone size, with the two ways to order it:
@@ -63,6 +64,8 @@ export function HeroBuildChoice({
   // Nothing is pre-order any more (a batch has landed): the build is bought, not pre-ordered.
   const ordinary = Boolean(useRouteLoaderData<RootLoader>('root')?.ordinaryShop);
   const selection = heroBuildSelection(shown, selected, sellable, comingSoon);
+  // A whole build: the cart takes the build discount, so the button's total does too.
+  const buildOff = useRouteLoaderData<RootLoader>('root')?.buildDiscount && mode === 'preorder' ? selection.discount : 0;
   const name = useId();
   const stack = stackOffer(build);
   const refusal = useExpressRefusal();
@@ -76,19 +79,22 @@ export function HeroBuildChoice({
   // One short status line, for pre-order only: the stock lane's "in stock,
   // ships in days" is already the site banner.
   const shipBy = shortCampaignDate(salesDay(SALES.shipsBy));
-  const statusLine = !selection.available
+  const shipLine = !selection.available
     ? null
     : ordinary
       ? say('choice_status_in_stock', 'In stock in {{stock_from}}')
       : mode === 'preorder' && shipBy
         ? say('build_ship_target', 'Ships by {date}', {date: shipBy})
         : null;
+  const statusLine = shipLine && buildOff > 0
+    ? `${shipLine} · ${say('build_discount_included', '{percent}% build discount included', {percent: Math.round(BUILD_DISCOUNT_OFF * 100)})}`
+    : shipLine;
 
   const options: Array<{mode: BuildMode; title: string}> = [
     {mode: 'preorder', title: say('choice_preorder_short', 'Pre-order')},
     {mode: 'buy_now', title: say('choice_buy_now_short', 'Buy now')},
   ];
-  const lineTotal = selection.total !== null ? Math.round(selection.total * 100 * qty) / 100 : null;
+  const lineTotal = selection.total !== null ? Math.round((selection.total - buildOff) * 100 * qty) / 100 : null;
 
   return (
     <section

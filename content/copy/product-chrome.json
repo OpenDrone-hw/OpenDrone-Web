@@ -630,6 +630,7 @@
   "express_eu_only": "In-stock boards ship to {{stock_scope}} addresses only. Pre-order ships worldwide.",
   "offer_addon_name": "Add the {name}",
   "full_build_link": "See the full {size}-inch build",
+  "full_build_link_discount": "Full {size}-inch build, {percent}% off",
   "offer_in_stock": "In stock",
   "status_order_detail": "Ships in days from {{stock_from}}",
   "offer_in_stock_ships": "Ships in days",

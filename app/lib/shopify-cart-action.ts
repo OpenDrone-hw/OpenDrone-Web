@@ -6,6 +6,7 @@ import {requestedLines} from './shopify-cart-input.ts';
 import {destinationForRequest, geoCountryForRequest, isInternationalQuote, isIsoCountry, isUsQuote, shipCountryForRequest, shippingQuote, type ShippingQuote} from './shipping-rates.ts';
 import {type RegistrationsFile} from './registrations.ts';
 import {usSalesRate} from './us-sales.ts';
+import {buildDiscountCodes, completeBuild} from './build-discount.ts';
 import {cartWholesaleCode, codesToApply, discountCodeInput, wholesaleCartPath, wholesaleCodes, wholesaleMainCode} from './wholesale-codes.ts';
 import {cartAttributesFromForm, ORDER_ATTRIBUTE} from './growth/attribution.ts';
 import {internationalShippingFrom} from './international-shipping.ts';
@@ -36,7 +37,7 @@ export {PREORDER_ATTRIBUTE};
 type CartEnv = Pick<
   Env,
   'SHOPIFY_CHECKOUT_WRITE_ENABLED' | 'PUBLIC_COMING_SOON' | 'PUBLIC_US_SALES'
-> & Partial<Pick<Env, 'SHOPIFY_STORE_DOMAIN' | 'SHOPIFY_ADMIN_API_TOKEN' | 'SHOPIFY_ADMIN_API_VERSION' | 'BATCH_CHOICE'>>;
+> & Partial<Pick<Env, 'SHOPIFY_STORE_DOMAIN' | 'SHOPIFY_ADMIN_API_TOKEN' | 'SHOPIFY_ADMIN_API_VERSION' | 'BATCH_CHOICE' | 'BUILD_DISCOUNT_CODE'>>;
 export type ShopifyCartDependencies = {
   /** An explicit destination fixture for isolated tests; runtime uses committed approvals. */
   registrations?: RegistrationsFile;
@@ -800,6 +801,30 @@ export async function settleSessionCart(
   return {cart: updated, to};
 }
 
+/**
+ * Add the hidden build code to a cart that holds a whole build, and take it
+ * out of one that no longer does (app/lib/build-discount.ts). True when the
+ * codes changed, so the caller reads the cart again for its totals. Never
+ * throws: a failed write leaves the cart as it was and is logged.
+ */
+export async function syncBuildDiscount(
+  cart: Pick<ShopifyCart, 'id' | 'lines' | 'discountCodes'>,
+  buildCode: string | null | undefined,
+  setDiscountCodes: ((cartId: string, codes: string[]) => Promise<unknown>) | undefined,
+  logError?: (message: string) => void,
+): Promise<boolean> {
+  if (!setDiscountCodes) return false;
+  const codes = buildDiscountCodes(cart.discountCodes, buildCode, completeBuild(cart.lines) !== null, Boolean(cartWholesaleCode(cart.discountCodes)));
+  if (!codes) return false;
+  try {
+    await setDiscountCodes(cart.id, codes);
+    return true;
+  } catch (error) {
+    logError?.(`build discount not synced: ${error instanceof Error ? error.message : 'unknown error'}`);
+    return false;
+  }
+}
+
 /** True when this catalog sells in-stock boards to its buyer (the EU while batch 1 lasts). */
 export function sellsBuyNow(catalog: Catalog): boolean {
   return catalog.products.some((product) => product.variants.some((variant) => variant.offer === 'buy_now'));
@@ -1174,6 +1199,8 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
         if (!dependencies.updateCartLines) throw new Error('shopify: update dependency missing');
         await dependencies.updateCartLines(existingId, sync);
       }
+      // The build discount follows the cart as it goes to checkout.
+      await syncBuildDiscount(cart, env.BUILD_DISCOUNT_CODE, dependencies.setDiscountCodes, dependencies.logError);
       return redirect(cart.checkoutUrl);
     }
 
