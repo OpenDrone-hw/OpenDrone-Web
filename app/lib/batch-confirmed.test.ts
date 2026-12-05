@@ -18,13 +18,14 @@ import {lineAttributes} from './shopify-cart-action.ts';
 import {targetPrice} from './shopify-price-tier.ts';
 import {batchPromiseOf} from './accounts/customer-shopify.ts';
 import {orderStatus} from './accounts/order-display.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 // The confirmed batch model (founder 2026-11-11, terms 2.9), on the committed
 // content/preorders.json: batch 1 is stock in Belgium for the EU, the March
 // 2027 batch is produced whatever its count.
 //   node --experimental-strip-types --test app/lib/batch-confirmed.test.ts
 
-const REAL = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+const REAL = parseCampaignConfig(preordersWithSteps());
 const BEFORE = new Date('2026-11-20T12:00:00Z');
 // 16 December 2026, 00:30 in Brussels: the day after `endsOn`.
 const AFTER = new Date('2026-12-15T23:30:00Z');

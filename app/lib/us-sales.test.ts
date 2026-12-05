@@ -18,8 +18,9 @@ import {mapShopifyCatalog, type CartLineInput, type ShopifyCart} from './shopify
 import {US_SALES, usSalesRate, usdBand, usdLadder, usdOf, withMarketPrices} from './us-sales.ts';
 import {findOtherLists, findUsList, fixedInput, intlPrice, nameWithUplift, planAll, planFixedBy, planUplift, readRule, ukPrice, withEnding} from '../../scripts/us-prices.mjs';
 import {priceNote} from './visitor-country.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
-const REAL = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+const REAL = parseCampaignConfig(preordersWithSteps());
 const OPEN = new Date('2026-10-01T12:00:00Z');
 const PENDING = 'ships by 31 March 2027 if the target is reached by 15 December 2026, otherwise you choose a refund or to wait';
 const TIERS = [{upTo: 100, off: 0.2}, {upTo: 250, off: 0.1}];
@@ -70,7 +71,7 @@ describe('batch regions', () => {
   });
 
   it('marks the four paid batch-1 entries EU only via paidRegions, never NEAR, INT or the US, in the committed file', () => {
-    const raw = JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')) as {
+    const raw = preordersWithSteps() as {
       paidRegions: unknown; skus: Record<string, {batches: Array<{paid?: boolean; regions?: unknown}>}>;
     };
     // One entry decides where Belgian paid stock ships (founder 2026-11-03); the batches carry no regions of their own.

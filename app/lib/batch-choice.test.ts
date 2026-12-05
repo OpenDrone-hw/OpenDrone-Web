@@ -27,6 +27,7 @@ import {fetchPaidUnitRuns} from './shopify-orders.ts';
 import {handleCartCountry} from './shopify-cart-country.ts';
 import {batchChoiceOn, mapShopifyCatalog, type CartLineInput, type ShopifyCart, type ShopifyCartLine} from './shopify-storefront.ts';
 import {choiceCatalogData, CHOICE_IDS, CHOICE_POLICY} from './batch-choice-fixture.ts';
+import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 /**
  * Buy now or pre-order (`BATCH_CHOICE`): a board is two Shopify variants
@@ -37,7 +38,7 @@ import {choiceCatalogData, CHOICE_IDS, CHOICE_POLICY} from './batch-choice-fixtu
  */
 
 const CONFIG: CampaignConfig = {
-  ...parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8'))),
+  ...parseCampaignConfig(preordersWithSteps()),
   choiceFrom: '2026-11-20T10:00:00Z',
 };
 const NOW = new Date('2026-11-21T12:00:00Z');
@@ -645,7 +646,7 @@ describe('rollout order is held by the repository', () => {
   });
 
   it('production turns the choice on only with choiceFrom set, so pre-order lines count as March units', () => {
-    const config = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+    const config = parseCampaignConfig(preordersWithSteps());
     if (flag('wrangler.production.toml') === '1') assert.ok(config.choiceFrom, 'set choiceFrom in content/preorders.json in the PR that sets BATCH_CHOICE = "1"');
     else assert.equal(config.choiceFrom, undefined, 'choiceFrom is set in the same PR as BATCH_CHOICE = "1", not before');
   });
@@ -663,7 +664,7 @@ describe('the day batch 2 lands: every product in stock, no pre-order left', () 
         .map((v) => ({...v, title: v.title.replace(' / Buy now', ''), selectedOptions: v.selectedOptions.filter((o) => o.name !== 'Batch')}));
     }
     const policy = Object.fromEntries(Object.keys(CHOICE_POLICY).map((sku) => [sku, {saleMode: 'in_stock', shipPromise: null}]));
-    const raw = JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')) as Record<string, unknown>;
+    const raw = preordersWithSteps() as Record<string, unknown>;
     const config = parseCampaignConfig({...raw, skus: {}, shipsWith: {}, usStock: undefined});
     return (region: 'EU' | 'US' = 'EU') =>
       applyCampaign(mapShopifyCatalog(data, 'open-drone-test.myshopify.com', JSON.stringify(policy), '1', 'default', true), config, {}, new Date('2027-04-02T12:00:00Z'), region);
