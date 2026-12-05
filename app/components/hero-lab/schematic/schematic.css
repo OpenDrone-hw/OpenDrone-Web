@@ -35,6 +35,12 @@
 .sx-lines {
   z-index: 0;
 }
+/* Under the subject the drawing gives way to black (ESC, receiver, cover). */
+.sx-lines,
+.sx-glow {
+  -webkit-mask-image: radial-gradient(ellipse 30% 38% at var(--sx-mx, 50%) var(--sx-my, 50%), rgb(0 0 0 / calc(1 - var(--sx-mask, 0))) 15%, #000 100%);
+  mask-image: radial-gradient(ellipse 30% 38% at var(--sx-mx, 50%) var(--sx-my, 50%), rgb(0 0 0 / calc(1 - var(--sx-mask, 0))) 15%, #000 100%);
+}
 /* The glow is the drawing again, blurred and added: hairlines with a halo. */
 .sx-glow {
   z-index: 1;
@@ -147,8 +153,8 @@
   left: 0;
   right: 0;
   margin: 0 auto;
-  bottom: 1.6rem;
-  width: min(40rem, 50vw);
+  bottom: 1.5rem;
+  width: min(60rem, 92vw);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -357,8 +363,8 @@
   position: absolute;
   z-index: 5;
   left: 50%;
-  top: calc(var(--header-height, 72px) + clamp(0.5rem, 3vh, 2.5rem));
-  width: min(64vw, 60rem);
+  top: calc(var(--header-height, 72px) + clamp(1.5rem, 5vh, 3.5rem));
+  width: min(50vw, 44rem);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -401,6 +407,71 @@
   font-size: 0.66rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+.sx-block {
+  transition: opacity 0.5s ease, visibility 0.5s;
+}
+.sx-block.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+.sx-parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+.sx-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.7rem 1.1rem 0;
+  border-left: 1px solid var(--color-border);
+}
+.sx-part:first-child {
+  border-left: 0;
+}
+.sx-part__name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.sx-part__name:hover {
+  color: var(--color-gold);
+}
+.sx-part__qty {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--sx-dim);
+}
+.sx-part__tag {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sx-dim);
+}
+.sx-part__tag--oem {
+  color: color-mix(in srgb, var(--color-gold) 70%, var(--color-text));
+}
+.sx-part__add {
+  margin-top: 0.3rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+  color: var(--color-gold);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.sx-part__name:focus-visible,
+.sx-part__add:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
 }
 .sx-block__name {
   color: var(--sx-muted);

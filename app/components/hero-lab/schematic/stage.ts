@@ -79,7 +79,8 @@ export class Stage {
   private droneBox = new THREE.Box3();
   private droneRadius = 0.15;
   private ready = false;
-  private arrival = new Map<Unit, number>();
+  /** Per part: its group in build order and its place within the group (0..1). */
+  private arrival = new Map<Unit, {g: number; k: number}>();
   private textures: THREE.Texture[] = [];
   /** Screen size (CSS px) the FC fills in its top-down hand-off from the drawing. */
   topSize = 300;
@@ -176,9 +177,11 @@ export class Stage {
       if (['prop', 'propnut'].includes(k)) return 3;
       return 4;
     };
-    rest.sort((a, b) => rank(a) - rank(b));
     this.arrival.clear();
-    rest.forEach((u, i) => this.arrival.set(u, i / Math.max(1, rest.length - 1)));
+    for (let g = 0; g <= 4; g++) {
+      const group = rest.filter((u) => rank(u) === g);
+      group.forEach((u, i) => this.arrival.set(u, {g, k: i / Math.max(1, group.length - 1)}));
+    }
 
     if (this.units.length) {
       this.droneBox.makeEmpty();
@@ -300,7 +303,7 @@ export class Stage {
       };
     }
     if (name === 'cover') {
-      return {target: this.droneCentre.clone(), dist: fitDist(this.droneRadius, 24, 1.12), yaw: 2.58, pitch: 0.62, fov: 24, sx: 0, sy: -0.04};
+      return {target: this.droneCentre.clone(), dist: fitDist(this.droneRadius, 24, 0.8), yaw: 2.58, pitch: 0.62, fov: 24, sx: 0, sy: -0.015};
     }
     return null;
   }
@@ -330,7 +333,7 @@ export class Stage {
       if (i === 0) t = ease.inQuad(t);
       // Into the cover the camera backs out early, before the parts fly in,
       // so nothing passes through the lens.
-      const td = b === CH.cover ? 1 - (1 - t) ** 3 : t;
+      const td = b === CH.cover ? 1 - (1 - t) ** 2 : t;
       const sep = Math.min(1, A.target.distanceTo(B.target) / Math.max(1e-6, this.droneRadius * 0.6));
       const arc = Math.sin(Math.PI * t);
       const yawDelta = Math.atan2(Math.sin(B.yaw - A.yaw), Math.cos(B.yaw - A.yaw));
@@ -428,12 +431,16 @@ export class Stage {
       });
     }
 
-    // Everything else flies home over the last chapter, frame first.
-    const t0 = CH.rx + 0.3;
-    const t1 = CH.cover - 0.04;
-    for (const [u, k] of this.arrival) {
-      const start = t0 + k * (t1 - t0) * 0.55;
-      const q = smoother(span(ph, start, start + (t1 - t0) * 0.45));
+    // Everything else flies home over the last chapter in build order: the
+    // frame, its hardware and side plates, the motors, the props, the video
+    // system. Each group eases in as one, its parts a touch staggered.
+    // The camera has backed out before the first part moves (the step's
+    // quick start covers that); the groups land on its long landing.
+    const t0 = CH.rx + 0.4;
+    const G = [0, 0.1, 0.2, 0.28, 0.33];
+    for (const [u, a] of this.arrival) {
+      const start = t0 + G[a.g] + 0.03 * a.k;
+      const q = smoother(span(ph, start, Math.min(CH.cover, start + 0.24)));
       u.node.visible = ph > start;
       u.node.position.copy(u.base).add(offsetAt(u.moves, 1 - q, tmp));
     }

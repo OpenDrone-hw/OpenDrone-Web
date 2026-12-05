@@ -15,6 +15,7 @@ import {modelUrl, type BeatCopy} from '~/components/hero/assets';
 import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
 import type {HeroBuild, HeroBuildPart} from '~/lib/hero-build';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
+import {PRODUCT_CONTENT} from '~/lib/product-content';
 import type {DiscordCounts} from '~/lib/discord-community';
 import {
   COPPER,
@@ -285,6 +286,44 @@ function BoardCopy({board, design, beat, data, comingSoon}: {board: FilmBoard; d
   );
 }
 
+const PART_ORDER = ['flight-controller', 'esc', 'receiver', 'motors', 'frame'];
+
+/** The cover's parts row: every part of the kit but the props, each with its
+ *  product page and, while selling, its own Add. */
+function CoverParts({data, comingSoon}: {data: Data; comingSoon: boolean}) {
+  const parts = PART_ORDER.map((r) => data.kit?.parts.find((p) => p.role === r)).filter((p): p is HeroBuildPart => Boolean(p));
+  if (!parts.length) return null;
+  return (
+    <ul className="sx-parts" aria-label="Buy the parts one by one">
+      {parts.map((p) => {
+        const name = PRODUCT_CONTENT[p.handle]?.name ?? p.title;
+        const total = p.price != null ? p.price * p.quantity : null;
+        return (
+          <li key={p.sku} className="sx-part">
+            <Link prefetch="intent" to={p.url} className="sx-part__name">
+              {name}
+              {p.quantity > 1 ? <span className="sx-part__qty"> x{p.quantity}</span> : null}
+            </Link>
+            {p.role === 'motors' ? <span className="sx-part__tag sx-part__tag--oem">OpenMotor is an OEM motor, not an open design</span> : <span className="sx-part__tag">Open hardware</span>}
+            {!comingSoon && p.available && total !== null && data.kit?.addUrl ? (
+              <AddToCartButton
+                href={cartAddUrl(data.kit.addUrl, [{sku: p.sku, quantity: p.quantity}])}
+                product={p.handle}
+                placement="home_film"
+                className="sx-part__add"
+                compactError
+                revenue={{amount: total, currency: p.currency}}
+              >
+                Add {formatPrice(total.toFixed(2), p.currency)}
+              </AddToCartButton>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function KitSection({data, heroBuilds, stackOffer}: {data: Data; heroBuilds: Props['heroBuilds']; stackOffer: boolean}) {
   return (
     <section className="sx-kit" id="kit" aria-labelledby="sx-kit-title">
@@ -450,7 +489,7 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
     let target = 0;
     let secTop = 0;
     let secSpan = 1;
-    type Step = {from: number; to: number; t0: number; dur: number};
+    type Step = {from: number; to: number; t0: number; dur: number; x1: number; x2: number};
     let step: Step | null = null;
     let queued: number | null = null;
     let ownY = -1e9;
@@ -477,7 +516,9 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
       const n = Math.abs(to - pos);
       const base = to > pos ? STEP_MS[Math.ceil(to)] : STEP_MS[Math.ceil(pos)] * 0.8;
       const dur = fast ? 600 : n <= 1.01 ? base : Math.min(4200, 1400 + 700 * n);
-      step = {from: pos, to, t0: performance.now(), dur};
+      // Into the cover: one long soft pull back, quick off the mark, long landing.
+      const cover = to === CH.cover && pos > CH.rx - 0.01;
+      step = {from: pos, to, t0: performance.now(), dur, x1: cover ? 0.42 : 0.6, x2: cover ? 0.1 : 0.25};
       queued = null;
       wake();
     };
@@ -624,7 +665,7 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
       let moving = false;
       if (step) {
         const k = Math.min(1, (now - step.t0) / step.dur);
-        pos = step.from + (step.to - step.from) * ease.step(k);
+        pos = step.from + (step.to - step.from) * ease.step(k, step.x1, step.x2);
         syncScroll(pos);
         moving = true;
         target = pos;
@@ -706,14 +747,14 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
         const a = span(pos, at - 0.95, at - 0.75) * (1 - span(pos, at + 0.15, at + 0.5));
         if (a <= 0) return;
         const cell = {x: W * 0.36, y: H * 0.04, w: W * 0.66, h: H * 0.92};
-        list.push({sheet: sh, ...fit(sh, cell, 1), progress: p, alpha: a * 0.26, width: 0.75});
+        list.push({sheet: sh, ...fit(sh, cell, 1), progress: p, alpha: a * 0.12, width: 0.75});
       };
       backdrop(S.esc, CH.esc);
       backdrop(S.rx, CH.rx);
       // The cover: the opening drawing again, faint and large, like the
       // traces behind the brand cover.
       if (S.main && pos > CH.rx + 0.4) {
-        const a = span(pos, CH.rx + 0.4, CH.cover) * 0.075;
+        const a = span(pos, CH.rx + 0.4, CH.cover) * 0.028;
         const cell = {x: -W * 0.1, y: -H * 0.1, w: W * 1.2, h: H * 1.2};
         list.push({sheet: S.main, ...fit(S.main, cell, 1), progress: 1.2, alpha: a, width: 0.8});
       }
@@ -758,6 +799,14 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
         if (l) el.style.transform = `translate3d(${l.x + 14}px, ${l.y - 8}px, 0)`;
       });
       stage.style.setProperty('--sx-pos', pos.toFixed(4));
+      // The drawing fades out under the subject: the board on the ESC and
+      // receiver sheets, the drone on the cover, so each reads on black.
+      const under = (at: number) => span(pos, at - 0.9, at - 0.5) * (1 - span(pos, at + 0.15, at + 0.5));
+      const coverOn = span(pos, CH.rx + 0.4, CH.cover);
+      const m = Math.max(under(CH.esc), under(CH.rx), coverOn);
+      stage.style.setProperty('--sx-mask', m.toFixed(3));
+      stage.style.setProperty('--sx-mx', `${(66 - 16 * coverOn).toFixed(1)}%`);
+      stage.style.setProperty('--sx-my', `${(50 + 6 * coverOn).toFixed(1)}%`);
       const a = Math.round(pos);
       if (a !== lastActive) {
         lastActive = a;
@@ -854,8 +903,8 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
               to sky.
             </h1>
             <p className="sx-body sx-body--lead">
-              Every board in this drone is open: the KiCad schematic, the copper, the parts list. On the right, the {fcFacts.name}{' '}
-              schematic draws itself from the published file.
+              On the right, the flight controller of the OpenDrone {sizeLabel.replace(' Freestyle', '')} draws itself from its published KiCad file.
+              Keep scrolling and it becomes the drone: every board in it is open, every part is for sale.
             </p>
             <Picker data={data} className="sx-sizes" />
             <KitActions comingSoon={comingSoon} />
@@ -919,7 +968,8 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
           <>
             <p className="sx-cover__line">Every trace open. Every part for sale.</p>
             <KitActions comingSoon={comingSoon} />
-            <p className="sx-note">Parts, not a ready-to-fly drone. OpenMotor is an OEM motor, not an open design.</p>
+            <CoverParts data={data} comingSoon={comingSoon} />
+            <p className="sx-note">Parts, not a ready-to-fly drone.</p>
           </>,
         )}
         <div className="sx-wordmark" ref={wordmarkRef} style={{opacity: 0}} aria-hidden={active !== CH.cover}>
@@ -927,7 +977,7 @@ function Film({data, comingSoon, live, onFail}: {data: Data; comingSoon: boolean
         </div>
 
         {/* the title block: where we are, and a way to any chapter */}
-        <nav className="sx-block" aria-label="Chapters">
+        <nav className={`sx-block${active === CH.cover ? ' is-hidden' : ''}`} aria-label="Chapters">
           <span className="sx-block__name">
             {fcFacts.name.replace('OpenFC Lite', 'OpenDrone')} {sizeLabel}
           </span>
