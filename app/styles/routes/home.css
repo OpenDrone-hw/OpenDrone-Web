@@ -366,7 +366,9 @@
   opacity: 0;
 }
 .film-leaders circle {
-  fill: var(--color-text);
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.25;
   opacity: 0;
 }
 .film-caption {
@@ -548,9 +550,9 @@
   padding-right: 0;
 }
 .film-end .hero-build-check input:checked + span {
-  background: var(--color-text);
+  background: transparent;
   border-color: var(--color-text);
-  color: #141210;
+  color: var(--color-text);
 }
 
 /* .hero-buy--guide brings the kit's list caps and type sizes, but also a fixed

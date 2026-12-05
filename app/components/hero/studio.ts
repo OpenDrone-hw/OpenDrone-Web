@@ -21,6 +21,8 @@ type Panel = {
   /** Linear HDR radiance. */
   colour: [number, number, number];
   form?: 'rect' | 'ring' | 'card';
+  /** For a card: a dark band (a flag) between these heights, 0 bottom to 1 top. */
+  flag?: [number, number];
 };
 
 /*
@@ -45,7 +47,12 @@ export const PANELS: Panel[] = [
   {at: [0, 6, 0], size: [2.2, 2.2], colour: [1.8, 1.8, 1.8], form: 'ring'},
   {at: [4.8, 0.8, -0.4], size: [4.5, 2.6], colour: [0.14, 0.15, 0.17]},
   {at: [-3.6, 1.6, -3.1], size: [9, 3.2], colour: [2.3, 2.22, 2.1], form: 'card'},
-  {at: [-5, 4.85, -4.6], size: [4, 4.6], colour: [3.2, 3.1, 2.95], form: 'card'},
+  // Its flag puts a crisp dark band across flat carbon seen from high above,
+  // so a top-down plate reads as black lacquer with a highlight edge, not as a
+  // uniform silver sheen.
+  {at: [-3.66, 6.4, -3.93], size: [5, 7.8], colour: [2.1, 2.05, 1.95], form: 'card', flag: [0.8, 0.93]},
+  // A strip camera-left of the motor close-up: a crisp line down the bell.
+  {at: [2.5, 1.5, -4.33], size: [0.35, 5], colour: [5, 4.9, 4.7]},
 ];
 
 /** Builds the environment texture. The caller disposes it. */
@@ -69,7 +76,7 @@ export function buildStudioEnvironment(renderer: THREE.WebGLRenderer) {
     const g =
       p.form === 'ring'
         ? new THREE.RingGeometry(p.size[0] * 0.38, p.size[0] * 0.5, 48)
-        : new THREE.PlaneGeometry(p.size[0], p.size[1], 1, p.form === 'card' ? 16 : 1);
+        : new THREE.PlaneGeometry(p.size[0], p.size[1], 1, p.form === 'card' ? 96 : 1);
     const m = new THREE.MeshBasicMaterial({color: new THREE.Color(...p.colour), side: THREE.DoubleSide});
     if (p.form === 'card') {
       // Bright at the top, falling off linearly: a graded reflection that reads
@@ -78,7 +85,8 @@ export function buildStudioEnvironment(renderer: THREE.WebGLRenderer) {
       const colours = new Float32Array(pos.count * 3);
       for (let i = 0; i < pos.count; i++) {
         const t = pos.getY(i) / p.size[1] + 0.5;
-        const k = 0.15 + 0.85 * t;
+        const inFlag = p.flag && t > p.flag[0] && t < p.flag[1];
+        const k = (0.15 + 0.85 * t) * (inFlag ? 0.06 : 1);
         colours.set([k, k, k], i * 3);
       }
       g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
@@ -155,7 +163,7 @@ export function lookFor(cls: string, srgb: readonly [number, number, number]): M
   switch (cls) {
     case 'carbon':
       // Lacquered twill: near-black, weave in the normals, a crisp clear coat.
-      return {metalness: 0, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.09, linear: [0.03, 0.031, 0.034]};
+      return {metalness: 0, roughness: 0.55, clearcoat: 0.85, clearcoatRoughness: 0.09, linear: [0.016, 0.017, 0.019]};
     case 'carbonedge':
       return {metalness: 0, roughness: 0.72, linear: [0.02, 0.02, 0.022]};
     case 'sideplate':

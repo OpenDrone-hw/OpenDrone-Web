@@ -55,14 +55,14 @@ export type ShotDef = {
  * drone runs a motor test beside the parts list.
  */
 export const SHOTS: ShotDef[] = [
-  {id: 'open', explode: 0, fill: 1.68, yaw: 0.52, pitch: 0.1, fov: 26, shift: [0.34, 0.15], travel: 0, hold: 1.1},
+  {id: 'open', explode: 0, fill: 1.6, yaw: 0.52, pitch: 0.1, fov: 26, shift: [0.41, 0.13], travel: 0, hold: 1.1},
   {id: 'apart', explode: 1, fill: 1.3, yaw: 0.98, pitch: 0.48, fov: 26, shift: [0.04, 0], roll: 0.06, drift: 0.12, travel: 1.4, hold: 1.1},
   {id: 'fc', beat: 'fc', explode: 1, focus: 'fc', frameKinds: ['fc'], fill: 0.6, yaw: 0.85, pitch: 1.05, fov: 15, shift: [0.3, 0], dim: 0.85, travel: 1, hold: 1},
   {id: 'esc', beat: 'esc', explode: 1, focus: 'esc', frameKinds: ['esc'], fill: 0.7, yaw: 0.45, pitch: 0.38, fov: 14, shift: [0.3, 0.1], dim: 0.85, travel: 0.8, hold: 1},
   {id: 'rx', beat: 'rx', explode: 1, focus: 'rx', frameKinds: ['rx'], fill: 0.46, yaw: 1.2, pitch: 0.45, fov: 16, shift: [0.3, 0], dim: 0.85, travel: 0.6, hold: 0.6},
-  {id: 'motor', beat: 'motor', explode: 1, focus: 'motor', frameKinds: ['motor'], fill: 0.8, yaw: -0.15, pitch: 0.12, fov: 13, shift: [0.3, 0.02], dim: 0.85, travel: 1.1, hold: 1.3},
-  {id: 'frame', beat: 'frame', explode: 1, focus: 'frame', fill: 1.12, yaw: 0.87, pitch: 1.18, fov: 22, shift: [0.24, -0.04], dim: 0.8, travel: 1, hold: 0.9},
-  {id: 'built', explode: 0, fill: 1.3, yaw: 0.42, pitch: 0.32, fov: 24, shift: [0.37, -0.04], fit: true, travel: 1.4, hold: 1.2},
+  {id: 'motor', beat: 'motor', explode: 1, focus: 'motor', frameKinds: ['motor'], fill: 0.76, yaw: -0.15, pitch: 0.12, fov: 13, shift: [0.3, -0.06], dim: 0.85, travel: 1.1, hold: 1.3},
+  {id: 'frame', beat: 'frame', explode: 1, focus: 'frame', frameKinds: ['top', 'middle', 'bottom', 'arm', 'cross'], fill: 0.95, yaw: 0.87, pitch: 1.18, fov: 22, shift: [0.24, -0.08], roll: -0.19, dim: 0.8, travel: 1, hold: 0.9},
+  {id: 'built', explode: 0, fill: 1.15, yaw: 0.42, pitch: 0.32, fov: 24, shift: [0.37, -0.04], fit: true, travel: 1.4, hold: 1.2},
 ];
 
 export type Segment = {index: number; start: number; travelEnd: number; end: number};

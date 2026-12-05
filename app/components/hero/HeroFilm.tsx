@@ -199,9 +199,9 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       c.width = c.height = 128;
       const g = c.getContext('2d')!;
       const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-      grad.addColorStop(0, 'rgba(29,26,23,0.5)');
-      grad.addColorStop(0.6, 'rgba(29,26,23,0.22)');
-      grad.addColorStop(1, 'rgba(29,26,23,0)');
+      grad.addColorStop(0, 'rgba(40,36,32,0.8)');
+      grad.addColorStop(0.55, 'rgba(34,31,28,0.45)');
+      grad.addColorStop(1, 'rgba(34,31,28,0)');
       g.fillStyle = grad;
       g.fillRect(0, 0, 128, 128);
       const t = new THREE.CanvasTexture(c);
@@ -411,8 +411,8 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         // Anything in view and much nearer the lens than the subject is
         // foreground clutter: a blade sweeping past the glass.
         const c = tmpBox.getCenter(toU);
-        const d = c.distanceTo(eye);
-        if (d < subjDist * 0.6 && c.sub(eye).normalize().dot(fwd) > coneCos) {
+        const d = Math.max(0, tmpBox.distanceToPoint(eye));
+        if (d < subjDist * 0.75 && c.sub(eye).normalize().dot(fwd) > coneCos) {
           out.add(u);
           continue;
         }
@@ -449,8 +449,15 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       for (const u of focus) if (!ghostUnits.has(u)) u.node.traverse((o) => keep.add(o));
       const ghost = new Set<THREE.Object3D>();
       for (const u of ghostUnits) u.node.traverse((o) => ghost.add(o));
+      // The subject's own hardware steps back only a little when it is right
+      // by the subject; further out it is just more of the drone.
       const mid = new Set<THREE.Object3D>();
-      for (const u of focus) if (!core.has(u) && !ghostUnits.has(u)) u.node.traverse((o) => mid.add(o));
+      const coreSphere = sphereOf([...(core.size ? core : focus)].map((u) => u.node));
+      for (const u of focus) {
+        if (core.has(u) || ghostUnits.has(u)) continue;
+        const c = tmpBox.setFromObject(u.node).getCenter(new THREE.Vector3());
+        if (!coreSphere || c.distanceTo(coreSphere.center) < coreSphere.radius * 1.3) u.node.traverse((o) => mid.add(o));
+      }
       asm.parts.traverse((o) => {
         if (!(o instanceof THREE.Mesh) || o.userData.disc) return;
         if (ghost.has(o)) {
@@ -471,7 +478,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       if (Math.abs(amount - lastBright) < 1e-3) return;
       lastBright = amount;
       const k = Math.min(1, amount / 0.85);
-      tierU.far.uDimB.value = 1 - 0.84 * k;
+      tierU.far.uDimB.value = 1 - 0.92 * k;
       tierU.far.uDimS.value = 1 - 0.65 * k;
       tierU.mid.uDimB.value = 1 - 0.5 * k;
       tierU.mid.uDimS.value = 1 - 0.35 * k;
@@ -663,7 +670,8 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         dot.setAttribute('cx', x1.toFixed(1));
         dot.setAttribute('cy', y1.toFixed(1));
         dot.style.opacity = Math.max(0, a * 1.6 - 0.6).toFixed(3);
-        dot.setAttribute('r', (3 + 3 * Math.max(0, 1 - a * 1.4)).toFixed(2));
+        // A ring that lands from wide to its resting size as the callout arrives.
+        dot.setAttribute('r', (4 + 6 * Math.max(0, 1 - a * 1.4)).toFixed(2));
       });
     };
 
@@ -684,19 +692,23 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       c.width = c.height = 128;
       const g = c.getContext('2d')!;
       const grad = g.createRadialGradient(64, 64, 6, 64, 64, 64);
-      // Dark smoke, densest at the hub, a little denser where the blade tips
-      // sweep; lit by the studio like the blades it stands for.
-      grad.addColorStop(0, 'rgba(18,18,20,0.95)');
-      grad.addColorStop(0.16, 'rgba(26,26,29,0.5)');
-      grad.addColorStop(0.7, 'rgba(30,30,33,0.34)');
-      grad.addColorStop(0.92, 'rgba(40,40,44,0.5)');
-      grad.addColorStop(1, 'rgba(30,30,33,0)');
+      // Dark smoke, thin near the hub (the blade roots are narrow) and
+      // densest across the middle of the sweep, fading out at the tips; lit by
+      // the studio like the blades it stands for.
+      grad.addColorStop(0, 'rgba(22,22,24,0.25)');
+      grad.addColorStop(0.2, 'rgba(22,22,24,0.3)');
+      grad.addColorStop(0.6, 'rgba(24,24,27,0.42)');
+      grad.addColorStop(0.88, 'rgba(24,24,27,0.25)');
+      grad.addColorStop(1, 'rgba(24,24,27,0)');
       g.fillStyle = grad;
       g.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
     })();
     discTex.colorSpace = THREE.SRGBColorSpace;
     const discMat = new THREE.MeshStandardMaterial({map: discTex, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide, roughness: 0.35, metalness: 0});
+    // Its own env map so the intensity is honoured: a haze reflects little.
+    discMat.envMap = studio.env;
+    discMat.envMapIntensity = 0.45;
     const discGeo = new THREE.CircleGeometry(1, 48);
     cleanup.push(() => {
       discTex.dispose();
@@ -859,7 +871,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           // Lift follows thrust: nothing below about half throttle, and it lands
           // before the props stop.
           const lift = Math.max(0, (alive - 0.55) / 0.45);
-          if (asm) asm.world.position.y = droneRadius * 0.05 * lift * lift;
+          if (asm) asm.world.position.y = droneRadius * 0.07 * lift * lift;
           // The motor close-up: a slow quarter turn on its shaft over its segment.
           // The motor is four-fold symmetric, so it lands seated square again.
           if (motorTurn) {
@@ -876,7 +888,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           shadowMat.opacity = 0.8 * seated * (1 - 0.4 * lift);
           poolMat.opacity = seated;
           pool.position.set(droneCentre.x, floorY - droneRadius * 0.025, droneCentre.z);
-          pool.scale.setScalar(droneRadius * 1.5);
+          pool.scale.setScalar(droneRadius * 1.7);
           shadow.position.set(droneCentre.x, floorY - droneRadius * 0.02, droneCentre.z);
           shadow.scale.setScalar(droneRadius * 1.1);
         }
@@ -888,8 +900,8 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         // clutter behind the subject sinks into the dark.
         const subjectDist = camera.position.distanceTo(cam.target);
         const fk = THREE.MathUtils.clamp(lastBright / 0.85, 0, 1);
-        fog.near = THREE.MathUtils.lerp(subjectDist * 1.05, subjectDist + droneRadius * 0.25, fk);
-        fog.far = THREE.MathUtils.lerp(subjectDist * 2.8, subjectDist + droneRadius * 1.4, fk);
+        fog.near = THREE.MathUtils.lerp(subjectDist * 1.05, subjectDist + droneRadius * 0.1, fk);
+        fog.far = THREE.MathUtils.lerp(subjectDist * 2.8, subjectDist + droneRadius * 0.8, fk);
         renderer.render(scene, camera);
         updateCaptions(pos);
         if (Math.abs(pos - lastP) > 1e-5) {
@@ -1024,7 +1036,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           s.beat ? (
             <g key={s.id}>
               <line ref={(n) => void (lineRefs.current[i] = n)} />
-              <circle ref={(n) => void (dotRefs.current[i] = n)} r="3" />
+              <circle ref={(n) => void (dotRefs.current[i] = n)} r="4" />
             </g>
           ) : null,
         )}

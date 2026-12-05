@@ -14,7 +14,7 @@
     {
       "id": "fc",
       "title": "OpenFC Lite",
-      "note": "RP2354, BMI270, Betaflight",
+      "note": "RP2354 · BMI270 · Betaflight",
       "hint": "RX in, ESC out.",
       "href": "/products/openfc-lite",
       "select": {
@@ -26,7 +26,7 @@
     {
       "id": "esc",
       "title": "OpenESC",
-      "note": "4in1, AM32, 40A",
+      "note": "4in1 · AM32 · 40A",
       "hint": "Battery in, four motors out.",
       "href": "/products/openesc",
       "select": {
@@ -55,7 +55,7 @@
       "select": {
         "group": "motor"
       },
-      "caption": "Brushless, four per quad. Made by a motor factory, not an open design.",
+      "caption": "Turns the ESC’s power into thrust. Four per quad. Not an open design.",
       "hint": "Three wires each to the ESC.",
       "href": "/products/openmotor",
       "handle": "openmotor",
@@ -67,7 +67,7 @@
     {
       "id": "frame",
       "title": "OpenFrame",
-      "note": "3\", T700 carbon",
+      "note": "3″ · T700 carbon",
       "select": {
         "group": "frame"
       },
