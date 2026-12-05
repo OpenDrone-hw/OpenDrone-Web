@@ -2221,8 +2221,9 @@ function ProductPage() {
         return Boolean(content.teardown) && frameViewerSrcs.length === 0;
       case 'specs':
         return content.specs.length > 0;
+      // Only with data for the chosen version: an empty chapter is noise.
       case 'testing':
-        return testingCards.length > 0;
+        return testingFigure !== null;
       case 'inTheBox':
         return content.inTheBox.length > 0 || Boolean(content.bundle);
       case 'downloads':
@@ -2822,15 +2823,7 @@ function ProductPage() {
         title={title}
         titleId="testing.chapter_title"
         noMedia
-        wide={
-          testingFigure ? (
-            <ProductCard card={testingFigure} />
-          ) : (
-            <p className="testing-card-none">
-              No bench data for this variant yet. <a href="/testing">All measurements</a>
-            </p>
-          )
-        }
+        wide={testingFigure ? <ProductCard card={testingFigure} /> : null}
       >
         {null}
       </Chapter>

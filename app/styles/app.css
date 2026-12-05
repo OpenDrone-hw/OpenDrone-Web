@@ -3664,8 +3664,8 @@ button.reset {
 }
 .product-qty-value {
   width: 2.75rem;
+  /* No dividers inside the stepper: one outline, minus, number, plus. */
   border: 0;
-  border-inline: 1px solid var(--color-border);
   background: transparent;
   color: var(--color-text);
   font-family: var(--font-mono);
@@ -3915,64 +3915,7 @@ button.reset {
   text-align: center;
 }
 
-.product-buy-stock {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: var(--fs-xs);
-  color: var(--color-stock);
-}
-
-.product-buy-stock::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-stock);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-stock) 18%, transparent);
-}
-
-.product-buy-stock.is-out {
-  color: var(--color-text-dim);
-}
-
-.product-buy-stock.is-out::before {
-  background: var(--color-text-dim);
-  box-shadow: none;
-}
-
-/* Coming-soon buy module: the price slot carries a hairline COMING SOON
-   plate instead of a figure; the stock dot goes gold ("in development"),
-   and the notify signup drops its section chrome to sit inside the card. */
-.product-buy-soon {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: var(--fs-sm);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  padding: 0.35rem 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
-  border-radius: var(--r-sm);
-  background: var(--color-gold-soft);
-  line-height: 1;
-}
-
-.product-buy.is-comingsoon .product-buy-stock {
-  color: var(--color-text-muted);
-}
-.product-buy.is-comingsoon .product-buy-stock::before {
-  background: var(--color-gold-fill);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold) 18%, transparent);
-}
-
 .product-buy-notify {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--sp-3);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -4235,15 +4178,6 @@ button.reset {
   color: #fff;
 }
 
-/* Idea-stage buy module: the concept pitch + repo CTA that replace the
-   price. Same mono/dim idiom as the SKU line. */
-.product-buy-idea-pitch {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  line-height: 1.6;
-  color: var(--color-text-dim);
-}
 .product-buy-idea-repo {
   display: inline-flex;
   align-items: center;
@@ -4925,16 +4859,21 @@ button.reset {
 th.is-active .spec-sheet-pick {
   cursor: default;
 }
-/* The Specs chapter: the table spans the chapter, heading and table on the
-   same left edge as every other chapter (founder 2026-10-30), the value
-   columns centred under their variant names. */
+/* The Specs chapter: heading and table one centred block, so the board art
+   behind it (centred on this column) sits in the middle of the page; the
+   value columns centred under their variant names (founder 2026-12-05). */
 section.chapter[data-centered] .chapter-body-col {
   grid-column: 1 / -1;
   width: 100%;
   max-width: 60rem;
+  margin-inline: auto;
+}
+.chapter[data-centered] .chapter-title {
+  text-align: center;
 }
 .chapter[data-centered] .spec-sheet {
   max-width: none;
+  margin-inline: auto;
 }
 .chapter[data-centered] .spec-sheet td,
 .chapter[data-centered] .spec-sheet thead th:not(:first-child) {
@@ -6440,12 +6379,9 @@ a.what-chain-chip:hover {
   border: 1px solid var(--color-border);
   border-radius: var(--r-md);
   padding: 1.25rem 1.4rem;
-  /* Hug the content instead of spanning the full body column; the card
-     otherwise trails ~450px of empty gradient past the copy. The links row
-     below is one horizontal line by design and sets the width when it is
-     wider than the 52ch body. */
-  width: fit-content;
-  max-width: 100%;
+  /* The full body column, the same width as the "Flash what you want"
+     card above it, so the two read as one stack. */
+  width: 100%;
   background:
     linear-gradient(
       180deg,
@@ -6469,11 +6405,6 @@ a.what-chain-chip:hover {
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-/* Three links on one line need a little more room than the 52ch body: let
-   the card take the whole body column and keep the row inside it. */
-.firmware-support {
-  min-width: min(100%, 36rem);
 }
 
 /* Buy-area aggregate line: stars + average + count, links to #reviews. */
@@ -13092,8 +13023,9 @@ html.hero-header-in .homepage-layout .site-header {
 
 .home-mobile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 1rem;
+  /* Two tiles per row on a phone, the same grid as the catalog. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 0.75rem;
 }
 .home-mobile-ledger {
   display: flex;

@@ -403,9 +403,16 @@
 }
 /* Three equal tiles: whole tile clickable (Link / a / a <details>
    summary for the optional ChatFPV tile), icon + title + one line. */
-.sp-tiles {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem
+/* Four tiles, one row on a wide screen (three left one orphan on a second
+   row), two by two on a tablet. */
+.sp-tiles {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem
 }
-.sp-tiles-2 {grid-template-columns: repeat(2, minmax(0, 1fr))
+@media (max-width: 1023px) {
+  .sp-tiles {grid-template-columns: repeat(2, minmax(0, 1fr))
+  }
+}
+/* Without the ChatFPV tile: three tiles, one row. */
+.sp-tiles-2 {grid-template-columns: repeat(3, minmax(0, 1fr))
 }
 @media (max-width: 640px) {
   .sp-tiles, .sp-tiles-2 {grid-template-columns: 1fr

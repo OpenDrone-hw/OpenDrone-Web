@@ -152,7 +152,7 @@ export function ProductItem({
   // Rendered as a SIBLING of the card link, never inside it - a form inside
   // an anchor is invalid HTML and hijacks the navigation click.
   const quickAddNode =
-    quickAdd && !comingSoon && !paused && !launchPending && !feature ? (
+    quickAdd && quickAdd.available && !comingSoon && !paused && !launchPending && !feature ? (
       <div className="product-card-quickadd">
           <AddToCartButton
             className="product-card-quickadd-btn"
@@ -196,15 +196,14 @@ export function ProductItem({
     product.variants.nodes.find((v) => v.campaign) ??
     null;
   const campaign = status === 'preorder' && !comingSoon && !paused ? (cardVariant?.campaign ?? null) : null;
-  const badge = paused ? (
-    <span className="product-card-badge is-soldout">
-      {copyText('product-chrome.buy_paused') ?? 'Not in production'}
-    </span>
-  ) : soldOut ? (
-    <span className="product-card-badge is-soldout">
-      {copyText('product-chrome.buy_stock_out') ?? 'Sold out'}
-    </span>
-  ) : campaign ? null : status === 'preorder' && !comingSoon ? (
+  // A card that cannot be ordered says so the way the product page does:
+  // dimmed, with a grey dot and the word under the name, never a pill.
+  const unavailable = paused
+    ? (copyText('product-chrome.buy_paused') ?? 'Not in production')
+    : soldOut
+      ? (copyText('product-chrome.buy_stock_out') ?? 'Sold out')
+      : null;
+  const badge = unavailable || campaign ? null : status === 'preorder' && !comingSoon ? (
       <span className="product-card-badge is-preorder">
         {copyText('product-chrome.card_badge_preorder')}
       </span>
@@ -318,7 +317,7 @@ export function ProductItem({
   const inner = (
     <>
       <div
-        className={`product-card-media${image ? '' : ' is-empty'}${
+        className={`product-card-media${image ? '' : ' is-empty'}${unavailable ? ' is-unavailable' : ''}${
           image && imagesAreRenders(product.handle) ? ' is-render' : ''
         }`}
       >
@@ -347,7 +346,9 @@ export function ProductItem({
           <h2 className="product-card-title">{displayTitle}</h2>
           {showPrice ? priceLabel(price.amount, price.currencyCode, fromPrice) : null}
         </div>
-        {campaign && !soldOut ? (
+        {unavailable ? (
+          <p className="product-card-ship is-later">{unavailable}</p>
+        ) : campaign ? (
           <ShipChip
             promise={campaign.shipPromise}
             className="product-card-ship"

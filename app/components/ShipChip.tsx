@@ -220,9 +220,11 @@ export function ShipChip({
 }) {
   const chip = shipChipText(promise, ifFunded);
   const geoText = useGeoShipText(promise);
+  // Batch 1 stock in a stock region: the line takes the in-stock (green) dot.
+  const inStock = useGeoInStock(null, promise);
   if (!chip) return null;
   return (
-    <small className={`ship-chip ${className}`} data-kind={chip.kind}>
+    <small className={`ship-chip ${className}`} data-kind={chip.kind} data-in-stock={inStock ? '' : undefined}>
       {(chip.kind === 'date' && geoText) || chip.text}
     </small>
   );
