@@ -1,6 +1,6 @@
 # Hero: exploded build
 
-How the homepage 3D hero is made and how it plays: a scroll-scrubbed film of the
+How the homepage 3D hero is made and how it plays: a scroll-driven film of the
 drone coming apart, the camera visiting each part, and the drone going back together.
 
 ```
@@ -23,9 +23,15 @@ app/components/hero/  (HomeFilm page, HeroFilm scene, shots, studio, assets)  ->
 ## What plays
 
 `HomeFilm` gives the desktop homepage one tall section (760vh); its sticky child is
-the stage. Native scroll through the section is the playhead (wheel, trackpad, keys
-and touch all work, nothing hijacks the wheel); `HeroFilm` damps it into the camera,
-the explode, the focus dim and the callouts.
+the stage. Scroll position through the section is the playhead; `HeroFilm` damps it
+into the camera, the explode, the focus dim and the callouts.
+
+Scroll steps from shot to shot. Inside the film one wheel or trackpad gesture moves
+to the next shot's hold and plays the move into it (a trackpad's momentum tail
+belongs to the same gesture); arrow keys, Page Up/Down and Space step the same way.
+A scrollbar drag or touch scroll moves freely and settles on the nearest shot once
+it stops. At the first and last shot the wheel goes on into the page, and a box
+that scrolls itself (the kit list) keeps its own wheel.
 
 The film is the shot list in `shots.ts`: each shot names what it frames (an
 `explode.json` group, optionally only some part kinds), the explode amount, the

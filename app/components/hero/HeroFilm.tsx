@@ -137,9 +137,113 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
     const onScroll = () => {
       readScroll();
       wake();
+      scheduleSettle();
     };
     addEventListener('scroll', onScroll, {passive: true});
     cleanup.push(() => removeEventListener('scroll', onScroll));
+
+    /* ------------------------------------------------------------ stepping
+     * One scroll gesture is one shot: the camera flies to the next part and
+     * holds there. The rest of the gesture (a trackpad's momentum tail
+     * included) is absorbed while the move plays; a new gesture during the
+     * move carries on to the shot after. Keys step too. Anything else that
+     * moves the page (scrollbar, touch, a smooth jump) is eased onto the
+     * nearest shot once it comes to rest, so the film never parks between
+     * two parts. Past either end the page scrolls as usual. */
+    const stopY = (i: number) => secTop + (i === 0 ? 0 : i === SEGS.length - 1 ? 1 : holdCentre(SEGS[i])) * secSpan;
+    const nearestStop = (y: number) => {
+      let best = 0;
+      for (let i = 1; i < SEGS.length; i++) if (Math.abs(stopY(i) - y) < Math.abs(stopY(best) - y)) best = i;
+      return best;
+    };
+    const inFilm = (y: number) => y >= secTop - 2 && y <= secTop + secSpan + 2;
+    let tween: {from: number; to: number; t0: number; dur: number; index: number} | null = null;
+    let tweenRaf = 0;
+    const easeIO = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+    const tweenStep = () => {
+      if (!tween) return;
+      const k = Math.min(1, (performance.now() - tween.t0) / tween.dur);
+      scrollTo({top: tween.from + (tween.to - tween.from) * easeIO(k), behavior: 'instant' as ScrollBehavior});
+      if (k < 1) tweenRaf = requestAnimationFrame(tweenStep);
+      else tween = null;
+    };
+    const goToStop = (index: number, fast = false) => {
+      const i = Math.max(0, Math.min(SEGS.length - 1, index));
+      const from = scrollY;
+      const to = stopY(i);
+      if (Math.abs(to - from) < 1) return;
+      // A move between neighbours takes its shot's travel weight in time; a
+      // settle onto the nearest shot is quick.
+      const w = SHOTS[i].travel || 1;
+      tween = {from, to, t0: performance.now(), dur: fast ? 450 : 700 + 600 * Math.min(1.6, w), index: i};
+      cancelAnimationFrame(tweenRaf);
+      tweenRaf = requestAnimationFrame(tweenStep);
+    };
+    cleanup.push(() => cancelAnimationFrame(tweenRaf));
+    let settleTimer = 0;
+    const scheduleSettle = () => {
+      clearTimeout(settleTimer);
+      if (tween) return;
+      settleTimer = window.setTimeout(() => {
+        if (tween || !inFilm(scrollY) || performance.now() - lastWheel < 300) return;
+        const i = nearestStop(scrollY);
+        if (Math.abs(stopY(i) - scrollY) > 3) goToStop(i, true);
+      }, 220);
+    };
+    cleanup.push(() => clearTimeout(settleTimer));
+    // A scrollable box under the pointer (the kit's list) keeps its own wheel.
+    const scrollsItself = (t: EventTarget | null, dy: number) => {
+      for (let n = t as HTMLElement | null; n && n !== sec; n = n.parentElement) {
+        if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) {
+          if (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true;
+        }
+      }
+      return false;
+    };
+    let lastWheel = 0;
+    let lastAbs = 0;
+    let gestureSpent = false;
+    let spentAt = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || failed) return;
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      if (!dy || !inFilm(scrollY) || scrollsItself(e.target, dy)) return;
+      const now = performance.now();
+      const gap = now - lastWheel;
+      const abs = Math.abs(dy);
+      // A new gesture: after a pause, a detented mouse notch, or a fresh flick
+      // rising out of a decaying momentum tail.
+      const fresh = gap > 200 || (gap > 80 && abs >= 40) || (gestureSpent && now - spentAt > 350 && abs >= 40 && lastAbs < 20 && abs > lastAbs * 2);
+      lastWheel = now;
+      lastAbs = abs;
+      if (fresh) gestureSpent = false;
+      const dir = dy > 0 ? 1 : -1;
+      const cur = tween ? tween.index : nearestStop(scrollY);
+      const atEnd = (dir > 0 && cur >= SEGS.length - 1) || (dir < 0 && cur <= 0);
+      // Past either end, and not in a move: the page scrolls on as usual.
+      if (atEnd && !tween && Math.abs(scrollY - stopY(cur)) < 3) return;
+      e.preventDefault();
+      if (gestureSpent || abs < 2) return;
+      gestureSpent = true;
+      spentAt = now;
+      goToStop(atEnd ? cur : cur + dir);
+    };
+    addEventListener('wheel', onWheel, {passive: false});
+    cleanup.push(() => removeEventListener('wheel', onWheel));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !inFilm(scrollY)) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable)) return;
+      const dir = ['ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey) ? 1 : ['ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey) ? -1 : 0;
+      if (!dir) return;
+      const cur = tween ? tween.index : nearestStop(scrollY);
+      const next = cur + dir;
+      if (next < 0 || next > SEGS.length - 1) return;
+      e.preventDefault();
+      goToStop(next);
+    };
+    addEventListener('keydown', onKey);
+    cleanup.push(() => removeEventListener('keydown', onKey));
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     // Layout above or inside the section can move (fonts, the kit resolving):
