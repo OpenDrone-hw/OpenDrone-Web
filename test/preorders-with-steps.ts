@@ -7,8 +7,8 @@ import fs from 'node:fs';
  * every SKU sells at retail. The steps stay a supported setting, so the
  * tests that check how they price, cap and count keep this copy of them.
  */
-export function preordersWithSteps(): Record<string, unknown> & {skus: Record<string, Record<string, unknown>>} {
-  const raw = JSON.parse(fs.readFileSync(new URL('../content/preorders.json', import.meta.url), 'utf8'));
+export function preordersWithSteps(): any {
+  const raw = JSON.parse(fs.readFileSync(new URL('../content/preorders.json', import.meta.url), 'utf8')) as {priceTiers: unknown; skus: Record<string, Record<string, unknown>>};
   raw.priceTiers = [{upTo: 100, off: 0.2}, {upTo: 250, off: 0.1}];
   for (const sku of ['OPENMOTOR-1604', 'OPENMOTOR-1604-4S', 'OPENMOTOR-2306', 'OPENMOTOR-2306-4S']) {
     if (raw.skus[sku]) raw.skus[sku].priceTiers = [{upTo: 250, off: 0.2}, {upTo: 1000, off: 0.1}];
