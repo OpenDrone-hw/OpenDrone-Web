@@ -411,3 +411,273 @@
   text-decoration: underline;
   text-underline-offset: 3px
 }
+
+/* ------------------------------------------------------------------ film
+   The desktop homepage film (components/hero). The drone is the page: the
+   overlay is the opening line, one callout per part and the kit at the end.
+   --film-open and --film-end are set per frame by HeroFilm. */
+.film {
+  position: relative;
+  background: #0b0a09;
+  --film-open: 1;
+  --film-end: 0;
+}
+.film-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.film-canvas {
+  position: absolute;
+  inset: 0;
+}
+.film-canvas canvas {
+  transition: opacity 0.9s ease;
+}
+.film-error {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  font: 12px var(--font-mono);
+  color: #ff8574;
+}
+/* Lens falloff and film grain: the grain also breaks up banding in the dark
+   gradients of the background and the carbon. */
+.film-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.film-grain {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Opening shot: bottom left, over the darkest part of the frame. */
+.film-open {
+  position: absolute;
+  left: clamp(1.5rem, 5vw, 5rem);
+  bottom: clamp(2rem, 9vh, 6rem);
+  max-width: 34rem;
+  opacity: var(--film-open);
+  transform: translateY(calc((1 - var(--film-open)) * -24px));
+  visibility: hidden;
+}
+.film[data-open] .film-open {
+  visibility: visible;
+}
+.film-open__mark {
+  margin: 0;
+  line-height: 0;
+}
+.film-open__mark .hero-wordmark-svg {
+  height: clamp(2.6rem, 4.6vw, 4.4rem);
+  width: auto;
+}
+.film-open__line {
+  margin: 1.1rem 0 0;
+  font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--color-text) 78%, transparent);
+  text-wrap: balance;
+}
+.film-open__actions {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  margin-top: 1.9rem;
+}
+.film-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.8rem 1.6rem;
+  border-radius: var(--r-pill, 999px);
+  background: var(--color-gold);
+  color: #141210;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.film-btn:hover {
+  background: var(--color-gold-hover);
+}
+.film-btn:active {
+  transform: translateY(1px);
+}
+.film-link {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  transition: color 0.2s ease;
+}
+.film-link:hover {
+  color: var(--color-text);
+}
+.film-btn:focus-visible,
+.film-link:focus-visible,
+.film-size:focus-visible,
+.film-caption__link:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+}
+
+/* A thin scroll cue: a line that keeps drawing downward. */
+.film-cue {
+  position: absolute;
+  right: clamp(1.5rem, 5vw, 5rem);
+  bottom: clamp(2rem, 9vh, 6rem);
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  opacity: var(--film-open);
+}
+.film-cue__line {
+  position: relative;
+  width: 1px;
+  height: 3rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-text) 15%, transparent);
+}
+.film-cue__line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-text-muted);
+  animation: film-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes film-cue {
+  0% { transform: translateY(-100%); }
+  60%, 100% { transform: translateY(100%); }
+}
+
+/* Part callouts: a mono drawing label with a leader line to the part. */
+.film-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.film-leaders line {
+  stroke: color-mix(in srgb, var(--color-text) 55%, transparent);
+  stroke-width: 1;
+  opacity: 0;
+}
+.film-leaders circle {
+  fill: var(--color-gold);
+  opacity: 0;
+}
+.film-caption {
+  position: absolute;
+  left: clamp(1.5rem, 6vw, 6rem);
+  top: 50%;
+  margin-top: -4rem;
+  width: min(22rem, 30vw);
+  will-change: opacity, transform;
+}
+.film-caption__index {
+  margin: 0 0 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.film-caption__title {
+  margin: 0;
+  font-size: clamp(1.9rem, 2.9vw, 2.8rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  color: var(--color-text);
+}
+.film-caption__note {
+  margin: 0.8rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--color-text) 62%, transparent);
+}
+.film-caption__link {
+  display: inline-block;
+  margin-top: 1.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+/* Last shot: the rebuilt drone on the left, the kit on the right. */
+.film-end {
+  position: absolute;
+  right: clamp(1.5rem, 4vw, 4rem);
+  top: calc(var(--header-height, 72px) + 1.5rem);
+  bottom: 2rem;
+  width: min(25rem, 34vw);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.1rem;
+  opacity: var(--film-end);
+  transform: translateX(calc((1 - var(--film-end)) * 32px));
+  visibility: hidden;
+  pointer-events: none;
+}
+.film[data-end] .film-end {
+  visibility: visible;
+  pointer-events: auto;
+}
+.film-end__title {
+  margin: 0;
+  font-size: clamp(2rem, 3.2vw, 3.1rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--color-text);
+}
+.film-end__sizes {
+  display: flex;
+  gap: 1.25rem;
+}
+.film-size {
+  padding: 0.35rem 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.film-size.is-active {
+  color: var(--color-text);
+  border-bottom-color: var(--color-gold);
+}
+.film-end__kit {
+  min-height: 0;
+  overflow: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-cue__line::after { animation: none; }
+  .film-canvas canvas { transition: none; }
+}

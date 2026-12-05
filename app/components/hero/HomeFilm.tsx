@@ -1,0 +1,173 @@
+import {Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {Await} from 'react-router';
+import {Link} from '~/components/nav';
+import {Txt} from '~/components/Txt';
+import {HeroWordmark} from '~/components/HeroWordmark';
+import {HeroBuildGuide} from '~/components/HeroBuildGuide';
+import {HeroBuildChoice} from '~/components/HeroBuildChoice';
+import {HeroStackOffer} from '~/components/HeroStackOffer';
+import {SceneErrorBoundary} from '~/components/SceneErrorBoundary';
+import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
+import type {HeroBuild} from '~/lib/hero-build';
+
+/*
+ * The desktop homepage: one film. A tall section scrolls a sticky full-screen
+ * stage; the drone is the page. Overlay budget: the opening line and two
+ * actions on the first shot, one annotated caption per part (HeroFilm), and the
+ * kit beside the rebuilt drone on the last shot. Nothing else sits on the film.
+ */
+
+// three.js and the scene are a large chunk: only desktops with a real GPU load it.
+const HeroFilm = lazy(() => import('./HeroFilm').then((m) => ({default: m.HeroFilm})));
+
+/** Screen heights of scroll the whole film takes: about one per shot. */
+const FILM_VH = 1000;
+
+let gpu: boolean | undefined;
+const SOFTWARE_GL = /swiftshader|llvmpipe|software|basic render/i;
+export function hasHardwareWebGL() {
+  if (gpu !== undefined) return gpu;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2', {failIfMajorPerformanceCaveat: true});
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    gpu = !!gl && !SOFTWARE_GL.test(name);
+  } catch {
+    gpu = false;
+  }
+  return gpu;
+}
+
+const subscribeReduced = (cb: () => void) => {
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+
+export function HomeFilm({
+  heroBuilds,
+  stackOffer,
+  fallback,
+}: {
+  heroBuilds: HeroBuild[] | Promise<HeroBuild[]>;
+  stackOffer: boolean;
+  /** The static homepage, for desktops without a hardware GPU. */
+  fallback: React.ReactNode;
+}) {
+  const section = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<string>(DEFAULT_HERO_SIZE);
+  // null until the client has checked for a GPU: the shell renders the opening.
+  const [can3D, setCan3D] = useState<boolean | null>(null);
+  const reduced = useSyncExternalStore(
+    subscribeReduced,
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+    () => false,
+  );
+
+  useEffect(() => {
+    setCan3D(hasHardwareWebGL());
+    const asked = buildSizeFromSearch(location.search);
+    if (asked) setSize(asked);
+  }, []);
+
+  // Deep links from product pages (/#fc, /#motors, /#build) land on that shot.
+  useEffect(() => {
+    const hash = location.hash.slice(1).toLowerCase();
+    if (!hash || !section.current) return;
+    void import('./HeroFilm').then(({shotScroll}) => {
+      const f = shotScroll(hash);
+      const sec = section.current;
+      if (f === null || !sec) return;
+      const top = sec.getBoundingClientRect().top + scrollY;
+      scrollTo({top: top + f * (sec.offsetHeight - innerHeight), behavior: 'instant' as ScrollBehavior});
+    });
+  }, []);
+
+  const toEnd = (e: React.MouseEvent) => {
+    const sec = section.current;
+    if (!sec) return;
+    e.preventDefault();
+    const top = sec.getBoundingClientRect().top + scrollY;
+    scrollTo({top: top + sec.offsetHeight - innerHeight, behavior: reduced ? 'instant' as ScrollBehavior : 'smooth'});
+  };
+
+  if (can3D === false) return <>{fallback}</>;
+  return (
+    <div className="film" ref={section} style={{height: `${FILM_VH}vh`}} data-open="">
+      <div className="film-stage">
+        {can3D ? (
+          <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
+            <Suspense fallback={null}>
+              <HeroFilm model={`od${size}`} section={section} reduced={reduced} />
+            </Suspense>
+          </SceneErrorBoundary>
+        ) : null}
+        <div className="film-vignette" aria-hidden="true" />
+        <div className="film-grain" aria-hidden="true" />
+
+        <div className="film-open">
+          <h1 className="film-open__mark" aria-label="OpenDrone">
+            <HeroWordmark progress={1} className="is-filled" />
+          </h1>
+          <Txt id="home.film_line" as="p" className="film-open__line" fallback="Open-source drone parts, designed in Belgium." />
+          <div className="film-open__actions">
+            <a href="#build" className="film-btn" onClick={toEnd}>
+              <Txt id="home.film_cta" fallback="Build one" />
+            </a>
+            <Link prefetch="intent" to="/products" className="film-link">
+              <Txt id="home.shop" fallback="Shop" />
+              <span aria-hidden="true"> →</span>
+            </Link>
+          </div>
+        </div>
+        {can3D ? (
+          <div className="film-cue" aria-hidden="true">
+            <Txt id="home.scroll_hint" fallback="scroll to explore" />
+            <span className="film-cue__line" />
+          </div>
+        ) : null}
+
+        <div className="film-end" id="build">
+          <Txt id="home.film_end" as="p" className="film-end__title" fallback="Build it yourself." />
+          <div className="film-end__sizes" role="group" aria-label="Airframe size">
+            {HERO_AIRFRAMES.map((a) => (
+              <button
+                key={a.key}
+                type="button"
+                className={`film-size${a.key === size ? ' is-active' : ''}`}
+                aria-pressed={a.key === size}
+                onClick={() => setSize(a.key)}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+          <div className="film-end__kit">
+            <Suspense fallback={null}>
+              <Await resolve={heroBuilds}>
+                {(builds) => {
+                  const build = builds.find((b) => b.size === size);
+                  if (!build)
+                    return (
+                      <Link to="/products" className="film-link">
+                        <Txt id="home.build_browse" fallback="Browse parts" />
+                      </Link>
+                    );
+                  return build.choice ? (
+                    <HeroBuildChoice key={build.id} build={build} />
+                  ) : (
+                    <>
+                      <HeroStackOffer key={`${build.id}-stack`} build={build} show={stackOffer} />
+                      <HeroBuildGuide key={build.id} build={build} />
+                    </>
+                  );
+                }}
+              </Await>
+            </Suspense>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
