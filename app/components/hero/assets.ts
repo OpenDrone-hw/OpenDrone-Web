@@ -158,27 +158,37 @@ export async function loadAssembly(
       if (!r.ok) throw new Error(`${c.file} ${r.status}`);
       return r.arrayBuffer();
     });
-  const downloads: Array<Promise<ArrayBuffer>> = [];
-  downloads[0] = fetchGlb(chunks[0], 'high');
-  void downloads[0].catch(() => {});
-  let next = 1;
+  // One deferred per chunk, settled when its download finishes. The first goes
+  // out alone; after it lands, at most three are in flight, in build order.
+  const settle: Array<{resolve: (b: ArrayBuffer) => void; reject: (e: unknown) => void}> = [];
+  const downloads = chunks.map(
+    (_, i) =>
+      new Promise<ArrayBuffer>((resolve, reject) => {
+        settle[i] = {resolve, reject};
+      }),
+  );
+  for (const d of downloads) void d.catch(() => {});
+  let next = 0;
+  let inFlight = 0;
+  let firstPending = true;
   const launch = () => {
-    while (next < chunks.length && next <= downloads.filter(Boolean).length + 2) {
+    while (next < chunks.length && inFlight < (firstPending ? 1 : 3)) {
       const i = next++;
-      downloads[i] = fetchGlb(chunks[i], 'low');
-      void downloads[i].catch(() => {});
+      inFlight++;
+      fetchGlb(chunks[i], i === 0 ? 'high' : 'low')
+        .then(settle[i].resolve, settle[i].reject)
+        .finally(() => {
+          inFlight--;
+          if (i === 0) firstPending = false;
+          if (!signal.aborted) launch();
+        });
     }
   };
-  void downloads[0].finally(launch).catch(() => {});
+  launch();
 
-  opts.onStart?.(assembly);
   let asm: THREE.Group | null = null;
+  opts.onStart?.(assembly);
   for (let i = 0; i < chunks.length; i++) {
-    while (!downloads[i]) {
-      launch();
-      await new Promise((r) => setTimeout(r, 16));
-      if (signal.aborted) throw new DOMException('aborted', 'AbortError');
-    }
     const g = await loader.parseAsync(await downloads[i], `/models/${folder}/`);
     if (signal.aborted) throw new DOMException('aborted', 'AbortError');
     const src = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;

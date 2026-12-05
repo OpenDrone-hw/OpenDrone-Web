@@ -106,7 +106,8 @@ export function HomeFilm({
     endHeading.current?.focus({preventScroll: true});
   };
 
-  if (can3D === false) return <>{fallback}</>;
+  // The static page clears the fixed site header itself only on phones.
+  if (can3D === false) return <div className="film-fallback">{fallback}</div>;
   return (
     <>
     <div className="film" ref={section} style={{height: `${FILM_VH}vh`}} data-open="">
@@ -114,13 +115,6 @@ export function HomeFilm({
         <Txt id="home.film_skip" fallback="Skip to the parts list" />
       </a>
       <div className="film-stage">
-        {can3D ? (
-          <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
-            <Suspense fallback={null}>
-              <HeroFilm model={`od${size}`} section={section} reduced={reduced} />
-            </Suspense>
-          </SceneErrorBoundary>
-        ) : null}
         <div className="film-vignette" aria-hidden="true" />
         <div className="film-grain" aria-hidden="true" />
 
@@ -150,13 +144,27 @@ export function HomeFilm({
           </p>
         </div>
         {can3D ? (
+          <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
+            <Suspense fallback={null}>
+              <HeroFilm model={`od${size}`} section={section} reduced={reduced} onFailed={() => setCan3D(false)} />
+            </Suspense>
+          </SceneErrorBoundary>
+        ) : null}
+        {can3D ? (
           <div className="film-cue" aria-hidden="true">
             <Txt id="home.scroll_hint" fallback="scroll to explore" />
             <span className="film-cue__line" />
           </div>
         ) : null}
 
-        <div className="film-end" id="build" onFocus={() => toEnd(null, false)}>
+        <div
+          className="film-end"
+          id="build"
+          onFocus={(e) => {
+            // Keyboard focus only: a mouse click in the kit must not move the page.
+            if ((e.target as HTMLElement).matches(':focus-visible')) toEnd(null, false);
+          }}
+        >
           <p className="film-end__title" ref={endHeading} tabIndex={-1}>
             <Txt id="home.film_end" fallback="Choose your parts." />
           </p>
@@ -173,7 +181,8 @@ export function HomeFilm({
               </button>
             ))}
           </div>
-          <div className="film-end__kit">
+          {/* hero-buy--guide carries the kit's list caps and type sizes (site-ui.css). */}
+          <div className="film-end__kit hero-buy--guide">
             <Suspense fallback={null}>
               <Await resolve={heroBuilds}>
                 {(builds) => {

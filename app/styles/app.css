@@ -12513,103 +12513,17 @@ body:has(.cart-added-overlay) .buy-rail.is-pinned {
     animation: none;
   }
 }
-.hero-size-slider__thumb.is-busy .hero-size-slider__thumb-label {
-  padding-right: 1.2rem;
-}
 
 @keyframes hero-size-spin {
   to {
     transform: rotate(360deg);
   }
 }
-.hero-load-overflow {
-  position: relative;
-  z-index: 35;
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  pointer-events: none;
-  opacity: 0;
-  animation: hero-overflow-in 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  white-space: nowrap;
-  transition: opacity 0.5s ease-out;
-}
-
-.hero-load-overflow.is-hidden {
-  opacity: 0 !important;
-}
 
 @keyframes hero-overflow-in {
   to {
     opacity: 1;
   }
-}
-.hero-tagline {
-  position: absolute;
-  top: calc(var(--header-height) + 1.5rem);
-  left: 2.5rem;
-  z-index: 20;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  transform: translateY(-6px);
-  transition: transform 0.6s ease-out 0.4s;
-  pointer-events: none;
-}
-
-.hero-tagline.is-visible {
-  transform: translateY(0);
-}
-.hero-actions {
-  position: absolute;
-  bottom: 2.5rem;
-  right: 2.5rem;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  transform: translateY(8px);
-  transition: transform 0.6s ease-out 0.5s;
-  pointer-events: none;
-}
-
-.hero-actions.is-visible {
-  transform: translateY(0);
-  pointer-events: auto;
-}
-.hero-github {
-  position: absolute;
-  bottom: calc(var(--hero-strip-mid, 76px) - 32px);
-  left: calc(2.5rem + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem);
-  z-index: 25;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* 64px muted, not 88px solid: a quiet side-door, not a second focal
-     point competing with the 3D scene. Full presence returns on hover. */
-  width: 64px;
-  height: 64px;
-  color: var(--color-text-muted);
-  /* Hidden resting state: parked below the bottom edge. The is-visible
-     class glides it up from there. */
-  transform: translateY(150%);
-  opacity: 0;
-  /* Not focusable while it is parked out of sight. */
-  visibility: hidden;
-  transition: color 0.2s ease;
-  pointer-events: none;
-}
-.hero-github.is-visible {
-  visibility: visible;
-  opacity: 1;
-  pointer-events: auto;
-  animation: island-splash-bottom 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes island-splash-left {
   0% {
@@ -12629,237 +12543,6 @@ body:has(.cart-added-overlay) .buy-rail.is-pinned {
   100% {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-github,
-  .hero-github.is-visible,
-  .hero-buy,
-  .hero-buy.is-visible {
-    animation: none;
-    transform: none;
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
-.hero-action-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-width: 26rem; /* 30% wider than the old 20rem anchor */
-  padding: 1rem 2.25rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  border-radius: var(--r-xs);
-  transition: background-color 0.2s ease;
-}
-
-.hero-action-primary:hover {
-  background: var(--color-gold-fill-hover);
-  color: var(--color-on-accent);
-}
-
-.hero-action-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 54px;
-  height: 54px;
-  border: 1px solid color-mix(in srgb, var(--color-text-muted) 30%, transparent);
-  color: var(--color-text);
-  border-radius: var(--r-xs);
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-
-.hero-action-secondary:hover {
-  border-color: color-mix(in srgb, var(--color-gold) 60%, transparent);
-  color: var(--color-text);
-}
-.hero-showcase {
-  pointer-events: auto;
-  width: min(620px, 92vw);
-  padding: var(--sp-4);
-}
-.hero-showcase-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  margin-bottom: var(--sp-3);
-}
-.hero-showcase-title {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: var(--color-text-muted);
-}
-.hero-showcase-all {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.08em;
-  color: var(--color-gold);
-  transition: color 0.15s ease;
-}
-.hero-showcase-all:hover {
-  color: var(--color-gold-hover);
-}
-.hero-showcase-loading {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: var(--sp-4);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--color-text-muted);
-}
-.hero-buy {
-  position: absolute;
-  /* The Shop button (~52px tall: 2rem padding + ~20px line) centres on the
-     bottom strip's shared line, same as the wordmark and the rail. */
-  bottom: calc(var(--hero-strip-mid, 76px) - 26px);
-  right: 2.5rem;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-  /* Hidden resting state: parked below the bottom edge. is-visible glides it
-     up from there. */
-  transform: translateY(150%);
-  opacity: 0;
-  pointer-events: none;
-}
-.hero-buy.is-visible {
-  opacity: 1;
-  animation: island-splash-bottom 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.hero-buy-btn {
-  pointer-events: auto;
-}
-.hero-buy-swap {
-  position: relative;
-}
-.hero-buy-stack {
-  display: flex;
-  flex-direction: column-reverse;
-  /* gap:0: a fixed gap would reserve space for the collapsed (0-height) cards
-     and leave a phantom band above the button. Inter-card spacing is instead
-     baked into each card's reveal (inline margin scaled by progress). */
-  gap: 0;
-  /* Cross-slide zoom dip scales from the bottom (the bubble/Shop anchor) so the
-     stack's base stays put while it pulls back mid-swap. */
-  transform-origin: bottom center;
-  will-change: transform, opacity;
-}
-.hero-reveal-card {
-  --r: clamp(0, calc((var(--hero-p, 0) - var(--lo, 1)) / var(--win, 1)), 1);
-  max-height: calc(var(--r) * 7.5rem);
-  margin-top: calc(var(--r) * 0.55rem);
-  opacity: var(--r);
-  transform: translateY(calc((1 - var(--r)) * 28px));
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.85rem 1rem;
-  overflow: hidden;
-  /* No backdrop-filter: this card's max-height/opacity are scrubbed inline
-     every scroll frame, and a live blur would re-composite on each of those
-     frames. --pod-bg-strong already provides the legibility (same trade as
-     the header pill, see the GPU note above .site-header-main). */
-  background: var(--pod-bg-strong);
-  border: 1px solid var(--pod-border);
-  border-radius: var(--r-md);
-  box-shadow: var(--pod-shadow);
-  color: var(--color-text);
-  transition: border-color 0.15s ease;
-}
-.hero-reveal-card:hover {
-  border-color: color-mix(in srgb, var(--color-gold) 50%, transparent);
-}
-.hero-reveal-media {
-  flex: 0 0 auto;
-  width: 4.25rem;
-  height: 4.25rem;
-  border-radius: var(--r-sm);
-  overflow: hidden;
-  background: var(--color-bg-elevated);
-  display: grid;
-  place-items: center;
-}
-.hero-reveal-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.hero-reveal-ph {
-  width: 100%;
-  height: 100%;
-  background: var(--color-bg-card);
-}
-.hero-reveal-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.hero-reveal-title {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hero-reveal-sub {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-.hero-reveal-price {
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: var(--fs-md);
-  color: var(--color-gold);
-}
-.hero-reveal-soon {
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  /* On the dark reveal card, use full-brightness brand gold so the badge
-     pops. */
-  color: var(--color-gold-bright);
-}
-@media (max-width: 640px) {
-  .hero-tagline {
-    top: calc(var(--header-height) + 1rem);
-    left: 1.5rem;
-    font-size: 0.7rem;
-  }
-  .hero-actions {
-    bottom: 1.5rem;
-    right: 1.5rem;
-    gap: 0.5rem;
-  }
-  .hero-action-primary {
-    padding: 0.75rem 1.5rem;
-    font-size: 0.85rem;
-  }
-  .hero-action-secondary {
-    width: 46px;
-    height: 46px;
   }
 }
 .incutec-hint {
@@ -12895,11 +12578,6 @@ body:has(.cart-added-overlay) .buy-rail.is-pinned {
   transform: rotate(45deg);
   border-radius: 1px;
 }
-html.hero-incutec-hint .incutec-hint {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
 .incutec-hint:hover,
 .incutec-hint:focus-visible {
   /* Keep the dark ink: the global `a:hover` would otherwise recolor the text
@@ -12917,14 +12595,8 @@ html.perf-lite .home-mobile-board-float--front,
 html.perf-lite .home-mobile-board-float--rear {
   animation-play-state: paused !important;
 }
-
-html.hero-header-in .homepage-layout .site-header {
-  transform: translateY(0);
-  opacity: 1;
-}
 @media (prefers-reduced-motion: reduce) {
-  .homepage-layout .site-header,
-  html.hero-header-in .homepage-layout .site-header {
+  .homepage-layout .site-header {
     transform: none;
     opacity: 1;
     transition: none;
@@ -13116,137 +12788,11 @@ html.hero-header-in .homepage-layout .site-header {
     font-size: 12px;
   }
 }
-.hp-stage {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: auto;
-}
-.hp-loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.7rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-text-dim);
-  pointer-events: none;
-}
-.hp-copy {
-  position: absolute;
-  right: clamp(20px, 5vw, 96px);
-  top: clamp(120px, 19vh, 210px);
-  /* Wider measure (2026-08-12, maintainer): the copy owns this side of the stage,
-     let it breathe instead of wrapping tight at 34ch. */
-  max-width: min(46ch, 38vw);
-  animation: hp-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
 @keyframes hp-in {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: none; }
 }
-.hp-title {
-  font-size: clamp(1.6rem, 3.4vw, 2.7rem);
-  line-height: 1.08;
-  margin: 0 0 0.7rem;
-  color: var(--color-text);
-  /* Product names read as one line, always (OpenFC-Lite-Mini must not
-     break); the widened panel above gives them the room. */
-  white-space: nowrap;
-}
-.hp-note {
-  font-size: 0.95rem;
-  line-height: 1.55;
-  color: var(--color-text-muted);
-  margin: 0;
-}
-.hp-explain {
-  font-size: 1rem;
-  line-height: 1.6;
-  color: var(--color-text-muted);
-  margin: 0.7rem 0 0;
-}
-.hp-connect {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.72rem;
-  line-height: 1.5;
-  letter-spacing: 0.04em;
-  color: var(--color-text-dim);
-  margin: 0.7rem 0 0;
-}
-.hp-copy-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.75rem;
-  font-size: 0.85rem;
-  color: var(--color-accent);
-  text-decoration: none;
-}
-.hp-copy-link:hover,
-.hp-copy-link:focus-visible {
-  text-decoration: underline;
-}
-.hp-copy-link svg {
-  flex: none;
-}
-.hp-hint {
-  position: absolute;
-  left: 50%;
-  /* Below the rail, which now sits on the bottom strip's shared line. */
-  bottom: 10px;
-  transform: translateX(-50%);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.6rem;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--color-text-dim);
-  animation: hp-bob 2.4s ease-in-out infinite;
-}
 @keyframes hp-bob { 0%,100% {opacity:.4; transform:translate(-50%,0);} 50% {opacity:.9; transform:translate(-50%,4px);} }
-.hp-after {
-  min-height: 60vh;
-  display: grid;
-  place-items: center;
-  color: var(--color-text-muted);
-  padding: 4rem 1rem;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hp-copy, .hp-hint { animation: none; }
-}
-@media (max-width: 720px) {
-  .hp-copy { right: 16px; left: 16px; max-width: none; top: auto; bottom: 130px; }
-}
-.hp-fallback {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hp-stage:not(:has(canvas:not([data-hero-snapshot]))) .hp-fallback {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-  white-space: normal;
-  display: grid;
-  gap: 1.75rem;
-  max-width: 60ch;
-  margin: 0 auto;
-  padding: 6rem 1.25rem;
-}
-.hp-stage:not(:has(canvas:not([data-hero-snapshot]))) { height: auto; min-height: 60vh; }
-.hp-stage:not(:has(canvas:not([data-hero-snapshot]))) .hp-copy { display: none; }
-.hp-fallback h3 { font-size: 1.15rem; margin: 0 0 0.3rem; color: var(--color-text); }
-.hp-fallback p { margin: 0; color: var(--color-text-muted); }
 
 /* Product page chapters, ported from 75548a4 (the approved chapter layout). */
 @media (max-width: 959px) {

@@ -101,12 +101,12 @@ tier), accessory rows in `content/accessories.json`. Keys named in a
 `placeholders` array are values awaiting the final figure, never marked on the
 page; `npm run specs:placeholders` lists them.
 
-**Homepage hero.** A three.js scene (`app/components/HeroDroneScene.tsx`) plays
-the Onshape assembly, exported as one GLB and chunked by
-`scripts/hero-assets/build-hero.mjs` into `public/models/<design>/`. It loads
-only on desktop with `prefers-reduced-motion: no-preference`; everyone else
-gets a static splash, and every beat's copy is plain DOM text. Pipeline and
-tuning: [hero-studio.md](hero-studio.md).
+**Homepage hero.** A scroll-scrubbed three.js film (`app/components/hero/`) of
+the drone coming apart and the camera visiting each part, built from the CAD
+assembly by `scripts/hero-assets/explode/` into `public/models/<design>/`. It
+loads only on desktops with a hardware GPU; phones and the rest get the static
+homepage, and every callout is plain DOM text. Pipeline and tuning:
+[hero-studio.md](hero-studio.md).
 
 **Timeline.** `/timeline` combines a curated list in `app/routes/timeline.tsx`
 with `timeline-ledger.json` on this repository's unprotected `data` branch,

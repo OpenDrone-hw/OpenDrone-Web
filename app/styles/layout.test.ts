@@ -97,13 +97,6 @@ describe('order cards and the pinned buy bar keep clear of other content', () =>
       '.pdp-build .hero-build-guide needs padding: 0',
     );
   });
-
-  it('hides the hero beat copy where the stack offer makes the card column cover it', () => {
-    const rule = UI.match(/@media \(max-height: (\d+)px\) and \(min-width: 769px\) \{\s*\.homepage:has\(\.hero-stack-offer\) \.hp-copy \{ display: none; \}/);
-    assert.ok(rule, 'the stack offer rule for .hp-copy is missing');
-    // Card column 725 px + 36 px bottom offset + the copy down to 264 px + 12 px clear.
-    assert.ok(Number(rule[1]) >= 1037, 'the copy must be hidden on every height where the cards reach it');
-  });
 });
 
 describe('buy now or pre-order blocks', () => {
@@ -172,11 +165,7 @@ describe('buy now or pre-order blocks', () => {
     assert.match(plain, /\.buy-rail\.is-pinned \.buybox\.is-later \.buybox-status \{ display: flex;/);
   });
 
-  it('hides the hero beat copy on every height where the pre-order block reaches it', () => {
-    const hide = plain.match(/@media \(max-height: (\d+)px\) and \(min-width: 769px\) \{\s*\.homepage:has\(\.hero-build-choice\) \.hp-copy \{ display: none; \}/);
-    assert.ok(hide, 'the rule for .hp-copy beside the build block is missing');
-    // Block up to 590 px + 36 px bottom offset + the copy down to 264 px + 12 px clear.
-    assert.ok(Number(hide[1]) >= 902);
+  it('caps the pre-order list so the block fits a short laptop', () => {
     const list = plain.match(/\.hero-buy--guide \.hero-build-choice \.hero-build-parts \{ max-height: min\((\d+)px, calc\(100svh - (\d+)px\)\); \}/);
     assert.ok(list, 'the block needs its own list height');
     // On the shortest guarded laptop (768 px) the block must end above the header's 180 px zone.

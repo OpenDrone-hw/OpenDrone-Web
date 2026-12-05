@@ -33,11 +33,12 @@ const MAX_DPR = 1.75;
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const SEGS = timeline(SHOTS);
 
-export const SHOT_IDS = SHOTS.map((s) => s.id);
 
 /** Scroll fraction (0..1) of a shot's hold, for deep links (/#fc, /#motors). */
 export function shotScroll(hash: string): number | null {
-  const id = hash === 'motors' ? 'motor' : hash === 'build' ? 'built' : hash;
+  // Product pages and short links use these names for the same places.
+  const alias: Record<string, string> = {motors: 'motor', radio: 'rx', build: 'built', 'build-guide': 'built', kit: 'built', parts: 'built'};
+  const id = alias[hash] ?? hash;
   const i = SHOTS.findIndex((s) => s.id === id);
   return i < 0 ? null : holdCentre(SEGS[i]);
 }
@@ -62,16 +63,22 @@ export type HeroFilmProps = {
   section: RefObject<HTMLElement | null>;
   reduced?: boolean;
   onReady?: () => void;
+  /** The film cannot run (load failed, context lost, frame threw): show the static page. */
+  onFailed?: () => void;
 };
 
-export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmProps) {
+export function HeroFilm({model, section, reduced: reducedProp = false, onReady, onFailed}: HeroFilmProps) {
   const host = useRef<HTMLDivElement>(null);
   const captionRefs = useRef<Array<HTMLDivElement | null>>([]);
   const lineRefs = useRef<Array<SVGLineElement | null>>([]);
   const dotRefs = useRef<Array<SVGCircleElement | null>>([]);
   const focusShot = useRef<((i: number) => void) | null>(null);
   const [beats, setBeats] = useState<BeatCopy[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  // Read every frame, so a change of preference never rebuilds the GPU context.
+  const reducedRef = useRef(reducedProp);
+  reducedRef.current = reducedProp;
+  const failedRef = useRef(onFailed);
+  failedRef.current = onFailed;
 
   useEffect(() => {
     const el = host.current;
@@ -82,6 +89,14 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
     const controller = new AbortController();
     cleanup.push(() => controller.abort());
     const TEST = new URLSearchParams(location.search).has('herotest');
+    let failed = false;
+    const fail = (why: unknown) => {
+      if (failed || disposed) return;
+      failed = true;
+      console.error('[hero]', why);
+      stop();
+      failedRef.current?.();
+    };
 
     const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
     renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
@@ -109,6 +124,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
       camera.aspect = W / H;
       camera.updateProjectionMatrix();
       measureScroll();
+      readScroll();
       wake();
     };
 
@@ -134,12 +150,29 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
     cleanup.push(() => removeEventListener('scroll', onScroll));
     const ro = new ResizeObserver(resize);
     ro.observe(el);
-    cleanup.push(() => ro.disconnect());
+    // Layout above or inside the section can move (fonts, the kit resolving):
+    // keep the scroll mapping true.
+    const roPage = new ResizeObserver(() => {
+      measureScroll();
+      readScroll();
+      wake();
+    });
+    roPage.observe(document.body);
+    cleanup.push(() => {
+      ro.disconnect();
+      roPage.disconnect();
+    });
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      fail('webgl context lost');
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onLost);
+    cleanup.push(() => renderer.domElement.removeEventListener('webglcontextlost', onLost));
 
     // A breath of hand-held life: the view leans a degree toward the pointer.
     const lean = {x: 0, y: 0, tx: 0, ty: 0};
     const onPointer = (e: PointerEvent) => {
-      if (reduced) return;
+      if (reducedRef.current) return;
       lean.tx = (e.clientX / innerWidth) * 2 - 1;
       lean.ty = (e.clientY / innerHeight) * 2 - 1;
       wake();
@@ -267,11 +300,14 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
       if (!t) {
         const src = m as THREE.MeshStandardMaterial;
         t = src.clone();
+        // With envMap null three uses scene.environmentIntensity and ignores
+        // envMapIntensity, so the dim would never reach the reflections.
+        t.envMap = studio.env;
         t.userData = {
           normal: src,
           colour: src.color.clone(),
           metal: src.metalness,
-          env: src.envMapIntensity,
+          env: scene.environmentIntensity,
           coat: (src as THREE.MeshPhysicalMaterial).clearcoat ?? 0,
         };
         twins.set(m, t);
@@ -355,16 +391,21 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
       const key = String(shotIdx);
       if (key === dimKey || !asm) return;
       dimKey = key;
+      lastBright = -1;
       for (const m of [...dimmed, ...ghosted]) m.material = (m.material as THREE.Material).userData.normal ?? m.material;
       dimmed = [];
       ghosted = [];
       const shot = SHOTS[shotIdx];
       if (!shot?.focus) return;
       const focus = new Set(groupUnits(shot));
+      // The core (frameKinds) is what must never be covered; the rest of the
+      // group (grommets, screws) may ghost too when it stands in front of it.
+      const core = new Set(shot.frameKinds ? [...focus].filter((u) => shot.frameKinds!.includes(u.kind)) : focus);
+      const ghostUnits = occludersFor(shotIdx, core.size ? core : focus);
       const keep = new Set<THREE.Object3D>();
-      for (const u of focus) u.node.traverse((o) => keep.add(o));
+      for (const u of focus) if (!ghostUnits.has(u)) u.node.traverse((o) => keep.add(o));
       const ghost = new Set<THREE.Object3D>();
-      for (const u of occludersFor(shotIdx, focus)) u.node.traverse((o) => ghost.add(o));
+      for (const u of ghostUnits) u.node.traverse((o) => ghost.add(o));
       asm.parts.traverse((o) => {
         if (!(o instanceof THREE.Mesh) || keep.has(o)) return;
         if (ghost.has(o)) {
@@ -422,7 +463,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
     const solveCamera = (p: number) => {
       if (!states.length) return;
       let ph = playhead(SEGS, p);
-      if (reduced && ph.from !== ph.to) {
+      if (reducedRef.current && ph.from !== ph.to) {
         // Reduced motion: cut between shots instead of travelling.
         const i = ph.raw < 0.5 ? ph.from : ph.to;
         ph = {from: i, to: i, t: 1, raw: 1, holding: i, holdT: 0.5};
@@ -438,14 +479,14 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
       want.target.lerpVectors(A.target, B.target, t);
       let yaw = lerpAngle(A.yaw, B.yaw, t);
       let pitch = THREE.MathUtils.lerp(A.pitch, B.pitch, t);
-      if (!reduced && ph.from !== ph.to) {
+      if (!reducedRef.current && ph.from !== ph.to) {
         // Pull out and crane up between two subjects far apart, then dive in.
         const sep = Math.min(1, A.target.distanceTo(B.target) / Math.max(1e-6, droneRadius));
         const arc = Math.sin(Math.PI * ph.raw);
         dist *= 1 + 0.45 * arc * sep;
         pitch += 0.1 * arc * sep;
       }
-      if (!reduced && ph.holding >= 0) {
+      if (!reducedRef.current && ph.holding >= 0) {
         // A slow push while the hold plays, so scrolling never stops the picture.
         dist *= 1 - 0.05 * ph.holdT;
         yaw += 0.05 * (ph.holdT - 0.5);
@@ -465,7 +506,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
       return ph;
     };
     const applyCamera = (dt: number) => {
-      const k = reduced || !camSeeded ? 0 : 0.14;
+      const k = reducedRef.current || !camSeeded ? 0 : 0.14;
       const keys = ['x', 'y', 'z'] as const;
       keys.forEach((a, i) => {
         cam.target[a] = k ? damp(cam.target[a], want.target[a], camVel[i], k, dt) : want.target[a];
@@ -477,8 +518,9 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
       cam.roll = want.roll;
       camSeeded = true;
       camera.position.copy(cam.pos);
-      camera.up.set(Math.sin(cam.roll), Math.cos(cam.roll), 0);
+      camera.up.set(0, 1, 0);
       camera.lookAt(cam.target);
+      camera.rotateZ(cam.roll);
       camera.fov = cam.fov;
       // A shift lens: the subject sits off centre without bending perspective.
       camera.setViewOffset(W, H, (-cam.sx * W) / 2, (cam.sy * H) / 2, W, H);
@@ -559,6 +601,8 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
     let spinners: Spinner[] = [];
     let alive = 0;
     let spin = 0;
+    // Seconds since the last shot arrived, or -1 when away from it.
+    let armT = -1;
     const qSpin = new THREE.Quaternion();
     const vA = new THREE.Vector3();
     const vB = new THREE.Vector3();
@@ -593,7 +637,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         clock += dt;
-        pos = reduced ? target : damp(pos, target, posVel, 0.22, dt);
+        pos = reducedRef.current ? target : damp(pos, target, posVel, 0.22, dt);
         if (Math.abs(pos - target) < 1e-5) pos = target;
         lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 3));
         lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 3));
@@ -607,7 +651,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
             const b = buildIn.get(u);
             let k = e;
             if (b) {
-              const q = Math.min(1, Math.max(0, (clock - b.start) / b.dur));
+              const q = b.dur ? Math.min(1, Math.max(0, (clock - b.start) / b.dur)) : 1;
               const rest = 1 - q * q * (3 - 2 * q);
               if (q >= 1) buildIn.delete(u);
               else building = true;
@@ -621,10 +665,16 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
           // Alive: from the last shot's arrival. Props spool up over about a
           // second, then a slow idle; the drone lifts a little and breathes.
           const last = SEGS[SEGS.length - 1];
-          const want = !reduced && ready && pos > last.travelEnd - (last.travelEnd - last.start) * 0.05 ? 1 : 0;
-          alive += (want - alive) * (1 - Math.exp(-dt * (want ? 1.6 : 4)));
-          if (alive < 1e-3) alive = 0;
-          spin += dt * alive * Math.PI * 2 * 2.2;
+          // Like a motor test on the bench: the props spool up, hold, spool
+          // down, and the drone settles. Once per arrival, then the GPU rests.
+          const there = !reducedRef.current && ready && pos > last.travelEnd - (last.travelEnd - last.start) * 0.05;
+          if (!there) armT = -1;
+          else armT = armT < 0 ? 0 : armT + dt;
+          const ramp = (x: number) => x * x * (3 - 2 * x);
+          const blip = armT < 0 ? 0 : armT < 0.9 ? ramp(armT / 0.9) : armT < 2.3 ? 1 : armT < 4 ? 1 - ramp((armT - 2.3) / 1.7) : 0;
+          alive += (blip - alive) * (1 - Math.exp(-dt * 8));
+          if (alive < 1e-3 && blip === 0) alive = 0;
+          spin += dt * alive * Math.PI * 2 * 3.1;
           for (const sp of spinners) {
             qSpin.setFromAxisAngle(sp.axis, spin * sp.dir);
             sp.u.node.quaternion.copy(sp.q0).multiply(qSpin);
@@ -632,7 +682,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
             vB.copy(sp.centre).applyQuaternion(sp.u.node.quaternion);
             sp.u.node.position.add(vA).sub(vB);
           }
-          if (asm) asm.world.position.y = droneRadius * alive * (0.05 + 0.012 * Math.sin(clock * 1.7));
+          if (asm) asm.world.position.y = droneRadius * 0.045 * alive;
           shadowMat.opacity = 0.55 * Math.max(0, 1 - e * 3) * (1 - 0.45 * alive);
           shadow.position.set(droneCentre.x, floorY - droneRadius * 0.02, droneCentre.z);
           shadow.scale.setScalar(droneRadius * 1.1);
@@ -663,13 +713,11 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
           Math.abs(cam.fov - want.fov) < 1e-3;
         if (settled && ready && !TEST) stop();
       } catch (err) {
-        console.error('[hero]', err);
-        stop();
-        setError('animation stopped');
+        fail(err);
       }
     };
     const start = () => {
-      if (running || !onScreen || document.hidden || disposed) return;
+      if (running || failed || !onScreen || document.hidden || disposed) return;
       running = true;
       last = performance.now();
       renderer.setAnimationLoop(frame);
@@ -737,7 +785,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
           if (disposed || !asm) return;
           // Build-in: cold loads play each chunk over a second, a cached
           // reload over a fraction, so nobody waits on a timeline.
-          const dur = clock < 0.4 ? 0.55 : 1.1;
+          const dur = reducedRef.current ? 0 : clock < 0.4 ? 0.55 : 1.1;
           const s = Math.max(clock, nextStart);
           nextStart = s + dur * 0.3;
           for (const u of landed) {
@@ -746,6 +794,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
             buildIn.set(u, {start: s, dur});
           }
           solveStates();
+          dimKey = '';
           renderer.domElement.style.opacity = '1';
           wake();
         },
@@ -758,12 +807,7 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
       prepareSpinners();
       wake();
       onReady?.();
-    })().catch((e: unknown) => {
-      if (disposed) return;
-      console.error('[hero]', e);
-      setError(e instanceof Error ? e.message : String(e));
-      onReady?.();
-    });
+    })().catch((e: unknown) => fail(e));
 
     return () => {
       disposed = true;
@@ -771,13 +815,11 @@ export function HeroFilm({model, section, reduced = false, onReady}: HeroFilmPro
       asm?.dispose();
       for (const c of Array.from(el.querySelectorAll('canvas'))) c.remove();
     };
-  }, [model, reduced, section, onReady]);
+  }, [model, section, onReady]);
 
   return (
     <>
-      <div ref={host} aria-hidden="true" className="film-canvas">
-        {error ? <div className="film-error">hero: {error}</div> : null}
-      </div>
+      <div ref={host} aria-hidden="true" className="film-canvas" />
       <svg className="film-leaders" aria-hidden="true">
         {SHOTS.map((s, i) =>
           s.beat ? (

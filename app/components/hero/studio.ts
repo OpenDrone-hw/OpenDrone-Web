@@ -102,6 +102,7 @@ export function dressStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene, e
   scene.add(key, key.target);
 
   return {
+    env: env.texture,
     dispose() {
       env.dispose();
       scene.remove(key, key.target);

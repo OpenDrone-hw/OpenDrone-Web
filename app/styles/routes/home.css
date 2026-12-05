@@ -97,124 +97,7 @@
   text-align: right
 }
 /* column, so the "loading models" line never draws over the checklist. */
-.hero-load-stack {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + 5.5rem);
-  transform: translateX(-50%);
-  z-index: 35;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
-  pointer-events: none
-}
 /* Homepage hero, as on main. */
-.hero-size-slider {
-  position: relative;
-  display: inline-flex;
-  padding: 5px; /* PAD in HeroSizeSlider.tsx */
-  border: 1px solid var(--pod-border);
-  border-radius: var(--r-pill);
-  background: var(--pod-bg);
-  backdrop-filter: blur(var(--pod-blur));
-  -webkit-backdrop-filter: blur(var(--pod-blur));
-  touch-action: none; /* let the thumb own horizontal drag on touch */
-  user-select: none
-}
-.hero-size-slider__thumb {
-  position: absolute;
-  z-index: 2;
-  top: 5px;
-  bottom: 5px;
-  left: 5px;
-  width: calc(50% - 5px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-pill);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-gold-fill) 88%, white) 0%,
-    var(--color-gold-fill) 55%
-  );
-  box-shadow:
-    0 2px 10px -2px color-mix(in srgb, var(--color-gold) 55%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  cursor: grab;
-  touch-action: none
-}
-.hero-size-slider__thumb:active {
-  cursor: grabbing
-}
-.hero-size-slider__thumb-label {
-  color: var(--color-on-accent);
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  white-space: nowrap;
-  pointer-events: none
-}
-.hero-size-slider__spinner {
-  position: absolute;
-  right: 0.55rem;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--color-on-accent) 35%, transparent);
-  border-top-color: var(--color-on-accent);
-  animation: hero-size-spin 0.7s linear infinite;
-  pointer-events: none
-}
-.hero-size-slider__opt {
-  position: relative;
-  z-index: 1;
-  min-width: 8.5rem;
-  flex: 1 1 0;
-  padding: 0.6rem 1.2rem;
-  border: none;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.2s ease
-}
-.hero-size-slider__opt:hover {
-  color: var(--color-text)
-}
-.hero-size-slider__opt:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px
-}
-.hero-size-slider__opt:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px
-}
-.hero-wordmark {
-  position: absolute;
-  bottom: 2.5rem;
-  left: 2.5rem;
-  z-index: 35;
-  margin: 0;
-  transform-origin: center;
-  transform: translate(calc(50vw - 2.5rem - 50%), calc(-50vh + 2.5rem + 50%))
-    scale(1.7);
-  /* Snappy S-curve, same timing as the header drop-in so they land together. */
-  transition: transform 0.65s cubic-bezier(0.72, 0, 0.28, 1);
-  pointer-events: none;
-  line-height: 0
-}
-.hero-wordmark img {
-  display: block;
-  height: clamp(2.5rem, 5vw, 4.5rem);
-  width: auto
-}
 .hero-wordmark-svg {
   display: block;
   height: clamp(2.5rem, 5vw, 4.5rem);
@@ -224,74 +107,6 @@
 .hero-wordmark-svg.is-filled .hw-stroke {
   opacity: 0 !important;
   animation: none !important
-}
-.hero-wordmark.is-settled {
-  transform: translate(0, 0) scale(1)
-}
-.hero-load-overflow__text {
-  letter-spacing: 0.18em;
-  text-transform: uppercase
-}
-.hero-load-overflow__skip {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.95rem;
-  border: 1px solid color-mix(in srgb, var(--color-text-muted) 35%, transparent);
-  color: var(--color-text);
-  border-radius: var(--r-xs);
-  font-size: 0.7rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  transition:
-    border-color 0.2s ease,
-    color 0.2s ease,
-    background-color 0.2s ease
-}
-.hero-load-overflow__skip:hover {
-  border-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
-  color: var(--color-gold)
-}
-@media (max-width: 640px) {
-  .hero-load-overflow {
-    flex-direction: column;
-    gap: 0.85rem;
-    font-size: 0.7rem
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-load-overflow {
-    animation: none;
-    opacity: 1
-  }
-}
-.hero-github:hover {
-  color: var(--color-gold)
-}
-.hero-scroll-fade {
-  opacity: clamp(0, calc(0.4 - var(--hero-p, 0) * 3), 0.4)
-}
-.hero-scene-glow {
-  background: radial-gradient(
-    ellipse at 50% 45%,
-    rgba(80, 65, 20, 0.3) 0%,
-    transparent 60%
-  )
-}
-@media (max-width: 640px) {
-  .hero-wordmark {
-    bottom: 1.5rem;
-    left: 1.5rem;
-    transform: translate(calc(50vw - 1.5rem - 50%), calc(-50vh + 1.5rem + 50%))
-      scale(1.5)
-  }
-  .hero-wordmark img {
-    height: clamp(2rem, 9vw, 3.25rem)
-  }
-  .hero-wordmark.is-settled {
-    transform: translate(0, 0) scale(1)
-  }
 }
 /* The build card follows the hero closer than the other bands, so it starts
    on the first screen of a 390 x 664 phone viewport. */
@@ -432,16 +247,22 @@
 .film-canvas {
   position: absolute;
   inset: 0;
+  z-index: 0;
+}
+/* Stacking, explicit (DOM order is tab order): canvas, lens and grain, leader
+   lines, callouts, then the opening and the kit on top. */
+.film-vignette,
+.film-grain { z-index: 1; }
+.film-leaders { z-index: 2; }
+.film-caption { z-index: 3; }
+.film-open,
+.film-end,
+.film-cue { z-index: 4; }
+.film-fallback {
+  padding-top: var(--header-height, 72px);
 }
 .film-canvas canvas {
   transition: opacity 0.9s ease;
-}
-.film-error {
-  position: absolute;
-  left: 1rem;
-  bottom: 1rem;
-  font: 12px var(--font-mono);
-  color: #ff8574;
 }
 /* Lens falloff and film grain: the grain also breaks up banding in the dark
    gradients of the background and the carbon. */
@@ -724,9 +545,8 @@
 .film-after {
   position: relative;
   background: #0b0a09;
-  padding: clamp(4rem, 10vh, 8rem) clamp(1.5rem, 5vw, 5rem);
+  /* Full-bleed background, content held to 72rem. */
+  padding: clamp(4rem, 10vh, 8rem) max(clamp(1.5rem, 5vw, 5rem), calc((100% - 72rem) / 2));
   display: grid;
   gap: clamp(3rem, 8vh, 6rem);
-  max-width: 72rem;
-  margin: 0 auto;
 }
