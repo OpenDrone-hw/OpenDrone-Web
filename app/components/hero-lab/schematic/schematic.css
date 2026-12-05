@@ -1,0 +1,613 @@
+/* Hero lab: "From schematic to sky". Every class is sx- prefixed. */
+
+.sx {
+  --sx-bg: #0b0a09;
+  --sx-ink: color-mix(in srgb, var(--color-text) 92%, transparent);
+  --sx-muted: color-mix(in srgb, var(--color-text) 62%, transparent);
+  --sx-dim: color-mix(in srgb, var(--color-text) 42%, transparent);
+  --sx-line: color-mix(in srgb, var(--color-gold) 30%, transparent);
+  --sx-pad: clamp(1.5rem, 4.2vw, 4.5rem);
+  background: var(--sx-bg);
+  color: var(--sx-ink);
+}
+
+/* ------------------------------------------------------------------ film */
+
+.sx-film {
+  position: relative;
+}
+.sx-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 70% 45%, #12100c 0%, var(--sx-bg) 60%);
+}
+.sx-lines,
+.sx-glow,
+.sx-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sx-lines {
+  z-index: 0;
+}
+/* The glow is the drawing again, blurred and added: hairlines with a halo. */
+.sx-glow {
+  z-index: 1;
+  filter: blur(5px) saturate(1.3);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.sx-gl {
+  z-index: 2;
+}
+.sx-gl canvas {
+  display: block;
+}
+/* A soft dark field behind the copy column, so text never sits on lines. */
+.sx-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(11, 10, 9, 0.94) 0%, rgba(11, 10, 9, 0.82) 26%, rgba(11, 10, 9, 0) 46%);
+  opacity: calc(1 - clamp(0, (var(--sx-pos, 0) - 5.4) * 2, 1));
+}
+/* Drawing-sheet corner marks, as on the brand cover. */
+.sx-frame {
+  position: absolute;
+  inset: calc(var(--header-height, 72px) + 0.75rem) 1.25rem 1.25rem;
+  z-index: 4;
+  pointer-events: none;
+}
+.sx-frame i {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid var(--sx-line);
+}
+.sx-frame i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+.sx-frame i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+.sx-frame i:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+.sx-frame i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 1px;
+  border-right-width: 1px;
+}
+
+.sx-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.sx-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-gold) 80%, white);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.sx-label--layer::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 1px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: var(--sx-line);
+}
+
+/* Chapters: one copy block per chapter, shown only near rest. */
+.sx-chapter {
+  position: absolute;
+  z-index: 6;
+  will-change: opacity, transform;
+}
+.sx-chapter--open,
+.sx-chapter--side {
+  left: var(--sx-pad);
+  top: calc(var(--header-height, 72px) + 1rem);
+  bottom: 5.5rem;
+  width: min(30rem, 36vw);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.sx-chapter--open {
+  width: min(34rem, 40vw);
+}
+.sx-chapter--cover {
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  bottom: clamp(5.5rem, 11vh, 7.5rem);
+  width: min(44rem, 90vw);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sx-eyebrow {
+  margin: 0 0 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+.sx-hero-title {
+  margin: 0 0 1.25rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.6rem, 5.4vw, 5rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  color: var(--color-text);
+}
+.sx-title {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: clamp(1.7rem, 2.7vw, 2.55rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.sx-body {
+  margin: 0 0 1.4rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--sx-muted);
+  max-width: 30rem;
+  text-wrap: pretty;
+}
+.sx-body--lead {
+  font-size: 1.08rem;
+}
+.sx-note {
+  margin: 1.1rem 0 0;
+  font-size: 0.86rem;
+  color: var(--sx-dim);
+}
+.sx-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.75rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sx-dim);
+}
+.sx-proof a {
+  color: var(--sx-muted);
+}
+.sx-proof a:hover {
+  color: var(--color-gold);
+}
+.sx-more {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+  border-bottom: 1px solid var(--sx-line);
+  padding-bottom: 0.3rem;
+}
+.sx-more:hover {
+  border-color: var(--color-gold);
+}
+
+.sx-sizes {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 0;
+  margin: 0 0 1.4rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  padding: 3px;
+}
+.sx-size {
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--sx-muted);
+  background: transparent;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.sx-size.is-active {
+  background: color-mix(in srgb, var(--color-gold) 16%, transparent);
+  color: var(--color-gold);
+}
+.sx-size:hover {
+  color: var(--color-text);
+}
+
+.sx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+.sx-chapter--cover .sx-actions {
+  justify-content: center;
+}
+.sx-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.75rem 1.4rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+  color: var(--color-gold);
+  font-weight: 600;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.sx-btn-ghost:hover {
+  background: color-mix(in srgb, var(--color-gold) 10%, transparent);
+  border-color: var(--color-gold);
+}
+
+/* Spec chips: a drawing's parts table, in one line of cells. */
+.sx-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 1rem;
+  max-width: 30rem;
+}
+.sx-specs > div {
+  padding: 0.55rem 0.7rem;
+  background: rgba(13, 12, 11, 0.92);
+  border: 1px solid var(--color-border);
+}
+.sx-specs dt {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sx-dim);
+}
+.sx-specs dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.86rem;
+  color: var(--color-text);
+}
+.sx-design {
+  margin: 0 0 1.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--color-gold) 75%, var(--color-text));
+}
+
+.sx-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+}
+.sx-buy__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1.35rem;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: #141210;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+.sx-buy__add:hover {
+  background: var(--color-gold-hover);
+}
+.sx-buy__price {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.sx-buy__out {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--sx-dim);
+}
+.sx-buy__link {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sx-muted);
+}
+.sx-buy__link:hover {
+  color: var(--color-text);
+}
+
+/* The cover: the wordmark over the assembled drone. */
+.sx-wordmark {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: calc(var(--header-height, 72px) + clamp(0.5rem, 3vh, 2.5rem));
+  width: min(64vw, 60rem);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.sx-wordmark svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.sx-cover__line {
+  margin: 0 0 1.1rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.2rem, 1.8vw, 1.6rem);
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+}
+
+/* The title block, bottom left: sheet number, chapter, one tick per chapter. */
+.sx-block {
+  position: absolute;
+  z-index: 7;
+  left: var(--sx-pad);
+  bottom: 1.9rem;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--color-border);
+  background: rgba(11, 10, 9, 0.7);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.sx-block__name {
+  color: var(--sx-muted);
+}
+.sx-block__sheet {
+  color: var(--color-gold);
+}
+.sx-block__ticks {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  margin-top: 0.35rem;
+}
+.sx-tick {
+  position: relative;
+  width: 26px;
+  height: 14px;
+  padding: 0;
+  background: transparent;
+}
+.sx-tick::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 2px;
+  background: var(--color-border-strong);
+  transition: background 0.3s ease;
+}
+.sx-tick.is-active::after {
+  background: var(--color-gold);
+}
+.sx-tick:hover::after {
+  background: var(--sx-muted);
+}
+.sx-tick:focus-visible,
+.sx-size:focus-visible,
+.sx-buy__add:focus-visible,
+.sx-buy__link:focus-visible,
+.sx-more:focus-visible,
+.sx-btn-ghost:focus-visible,
+.sx-pill:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.sx-pill {
+  position: absolute;
+  z-index: 7;
+  right: var(--sx-pad);
+  bottom: 1.9rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0.6rem 0.6rem 1.1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: rgba(11, 10, 9, 0.78);
+  backdrop-filter: blur(6px);
+  font-size: 0.82rem;
+  transition: opacity 0.4s ease, border-color 0.2s ease;
+}
+.sx-pill.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.sx-pill:hover {
+  border-color: var(--color-gold);
+}
+.sx-pill__name {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.sx-pill__meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--sx-dim);
+}
+.sx-pill__go {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: #141210;
+  font-weight: 600;
+}
+
+.sx-skip {
+  position: absolute;
+  left: 1rem;
+  top: calc(var(--header-height, 72px) + 0.5rem);
+  z-index: 20;
+  padding: 0.5rem 0.9rem;
+  background: var(--color-gold);
+  color: #141210;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sx-skip:focus-visible {
+  clip-path: none;
+}
+
+/* ------------------------------------------------------------------- kit */
+
+.sx-kit {
+  position: relative;
+  padding: clamp(4rem, 10vh, 7rem) var(--sx-pad) 4rem;
+  max-width: 76rem;
+  margin: 0 auto;
+}
+.sx-kit__title {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  letter-spacing: -0.03em;
+  outline: none;
+}
+.sx-kit__note {
+  margin: 0 0 1.5rem;
+  color: var(--sx-muted);
+}
+.sx-after {
+  padding: 2rem var(--sx-pad) 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3rem;
+}
+.sx-after > * {
+  width: 100%;
+  max-width: 76rem;
+}
+.sx-after__browse {
+  width: auto;
+}
+
+/* ---------------------------------------------------------------- static */
+
+.sx--static {
+  padding-top: var(--header-height, 72px);
+}
+.sx-s-hero {
+  position: relative;
+  padding: 0 var(--sx-pad) 3rem;
+}
+.sx-s-drawing {
+  position: relative;
+  height: min(46vh, 26rem);
+  margin: 0 calc(var(--sx-pad) * -1);
+}
+.sx-s-drawing canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sx-s-copy {
+  max-width: 36rem;
+}
+.sx-s-copy .sx-sizes,
+.sx-s-copy .sx-actions {
+  margin-bottom: 0.5rem;
+}
+.sx-s-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 3rem var(--sx-pad);
+  border-top: 1px solid var(--color-border);
+}
+.sx-s-board__art img {
+  width: min(100%, 22rem);
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+.sx-s-cover {
+  padding: 3rem var(--sx-pad);
+  text-align: center;
+  border-top: 1px solid var(--color-border);
+}
+.sx-s-cover__mark {
+  width: min(90%, 36rem);
+  margin: 0 auto 1.5rem;
+}
+.sx-s-cover__mark svg {
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 821px) {
+  .sx-s-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: center;
+    min-height: 80vh;
+  }
+  .sx-s-hero .sx-s-copy {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .sx-s-drawing {
+    grid-column: 2;
+    height: 70vh;
+    margin: 0;
+  }
+  .sx-s-board {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    max-width: 76rem;
+    margin: 0 auto;
+  }
+}
+
+/* The film owns the top of the page, as the homepage hero does. */
+.site-main:has(> .sx--film),
+.site-main:has(> * > .sx--film) {
+  padding-top: 0;
+}

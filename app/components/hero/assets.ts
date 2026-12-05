@@ -75,10 +75,10 @@ export function applyExplode(units: Iterable<Unit>, p: number) {
 
 /** Build order: a drone is put together frame first. */
 const ORDER = ['frame', 'esc', 'fc', 'rx', 'video', 'drive'];
-const rank = (c: Chunk) => {
+const rank = (c: Chunk, order: readonly string[] = ORDER) => {
   const id = c.id.toLowerCase();
-  const i = ORDER.findIndex((k) => id === k || id.includes(`open${k}`) || id.endsWith(`-${k}`));
-  return i < 0 ? ORDER.length : i;
+  const i = order.findIndex((k) => id === k || id.includes(`open${k}`) || id.endsWith(`-${k}`));
+  return i < 0 ? order.length : i;
 };
 
 // /public is served with a long max-age and these files are not content
@@ -94,6 +94,8 @@ export async function loadAssembly(
     /** Called once, before the first chunk: the empty assembly to add to the scene. */
     onStart?: (asm: Assembly) => void;
     onChunk?: (landed: Unit[]) => void;
+    /** Chunk load order by id keyword (default: frame first, the build order). */
+    order?: readonly string[];
   },
 ): Promise<Assembly> {
   const {signal, renderer} = opts;
@@ -137,7 +139,7 @@ export async function loadAssembly(
   }
   if (carbonNormal) carbon = {normal: carbonNormal, aniso: carbonAniso};
   const defs = new Map(ex.units.map((u) => [u.id, u]));
-  const chunks = [...manifest.chunks].sort((a, b) => rank(a) - rank(b));
+  const chunks = [...manifest.chunks].sort((a, b) => rank(a, opts.order) - rank(b, opts.order));
 
   const world = new THREE.Group();
   world.rotation.x = studio.yAxisUp ? 0 : -Math.PI / 2;
