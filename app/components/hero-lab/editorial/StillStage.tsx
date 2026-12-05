@@ -1,7 +1,7 @@
 import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
 import {frame, loadSubject, makeStage, toImage} from './scene';
-import {COVER_POSE, POSES, STILL_SIZE, type Subject} from './poses';
+import {COVER_POSE, POSES, SPINS, STILL_SIZE, type Subject} from './poses';
 import type {CoverDrawing} from './types';
 
 /*
@@ -37,7 +37,7 @@ export function StillStage({spec}: {spec: string}) {
         if (ac.signal.aborted) return;
         stage.scene.add(loaded.pivot);
         const pose = subject === 'cover' ? COVER_POSE : POSES[subject];
-        frame(stage.camera, loaded, pose, W / H);
+        frame(stage.camera, loaded, pose, W / H, subject === 'cover' ? [0] : SPINS);
         stage.renderer.render(stage.scene, stage.camera);
         const full = c.toDataURL('image/webp', 0.9);
         const half = document.createElement('canvas');
@@ -117,15 +117,25 @@ function coverDrawing(camera: THREE.PerspectiveCamera, loaded: Awaited<ReturnTyp
   let prop: CoverDrawing['prop'] = null;
   if (near) {
     const props = of('prop');
-    const pc = props.sort(([, u], [, w]) => u.c.distanceTo(near.c) - w.c.distanceTo(near.c))[0]?.[1].c;
-    const r = (inches * 0.0254) / 2;
-    const y = pc ? pc.y : near.c.y;
+    const pp = props.sort(([, u], [, w]) => u.c.distanceTo(near.c) - w.c.distanceTo(near.c))[0]?.[1];
+    // The sweep is measured from the blades: the farthest vertex from the shaft.
+    let r = (inches * 0.0254) / 2;
+    let y = near.c.y;
+    if (pp?.pts?.length) {
+      r = 0;
+      let ys = 0;
+      for (const q of pp.pts) {
+        r = Math.max(r, Math.hypot(q.x - near.c.x, q.z - near.c.z));
+        ys += q.y;
+      }
+      y = ys / pp.pts.length;
+    }
     const pts: Array<[number, number]> = [];
     for (let k = 0; k < 64; k++) {
       const t = (k / 64) * Math.PI * 2;
       pts.push(img(new THREE.Vector3(near.c.x + Math.cos(t) * r, y, near.c.z + Math.sin(t) * r)).map(round) as [number, number]);
     }
-    prop = {points: pts, label: img(new THREE.Vector3(near.c.x, y, near.c.z)).map(round) as [number, number]};
+    prop = {mm: Math.round(r * 2000), points: pts, label: img(new THREE.Vector3(near.c.x, y, near.c.z)).map(round) as [number, number]};
   }
 
   // Callout anchors: the boards, the near motor, the nearest arm.

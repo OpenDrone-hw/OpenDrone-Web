@@ -3,7 +3,7 @@ import type {PartKey} from './poses';
 /** Drawing geometry baked with the cover still, in 0..1 image coordinates. */
 export type CoverDrawing = {
   wheelbase: {a: [number, number]; b: [number, number]; a2: [number, number]; b2: [number, number]; mm: number} | null;
-  prop: {points: Array<[number, number]>; label: [number, number]} | null;
+  prop: {mm: number; points: Array<[number, number]>; label: [number, number]} | null;
   callouts: Array<{key: PartKey; at: [number, number]; label: [number, number]}>;
 };
 

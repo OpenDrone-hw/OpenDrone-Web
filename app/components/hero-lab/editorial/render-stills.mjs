@@ -40,6 +40,6 @@ for (const job of jobs) {
   save(`${subject}.webp`, out.full);
   save(`${subject}-half.webp`, out.half);
   if (out.drawing) writeFileSync(join(dir, `${subject}.json`), `${JSON.stringify(out.drawing)}\n`);
-  console.log('baked', job);
+  console.warn('baked', job);
 }
 await browser.close();

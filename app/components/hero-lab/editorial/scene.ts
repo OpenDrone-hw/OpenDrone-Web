@@ -24,7 +24,7 @@ export type Loaded = {
   /** Sampled vertices in pivot space, for framing. */
   samples: THREE.Vector3[];
   /** Centre of named units in pivot space. */
-  centres: Map<string, {c: THREE.Vector3; kind: string}>;
+  centres: Map<string, {c: THREE.Vector3; kind: string; pts?: THREE.Vector3[]}>;
   dispose(): void;
 };
 
@@ -134,9 +134,21 @@ export async function loadSubject(model: string, subject: Subject, renderer: THR
     const pos = o.geometry.attributes.position;
     for (let i = 0; i < pos.count; i += stride) samples.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
   });
-  const centres = new Map<string, {c: THREE.Vector3; kind: string}>();
+  const centres = new Map<string, {c: THREE.Vector3; kind: string; pts?: THREE.Vector3[]}>();
   for (const [id, node] of kept) {
-    centres.set(id, {c: new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3()), kind: defs.get(id)?.kind ?? ''});
+    const kind = defs.get(id)?.kind ?? '';
+    const entry: {c: THREE.Vector3; kind: string; pts?: THREE.Vector3[]} = {c: new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3()), kind};
+    if (kind === 'prop') {
+      // Props keep their vertices: the drawing measures the real sweep.
+      const pts: THREE.Vector3[] = [];
+      node.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 2) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+      });
+      entry.pts = pts;
+    }
+    centres.set(id, entry);
   }
 
   return {
