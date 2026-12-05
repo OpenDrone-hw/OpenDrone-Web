@@ -5,6 +5,7 @@ import {
   type BuildRole,
 } from './build-recommendations.ts';
 import {lineDisplayName, shortShipPromise} from './product-content.ts';
+import {BUILD_DISCOUNT_OFF, buildDiscountRoles, completeBuild} from './build-discount.ts';
 
 export const BUILD_ROLES: Record<BuildRole, {label: string; beat: string}> = {
   frame: {label: 'Frame', beat: 'frame'},
@@ -146,6 +147,12 @@ export function heroBuildSelection(
     : null;
   const kinds = new Set(parts.map((part) => shortShipPromise(part.shipPromise)?.kind));
   const lines: CartLine[] = parts.map(({sku, quantity}) => ({sku, quantity}));
+  // A whole build (flight controller, ESC, frame, motors) takes the build
+  // discount on those parts in the cart: the button's total says what the cart will.
+  const roles = new Set(buildDiscountRoles());
+  const discount = total !== null && completeBuild(parts)
+    ? Math.round(parts.filter((part) => roles.has(part.role)).reduce((sum, part) => sum + Math.round(part.price! * 100) * part.quantity, 0) * BUILD_DISCOUNT_OFF) / 100
+    : 0;
   return {
     parts,
     total,
@@ -155,6 +162,8 @@ export function heroBuildSelection(
     notify: comingSoon,
     href: cartAddUrl(build.addUrl, lines),
     complete: parts.length === build.parts.length,
+    /** What the build discount takes off one build, 0 when it is not a whole build. */
+    discount,
     shipMix: (kinds.has('target') ? (kinds.has('date') ? 'mixed' : 'target') : kinds.has('date') ? 'date' : 'none') as
       | 'mixed'
       | 'target'
