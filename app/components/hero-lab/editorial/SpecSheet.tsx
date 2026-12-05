@@ -298,7 +298,7 @@ function CoverPlate({sheet, hot, setHot, onPick}: {sheet: Sheet; hot: PartKey | 
           ) : null}
           {d.callouts.map((c) => (
             <g key={c.key} className={`ed-draw__call${hot === c.key ? ' is-hot' : ''}`}>
-              <line x1={X(c.at)} y1={Y(c.at)} x2={X(c.label)} y2={Y(c.label)} />
+              <polyline points={[c.at, c.elbow ?? c.label, c.label].map((p) => `${X(p).toFixed(1)},${Y(p).toFixed(1)}`).join(' ')} />
               <circle className="ed-draw__dot" cx={X(c.at)} cy={Y(c.at)} r={2.4} />
             </g>
           ))}

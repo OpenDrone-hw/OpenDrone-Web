@@ -87,39 +87,7 @@ function readMask(stage: Stage, W: number, H: number) {
       }
     return false;
   };
-  // The craft's convex hull: "outside the silhouette" the way the eye reads it,
-  // so a balloon never sits in a gap between arms.
-  const pts: Array<[number, number]> = [];
-  for (let y = 0; y < H; y += 6) for (let x = 0; x < W; x += 6) if (at(x, y)) pts.push([x, y]);
-  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const crossZ = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lower: Array<[number, number]> = [];
-  for (const p of pts) {
-    while (lower.length >= 2 && crossZ(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
-    lower.push(p);
-  }
-  const upper: Array<[number, number]> = [];
-  for (const p of [...pts].reverse()) {
-    while (upper.length >= 2 && crossZ(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
-    upper.push(p);
-  }
-  const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
-  /** Signed distance to the hull: negative inside. */
-  const hullDist = (x: number, y: number) => {
-    let inside = true;
-    let d = Infinity;
-    for (let i = 0; i < hull.length; i++) {
-      const a = hull[i];
-      const b = hull[(i + 1) % hull.length];
-      if (crossZ(a, b, [x, y]) < 0) inside = false;
-      const dx = b[0] - a[0];
-      const dy = b[1] - a[1];
-      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
-      d = Math.min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t));
-    }
-    return inside ? -d : d;
-  };
-  return {solid, hullDist};
+  return {solid};
 }
 
 /*
@@ -145,51 +113,50 @@ function bakeCover(stage: Stage, loaded: Loaded, inches: number, W: number, H: n
   renderer.render(scene, camera);
   let {solid} = readMask(stage, W, H);
   const up = new THREE.Vector3(0, 1, 0);
-  type Dim = {a: THREE.Vector3; b: THREE.Vector3; dir: THREE.Vector3; s: number; cost: number};
+  // The diagonal that reads most horizontal, lifted straight up just far
+  // enough that each end clears its own motor's prop: short extension lines.
+  type Dim = {a: THREE.Vector3; b: THREE.Vector3; dir: THREE.Vector3; s: number};
   let best: Dim | null = null;
+  let flattest = -1;
   for (let i = 0; i < motors.length; i++)
     for (let j = i + 1; j < motors.length; j++) {
       const a = motors[i].c;
       const b = motors[j].c;
-      // Diagonals only: the pair farthest apart through each motor.
-      const far = motors.filter((m) => m !== motors[i]).sort((m, n) => n.c.distanceTo(a) - m.c.distanceTo(a))[0];
+      const far = motors.filter((m) => m !== motors[i]).sort((m, o) => o.c.distanceTo(a) - m.c.distanceTo(a))[0];
       if (far !== motors[j]) continue;
-      for (const [dir, bias] of [
-        [up.clone().negate(), 1],
-        [up.clone(), 1.15],
-      ] as Array<[THREE.Vector3, number]>) {
-        for (let s = 0.02; s < 0.4; s += 0.004) {
-          const a2 = a.clone().addScaledVector(dir, s);
-          const b2 = b.clone().addScaledVector(dir, s);
-          let clear = true;
-          for (let k = 0; k <= 40 && clear; k++) {
-            const p = px(a2.clone().lerp(b2, k / 40));
-            if (p[0] < 0 || p[1] < 0 || p[0] > W || p[1] > H || solid(p[0], p[1], 14)) clear = false;
-          }
-          if (clear) {
-            const cost = s * bias;
-            if (!best || cost < best.cost) best = {a, b, dir, s: s + 0.012, cost};
-            break;
-          }
+      const pa = px(a);
+      const pb = px(b);
+      const flat = Math.abs(pb[0] - pa[0]) / Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+      if (flat <= flattest) continue;
+      flattest = flat;
+      for (let s = 0.006; s < 0.3; s += 0.002) {
+        const a2 = a.clone().addScaledVector(up, s);
+        const b2 = b.clone().addScaledVector(up, s);
+        let clear = true;
+        for (const k of [0, 0.04, 0.08, 0.12, 0.88, 0.92, 0.96, 1]) {
+          const p = px(a2.clone().lerp(b2, k));
+          if (solid(p[0], p[1], 6)) clear = false;
+        }
+        if (clear) {
+          best = {a, b, dir: up.clone(), s: s + 0.006};
+          break;
         }
       }
     }
 
-  // 2. Frame the craft together with its dimension, then render the still.
+  // 2. Frame the craft as large as round one, with the dimension in frame.
   const extra: THREE.Vector3[] = [];
-  if (best) {
-    extra.push(best.a.clone().addScaledVector(best.dir, best.s * 1.15), best.b.clone().addScaledVector(best.dir, best.s * 1.15));
-  }
-  frame(camera, {...loaded, samples: [...loaded.samples, ...extra]}, {...COVER_POSE, fill: 0.86}, aspect);
+  if (best) extra.push(best.a.clone().addScaledVector(best.dir, best.s * 1.12), best.b.clone().addScaledVector(best.dir, best.s * 1.12));
+  frame(camera, {...loaded, samples: [...loaded.samples, ...extra]}, {...COVER_POSE, fill: 0.92}, aspect);
   renderer.render(scene, camera);
   const mask = readMask(stage, W, H);
   solid = mask.solid;
-  const {hullDist} = mask;
   const n = (p: [number, number]): [number, number] => [round(p[0] / W), round(p[1] / H)];
 
   let wheelbase: CoverDrawing['wheelbase'] = null;
   const keepOut: Array<{p: [number, number]; r: number}> = [];
   const segs: Array<[[number, number], [number, number]]> = [];
+  const exts: Array<[[number, number], [number, number]]> = [];
   if (best) {
     const a = px(best.a);
     const b = px(best.b);
@@ -199,6 +166,7 @@ function bakeCover(stage: Stage, loaded: Loaded, inches: number, W: number, H: n
     wheelbase = {a: n(l[0]), b: n(r[0]), a2: n(l[1]), b2: n(r[1]), mm: Math.round(best.a.distanceTo(best.b) * 1000)};
     keepOut.push({p: [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2], r: 150});
     segs.push([a2, b2]);
+    exts.push([a, a2], [b, b2]);
   }
 
   // The prop circle on the motor nearest the lens, at the measured sweep.
@@ -237,7 +205,9 @@ function bakeCover(stage: Stage, loaded: Loaded, inches: number, W: number, H: n
     prop = {mm: Math.round(r * 2000), points: ring.map(n), label: n(label)};
   }
 
-  // 3. Balloons: nearest free paper to each part, spaced, off the dimension.
+  // 3. Balloons, like an assembly drawing: from each part the shortest way
+  // out of the silhouette, a straight run, then a short horizontal shelf to
+  // the balloon. Short leaders, spaced balloons, nothing crossing.
   const at = (id: string | undefined) => (id ? loaded.centres.get(id)?.c : undefined);
   const arm = of('arm')
     .filter(([, u]) => !near || u.c.distanceTo(near.c) > 0.03)
@@ -249,53 +219,60 @@ function bakeCover(stage: Stage, loaded: Loaded, inches: number, W: number, H: n
     ['motor', near?.c],
     ['frame', at(arm)],
   ];
-  // About 48 CSS px apart at the desktop plate width (~1000 px for 2400).
-  const GAP = 130;
-  const BALLOON_R = 66;
-  const distSeg = (p: [number, number], [a, b]: [[number, number], [number, number]]) => {
+  // Image px per CSS px at the desktop plate (~1000 px wide for 2400).
+  const CSS = W / 1000;
+  const GAP = 52 * CSS;
+  const MAX = 160 * CSS;
+  const SHELF = 18 * CSS;
+  const BALLOON = {rx: 22 * CSS, ry: 15 * CSS};
+  type P = [number, number];
+  const distSeg = (p: P, [a, b]: [P, P]) => {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
     return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
   };
-  const cross = (p1: [number, number], p2: [number, number], p3: [number, number], p4: [number, number]) => {
-    const d = (a: [number, number], b: [number, number], c: [number, number]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const cross = (p1: P, p2: P, p3: P, p4: P) => {
+    const d = (a: P, b: P, c: P) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     return d(p1, p2, p3) * d(p1, p2, p4) < 0 && d(p3, p4, p1) * d(p3, p4, p2) < 0;
   };
-  const placed: Array<[number, number]> = [];
-  const leaders: Array<[[number, number], [number, number]]> = [];
+  // A balloon's box is free when no drone pixel is under it (dark gaps count).
+  const boxFree = (c: P) => {
+    for (let y = -BALLOON.ry; y <= BALLOON.ry; y += BALLOON.ry / 2)
+      for (let x = -BALLOON.rx; x <= BALLOON.rx; x += BALLOON.rx / 3) if (solid(c[0] + x, c[1] + y, 3 * CSS)) return false;
+    return true;
+  };
+  const placed: P[] = [];
+  const lines: Array<[P, P]> = [...segs, ...exts];
   const callouts: CoverDrawing['callouts'] = [];
-  const centre = px(new THREE.Vector3(0, 0, 0));
   for (const [key, p] of want) {
     if (!p) continue;
     const ap = px(p);
-    let pick: [number, number] | null = null;
-    let pickScore = Infinity;
-    for (let r = 90; r < 1600; r += 18) {
-      for (let k = 0; k < 36; k++) {
-        const t = (k / 36) * Math.PI * 2;
-        const c: [number, number] = [ap[0] + Math.cos(t) * r, ap[1] + Math.sin(t) * r];
-        if (c[0] < 70 || c[0] > W - 70 || c[1] < 50 || c[1] > H - 50) continue;
-        if (hullDist(c[0], c[1]) < BALLOON_R) continue;
-        if (placed.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < GAP)) continue;
-        if (keepOut.some((o) => Math.hypot(o.p[0] - c[0], o.p[1] - c[1]) < o.r)) continue;
-        if (segs.some((sg) => distSeg(c, sg) < 60)) continue;
-        if (leaders.some(([a, b]) => cross(a, b, ap, c))) continue;
-        if (segs.some(([a, b]) => cross(a, b, ap, c))) continue;
-        // Short leaders first; between equals, pointing away from the craft.
-        const out = (c[0] - centre[0]) * Math.cos(t) + (c[1] - centre[1]) * Math.sin(t) > 0 ? 0 : 40;
-        const score = r + out;
-        if (score < pickScore) {
-          pickScore = score;
-          pick = c;
-        }
+    let pick: {elbow: P; label: P; len: number} | null = null;
+    for (let k = 0; k < 48; k++) {
+      const t = (k / 48) * Math.PI * 2;
+      for (let r = 20 * CSS; r <= MAX; r += 4 * CSS) {
+        const elbow: P = [ap[0] + Math.cos(t) * r, ap[1] + Math.sin(t) * r];
+        const side = Math.cos(t) >= 0 ? 1 : -1;
+        const label: P = [elbow[0] + side * (SHELF + BALLOON.rx), elbow[1]];
+        const len = r + SHELF;
+        if (pick && len >= pick.len) break;
+        if (label[0] < BALLOON.rx + 8 || label[0] > W - BALLOON.rx - 8 || label[1] < BALLOON.ry + 8 || label[1] > H - BALLOON.ry - 8) continue;
+        if (!boxFree(label)) continue;
+        if (placed.some((o) => Math.hypot(o[0] - label[0], o[1] - label[1]) < GAP)) continue;
+        if (keepOut.some((o) => Math.hypot(o.p[0] - label[0], o.p[1] - label[1]) < o.r * 0.6)) continue;
+        if (segs.some((sg) => distSeg(label, sg) < BALLOON.ry + 10)) continue;
+        const legs: Array<[P, P]> = [[ap, elbow], [elbow, label]];
+        if (legs.some(([u, v]) => lines.some(([q, w]) => cross(u, v, q, w)))) continue;
+        if (placed.some((o) => legs.some((lg) => distSeg(o, lg) < BALLOON.ry + 4))) continue;
+        pick = {elbow, label, len};
+        break;
       }
-      if (pick && r > pickScore + 60) break;
     }
     if (!pick) continue;
-    placed.push(pick);
-    leaders.push([ap, pick]);
-    callouts.push({key, at: n(ap), label: n(pick)});
+    placed.push(pick.label);
+    lines.push([ap, pick.elbow], [pick.elbow, pick.label]);
+    callouts.push({key, at: n(ap), elbow: n(pick.elbow), label: n(pick.label)});
   }
   return {wheelbase, prop, callouts};
 }
