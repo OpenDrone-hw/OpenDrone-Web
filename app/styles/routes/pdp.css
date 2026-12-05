@@ -39,10 +39,9 @@
 .related-card-unit {
   margin-left: 0.35em
 }
+/* The table's footnote, right under it on the table's edge. */
 .specs-note {
-  max-width: 40rem;
-  margin: 0 auto var(--sp-5);
-  text-align: center;
+  margin: var(--sp-3) 0 0;
   font-size: var(--fs-sm, 0.875rem);
   color: var(--color-text-muted)
 }
@@ -148,8 +147,12 @@
     font-size: 15px;
     line-height: 1.25
   }
-  .related-grid .related-card-quickadd {
-    display: none
+  /* A compact add button, 44 px tall, at the image corner. */
+  .related-grid .related-card-quickadd .product-card-quickadd-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font-size: 13px
   }
 }
 .related-card-body {
@@ -1356,23 +1359,33 @@
     position: relative
   }
 }
-.firmware-freedom {
+/* The two firmware cards are one style: same box, same body text, each
+   closing on the same mono link row. */
+.firmware-freedom,
+.firmware-support {
   margin: 0 0 var(--sp-3, 0.75rem);
   padding: 1.25rem 1.4rem;
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-gold-fill);
   border-radius: var(--r-md);
-  background: var(--color-bg-elevated)
+  background: var(--color-bg-card)
 }
-.firmware-freedom p {
-  margin: 0
+.firmware-freedom p,
+.firmware-support p {
+  margin: 0;
+  max-width: 52ch;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--color-text-muted)
 }
-.firmware-freedom-title {
+.firmware-freedom .firmware-freedom-title {
+  margin-bottom: 0.35rem;
   font-weight: 600;
-  margin-bottom: 0.25rem !important
+  color: var(--color-text)
 }
-.firmware-freedom a {
-  text-decoration: underline
+.firmware-freedom .firmware-support-links,
+.firmware-support .firmware-support-links {
+  margin-top: 0.9rem;
+  max-width: none
 }
 @media (min-width: 960px) {
   .product-hero-gallery-col {

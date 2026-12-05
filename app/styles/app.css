@@ -655,6 +655,9 @@ html[data-cart-preview] .site-header {
 .site-header-main > .site-header-logo,
 .site-header-main > .site-header-incutec-slot {
   grid-area: logo;
+  /* The slot is as wide as the OpenDrone wordmark (5.35 logo heights), so
+     the pill keeps one width whichever logo a page shows. */
+  min-width: calc(var(--header-logo-height) * 5.35);
 }
 
 .site-header-logo {
@@ -3387,7 +3390,8 @@ button.reset {
    not this one's. Below the cap the shared responsive gutter still governs,
    so nothing changes on a laptop or a phone. */
 .product-page {
-  width: min(var(--rail-width), 1102px);
+  /* The one rail, as every other page: no narrower product column. */
+  width: var(--rail-width);
   margin: 0 auto;
   padding: var(--sp-5) 0 var(--sp-7);
 }
@@ -3606,31 +3610,6 @@ button.reset {
   letter-spacing: 0.04em;
 }
 
-/* Quantity stepper beside the buy button. */
-.product-buy .product-form:has(> .product-qty) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--sp-2);
-}
-.product-buy .product-form:has(> .product-qty) > * {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-.product-buy .product-form:has(> .product-qty) > .product-qty {
-  flex: 0 0 auto;
-}
-.product-buy .product-form:has(> .product-qty) > .product-qty ~ *,
-.product-buy .product-form:has(> .product-qty) > .product-qty ~ .add-to-cart-form > button {
-  /* The add-to-cart form is display: contents, so its button is the flex
-     item that shares the row with the stepper. */
-  flex: 1 1 0;
-  min-width: 0;
-}
-/* The per-order cap under the buy row, once the stepper reaches it. */
-.product-buy .product-form:has(> .product-qty) > .product-qty-note {
-  flex: 1 1 100%;
-}
 .product-qty-note {
   margin: 0;
   font-size: var(--fs-xs);
@@ -4859,6 +4838,32 @@ button.reset {
 th.is-active .spec-sheet-pick {
   cursor: default;
 }
+/* The phone's version switch above the table; hidden where the table head
+   carries the names. */
+.spec-sheet-switch {
+  display: none;
+}
+@media (max-width: 639px) {
+  .spec-sheet-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+  }
+  .spec-sheet-switch .spec-sheet-pick {
+    min-height: var(--btn-h, 44px);
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--r-pill);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--color-text-muted);
+  }
+  .spec-sheet-switch .spec-sheet-pick[aria-pressed='true'] {
+    border-color: var(--color-gold);
+    color: var(--color-text);
+  }
+}
 /* The Specs chapter: heading and table one centred block, so the board art
    behind it (centred on this column) sits in the middle of the page; the
    value columns centred under their variant names (founder 2026-12-05). */
@@ -4880,7 +4885,9 @@ section.chapter[data-centered] .chapter-body-col {
   padding-inline: 12px;
   text-align: center;
 }
-.chapter[data-centered] .spec-sheet:not(.spec-sheet--multi) {
+/* One width for the whole block: a single-version sheet narrows the column
+   itself, so the heading, table, footnote and Discord line share its edges. */
+section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter-body-col {
   max-width: 40rem;
 }
 .chapter[data-centered] .spec-sheet:not(.spec-sheet--multi) td {
@@ -4894,8 +4901,9 @@ section.chapter[data-centered] .chapter-body-col {
   .chapter[data-centered] .spec-sheet thead th:not(:first-child) {
     padding-inline: 6px;
   }
-  .spec-sheet--many thead th:not(.is-active):not(:first-child),
-  .spec-sheet--many td:not(.is-active) {
+  /* One version's column at a time, chosen with the switch above. */
+  .spec-sheet--multi thead,
+  .spec-sheet--multi td:not(.is-active) {
     display: none;
   }
 }
@@ -5117,7 +5125,8 @@ section.chapter[data-centered] .chapter-body-col {
     border: 2px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
     border-radius: var(--r-lg);
     padding: var(--sp-7) var(--sp-6) var(--sp-6);
-    margin-inline: calc(-1 * var(--sp-6));
+    /* The box sits on the rail's edges like every other chapter. */
+    margin-inline: 0;
   }
   .chapter[data-repo-scope] .board-art {
     margin-left: calc(100% - var(--board-w));
@@ -6382,16 +6391,11 @@ a.what-chain-chip:hover {
   /* The full body column, the same width as the "Flash what you want"
      card above it, so the two read as one stack. */
   width: 100%;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-card)),
-      var(--color-bg-card) 75%
-    );
+  background: var(--color-bg-card);
 }
 
 .firmware-support .chapter-body {
-  margin: 0 0 0.9rem;
+  margin: 0;
   max-width: 52ch;
 }
 
@@ -8210,7 +8214,6 @@ a.what-chain-chip:hover {
 
 @media (max-width: 767px) {
   .page-shell {
-    width: calc(100% - 1.5rem);
     padding: 0.75rem 0 2.5rem;
   }
 
@@ -11971,13 +11974,8 @@ button[data-waiting] {
   font-weight: 500;
 }
 
-/* Cart: the site gutter on phones, a stepper that stays visible when
-   disabled, and no newsletter between the order and its checkout. */
-@media (max-width: 767px) {
-  .cart.page-shell {
-    width: calc(100% - 2rem);
-  }
-}
+/* Cart: a stepper that stays visible when disabled, and no newsletter
+   between the order and its checkout. */
 body:has(main.cart) footer .footer-note--newsletter {
   display: none;
 }
@@ -12170,15 +12168,12 @@ html:root .trust-chip-oshwa-mark {
   margin-top: var(--sp-3);
 }
 /* Desktop fold: the gallery square is capped to the viewport under the
-   header, and the buy column is centred on the gallery's height, so the
-   fold holds the whole buy box with no empty band under it. */
+   header; the buy column starts at the gallery's top edge, so the title does
+   not move when a version with a taller or shorter buy box is chosen. */
 @media (min-width: 960px) {
-  .product-hero {
-    align-items: stretch;
-  }
   .product-hero-copy {
-    align-self: stretch;
-    justify-content: center;
+    align-self: start;
+    justify-content: flex-start;
   }
 }
 /* Size: segmented buttons, name and price on one line, two across. */
@@ -12265,7 +12260,7 @@ html:root .trust-chip-oshwa-mark {
 .buy-rail.is-pinned .product-buy-reviews,
 .buy-rail.is-pinned .product-buy-notify,
 .buy-rail.is-pinned .product-qty-note,
-.buy-rail.is-pinned .product-form > div,
+.buy-rail.is-pinned .product-form > div:not(.product-form-actions),
 .buy-rail.is-pinned .variant-tier-price {
   display: none;
 }
@@ -13822,12 +13817,16 @@ html.hero-header-in .homepage-layout .site-header {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.6rem;
-  margin: 2rem auto 0;
+  /* The width of the block it closes (the Specs column), its rule too. */
+  margin: 2rem 0 0;
   padding-top: 1rem;
   border-top: 1px solid var(--color-border);
-  max-width: 48rem;
   font-size: 0.9rem;
   color: var(--color-text-muted);
+}
+/* Not held to the chapter's reading measure for paragraphs. */
+.chapter p.pdp-discord-row {
+  max-width: none;
 }
 .pdp-discord-mark {
   color: var(--color-text-muted);

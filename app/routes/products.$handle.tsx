@@ -2841,11 +2841,6 @@ function ProductPage() {
           noMedia
           centered
         >
-          {content.specsNote ? (
-            <p className="specs-note" {...prodEdit('specsNote')}>
-              {content.specsNote}
-            </p>
-          ) : null}
           <div
             className={`product-specs${frameViewer ? ' product-specs--drawing' : ''}`}
             ref={specsRef}
@@ -2872,6 +2867,23 @@ function ProductPage() {
                 target={specsRef}
               />
             )}
+            {/* Phone: one version's column at a time, picked here (the table
+                head that does this on a wide screen is hidden there). */}
+            {multi ? (
+              <div className="spec-sheet-switch" role="group" aria-label={say('product-chrome.compare_spec', 'Spec')}>
+                {sheet.columns.map((col) => (
+                  <button
+                    key={col}
+                    type="button"
+                    className="spec-sheet-pick"
+                    aria-pressed={col === activeTier}
+                    onClick={() => pickTier(col)}
+                  >
+                    {variantDisplayName(product.handle, col)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {/* Final values only, never a count-up: a buyer who reads or
                 screenshots a spec must never see a wrong current or voltage. */}
             <table
@@ -2928,6 +2940,11 @@ function ProductPage() {
                 ))}
               </tbody>
             </table>
+            {content.specsNote ? (
+              <p className="specs-note" {...prodEdit('specsNote')}>
+                {content.specsNote}
+              </p>
+            ) : null}
             {frameViewer ? (
               <div className="specs-parts">
                 <Txt
@@ -3103,11 +3120,13 @@ function ProductPage() {
                 'product-chrome.firmware_freedom_body',
                 'Ships with {project}. No activation, no locked bootloader. Reflashing keeps the 2-year warranty.',
                 {project: content.firmware.project},
-              )}{' '}
+              )}
+            </p>
+            {/* One link row, the same as the support card under it. */}
+            <p className="firmware-support-links">
               <Link prefetch="intent" to="/warranty">
                 {say('product-chrome.firmware_freedom_link', 'Warranty')}
               </Link>
-            </p>
             {/* Flasher links: FC and ESC only. "Flash firmware" only for a
                 tier whose firmware is published in the manifest
                 (tierFirmwarePublished); the OpenESC links to its settings steps
@@ -3116,7 +3135,6 @@ function ProductPage() {
                 /guides/flash has its own Permissions-Policy, so this is a
                 full document load. */}
             {product.handle === 'openfc-lite' || product.handle === 'openesc' ? (
-              <p>
                 <Link
                   prefetch="none"
                   reloadDocument
@@ -3134,8 +3152,8 @@ function ProductPage() {
                     />
                   )}
                 </Link>
-              </p>
             ) : null}
+            </p>
           </div>
           <FirmwareSupport
             firmwareProject={content.firmware.project}

@@ -4,6 +4,7 @@
 import {sha256Hex} from './accounts/crypto.ts';
 import {getCompanyIdentity} from './company.ts';
 import {titleWithoutBatch} from './catalog.ts';
+import {PRODUCT_CONTENT} from './product-content.ts';
 import {approveUrl, normaliseVat, signApproval} from './wholesale-approve-token.ts';
 
 /** Any country may apply; staff decide per application. ISO 3166-1 alpha-2
@@ -49,8 +50,9 @@ export type TradeProductGroup = {product: string; items: TradeProduct[]};
 const WHOLESALE_SKU = /^OPEN[A-Z0-9-]*$/;
 
 /** The SKUs a retailer can ask for, grouped per product in catalog order. One
- *  entry per SKU: the Buy now and Pre-order lanes of a board share it. */
-export function tradeProducts(catalog: {products: ReadonlyArray<{title: string; variants: ReadonlyArray<{sku: string; title: string}>}>}): TradeProductGroup[] {
+ *  entry per SKU: the Buy now and Pre-order lanes of a board share it. A
+ *  version not in production (`paused` in content) is not offered. */
+export function tradeProducts(catalog: {products: ReadonlyArray<{handle?: string; title: string; variants: ReadonlyArray<{sku: string; title: string}>}>}): TradeProductGroup[] {
   const seen = new Set<string>();
   const groups: TradeProductGroup[] = [];
   for (const product of catalog.products) {
@@ -58,6 +60,7 @@ export function tradeProducts(catalog: {products: ReadonlyArray<{title: string; 
     for (const variant of product.variants) {
       const sku = variant.sku?.trim().toUpperCase();
       if (!sku || !WHOLESALE_SKU.test(sku) || seen.has(sku)) continue;
+      if (product.handle && pausedTitle(product.handle, titleWithoutBatch(variant.title ?? ''))) continue;
       seen.add(sku);
       const title = variant.title && variant.title !== 'Default Title' ? titleWithoutBatch(variant.title) : '';
       items.push({sku, product: product.title, variant: title});
@@ -65,6 +68,15 @@ export function tradeProducts(catalog: {products: ReadonlyArray<{title: string; 
     if (items.length) groups.push({product: product.title, items});
   }
   return groups;
+}
+
+/** Whether a variant title ("Gemini") names a version of the product that is
+ *  not in production (`paused` in its content file). */
+function pausedTitle(handle: string, title: string): boolean {
+  const variants = PRODUCT_CONTENT[handle]?.variants;
+  if (!variants || !title) return false;
+  const want = title.trim().toLowerCase();
+  return Object.entries(variants).some(([key, v]) => Boolean(v.paused) && (key.trim().toLowerCase() === want || v.label?.trim().toLowerCase() === want));
 }
 
 export function tradeProductName(item: TradeProduct): string {

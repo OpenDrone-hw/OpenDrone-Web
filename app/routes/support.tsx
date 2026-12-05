@@ -500,6 +500,7 @@ export default function SupportRoute() {
         <Link to="/support/find" className="sp-tile">
           <Search size={18} className="sp-tile-icon" aria-hidden="true" />
           <span className="sp-tile-title">{t('find_cta')}</span>
+          <span className="sp-tile-line">{t('find_line')}</span>
         </Link>
 
         {/* A full document load: /guides/flash has its own Permissions-Policy. */}

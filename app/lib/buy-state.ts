@@ -1,4 +1,5 @@
 import {copyFill, copyText} from './copy.ts';
+import {shortCampaignDate} from './preorder-campaign.ts';
 import {laneShipping} from './sales-model.ts';
 
 /**
@@ -63,14 +64,15 @@ export function buyStateWords(
   if (state.kind === 'order') {
     return {
       label: say('offer_in_stock', 'In stock'),
-      detail: say('status_order_detail', 'Ships in days from {{stock_from}}'),
+      detail: say('status_order_detail', 'Ships in days'),
     };
   }
   if (state.kind === 'preorder') {
     return {
       label: say('offer_preorder', 'Pre-order'),
+      // One date format on every surface: "31 Mar 2027".
       detail: state.date
-        ? say('offer_preorder_ships', 'Ships by {date}', {date: state.date})
+        ? say('offer_preorder_ships', 'Ships by {date}', {date: shortCampaignDate(state.date) ?? state.date})
         : say('offer_preorder_ships_plain', 'Ships with the next batch'),
     };
   }

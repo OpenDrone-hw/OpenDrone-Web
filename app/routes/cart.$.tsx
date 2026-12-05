@@ -680,7 +680,6 @@ function PopulatedCart({
   const stockLater = together && cart.lines.some((line) => info[line.id]?.stockBoard)
     ? cart.lines.filter((line) => !info[line.id]?.stockBoard).map((line) => line.id)
     : [];
-  const allStock = choice && cart.lines.every((line) => info[line.id]?.ships === 'now');
   // UK, CH, NO: "Import VAT and duties: paid by you on delivery, unless collected at checkout."
   const dutiesNote = useGeoDutiesNote();
   const discount = cartDiscountCode(cart.discountCodes);
@@ -745,10 +744,6 @@ function PopulatedCart({
                 />
               ) : null}
             </div>
-          ) : allStock ? (
-            <p className="cart-together" data-cart-together>
-              {t('in_stock_all', 'Everything in this cart is in stock and ships within a week.')}
-            </p>
           ) : null}
           <div className="cart-sheet-head" aria-hidden="true">
             <Txt id="cart.sheet_head_item" className="cart-sheet-head-item" />
@@ -916,7 +911,6 @@ function PopulatedCart({
           target={checkoutRef}
           subtotal={formatPrice(cart.subtotal.amount, cart.subtotal.currencyCode)}
           vatIncluded={vatIncluded}
-          promise={parcelPromise(cart.lines.map((l) => l.shipPromise))}
           blocked={blocked || choiceOpen}
           pending={pending}
         />
@@ -931,7 +925,8 @@ const CHECKOUT_FORM_ID = 'cart-checkout';
 const SHIP_BY = salesDay(SALES.shipsBy);
 
 /**
- * The phone's checkout bar: subtotal, the parcel's ship date and Checkout,
+ * The phone's checkout bar: subtotal and Checkout (the parcel's ship date is
+ * said once, in the summary's "Your parcel" row),
  * fixed to the bottom of the screen while the summary's own Checkout is out
  * of view. Its button submits the summary form, so the same checks and
  * fields apply. Wide screens keep the summary in view and hide it (CSS).
@@ -940,14 +935,12 @@ function CheckoutBar({
   target,
   subtotal,
   vatIncluded,
-  promise,
   blocked,
   pending,
 }: {
   target: React.RefObject<HTMLButtonElement | null>;
   subtotal: string;
   vatIncluded: boolean;
-  promise: string | null;
   blocked: boolean;
   pending: boolean;
 }) {
@@ -967,7 +960,6 @@ function CheckoutBar({
           {subtotal}
           <small>{vatIncluded ? t('register_subtotal_vat', 'Subtotal (incl. VAT)') : t('register_subtotal', 'Subtotal')}</small>
         </span>
-        <ShipChip promise={promise} ifFunded className="cart-bar-ship" />
       </div>
       <button className="cart-bar-checkout" type="submit" form={CHECKOUT_FORM_ID} disabled={blocked} aria-disabled={blocked || undefined}>
         {pending ? t('checkout_updating', 'Updating cart…') : <Txt id="cart.checkout_cta" />}

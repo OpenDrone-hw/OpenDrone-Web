@@ -62,7 +62,10 @@ function specLineOf(p: RelatedProduct, oneVariant = false): string | null {
   if (parts.length === 0) {
     for (const [, v] of rows.slice(0, 2)) parts.push(clause(v));
   }
-  return parts.slice(0, 2).join(', ') || null;
+  // One sentence: a later clause that starts with a capitalised word (not an
+  // acronym such as "ESP32") reads lower case, "AM32, one per motor".
+  const sentence = parts.slice(0, 2).map((part, i) => (i > 0 && /^[A-Z][a-z]/.test(part) ? part[0].toLowerCase() + part.slice(1) : part));
+  return sentence.join(', ') || null;
 }
 
 /** The common start of several chip names, "RP2354A" + "RP2354B" →

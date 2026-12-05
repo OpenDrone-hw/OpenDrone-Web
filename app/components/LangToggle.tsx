@@ -51,6 +51,8 @@ export function LegalLanguages({className}: {className?: string} = {}) {
         id="chrome.footer_legal_languages"
         fallback="Legal texts:"
       />{' '}
+      {/* The three names stay on one line together. */}
+      <span className="whitespace-nowrap">
       {(['en', 'nl', 'fr'] as const).map((loc, i) => (
         <span key={loc}>
           {i > 0 ? ' / ' : null}
@@ -66,6 +68,7 @@ export function LegalLanguages({className}: {className?: string} = {}) {
           </Link>
         </span>
       ))}
+      </span>
     </div>
   );
 }

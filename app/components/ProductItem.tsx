@@ -344,7 +344,11 @@ export function ProductItem({
       <div className="product-card-body">
         <div className="product-card-row">
           <h2 className="product-card-title">{displayTitle}</h2>
-          {showPrice ? priceLabel(price.amount, price.currencyCode, fromPrice) : null}
+          {showPrice ? priceLabel(price.amount, price.currencyCode, fromPrice) : (
+            // No price to show: an empty price line of the same height, so the
+            // status line below sits level with the neighbouring cards'.
+            <span className="product-card-price is-placeholder" aria-hidden="true">&nbsp;</span>
+          )}
         </div>
         {unavailable ? (
           <p className="product-card-ship is-later">{unavailable}</p>
@@ -353,6 +357,7 @@ export function ProductItem({
             promise={campaign.shipPromise}
             className="product-card-ship"
             ifFunded={!campaign.targetReached}
+            short
           />
         ) : null}
       </div>
