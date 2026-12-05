@@ -17,6 +17,8 @@ import {CH, ease, smoother, span} from './timeline';
  */
 
 const MAX_DPR = 1.75;
+/** The drone's turn on the cover (rad): yaw 2.58 composition, seen from 0.75. */
+const COVER_TURN = 1.83;
 const GOLD = new THREE.Color(1.0, 0.72, 0.06);
 
 const COPPER_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
@@ -69,6 +71,10 @@ export class Stage {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(24, 1, 0.001, 50);
   private asm: Assembly | null = null;
+  /** Turns the drone under the fixed studio lights: the cover keeps its
+   *  front-corner composition while the camera sits on the key light's side,
+   *  where the studio is built to be seen from. */
+  private pivot = new THREE.Group();
   private units: Unit[] = [];
   private stacks: Stack[] = [];
   private controller = new AbortController();
@@ -120,7 +126,8 @@ export class Stage {
         order: [...boards.map((b) => b.role), 'frame', 'drive', 'video'],
         onStart: (a) => {
           this.asm = a;
-          this.scene.add(a.world);
+          this.scene.add(this.pivot);
+          this.pivot.add(a.world);
         },
         onChunk: (landed) => {
           for (const u of landed) {
@@ -144,6 +151,10 @@ export class Stage {
   private measure() {
     const asm = this.asm;
     if (!asm) return;
+    // Measured unturned, whatever chapter is showing.
+    const turned = this.pivot.rotation.y;
+    this.pivot.rotation.y = 0;
+    this.pivot.updateMatrixWorld(true);
     asm.world.updateMatrixWorld(true);
     // Seated positions for measuring.
     const saved = this.units.map((u) => u.node.position.clone());
@@ -193,6 +204,7 @@ export class Stage {
       this.camera.far = this.droneRadius * 40;
     }
     this.units.forEach((u, i) => u.node.position.copy(saved[i]));
+    this.pivot.rotation.y = turned;
   }
 
   private makeStack(board: FilmBoard, units: Unit[], core: Unit[], box: THREE.Box3, design: BoardDesign | null): Stack {
@@ -303,7 +315,7 @@ export class Stage {
       };
     }
     if (name === 'cover') {
-      return {target: this.droneCentre.clone(), dist: fitDist(this.droneRadius, 24, 0.8), yaw: 2.58, pitch: 0.62, fov: 24, sx: 0, sy: -0.015};
+      return {target: this.droneCentre.clone(), dist: fitDist(this.droneRadius, 24, 0.8), yaw: 2.58 - COVER_TURN, pitch: 0.62, fov: 24, sx: 0, sy: -0.015};
     }
     return null;
   }
@@ -403,6 +415,8 @@ export class Stage {
     camera.updateMatrixWorld();
 
     const tmp = new THREE.Vector3();
+    this.pivot.rotation.y = COVER_TURN * smoother(span(ph, CH.rx + 0.1, CH.cover));
+    this.pivot.updateMatrixWorld(true);
     const lift = this.fcLift(ph);
     for (const s of this.stacks) {
       const c = this.copperAt(s.board.role, ph);

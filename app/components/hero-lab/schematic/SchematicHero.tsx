@@ -304,7 +304,7 @@ function CoverParts({data, comingSoon}: {data: Data; comingSoon: boolean}) {
               {name}
               {p.quantity > 1 ? <span className="sx-part__qty"> x{p.quantity}</span> : null}
             </Link>
-            {p.role === 'motors' ? <span className="sx-part__tag sx-part__tag--oem">OpenMotor is an OEM motor, not an open design</span> : <span className="sx-part__tag">Open hardware</span>}
+            {p.role === 'motors' ? <span className="sx-part__tag sx-part__tag--oem">OEM, not an open design</span> : <span className="sx-part__tag">Open hardware</span>}
             {!comingSoon && p.available && total !== null && data.kit?.addUrl ? (
               <AddToCartButton
                 href={cartAddUrl(data.kit.addUrl, [{sku: p.sku, quantity: p.quantity}])}
