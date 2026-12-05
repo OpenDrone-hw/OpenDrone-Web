@@ -549,10 +549,12 @@
   padding-left: 0;
   padding-right: 0;
 }
+/* Checked: an off-white square inside a ring (the shared style shows checked
+   only as a gold fill; there is no tick glyph). Unchecked stays an outline. */
 .film-end .hero-build-check input:checked + span {
-  background: transparent;
+  background: var(--color-text);
   border-color: var(--color-text);
-  color: var(--color-text);
+  box-shadow: inset 0 0 0 3px #0b0a09;
 }
 
 /* .hero-buy--guide brings the kit's list caps and type sizes, but also a fixed
