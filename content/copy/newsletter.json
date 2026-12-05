@@ -91,5 +91,7 @@
   "confirm_title": "Confirm your subscription",
   "confirm_lede": "One click and you are on the list.",
   "confirm_busy": "Confirming",
-  "confirm_submit": "Confirm"
+  "confirm_submit": "Confirm",
+  "signup_inline_label": "Notify me",
+  "signup_inline_done": "You're on the list. We will email you."
 }

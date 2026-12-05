@@ -9,6 +9,8 @@ export type ChoiceLadderItem = {
   /** Which flag style the card takes: the greyed designed-but-unavailable one, or sold out. */
   tone?: 'comingsoon' | 'soldout';
   flag?: string;
+  /** Read to screen readers only: the state the card's dimming shows ("Sold out"). */
+  srNote?: string;
   price?: string;
   pending?: boolean;
   /** Small mono line under the name (e.g. a chip or target name). */
@@ -87,6 +89,7 @@ export function ChoiceLadder({
               <span className="variant-tier-head">
                 <span className="variant-tier-name">{item.name}</span>
                 {item.flag ? <span className="variant-tier-flag">{item.flag}</span> : null}
+                {item.srNote ? <span className="sr-only">, {item.srNote}</span> : null}
               </span>
               {item.tag ? (
                 // Above the selection glow, like variant-tier-head (otherwise the selected card hides its tag).
