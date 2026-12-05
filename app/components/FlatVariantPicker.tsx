@@ -156,9 +156,7 @@ export function FlatVariantPicker({
               ) : null}
               <span className="variant-tier-head">
                 <span className="variant-tier-name">{compact ? label.split(' · ')[0] : label.replaceAll(' · ', ', ')}</span>
-                {!compact && soldOut ? (
-                  <span className="variant-tier-flag">{copyText('product-chrome.ladder_flag_sold_out')}</span>
-                ) : null}
+                {soldOut ? <span className="sr-only">, {copyText('product-chrome.ladder_flag_sold_out')}</span> : null}
               </span>
               {price ? <span className="variant-tier-price">{price}</span> : null}
             </motion.button>

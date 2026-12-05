@@ -65,7 +65,8 @@ describe('no floating launcher on phones (audit round 3 A4)', () => {
     assert.match(entry, />\s*Ask ChatFPV\s*</);
     assert.match(entry, /Questions\?/);
     assert.match(layout, /<ChatFpvMenuEntry \/>/);
-    assert.equal((product.match(/<ChatFpvInlineLink \/>/g) ?? []).length, 3);
+    // One buy module for every state (app/lib/buy-state.ts), so one inline link.
+    assert.equal((product.match(/<ChatFpvInlineLink \/>/g) ?? []).length, 1);
   });
 
   it('shows the entries only where a widget is mounted', () => {

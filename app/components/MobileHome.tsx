@@ -161,23 +161,6 @@ export function MobileHome({
         >
           <HeroWordmark progress={1} className="is-filled" />
         </h1>
-
-        <Txt
-          id="home.m_tagline"
-          as="p"
-          {...rise(2)}
-          className="home-mobile-tagline home-mobile-rise"
-        />
-
-        <div {...rise(3)} className="home-mobile-cta home-mobile-rise">
-          <Link
-            prefetch="intent"
-            to="/products"
-            className="home-mobile-cta-btn home-mobile-cta-secondary"
-          >
-            <Txt id="home.m_shop_parts" />
-          </Link>
-        </div>
       </section>
 
 

@@ -13,10 +13,6 @@ test('the 5-inch scene names the OpenESC-30x30 rating: 60 A per motor', () => {
   assert.match(read('../../public/models/od3/studio.json'), /"note": "4in1, AM32, 40A"/, '3-inch (20x20) unchanged');
 });
 
-test('the phone tagline says the motors are OEM', () => {
-  assert.match(home.m_tagline, /Motors are OEM, not open hardware\.$/);
-});
-
 test('the build card shows "parts, not a drone" in words taken from build_help', () => {
   assert.match(home.build_note, /^Parts, not a ready-to-fly drone\./);
   const rest = home.build_note.replace(/^Parts, not a ready-to-fly drone\. /, '');

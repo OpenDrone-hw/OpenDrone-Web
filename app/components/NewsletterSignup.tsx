@@ -25,7 +25,9 @@ type NewsletterActionData = {
 };
 
 interface NewsletterSignupProps {
-  variant?: 'compact' | 'wide' | 'footer';
+  /** `inline`: the product buy box's one-row form, no heading or lede
+   *  (the status line above it says why). */
+  variant?: 'compact' | 'wide' | 'footer' | 'inline';
   className?: string;
   /** Cloudflare Turnstile public site key - widget is skipped when null. */
   turnstileSiteKey?: string | null;
@@ -158,6 +160,7 @@ export function NewsletterSignup({
 
   const isWide = variant === 'wide';
   const isFooter = variant === 'footer';
+  const isInline = variant === 'inline';
   const isNotify = Boolean(notify);
   // Restock and paused share one layout; `mode` picks their copy keys.
   const isPaused = Boolean(notify?.paused);
@@ -183,8 +186,10 @@ export function NewsletterSignup({
   const titleKey =
     titleId ??
     (isNotify ? 'newsletter.signup_title_notify' : 'newsletter.signup_title');
-  const hasTitle = isRestock || Boolean(copyText(titleKey));
-  const regionLabel = copyText('chrome.footer_detail_newsletter') ?? 'Newsletter';
+  const hasTitle = !isInline && (isRestock || Boolean(copyText(titleKey)));
+  const regionLabel = isInline
+    ? `${say('signup_inline_label', 'Notify me')}: ${notify?.productTitle ?? ''}`.trim()
+    : (copyText('chrome.footer_detail_newsletter') ?? 'Newsletter');
 
   return (
     <section
@@ -199,11 +204,13 @@ export function NewsletterSignup({
         isFooter
           ? 'grid grid-cols-1 md:grid-cols-[1fr_minmax(0,28rem)] gap-4 md:gap-8 md:items-center'
           : '',
+        isInline ? 'newsletter-inline' : '',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
+      {isInline ? null : (
       <div>
         {isRestock ? (
           <p className="gold-tag font-mono text-[12px] uppercase tracking-[0.2em] text-[var(--color-gold-text)] mb-0.5">
@@ -264,8 +271,14 @@ export function NewsletterSignup({
           )}
         </p>
       </div>
+      )}
 
-      {isNotify && isSuccess ? (
+      {isInline && isSuccess ? (
+        <p role="status" className="newsletter-inline-done">
+          <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+          {say('signup_inline_done', "You're on the list. We will email you.")}
+        </p>
+      ) : isNotify && isSuccess ? (
 
         <div className="flex flex-col gap-1">
           <p
@@ -297,9 +310,11 @@ export function NewsletterSignup({
         action="/newsletter"
         onSubmit={handleSubmit}
         className={
-          isWide
-            ? 'newsletter-signup-form flex flex-col gap-3 md:max-w-xl'
-            : 'newsletter-signup-form flex flex-col gap-2'
+          isInline
+            ? 'newsletter-signup-form newsletter-inline-form'
+            : isWide
+              ? 'newsletter-signup-form flex flex-col gap-3 md:max-w-xl'
+              : 'newsletter-signup-form flex flex-col gap-2'
         }
         noValidate
       >
@@ -321,9 +336,11 @@ export function NewsletterSignup({
 
         <div
           className={
-            isWide || isFooter
-              ? 'flex flex-col sm:flex-row gap-2'
-              : 'flex flex-col gap-2'
+            isInline
+              ? 'newsletter-inline-row'
+              : isWide || isFooter
+                ? 'flex flex-col sm:flex-row gap-2'
+                : 'flex flex-col gap-2'
           }
         >
           <Txt
@@ -345,7 +362,7 @@ export function NewsletterSignup({
             onChange={markInteracted}
             aria-describedby={message ? statusId : undefined}
             aria-invalid={messageTone === 'error' || undefined}
-            className={[
+            className={isInline ? 'newsletter-inline-input' : [
               'flex-1 bg-[var(--color-bg)] border border-[var(--color-field-border)]',
               'text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]',
               'font-mono text-sm px-3 py-2.5 min-h-[44px] rounded-sm',
@@ -356,7 +373,7 @@ export function NewsletterSignup({
           <button
             type="submit"
             disabled={isSubmitting}
-            className={[
+            className={isInline ? 'btn-primary newsletter-inline-submit' : [
               'font-mono text-xs uppercase tracking-[0.14em] font-bold',
               // The footer form sits under every page's own gold action, so
               // it takes a neutral outline: gold stays on the page's action.
@@ -385,7 +402,7 @@ export function NewsletterSignup({
 
         <label
           htmlFor={consentId}
-          className="flex items-start gap-2 text-[12px] text-[var(--color-text-muted)] leading-snug cursor-pointer select-none"
+          className={`flex items-start gap-2 text-[12px] text-[var(--color-text-muted)] leading-snug cursor-pointer select-none${isInline ? ' newsletter-inline-consent' : ''}`}
         >
           <input
             id={consentId}

@@ -98,13 +98,16 @@ export function VariantLadder({
       selected: norm(value) === norm(activeValue),
       disabled,
       tone: comingSoon ? 'comingsoon' : paused || soldOut ? 'soldout' : undefined,
-      flag: comingSoon
+      // The card says its state by brightness, as shops do: a version that
+      // cannot be ordered is dimmed, its word is for screen readers only.
+      // The buy box's status line names it once the card is chosen.
+      srNote: comingSoon
         ? copyText('product-chrome.ladder_flag_coming_soon')
         : paused
           ? copyText('product-chrome.ladder_flag_paused')
           : soldOut
-          ? copyText('product-chrome.ladder_flag_sold_out')
-          : undefined,
+            ? copyText('product-chrome.ladder_flag_sold_out')
+            : undefined,
       price,
       pending: pendingValue === value,
     };

@@ -210,7 +210,10 @@ describe('every buy CTA asks the geo hook before saying "Pre-order"', () => {
     });
   }
   it('the PDP drops the pre-order terms link for EU stock', () => {
-    assert.match(read('../routes/products.$handle.tsx'), /preorder && !isBundle && !notDirect && !geoInStock/);
+    // EU stock is an order (buyState with geoInStock), and only a pre-order links the pre-order terms.
+    const pdp = read('../routes/products.$handle.tsx');
+    assert.match(pdp, /buyState\(\{[^}]*geoInStock,\s*\}\)/);
+    assert.match(pdp, /state\.kind === 'preorder'\s*\?\s*\{to: '\/preorder'/);
   });
   it('the root loader takes the ship line country from geoCountryForRequest', () => {
     assert.match(read('../root.tsx'), /geoAvailabilityRegion\(country, usRate != null\)/);

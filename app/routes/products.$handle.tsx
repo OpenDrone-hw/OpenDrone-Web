@@ -34,19 +34,21 @@ import {
   toCard,
   toProduct,
 } from '~/lib/catalog';
-import {AddonRow, OfferStatus} from '~/components/OfferChoice';
+import {AddonRow} from '~/components/OfferChoice';
+import {BuyStatus} from '~/components/BuyStatus';
+import {buyState, buyStateWords} from '~/lib/buy-state';
 import {buyUrl, commerceHandoff} from '~/lib/shop-links';
 import {Txt} from '~/components/Txt';
 import {ConceptPlate} from '~/components/ConceptPlate';
 import {ProductDiscordRow} from '~/components/Discord';
 import {ProductPrice} from '~/components/ProductPrice';
-import {EarlyBirdLine, RetailPrice} from '~/components/EarlyPriceCue';
+import {RetailPrice} from '~/components/EarlyPriceCue';
 import {ProductGallery} from '~/components/ProductGallery';
 import {ProductSilhouette} from '~/components/ProductSilhouette';
 import {ProductForm} from '~/components/ProductForm';
 import {RelatedProducts} from '~/components/RelatedProducts';
 import {BuildWithThis} from '~/components/BuildWithThis';
-import {CartPlacementProvider} from '~/components/AddToCartButton';
+import {CartPlacementProvider, notSoldNote} from '~/components/AddToCartButton';
 import {parseBuilds} from '~/lib/build-recommendations';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
 import {boardExpressLines, buildAddonTotal, buildAddonUrl, buildForPart, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer} from '~/lib/hero-build';
@@ -123,7 +125,7 @@ import {ProductGhostTile} from '~/components/ProductGhostTile';
 import {StepBar} from '~/components/PreorderMeter';
 import {Availability, preorderWords} from '~/components/Availability';
 import {batchPhrase, currentBatch} from '~/lib/availability';
-import {ShipLine, useGeoDutiesNote, useGeoInStock} from '~/components/ShipChip';
+import {useGeoDutiesNote, useGeoInStock} from '~/components/ShipChip';
 import {CART_COUNTRY_ACTION} from '~/lib/cart-client';
 import type {
   ChapterPin,
@@ -1952,9 +1954,6 @@ function ProductPage() {
   // The add-on slot, one for both lanes: the partner board at the chosen
   // lane's price (Buy now: the stack, express; Pre-order: both boards into
   // the cart in one add) and the link to the full build on the home page.
-  // One offer, in stock (nothing to pre-order for this product): the status
-  // row says so, in the slot the cards use.
-  const inStockOnly = Boolean(choiceOn && !offerChoice && !soloPreorder && !isBundle && !campaign && !notDirect && selectedVariant?.availableForSale);
   const preorderLane = Boolean(soloPreorder);
   const lane = preorderLane ? 'preorder' : 'buy_now';
   const partner = build && (offerChoice || soloPreorder) ? partnerBoard(build, pickedVariant?.sku, lane) : null;
@@ -1996,303 +1995,188 @@ function ProductPage() {
       ) : null}
     </>
   ) : null;
-  // Coming-soon buy module: the price/stock/add-to-cart block becomes a
-  // COMING SOON plate + notify-at-launch signup (same newsletter action,
-  // tagged with this product's handle). Everything else on the PDP stays.
-  const railBuyModule = soon ? (
+  // The buy module: one layout for every state (app/lib/buy-state.ts).
+  // order: price, green "In stock", Buy now + Add to cart.
+  // preorder: price, gold "Pre-order, ships by <date>", Pre-order.
+  // later: grey status ("Sold out", "Not in production", "Coming soon"),
+  // the price only where the version exists for sale, and a one-row
+  // notify signup in the button's place. The rows keep their place and
+  // height across states, so switching versions does not move the page.
+  const notDirectNote = notDirect ? notSoldNote(rootData?.visitorCountry ?? null, usRate) : null;
+  const state = buyState({
+    status: soon ? (status === 'idea' ? 'idea' : 'development') : status,
+    paused: pausedTier && !isBundle,
+    notDirect: Boolean(notDirect),
+    available: buyAvailable,
+    campaign: offerChoice || isBundle ? null : campaign,
+    geoInStock,
+  });
+  const stateWords = buyStateWords(state, notDirectNote);
+  const later = state.kind === 'later';
+  // A version that is not for sale shows no price; a sold-out one keeps it.
+  const priceShown = !later || state.reason === 'sold_out' || state.reason === 'not_direct';
+  const notify = later
+    ? state.reason === 'paused'
+      ? {productHandle: pausedNotifyHandle(product.handle, activeTier), productTitle: `${product.title} ${activeVariant?.label ?? activeTier}`, paused: true}
+      : state.reason === 'sold_out' && !preorder
+        ? {productHandle: product.handle, productTitle: product.title, restock: true}
+        : state.reason === 'not_direct' && notDirect === 'blocked'
+          ? null
+          : {productHandle: product.handle, productTitle: product.title}
+    : null;
+  // The total beside the terms link: its slot is kept whenever a partner
+  // board can be ticked, so ticking it changes a number, not the layout.
+  const totalText = stackOn && stack
+    ? {label: say('product-chrome.offer_stack_total', 'Stack total'), amount: formatPrice((stack.price * buyQuantity).toFixed(2), stack.currency)}
+    : buildAdd
+      ? {label: say('product-chrome.build_total', 'Total'), amount: buildAdd.total}
+      : null;
+  const termsLink = later
+    ? null
+    : state.kind === 'preorder'
+      ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Pre-order terms')}
+      : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'Terms of sale')};
+  const railBuyModule = (
     <div
-      className={`product-buy is-comingsoon${status === 'idea' ? ' is-idea' : ''}`}
+      className={`product-buy buybox is-${state.kind}${status === 'idea' ? ' is-idea' : ''}`}
       data-buy-module
+      data-buy-state={later ? state.reason : state.kind}
     >
-      <div className="product-buy-price">
-        <Txt
-          id={
-            status === 'idea'
-              ? 'product-chrome.buy_status_concept'
-              : 'product-chrome.buy_status_soon'
-          }
-          as="span"
-          className="product-buy-soon"
-          aria-label={copyText(
-            status === 'idea'
-              ? 'product-chrome.buy_status_concept'
-              : 'product-chrome.buy_status_soon',
-          )}
-        />
-        {shipPromise ? (
-          <span className="product-buy-sku" {...prodEdit('statusNote')}>
-            {shipPromise}
-          </span>
-        ) : shownSku ? (
-          <span className="product-buy-sku">
-            {copyText('product-chrome.buy_sku_prefix')}{' '}
-            {shownSku}
-          </span>
-        ) : null}
-      </div>
-      {status === 'idea' ? (
-        <Txt
-          id="product-chrome.buy_idea_pitch"
-          as="p"
-          className="product-buy-idea-pitch"
-        />
-      ) : null}
-      <NewsletterSignup
-        notify={{productHandle: product.handle, productTitle: product.title}}
-        turnstileSiteKey={rootData?.turnstileSiteKey ?? null}
-        className="product-buy-notify"
-      />
-      {status === 'idea' ? null : (
-        <p className="product-buy-ship">
-          {say('product-chrome.buy_soon_wholesale_lead', 'Ordering for a shop?')}{' '}
-          <Link prefetch="intent" to="/wholesale" className="product-buy-terms-link">
-            {say('product-chrome.buy_soon_wholesale_link', 'Request a wholesale quote')}
-          </Link>
-        </p>
-      )}
-      {status === 'idea' ? (
-        <a
-          className="product-buy-idea-repo"
-          href={content.repoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {copyText('product-chrome.buy_idea_repo_cta')}
-        </a>
-      ) : null}
-      <ChatFpvInlineLink />
-    </div>
-  ) : pausedTier && !isBundle ? (
-    // A version not in production: no price and no button, the reason and a
-    // signup for this version alone. The rest of the page stays readable.
-    <div className="product-buy is-comingsoon" data-buy-module>
-      <div className="product-buy-price">
-        <span className="product-buy-soon">{say('product-chrome.buy_paused', 'Not in production')}</span>
-        {shownSku ? (
-          <span className="product-buy-sku">
-            {copyText('product-chrome.buy_sku_prefix')} {shownSku}
-          </span>
-        ) : null}
-      </div>
-      <p className="product-buy-ship">
-        {say('product-chrome.buy_paused_note', 'We do not make this version now. Orders are closed; the design stays open source.')}
-      </p>
-      <NewsletterSignup
-        notify={{
-          productHandle: pausedNotifyHandle(product.handle, activeTier),
-          productTitle: `${product.title} ${activeVariant?.label ?? activeTier}`,
-          paused: true,
-        }}
-        turnstileSiteKey={rootData?.turnstileSiteKey ?? null}
-        className="product-buy-notify"
-      />
-      <ChatFpvInlineLink />
-    </div>
-  ) : (
-    <div className="product-buy" data-buy-module>
-      <div className="product-buy-price">
-        {/* Price + "incl. VAT" (art. VI.45 WER pre-contractual info). */}
-        <span className="product-buy-amount">
-          <ProductPrice price={buyPrice} />
-          {content.priceUnit && !isBundle ? (
-            <span className="product-buy-unit" {...prodEdit('priceUnit')}>
-              {content.priceUnit}
-            </span>
-          ) : null}
-          {/* The tax wording links to /markets, which says what each market's price includes. */}
-          {vatNote ? <Link prefetch="intent" to="/markets" className="product-buy-vat product-buy-vat-link">{vatNote}</Link> : null}
-          {/* With the two offer cards, the pre-order card states the saving. */}
-          {offerChoice || soloPreorder ? null : <RetailPrice retail={earlyPrice?.retail} />}
-        </span>
-        {offerChoice || soloPreorder ? null : <EarlyBirdLine early={earlyPrice} />}
-        {isBundle ? (
-          (() => {
-            // Name the actual pair for the tier (20×20 ships the Mini).
-            const hs = content.variants?.[activeTier]?.highlights;
-            const hi = hs?.findIndex(([k]) => k === 'Pair') ?? -1;
-            return (
-              <span
-                className="product-buy-sku"
-                {...(hi >= 0
-                  ? prodEdit(`variants.${activeTier}.highlights.${hi}.1`)
-                  : {})}
-              >
-                {hs?.[hi]?.[1] ?? `OpenFC-Lite + OpenESC · ${activeTier}`}
+      {priceShown ? (
+        <div className="product-buy-price buybox-price">
+          {/* Price + "incl. VAT" (art. VI.45 WER pre-contractual info). */}
+          <span className="product-buy-amount">
+            <ProductPrice price={buyPrice} />
+            {content.priceUnit && !isBundle ? (
+              <span className="product-buy-unit" {...prodEdit('priceUnit')}>
+                {content.priceUnit}
               </span>
-            );
-          })()
-        ) : null}
-      </div>
-      {offerChoice && !notDirect ? (
-        <div className="offer-slot">
-          <OfferStatus offer="buy_now" buyNow={offerChoice.buyNow} preorder={offerChoice.preorder} />
+            ) : null}
+            {/* The tax wording links to /markets, which says what each market's price includes. */}
+            {vatNote ? <Link prefetch="intent" to="/markets" className="product-buy-vat product-buy-vat-link">{vatNote}</Link> : null}
+            {later ? null : <RetailPrice retail={earlyPrice?.retail} />}
+          </span>
+          {isBundle ? (
+            (() => {
+              // Name the actual pair for the tier (20×20 ships the Mini).
+              const hs = content.variants?.[activeTier]?.highlights;
+              const hi = hs?.findIndex(([k]) => k === 'Pair') ?? -1;
+              return (
+                <span
+                  className="product-buy-sku"
+                  {...(hi >= 0 ? prodEdit(`variants.${activeTier}.highlights.${hi}.1`) : {})}
+                >
+                  {hs?.[hi]?.[1] ?? `OpenFC-Lite + OpenESC · ${activeTier}`}
+                </span>
+              );
+            })()
+          ) : null}
         </div>
       ) : null}
-      {soloPreorder && !notDirect ? (
-        // Nothing in stock: a status row for the pre-order.
-        <div className="offer-slot">
-          <OfferStatus buyNow={soloPreorder.retail} preorder={soloPreorder.preorder} />
-        </div>
+      {/* A version not for sale keeps its own note ("Expected in spring", a restock date). */}
+      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? shipPromise : stateWords.detail} />
+      {status === 'idea' ? (
+        <Txt id="product-chrome.buy_idea_pitch" as="p" className="buybox-note" />
       ) : null}
-      {inStockOnly && selectedVariant ? (
-        <div className="offer-slot">
-          <OfferStatus offer="buy_now" buyNow={selectedVariant} preorder={selectedVariant} />
-        </div>
-      ) : null}
-      {addonShown ? (
+      {!later && addonShown && (partner || build) ? (
         <AddonRow
           partner={partner ? {name: partner.title, price: formatPrice(((partner.price ?? 0) * partner.quantity).toFixed(2), partner.currency), thumb: partner.image} : null}
           checked={withStack}
           onChange={setWithStack}
-          fullBuild={build ? {size: build.size, href: fullBuildHref(build.size)} : null}
         />
       ) : null}
       {/* Also once the Buy now lane is gone: the stock that refused the purchase is often the
           reason the card is no longer there, and the buyer must read why. */}
       {expressRefusal && choiceOn ? <p className="cart-alert" role="alert">{expressRefusal}</p> : null}
-      {stepBar}
-      {/* Star aggregate + link to the reviews chapter. Renders nothing
-          without reviews. */}
+      {later ? null : stepBar}
+      {/* Star aggregate + link to the reviews chapter. Renders nothing without reviews. */}
       <ReviewAggregateLine aggregate={reviewAggregate} />
-      <ProductForm
-        productOptions={productOptions}
-        selectedVariant={selectedVariant}
-        hideOptionNames={[content.optionAxis, content.secondAxis].filter((n): n is string => Boolean(n))}
-        buyUrl={isBundle ? (bundleBuyUrl ?? '') : undefined}
-        buyDisabled={isBundle ? !bundleAvailable : undefined}
-        buyCtaLabel={
-          isBundle ? copyText('product-chrome.buy_bundle_cta') : undefined
-        }
-        quantity={isBundle ? undefined : buyQuantity}
-        maxQuantity={maxQuantity}
-        maxQuantityNote={maxQuantityNote}
-        onQuantityChange={isBundle || notDirect ? undefined : setQuantity}
-        showLineTotal={Boolean(setOf)}
-        addUrl={buildAdd?.url}
-        addLabel={buildAdd ? say('product-chrome.offer_cta_preorder_stack', 'Pre-order the stack') : undefined}
-        express={
-          offerChoice && pickedVariant?.sku
-            ? {
-                lines: boardExpressLines(pickedVariant.sku, stack, stackOn),
-                label: stackOn
-                  ? say('product-chrome.offer_cta_stack', 'Buy the stack now')
-                  : say('product-chrome.buy_cta_buy_now', 'Buy now'),
-                addUrl: commerceHandoff.addUrl,
-              }
-            : null
-        }
-        buyAside={
-          // One slot beside the button for both lanes, filled only with the
-          // stack or build parts ticked, so neither the choice nor a box moves it.
-          addonShown && partnerEver ? (
-            <span className="buy-total" aria-live="polite">
-              {stackOn && stack ? (
-                <>
-                  <span className="buy-total-label">{say('product-chrome.offer_stack_total', 'Stack total')}</span>
-                  <span className="buy-total-amount">{formatPrice((stack.price * buyQuantity).toFixed(2), stack.currency)}</span>
-                </>
-              ) : buildAdd ? (
-                <>
-                  <span className="buy-total-label">{say('product-chrome.build_total', 'Total')}</span>
-                  <span className="buy-total-amount">{buildAdd.total}</span>
-                </>
-              ) : null}
-            </span>
-          ) : null
-        }
-      />
-      {notDirect === 'blocked' ? (
-        <p className="product-buy-ship">
-          <Link prefetch="intent" to="/end-use" className="product-buy-terms-link">
-            {say('product-chrome.buy_blocked_link', 'End-Use Policy')}
-          </Link>
-        </p>
-      ) : notDirect ? (
-        <>
-          {/* US sales on hold: say so in the bar's words, with no ship promise. */}
-          {notDirect === 'shops' && rootData?.geo?.region === 'us' ? (
-            <p className="product-buy-ship" role="note">{geoShipText('us', rootData.geo.locale)}</p>
-          ) : null}
-          {notDirect === 'shops' ? (
-            <p className="product-buy-ship">
-              <Link prefetch="intent" to="/wholesale" className="product-buy-terms-link">
-                {say('product-chrome.buy_shops_trade', 'EU or US retailer enquiries')}
-              </Link>
-            </p>
-          ) : null}
+      {later ? (
+        notify ? (
           <NewsletterSignup
-            notify={{productHandle: product.handle, productTitle: product.title}}
+            variant="inline"
+            notify={notify}
             turnstileSiteKey={rootData?.turnstileSiteKey ?? null}
-            className="product-buy-notify"
+            className="product-buy-notify buybox-notify"
           />
-        </>
-      ) : /* Ship date right under the button (WER VI.43), and for a funding
-          target its deadline and the "if funded" condition. */
-      preorder && !isBundle ? (
-        showAvailability && campaign ? (
-          <Availability campaign={campaign} region={usBuyer ? 'US' : internationalBuyer ? 'INT' : 'EU'} countShown={Boolean(stepBar)} />
-        ) : offerChoice || (choiceOn && campaign && !geoInStock) ? (
-          // The lane card next to the price states when and where this lane
-          // ships, once; under the button only the terms that go with it.
-          <p className="product-buy-ship offer-status" data-offer-status>
-            {/* A wholesale export order adds what the lane card does not say. */}
-            {offerChoice && (rootData as {wholesaleExport?: boolean} | undefined)?.wholesaleExport ? (
-              <span>{say('product-chrome.offer_status_buy_now_wholesale', 'In stock in {{stock_from}}, wholesale order, ships by courier, import charges on delivery')}</span>
-            ) : null}
-            <Link prefetch="intent" to={offerChoice ? '/terms' : '/preorder'} className="product-buy-terms-link">
-              {offerChoice
-                ? say('product-chrome.offer_terms_buy_now', 'Terms of sale')
-                : say('product-chrome.buy_terms_link', 'Pre-order terms')}
-            </Link>
-          </p>
-        ) : (
-          <ShipLine campaign={campaign} promise={shipPromise} className="product-buy-stock" />
-        )
+        ) : null
       ) : (
-        <p className={`product-buy-stock${buyAvailable ? '' : ' is-out'}`}>
-          {isBundle
-            ? copyText(
-                buyAvailable
-                  ? 'product-chrome.buy_stock_bundle_in'
-                  : 'product-chrome.buy_stock_bundle_out',
-              )
-            : selectedVariant?.availableForSale
-              ? inStockOnly ? null : copyText('product-chrome.buy_stock_in')
-              : shipPromise
-                ? (
-                    <>
-                      {copyText('product-chrome.buy_stock_out') ?? ''}.{' '}
-                      <span {...prodEdit('statusNote')}>{shipPromise}</span>
-                    </>
-                  )
-                : copyText('product-chrome.buy_stock_out')}
-        </p>
+        <ProductForm
+          productOptions={productOptions}
+          selectedVariant={selectedVariant}
+          hideOptionNames={[content.optionAxis, content.secondAxis].filter((n): n is string => Boolean(n))}
+          buyUrl={isBundle ? (bundleBuyUrl ?? '') : undefined}
+          buyDisabled={isBundle ? !bundleAvailable : undefined}
+          buyCtaLabel={isBundle ? copyText('product-chrome.buy_bundle_cta') : undefined}
+          quantity={isBundle ? undefined : buyQuantity}
+          maxQuantity={maxQuantity}
+          maxQuantityNote={maxQuantityNote}
+          onQuantityChange={isBundle ? undefined : setQuantity}
+          showLineTotal={Boolean(setOf)}
+          addUrl={buildAdd?.url}
+          express={
+            offerChoice && pickedVariant?.sku
+              ? {
+                  lines: boardExpressLines(pickedVariant.sku, stack, stackOn),
+                  label: say('product-chrome.buy_cta_buy_now', 'Buy now'),
+                  addUrl: commerceHandoff.addUrl,
+                }
+              : null
+          }
+        />
       )}
-      {notDirect ? null : usNotice}
+      {/* One quiet row under the action: the terms (or, not sold here, where
+          to ask) and the full build at the left, the ticked total at the right. */}
+      <div className="buybox-meta">
+        <span className="buybox-meta-links">
+          {termsLink ? (
+            <Link prefetch="intent" to={termsLink.to} className="product-buy-terms-link">{termsLink.text}</Link>
+          ) : null}
+          {notDirect === 'blocked' ? (
+            <Link prefetch="intent" to="/end-use" className="product-buy-terms-link">
+              {say('product-chrome.buy_blocked_link', 'End-Use Policy')}
+            </Link>
+          ) : null}
+          {(later && state.reason === 'soon') || notDirect === 'shops' ? (
+            <Link prefetch="intent" to="/wholesale" className="product-buy-terms-link">
+              {say('product-chrome.buy_soon_wholesale_link', 'Request a wholesale quote')}
+            </Link>
+          ) : null}
+          {status === 'idea' && content.repoUrl ? (
+            <a className="product-buy-terms-link" href={content.repoUrl} target="_blank" rel="noopener noreferrer">
+              {copyText('product-chrome.buy_idea_repo_cta')}
+            </a>
+          ) : null}
+          {!later && build ? (
+            <Link prefetch="intent" to={fullBuildHref(build.size)} className="product-buy-terms-link" data-full-build-link>
+              {say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
+            </Link>
+          ) : null}
+        </span>
+        {!later && addonShown && partnerEver ? (
+          <span className={`buy-total${totalText ? '' : ' is-empty'}`} aria-live="polite">
+            <span className="buy-total-label">{totalText?.label ?? say('product-chrome.build_total', 'Total')}</span>
+            <span className="buy-total-amount">{totalText?.amount ?? formatPrice('0', currency)}</span>
+          </span>
+        ) : null}
+      </div>
+      {/* The notes a region needs, each one short line. */}
+      {notDirect === 'shops' && rootData?.geo?.region === 'us' ? (
+        <p className="product-buy-ship" role="note">{geoShipText('us', rootData.geo.locale)}</p>
+      ) : null}
+      {!later && offerChoice && (rootData as {wholesaleExport?: boolean} | undefined)?.wholesaleExport ? (
+        <p className="product-buy-ship">{say('product-chrome.offer_status_buy_now_wholesale', 'In stock in {{stock_from}}, wholesale order, ships by courier, import charges on delivery')}</p>
+      ) : null}
+      {!later && preorder && !isBundle && showAvailability && campaign ? (
+        <Availability campaign={campaign} region={usBuyer ? 'US' : internationalBuyer ? 'INT' : 'EU'} countShown={Boolean(stepBar)} />
+      ) : null}
+      {!later && preorder && !isBundle && !choiceOn && !offerChoice && !geoInStock && targetMissed ? (
+        <p className="product-buy-ship">{targetMissed}</p>
+      ) : null}
+      {later ? null : usNotice}
       {/* No known country: pre-order only, and one quiet way to say where (founder 2026-11-11). */}
       {choiceOn && !isBundle && !notDirect && rootData?.region && rootData.region.country == null && !(rootData as {ordinaryShop?: boolean}).ordinaryShop ? <ChooseCountryLine /> : null}
-      {notDirect || !dutiesNote ? null : <p className="product-buy-ship">{dutiesNote}</p>}
-      {preorder && !isBundle && !notDirect && !geoInStock && !offerChoice && !choiceOn ? (
-        <p className="product-buy-ship">
-          {targetMissed ? <>{targetMissed}{' '}</> : null}
-          <Link prefetch="intent" to="/preorder" className="product-buy-terms-link">
-            {say('product-chrome.buy_terms_link', 'Pre-order terms')}
-          </Link>
-        </p>
-      ) : null}
-      {/* Sold-out signup: not for pre-order products, whose "unavailable"
-          is a catalog availability state, not a launch to be notified of. */}
-      {!isBundle &&
-      !preorder &&
-      !notDirect &&
-      selectedVariant &&
-      !selectedVariant.availableForSale ? (
-        <NewsletterSignup
-          notify={{productHandle: product.handle, productTitle: product.title, restock: true}}
-          turnstileSiteKey={rootData?.turnstileSiteKey ?? null}
-          className="product-buy-notify"
-        />
-      ) : null}
+      {notDirect || later || !dutiesNote ? null : <p className="product-buy-ship">{dutiesNote}</p>}
       <ChatFpvInlineLink />
     </div>
   );
