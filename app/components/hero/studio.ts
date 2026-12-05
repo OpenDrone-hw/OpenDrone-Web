@@ -36,12 +36,12 @@ type Panel = {
  *    it as a soft gradient instead of the black of the room
  */
 export const PANELS: Panel[] = [
-  {at: [0.5, 5, 4.5], size: [5, 2.6], colour: [3.1, 3.0, 2.85]},
-  {at: [-4.6, 1.7, 0.6], size: [0.35, 6], colour: [6, 4.6, 3.1]},
-  {at: [-0.6, 1.7, -4.6], size: [0.35, 6], colour: [4, 4, 4.1]},
-  {at: [0, 6, 0], size: [2.2, 2.2], colour: [1.8, 1.8, 1.8], form: 'ring'},
-  {at: [4.8, 0.8, -0.4], size: [4.5, 2.6], colour: [0.32, 0.34, 0.38]},
-  {at: [-3.6, 1.3, -3.1], size: [7, 2.4], colour: [0.75, 0.72, 0.68]},
+  {at: [0.5, 5, 4.5], size: [5, 2.6], colour: [7.2, 6.9, 6.5]},
+  {at: [-4.6, 1.7, 0.6], size: [0.35, 6], colour: [11, 8.4, 5.6]},
+  {at: [-0.6, 1.7, -4.6], size: [0.35, 6], colour: [7, 7, 7.2]},
+  {at: [0, 6, 0], size: [2.2, 2.2], colour: [2.6, 2.6, 2.6], form: 'ring'},
+  {at: [4.8, 0.8, -0.4], size: [4.5, 2.6], colour: [0.14, 0.15, 0.17]},
+  {at: [-3.6, 1.3, -3.1], size: [7, 2.4], colour: [0.32, 0.3, 0.28]},
 ];
 
 /** Builds the environment texture. The caller disposes it. */
@@ -94,10 +94,10 @@ export function dressStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene, e
   scene.environment = env.texture;
   // Most of the drone is near-black (carbon, props, TPU, epoxy): it is lit to
   // read as dark material, not as a dark picture.
-  scene.environmentIntensity = 1.9;
+  scene.environmentIntensity = 1;
 
   // Along the key softbox, weak: a little shape on matte plastics and carbon.
-  const key = new THREE.DirectionalLight(0xfff4e6, 0.9);
+  const key = new THREE.DirectionalLight(0xfff4e6, 1.2);
   key.position.set(0.5, 5, 4.5);
   scene.add(key, key.target);
 
@@ -142,7 +142,7 @@ export function lookFor(cls: string, srgb: readonly [number, number, number]): M
       return {metalness: 0, roughness: 0.72, linear: [0.02, 0.02, 0.022]};
     case 'sideplate':
       // Anodised aluminium in gold: saturated, satin, not a mirror.
-      return {metalness: 1, roughness: 0.3, linear: [0.85, 0.55, 0.16]};
+      return {metalness: 1, roughness: 0.42, linear: [0.8, 0.52, 0.17]};
     case 'alu':
       return {metalness: 1, roughness: 0.34, linear: [0.91, 0.92, 0.92]};
     case 'heatsink':
@@ -153,10 +153,10 @@ export function lookFor(cls: string, srgb: readonly [number, number, number]): M
     case 'motor':
       // Green is the enamelled winding, gold the anodised bell, greys steel.
       if (srgb[1] > srgb[0] * 1.6 && chroma > 0.2) return {metalness: 0, roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.18};
-      if (chroma > 0.3) return {metalness: 1, roughness: 0.32, linear: [0.85, 0.55, 0.16]};
+      if (chroma > 0.3) return {metalness: 1, roughness: 0.28, linear: [0.8, 0.52, 0.17]};
       return {metalness: 1, roughness: 0.3, linear: [0.62, 0.6, 0.57]};
     case 'prop':
-      return {metalness: 0, roughness: 0.36, clearcoat: 0.4, clearcoatRoughness: 0.25, linear: [0.012, 0.013, 0.015]};
+      return {metalness: 0, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, linear: [0.012, 0.013, 0.015]};
     case 'tpu':
       return {metalness: 0, roughness: 0.6};
     case 'rubber':
@@ -217,7 +217,7 @@ export function studioMaterial(source: THREE.MeshStandardMaterial, carbon: Carbo
     // The weave lives in the normals: it shows in the sheen at grazing light,
     // not as a printed pattern. The clear coat follows it faintly.
     mat.normalMap = carbon.normal;
-    mat.normalScale.set(0.45, 0.45);
+    mat.normalScale.set(0.16, 0.16);
     mat.clearcoatNormalMap = carbon.normal;
     mat.clearcoatNormalScale.set(0.08, 0.08);
   }

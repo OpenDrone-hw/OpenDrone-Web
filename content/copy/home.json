@@ -67,7 +67,9 @@
   "community_test_title": "Help test",
   "community_test_body": "Report what you find on new firmware and early boards, and propose the next change in #proposals.",
   "choice_title": "build",
-  "film_line": "Open-source drone parts, designed in Belgium.",
-  "film_cta": "Build one",
-  "film_end": "Build it yourself."
+  "film_line": "Open-source flight controllers, ESCs, receivers, motors and frames for FPV. Designed in Belgium.",
+  "film_cta": "See the parts list",
+  "film_end": "Choose your parts.",
+  "film_skip": "Skip to the parts list",
+  "film_source": "Source on GitHub"
 }

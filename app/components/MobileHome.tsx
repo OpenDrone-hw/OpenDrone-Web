@@ -202,51 +202,7 @@ export function MobileHome({
         </Suspense>
       )}
 
-      {/* Open-hardware index - spec-table rows (hairline rules, mono keys,
-          right-aligned values) with count-ups on the numerals. Reuses the
-          PDP's .spec-table so the band IS the house datasheet language. */}
-      <section
-        className="home-mobile-ledger"
-        aria-label={copyText('home.m_ledger_aria') ?? 'Open hardware index'}
-      >
-        <Txt id="home.m_ledger_label" as="p" className="section-label" />
-        <dl className="spec-table">
-          {HOME_LEDGER.map(({key, value, countUp}) => (
-            <div key={key}>
-              <Txt id={`home.m_ledger_${key}_label`} as="dt" />
-              <dd>
-                {value === undefined ? (
-                  <Txt id={`home.m_ledger_${key}_value`} />
-                ) : countUp ? (
-                  <AnimatedNumber value={value} />
-                ) : (
-                  value
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <a
-          href={GITHUB_ORG}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="home-mobile-ledger-link"
-        >
-          <Txt id="home.m_ledger_github" />
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            aria-hidden="true"
-          >
-            <line x1="7" y1="17" x2="17" y2="7" />
-            <polyline points="8 7 17 7 17 16" />
-          </svg>
-        </a>
-      </section>
+      <OpenHardwareLedger />
 
       <Link
         prefetch="intent"
@@ -298,5 +254,59 @@ function FeaturedGrid({items: all}: {items: CollectionItemFragment[]}) {
         ))}
       </div>
     </section>
+  );
+}
+
+/** The open-hardware index: design count, licence, source format, origin and
+ *  the GitHub link. Shared by the phone and desktop homepages. */
+export function OpenHardwareLedger({className = 'home-mobile-ledger'}: {className?: string}) {
+  return (
+    <>
+    {/* Open-hardware index - spec-table rows (hairline rules, mono keys,
+        right-aligned values) with count-ups on the numerals. Reuses the
+        PDP's .spec-table so the band IS the house datasheet language. */}
+    <section
+      className={className}
+      aria-label={copyText('home.m_ledger_aria') ?? 'Open hardware index'}
+    >
+      <Txt id="home.m_ledger_label" as="p" className="section-label" />
+      <dl className="spec-table">
+        {HOME_LEDGER.map(({key, value, countUp}) => (
+          <div key={key}>
+            <Txt id={`home.m_ledger_${key}_label`} as="dt" />
+            <dd>
+              {value === undefined ? (
+                <Txt id={`home.m_ledger_${key}_value`} />
+              ) : countUp ? (
+                <AnimatedNumber value={value} />
+              ) : (
+                value
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <a
+        href={GITHUB_ORG}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="home-mobile-ledger-link"
+      >
+        <Txt id="home.m_ledger_github" />
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          aria-hidden="true"
+        >
+          <line x1="7" y1="17" x2="17" y2="7" />
+          <polyline points="8 7 17 7 17 16" />
+        </svg>
+      </a>
+    </section>
+    </>
   );
 }

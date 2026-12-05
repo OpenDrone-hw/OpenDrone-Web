@@ -9,6 +9,11 @@ import {HeroStackOffer} from '~/components/HeroStackOffer';
 import {SceneErrorBoundary} from '~/components/SceneErrorBoundary';
 import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
 import type {HeroBuild} from '~/lib/hero-build';
+import {CommunitySection} from '~/components/Discord';
+import {OpenHardwareLedger} from '~/components/MobileHome';
+import type {DiscordCounts} from '~/lib/discord-community';
+
+const GITHUB_ORG = 'https://github.com/OpenDrone-hw';
 
 /*
  * The desktop homepage: one film. A tall section scrolls a sticky full-screen
@@ -21,7 +26,7 @@ import type {HeroBuild} from '~/lib/hero-build';
 const HeroFilm = lazy(() => import('./HeroFilm').then((m) => ({default: m.HeroFilm})));
 
 /** Screen heights of scroll the whole film takes: about one per shot. */
-const FILM_VH = 1000;
+const FILM_VH = 760;
 
 let gpu: boolean | undefined;
 const SOFTWARE_GL = /swiftshader|llvmpipe|software|basic render/i;
@@ -48,10 +53,12 @@ const subscribeReduced = (cb: () => void) => {
 export function HomeFilm({
   heroBuilds,
   stackOffer,
+  discord,
   fallback,
 }: {
   heroBuilds: HeroBuild[] | Promise<HeroBuild[]>;
   stackOffer: boolean;
+  discord: Promise<DiscordCounts | null>;
   /** The static homepage, for desktops without a hardware GPU. */
   fallback: React.ReactNode;
 }) {
@@ -84,17 +91,28 @@ export function HomeFilm({
     });
   }, []);
 
-  const toEnd = (e: React.MouseEvent) => {
+  const endHeading = useRef<HTMLParagraphElement>(null);
+  const toEnd = (e: React.MouseEvent | React.FocusEvent | null, smooth = true) => {
     const sec = section.current;
     if (!sec) return;
-    e.preventDefault();
+    e?.preventDefault();
     const top = sec.getBoundingClientRect().top + scrollY;
-    scrollTo({top: top + sec.offsetHeight - innerHeight, behavior: reduced ? 'instant' as ScrollBehavior : 'smooth'});
+    const y = top + sec.offsetHeight - innerHeight;
+    if (Math.abs(scrollY - y) < 4) return;
+    scrollTo({top: y, behavior: reduced || !smooth ? ('instant' as ScrollBehavior) : 'smooth'});
+  };
+  const skipToEnd = (e: React.MouseEvent) => {
+    toEnd(e, false);
+    endHeading.current?.focus({preventScroll: true});
   };
 
   if (can3D === false) return <>{fallback}</>;
   return (
+    <>
     <div className="film" ref={section} style={{height: `${FILM_VH}vh`}} data-open="">
+      <a href="#build" className="film-skip" onClick={skipToEnd}>
+        <Txt id="home.film_skip" fallback="Skip to the parts list" />
+      </a>
       <div className="film-stage">
         {can3D ? (
           <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
@@ -112,14 +130,24 @@ export function HomeFilm({
           </h1>
           <Txt id="home.film_line" as="p" className="film-open__line" fallback="Open-source drone parts, designed in Belgium." />
           <div className="film-open__actions">
-            <a href="#build" className="film-btn" onClick={toEnd}>
-              <Txt id="home.film_cta" fallback="Build one" />
+            <a href="#build" className="film-btn" onClick={(e) => toEnd(e)}>
+              <Txt id="home.film_cta" fallback="See the parts list" />
             </a>
             <Link prefetch="intent" to="/products" className="film-link">
-              <Txt id="home.shop" fallback="Shop" />
+              <Txt id="home.m_browse" fallback="Browse the full catalog" />
               <span aria-hidden="true"> →</span>
             </Link>
           </div>
+          <p className="film-open__proof">
+            <Txt id="home.m_ledger_licence_value" />
+            <span aria-hidden="true">·</span>
+            <Txt id="home.m_ledger_source_format_value" />
+            <span aria-hidden="true">·</span>
+            <a href={GITHUB_ORG} target="_blank" rel="noopener noreferrer">
+              <Txt id="home.film_source" fallback="Source on GitHub" />
+              <span aria-hidden="true"> ↗</span>
+            </a>
+          </p>
         </div>
         {can3D ? (
           <div className="film-cue" aria-hidden="true">
@@ -128,8 +156,10 @@ export function HomeFilm({
           </div>
         ) : null}
 
-        <div className="film-end" id="build">
-          <Txt id="home.film_end" as="p" className="film-end__title" fallback="Build it yourself." />
+        <div className="film-end" id="build" onFocus={() => toEnd(null, false)}>
+          <p className="film-end__title" ref={endHeading} tabIndex={-1}>
+            <Txt id="home.film_end" fallback="Choose your parts." />
+          </p>
           <div className="film-end__sizes" role="group" aria-label="Airframe size">
             {HERO_AIRFRAMES.map((a) => (
               <button
@@ -169,5 +199,10 @@ export function HomeFilm({
         </div>
       </div>
     </div>
+    <div className="film-after">
+      <OpenHardwareLedger />
+      <CommunitySection counts={discord} />
+    </div>
+    </>
   );
 }

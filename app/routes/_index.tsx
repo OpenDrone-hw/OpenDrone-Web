@@ -137,6 +137,7 @@ export default function Homepage() {
     <HomeFilm
       heroBuilds={heroBuilds}
       stackOffer={stackOffer}
+      discord={discord}
       fallback={<MobileHome featured={featured} heroBuilds={heroBuilds} stackOffer={stackOffer} discord={discord} />}
     />
   );
