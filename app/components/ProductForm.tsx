@@ -211,12 +211,13 @@ export function ProductForm({
                 );
               })}
             </div>
-            <br />
           </div>
         );
       })}
       {optionsOnly ? null : (
-      <>
+      // The action row: stepper, buy button(s) and the cap note, apart from
+      // the option groups above it, so a layout of the row never touches them.
+      <div className="product-form-actions">
       {onQuantityChange && !isBundle ? (
         <div className="product-qty" role="group" aria-label={copyText('product-chrome.buy_qty_aria') ?? 'Quantity'}>
           <button
@@ -293,7 +294,7 @@ export function ProductForm({
           {maxQuantityNote}
         </p>
       ) : null}
-      </>
+      </div>
       )}
     </div>
   );

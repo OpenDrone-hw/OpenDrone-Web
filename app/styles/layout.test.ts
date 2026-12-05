@@ -159,7 +159,9 @@ describe('buy now or pre-order blocks', () => {
     // The total's slot is kept and hidden, not removed, while nothing is ticked.
     assert.match(rule('.buy-total.is-empty'), /visibility:\s*hidden/);
     // Buttons never wrap their label.
-    assert.match(plain, /\.buybox \.product-form \.btn-primary,\s*\.buybox \.product-form \.btn-secondary \{[^}]*white-space:\s*nowrap/);
+    assert.match(plain, /\.buybox \.product-form-actions \.btn-primary,\s*\.buybox \.product-form-actions \.btn-secondary \{[^}]*white-space:\s*nowrap/);
+    // The grid is on the action row only, never on the option groups above it.
+    assert.doesNotMatch(plain, /\.buybox \.product-form \{/);
     assert.doesNotMatch(plain, /\.offer-choice|\.offer-slot|\.offer-status|\.offer-card(?!-input)/);
   });
 
