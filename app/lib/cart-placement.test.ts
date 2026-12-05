@@ -37,6 +37,7 @@ describe('add to cart placement', () => {
       'cart_dialog',
       'catalog',
       'home_build',
+      'home_film',
       'related',
       'sticky_bar',
     ]);

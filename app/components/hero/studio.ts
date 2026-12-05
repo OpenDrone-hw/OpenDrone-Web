@@ -162,8 +162,9 @@ export function lookFor(cls: string, srgb: readonly [number, number, number]): M
   const chroma = mx - Math.min(...srgb);
   switch (cls) {
     case 'carbon':
-      // Lacquered twill: near-black, weave in the normals, a crisp clear coat.
-      return {metalness: 0, roughness: 0.55, clearcoat: 0.85, clearcoatRoughness: 0.09, linear: [0.016, 0.017, 0.019]};
+      // Lacquered twill: near-black, the weave in the fibre direction of each tow
+      // (anisotropic streaks) and the normals, under a crisp clear coat.
+      return {metalness: 0, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.1, linear: [0.02, 0.021, 0.023]};
     case 'carbonedge':
       return {metalness: 0, roughness: 0.72, linear: [0.02, 0.02, 0.022]};
     case 'sideplate':
@@ -182,7 +183,8 @@ export function lookFor(cls: string, srgb: readonly [number, number, number]): M
       if (chroma > 0.3) return {metalness: 1, roughness: 0.28, linear: [0.8, 0.52, 0.17]};
       return {metalness: 1, roughness: 0.3, linear: [0.62, 0.6, 0.57]};
     case 'prop':
-      return {metalness: 0, roughness: 0.4, clearcoat: 0.2, clearcoatRoughness: 0.3, linear: [0.012, 0.013, 0.015]};
+      // Light grey polycarbonate, satin: the props read against the black.
+      return {metalness: 0, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.25, linear: [0.2, 0.2, 0.21]};
     case 'tpu':
       return {metalness: 0, roughness: 0.6};
     case 'rubber':
@@ -219,7 +221,7 @@ export function parseMaterialName(name: string): {cls: string; srgb: [number, nu
   return {cls, srgb: parts.length === 3 && parts.every(Number.isFinite) ? (parts as [number, number, number]) : null};
 }
 
-export type CarbonMaps = {normal: THREE.Texture};
+export type CarbonMaps = {normal: THREE.Texture; aniso?: THREE.Texture | null};
 
 /** The shared material for one source material. */
 export function studioMaterial(source: THREE.MeshStandardMaterial, carbon: CarbonMaps | null, hasUv: boolean) {
@@ -241,12 +243,18 @@ export function studioMaterial(source: THREE.MeshStandardMaterial, carbon: Carbo
     mat.polygonOffsetUnits = -1;
   }
   if (cls === 'carbon' && carbon && hasUv && mat instanceof THREE.MeshPhysicalMaterial) {
-    // The weave lives in the normals: it shows in the sheen at grazing light,
-    // not as a printed pattern. The clear coat follows it faintly.
+    // The weave: each tow reflects a streak along its fibres, so tows along and
+    // across the part catch the studio differently (the light and dark checker
+    // of a real plate); the normals add the crown of each tow. UVs run along the
+    // part's long axis, so the weave follows every arm.
     mat.normalMap = carbon.normal;
-    mat.normalScale.set(0.16, 0.16);
+    mat.normalScale.set(0.3, 0.3);
     mat.clearcoatNormalMap = carbon.normal;
-    mat.clearcoatNormalScale.set(0.08, 0.08);
+    mat.clearcoatNormalScale.set(0.06, 0.06);
+    if (carbon.aniso) {
+      mat.anisotropy = 0.75;
+      mat.anisotropyMap = carbon.aniso;
+    }
   }
   return mat;
 }

@@ -5,26 +5,34 @@ import {heroCaption} from '~/lib/product-content';
 import {Link} from '~/components/nav';
 import {Txt} from '~/components/Txt';
 import {copyText} from '~/lib/copy';
-import {applyExplode, loadAssembly, offsetAt, type Assembly, type BeatCopy, type Unit} from './assets';
+import {AddToCartButton} from '~/components/AddToCartButton';
+import {cartAddUrl, formatPrice} from '~/lib/catalog';
+import {applyExplode, loadAssembly, moveEase, offsetAt, type Assembly, type BeatCopy, type ExplodeMove, type Unit} from './assets';
 import {dressStudio} from './studio';
 import {isKeyboardFocus} from './refocus';
 import {
   SHOTS,
+  shotsFor,
   captionAlpha,
   focusAt,
   holdCentre,
   lerpAngle,
   playhead,
   timeline,
+  type Playhead,
   type ShotDef,
 } from './shots';
 
 /*
  * The homepage film. The page owns a tall section; its sticky child holds this
- * canvas. Scroll through the section is the playhead (native scroll: wheel,
- * trackpad, keys and touch all just work), damped here into the camera,
- * the explode, the focus dim and the captions. Nothing renders while nothing
- * moves.
+ * canvas. The film moves shot to shot: one scroll gesture or key press plays
+ * the camera move to the next part in time (the page scroll follows the
+ * playhead, not the other way round), so a fast wheel can never rush it.
+ * Every part moves on a critically damped spring, so it gathers speed and
+ * settles with its weight instead of following a curve exactly. A few shots
+ * play one small piece of business on arrival (the motor turns half a turn,
+ * the frame slides its arms out and opens its side plates). When nothing
+ * moves, nothing renders.
  *
  * The section gets two CSS variables per frame for the page's own overlay:
  * --film-open (1 on the opening shot, fading as the drone comes apart) and
@@ -50,6 +58,9 @@ function damp(cur: number, goal: number, vel: {v: number}, time: number, dt: num
   return goal + (change + temp) * e;
 }
 
+/** What a caption needs to sell its part. */
+export type FilmPart = {sku: string; quantity: number; price: number | null; currency: string; available: boolean; url: string};
+
 export type HeroFilmProps = {
   /** Assembly folder under public/models (od5, od3). */
   model: string;
@@ -57,12 +68,20 @@ export type HeroFilmProps = {
   section: RefObject<HTMLElement | null>;
   /** Product page per handle, with the variant the film shows. */
   partLinks?: Record<string, string>;
+  /** The kit's line for each product handle, for the caption's buy row. */
+  parts?: Record<string, FilmPart>;
+  /** Cart hand-off base URL (the build's addUrl). */
+  addUrl?: string;
+  /** The shop is not selling yet: captions offer the launch list instead. */
+  comingSoon?: boolean;
   onReady?: () => void;
   /** The film cannot run (load failed, context lost, frame threw): show the static page. */
   onFailed?: () => void;
 };
 
-export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: HeroFilmProps) {
+const NO_PARTS: Record<string, FilmPart> = {};
+
+export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addUrl = '', comingSoon = true, onReady, onFailed}: HeroFilmProps) {
   const host = useRef<HTMLDivElement>(null);
   const captionRefs = useRef<Array<HTMLDivElement | null>>([]);
   const lineRefs = useRef<Array<SVGLineElement | null>>([]);
@@ -120,7 +139,15 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       wake();
     };
 
-    /* ---------------------------------------------------------- playhead */
+    /* ---------------------------------------------------------- playhead
+     * pos is the film's playhead (0..1). Two ways to move it:
+     *  - a step (wheel gesture, key): a move in time to the next shot's stop,
+     *    the page scroll following along. One step at a time; a gesture in
+     *    the second half of a move queues the next one, a gesture earlier is
+     *    ignored, so no wheel or trackpad speed can rush the film.
+     *  - free scrolling (scrollbar drag, touch, a jump link): the playhead
+     *    eases after the scroll, then settles on the nearest shot. */
+    let shots: ShotDef[] = SHOTS;
     let target = 0;
     let pos = 0;
     const posVel = {v: 0};
@@ -134,63 +161,93 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
     const readScroll = () => {
       target = Math.min(1, Math.max(0, (scrollY - secTop) / secSpan));
     };
+    const LAST = SEGS.length - 1;
+    const stopP = (i: number) => (i <= 0 ? 0 : i >= LAST ? 1 : holdCentre(SEGS[i]));
+    const stopY = (i: number) => secTop + stopP(i) * secSpan;
+    const nearestStop = (p: number) => {
+      let best = 0;
+      for (let i = 1; i <= LAST; i++) if (Math.abs(stopP(i) - p) < Math.abs(stopP(best) - p)) best = i;
+      return best;
+    };
+    const inFilm = (y: number) => y >= secTop - 2 && y <= secTop + secSpan + 2;
+    type Step = {from: number; to: number; t0: number; dur: number; index: number; fromIndex: number};
+    // The camera's curve for one step: cubic-bezier(0.32, 0, 0.2, 1), a quick
+    // but soft start and a long landing.
+    const camEase = (x: number) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      const x1 = 0.32;
+      const x2 = 0.2;
+      let t = x;
+      for (let i = 0; i < 8; i++) {
+        const bx = 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2 + t ** 3 - x;
+        const dx = 3 * (1 - t) ** 2 * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2);
+        if (Math.abs(bx) < 1e-6 || !dx) break;
+        t = Math.min(1, Math.max(0, t - bx / dx));
+      }
+      return 3 * (1 - t) * t * t + t ** 3;
+    };
+    let step: Step | null = null;
+    let queued: number | null = null;
+    // The scroll position this film last set: its own scroll events are not
+    // the visitor scrolling.
+    let ownY = -1e9;
+    const syncScroll = (p: number) => {
+      const y = Math.round(secTop + p * secSpan);
+      if (Math.abs(y - scrollY) < 1) return;
+      ownY = y;
+      scrollTo({top: y, behavior: 'instant' as ScrollBehavior});
+    };
+    const goToStop = (index: number, settle = false) => {
+      const i = Math.max(0, Math.min(LAST, index));
+      const to = stopP(i);
+      if (Math.abs(to - pos) < 1e-4) return;
+      // The move takes the time its travel weight asks for: a long crane to
+      // the exploded drone is slower than a hop between two boards.
+      const w = SHOTS[i].travel || 1;
+      const dur = settle ? 650 : 900 + 620 * Math.min(1.6, w);
+      const at = nearestStop(pos);
+      step = {from: pos, to, t0: performance.now(), dur, index: i, fromIndex: Math.abs(stopP(at) - pos) < 0.01 ? at : -9};
+      posVel.v = 0;
+      wake();
+    };
+    const request = (dir: number) => {
+      if (step) {
+        const k = (performance.now() - step.t0) / step.dur;
+        if (k > 0.5 && queued === null) {
+          const n = step.index + dir;
+          if (n >= 0 && n <= LAST) queued = n;
+        }
+        return;
+      }
+      goToStop(nearestStop(pos) + dir);
+    };
+    let settleTimer = 0;
+    const scheduleSettle = () => {
+      clearTimeout(settleTimer);
+      if (step) return;
+      settleTimer = window.setTimeout(() => {
+        if (step || !inFilm(scrollY) || performance.now() - lastWheel < 300) return;
+        readScroll();
+        const i = nearestStop(target);
+        if (Math.abs(stopY(i) - scrollY) > 3) {
+          pos = target;
+          goToStop(i, true);
+        }
+      }, 240);
+    };
+    cleanup.push(() => clearTimeout(settleTimer));
     const onScroll = () => {
+      if (Math.abs(scrollY - ownY) <= 1.5) return;
+      // The visitor took over (scrollbar, touch, a link): the move gives way.
+      step = null;
+      queued = null;
       readScroll();
       wake();
       scheduleSettle();
     };
     addEventListener('scroll', onScroll, {passive: true});
     cleanup.push(() => removeEventListener('scroll', onScroll));
-
-    /* ------------------------------------------------------------ stepping
-     * One scroll gesture is one shot: the camera flies to the next part and
-     * holds there. The rest of the gesture (a trackpad's momentum tail
-     * included) is absorbed while the move plays; a new gesture during the
-     * move carries on to the shot after. Keys step too. Anything else that
-     * moves the page (scrollbar, touch, a smooth jump) is eased onto the
-     * nearest shot once it comes to rest, so the film never parks between
-     * two parts. Past either end the page scrolls as usual. */
-    const stopY = (i: number) => secTop + (i === 0 ? 0 : i === SEGS.length - 1 ? 1 : holdCentre(SEGS[i])) * secSpan;
-    const nearestStop = (y: number) => {
-      let best = 0;
-      for (let i = 1; i < SEGS.length; i++) if (Math.abs(stopY(i) - y) < Math.abs(stopY(best) - y)) best = i;
-      return best;
-    };
-    const inFilm = (y: number) => y >= secTop - 2 && y <= secTop + secSpan + 2;
-    let tween: {from: number; to: number; t0: number; dur: number; index: number} | null = null;
-    let tweenRaf = 0;
-    const easeIO = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
-    const tweenStep = () => {
-      if (!tween) return;
-      const k = Math.min(1, (performance.now() - tween.t0) / tween.dur);
-      scrollTo({top: tween.from + (tween.to - tween.from) * easeIO(k), behavior: 'instant' as ScrollBehavior});
-      if (k < 1) tweenRaf = requestAnimationFrame(tweenStep);
-      else tween = null;
-    };
-    const goToStop = (index: number, fast = false) => {
-      const i = Math.max(0, Math.min(SEGS.length - 1, index));
-      const from = scrollY;
-      const to = stopY(i);
-      if (Math.abs(to - from) < 1) return;
-      // A move between neighbours takes its shot's travel weight in time; a
-      // settle onto the nearest shot is quick.
-      const w = SHOTS[i].travel || 1;
-      tween = {from, to, t0: performance.now(), dur: fast ? 450 : 700 + 600 * Math.min(1.6, w), index: i};
-      cancelAnimationFrame(tweenRaf);
-      tweenRaf = requestAnimationFrame(tweenStep);
-    };
-    cleanup.push(() => cancelAnimationFrame(tweenRaf));
-    let settleTimer = 0;
-    const scheduleSettle = () => {
-      clearTimeout(settleTimer);
-      if (tween) return;
-      settleTimer = window.setTimeout(() => {
-        if (tween || !inFilm(scrollY) || performance.now() - lastWheel < 300) return;
-        const i = nearestStop(scrollY);
-        if (Math.abs(stopY(i) - scrollY) > 3) goToStop(i, true);
-      }, 220);
-    };
-    cleanup.push(() => clearTimeout(settleTimer));
     // A scrollable box under the pointer (the kit's list) keeps its own wheel.
     const scrollsItself = (t: EventTarget | null, dy: number) => {
       for (let n = t as HTMLElement | null; n && n !== sec; n = n.parentElement) {
@@ -218,15 +275,16 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       lastAbs = abs;
       if (fresh) gestureSpent = false;
       const dir = dy > 0 ? 1 : -1;
-      const cur = tween ? tween.index : nearestStop(scrollY);
-      const atEnd = (dir > 0 && cur >= SEGS.length - 1) || (dir < 0 && cur <= 0);
+      const cur = step ? step.index : nearestStop(pos);
+      const atEnd = (dir > 0 && cur >= LAST) || (dir < 0 && cur <= 0);
       // Past either end, and not in a move: the page scrolls on as usual.
-      if (atEnd && !tween && Math.abs(scrollY - stopY(cur)) < 3) return;
+      if (atEnd && !step && Math.abs(scrollY - stopY(cur)) < 3) return;
       e.preventDefault();
       if (gestureSpent || abs < 2) return;
       gestureSpent = true;
       spentAt = now;
-      goToStop(atEnd ? cur : cur + dir);
+      if (atEnd) goToStop(cur);
+      else request(dir);
     };
     addEventListener('wheel', onWheel, {passive: false});
     cleanup.push(() => removeEventListener('wheel', onWheel));
@@ -236,11 +294,10 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       if (t && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || t.isContentEditable)) return;
       const dir = ['ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey) ? 1 : ['ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey) ? -1 : 0;
       if (!dir) return;
-      const cur = tween ? tween.index : nearestStop(scrollY);
-      const next = cur + dir;
-      if (next < 0 || next > SEGS.length - 1) return;
+      const cur = step ? step.index : nearestStop(pos);
+      if (cur + dir < 0 || cur + dir > LAST) return;
       e.preventDefault();
-      goToStop(next);
+      request(dir);
     };
     addEventListener('keydown', onKey);
     cleanup.push(() => removeEventListener('keydown', onKey));
@@ -364,6 +421,11 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
     const solveStates = () => {
       if (!units.length || !asm) return;
       const saved = units.map((u) => u.node.position.clone());
+      // Measured in the seated rotation: a part mid-tumble frames nothing.
+      for (const u of units) {
+        const b = bodies.get(u);
+        if (b) u.node.quaternion.copy(b.q0);
+      }
       const byExplode = new Map<number, Map<string, THREE.Box3 | null>>();
       const frameAt = (e: number, shot: ShotDef) => {
         let m = byExplode.get(e);
@@ -385,7 +447,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         }
         return m.get(key)!;
       };
-      states = SHOTS.map((shot) => {
+      states = shots.map((shot) => {
         // A part not loaded yet (a deep link on a cold load) frames the drone
         // that is there; the camera eases onto the part once it lands.
         const b = frameAt(shot.explode, shot) ?? frameAt(shot.explode, {...shot, focus: undefined, frameKinds: undefined}) ?? new THREE.Box3(new THREE.Vector3(-0.1, -0.1, -0.1), new THREE.Vector3(0.1, 0.1, 0.1));
@@ -481,6 +543,8 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         g.customProgramCacheKey = () => 'dim';
         g.transparent = true;
         g.depthWrite = false;
+        // Front faces only: a see-through part never shows its own insides.
+        g.side = THREE.FrontSide;
         g.userData = {normal: src};
         ghosts.set(src, g);
         ghostSet.add(g);
@@ -496,7 +560,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       const st = states[shotIdx];
       if (!st) return new Set<Unit>();
       const cp = Math.cos(st.pitch);
-      const dist = fitDistance(st, SHOTS[shotIdx].fill);
+      const dist = fitDistance(st, shots[shotIdx].fill);
       const eye = new THREE.Vector3(
         st.target.x + cp * Math.cos(st.yaw) * dist,
         st.target.y + Math.sin(st.pitch) * dist,
@@ -547,7 +611,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       for (const m of [...dimmed, ...ghosted]) m.material = (m.material as THREE.Material).userData.normal ?? m.material;
       dimmed = [];
       ghosted = [];
-      const shot = SHOTS[shotIdx];
+      const shot = shots[shotIdx];
       if (!shot?.focus) return;
       const focus = new Set(groupUnits(shot));
       // The subject has not landed yet (a deep link on a cold load): nothing
@@ -596,8 +660,6 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       tierU.mid.uDimS.value = 1 - 0.35 * k;
       for (const g of ghostSet) {
         g.opacity = 1 - 0.94 * k;
-        // Mostly opaque (mid crossfade): write depth, or its back faces show.
-        g.depthWrite = g.opacity > 0.6;
         g.visible = g.opacity > 0.03;
       }
     };
@@ -636,15 +698,15 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       const roomY = fits ? 1 - Math.abs(s.shift[1]) : 1;
       return Math.max(h / (fill * tanV * roomY), w / (fill * tanV * camera.aspect * roomX)) + d * 0.5;
     };
-    const solveCamera = (p: number) => {
+    const solveCamera = (p: number, over?: Playhead) => {
       if (!states.length) return;
-      const ph = playhead(SEGS, p);
+      const ph = over ?? playhead(SEGS, p);
       const A = states[ph.from];
       const B = states[ph.to];
       const t = ph.t;
       const fov = THREE.MathUtils.lerp(A.fov, B.fov, t);
-      const distA = fitDistance(A, SHOTS[ph.from].fill);
-      const distB = fitDistance(B, SHOTS[ph.to].fill);
+      const distA = fitDistance(A, shots[ph.from].fill);
+      const distB = fitDistance(B, shots[ph.to].fill);
       // Dolly in log space: equal scroll, equal sense of speed, near or far.
       let dist = Math.exp(THREE.MathUtils.lerp(Math.log(distA), Math.log(distB), t));
       want.target.lerpVectors(A.target, B.target, t);
@@ -656,11 +718,6 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         const arc = Math.sin(Math.PI * ph.raw);
         dist *= 1 + 0.45 * arc * sep;
         pitch += 0.1 * arc * sep;
-      }
-      if (ph.holding >= 0) {
-        // A slow push while the hold plays, so scrolling never stops the picture.
-        dist *= 1 - 0.05 * ph.holdT;
-        yaw += (SHOTS[ph.holding].drift ?? 0.05) * (ph.holdT - 0.5);
       }
       yaw += lean.x * 0.03;
       pitch = THREE.MathUtils.clamp(pitch + lean.y * 0.018, 0.05, 1.5);
@@ -699,7 +756,6 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     };
-    const moving = (a: THREE.Vector3, b: THREE.Vector3) => a.distanceToSquared(b) > (droneRadius * 1e-4) ** 2;
 
     /* ------------------------------------------------------------ captions */
     const anchorOf = new Map<number, THREE.Object3D[]>();
@@ -715,13 +771,15 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
     };
     const tmpV = new THREE.Vector3();
     const updateCaptions = (p: number) => {
-      SHOTS.forEach((shot, i) => {
+      shots.forEach((shot, i) => {
         const box = captionRefs.current[i];
         if (!box) return;
         const a = ready ? captionAlpha(SEGS[i], p) : 0;
         // Opacity only: the caption stays in the accessibility tree, and the
         // page scrolls to its shot when its link takes keyboard focus.
         box.style.opacity = a.toFixed(3);
+        // The features follow the title in, one after another (CSS reads --a).
+        box.style.setProperty('--a', a.toFixed(3));
         box.style.pointerEvents = a > 0.5 ? 'auto' : 'none';
         box.style.transform = `translateY(${((1 - a) * 10).toFixed(1)}px)`;
         const line = lineRefs.current[i];
@@ -829,6 +887,10 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
     const prepareSpinners = () => {
       // Measured with every part seated, where a prop sits on its motor.
       const saved = units.map((u) => u.node.position.clone());
+      for (const u of units) {
+        const b = bodies.get(u);
+        if (b) u.node.quaternion.copy(b.q0);
+      }
       applyExplode(units, 0);
       asm?.world.updateMatrixWorld(true);
       const motors = units.filter((u) => u.kind === 'motor').map((u) => ({u, c: new THREE.Box3().setFromObject(u.node).getCenter(new THREE.Vector3())}));
@@ -885,9 +947,28 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           disc.renderOrder = 2;
           u.node.parent?.add(disc);
           movingNodes.add(disc);
+          // The body turns about the hub too, so a spring tilt never swings the
+          // prop off its shaft.
+          const body = bodies.get(u);
+          if (body) body.pivot.copy(centre);
           // CW seen from above is a negative turn about the up-pointing axis.
           return {u, q0, axis, centre, dir: /ccw/i.test(u.label) ? 1 : -1, disc, discQ};
         });
+      // Seated centres in parent space, for the frame's choreography.
+      const parent = units[0]?.node.parent;
+      if (parent) {
+        parent.updateWorldMatrix(true, false);
+        parent.getWorldQuaternion(parentQInv).invert();
+        parentScale = parent.getWorldScale(new THREE.Vector3()).x || 1;
+        upP.set(0, 1, 0).applyQuaternion(parentQInv).normalize();
+        droneCentreP.copy(parent.worldToLocal(droneCentre.clone()));
+      }
+      arms.length = 0;
+      armsSorted = false;
+      for (const b of bodies.values()) {
+        b.seat.copy(b.pivot).multiply(b.u.node.scale).applyQuaternion(b.q0).add(b.u.base);
+        if (b.u.kind === 'arm') arms.push(b);
+      }
       units.forEach((u, i) => u.node.position.copy(saved[i]));
       asm?.world.updateMatrixWorld(true);
       const shotMotor = SHOTS.find((x) => x.id === 'motor');
@@ -906,43 +987,268 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       }
     };
     const Y_AXIS = new THREE.Vector3(0, 1, 0);
+
+    /* -------------------------------------------------------------- bodies
+     * Every part is a mass on a critically damped spring. Its target is where
+     * the film wants it (the explode, a nudge from a shot); the spring gets it
+     * there the way a weighted object moves, easing off and settling without a
+     * bounce. Heavy parts (plates, boards) are slower than light ones. */
+    type Body = {
+      u: Unit;
+      q0: THREE.Quaternion;
+      /** Rotation centre in node space, unscaled: the box centre, a prop's hub. */
+      pivot: THREE.Vector3;
+      /** Longest box axis in node space (an arm's length, a plate's length). */
+      long: THREE.Vector3;
+      halfLen: number;
+      /** Radius in parent units. */
+      radius: number;
+      /** Seated centre in parent space (set once everything has landed). */
+      seat: THREE.Vector3;
+      off: THREE.Vector3;
+      vel: THREE.Vector3;
+      tilt: THREE.Vector3;
+      tiltVel: THREE.Vector3;
+      /** Extra rotation in node space (a prop's spin, the motor's turn). */
+      local: THREE.Quaternion;
+    };
+    const bodies = new Map<Unit, Body>();
+    const makeBody = (u: Unit): Body => {
+      u.node.updateWorldMatrix(true, true);
+      const inv = u.node.matrixWorld.clone().invert();
+      const box = new THREE.Box3();
+      u.node.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.computeBoundingBox();
+          box.union(o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv));
+        }
+      });
+      if (box.isEmpty()) box.set(new THREE.Vector3(), new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const long = size.x >= size.y && size.x >= size.z ? new THREE.Vector3(1, 0, 0) : size.y >= size.z ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
+      const sc = u.node.scale;
+      const radius = (size.length() / 2) * Math.max(sc.x, sc.y, sc.z);
+      // Parts land exploded (the build-in), so their springs start there.
+      const off = offsetAt(u.moves, 1, new THREE.Vector3());
+      return {
+        u,
+        q0: u.node.quaternion.clone(),
+        pivot: box.getCenter(new THREE.Vector3()),
+        long,
+        halfLen: (Math.max(size.x, size.y, size.z) / 2) * Math.max(sc.x, sc.y, sc.z),
+        radius,
+        seat: new THREE.Vector3(),
+        off,
+        vel: new THREE.Vector3(),
+        tilt: new THREE.Vector3(),
+        tiltVel: new THREE.Vector3(),
+        local: new THREE.Quaternion(),
+      };
+    };
+    let snap = true;
+    // Parent space (the assembly's own, CAD z-up and scaled) helpers.
+    const parentQInv = new THREE.Quaternion();
+    let parentScale = 1;
+    const upP = new THREE.Vector3(0, 0, 1);
+    const toCamP = new THREE.Vector3();
+    const droneCentreP = new THREE.Vector3();
+    const toParentDir = (v: THREE.Vector3) => v.applyQuaternion(parentQInv);
+    // The presented part pops toward the lens on an underdamped spring.
+    const present = {x: 0, v: 0};
+    // The shot the film is holding on: which, for how long, how much.
+    const life = {idx: -1, t: 0, amt: 0};
+    let motorAng = 0;
+    let motorFrom = 0;
+    const coreCache = new Map<number, Set<Unit>>();
+    const coreOf = (i: number) => {
+      let c = coreCache.get(i);
+      if (!c) {
+        const shot = shots[i];
+        const g = shot?.focus ? groupUnits(shot) : [];
+        c = new Set(shot?.frameKinds ? g.filter((u) => shot.frameKinds!.includes(u.kind)) : g);
+        coreCache.set(i, c);
+      }
+      return c;
+    };
+    const IDX = (id: string) => SHOTS.findIndex((x) => x.id === id);
+    const FRAME_I = IDX('frame');
+    const MOTOR_I = IDX('motor');
+    const smooth01 = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    const tgt = new THREE.Vector3();
+    const rvT = new THREE.Vector3();
+    const acc = new THREE.Vector3();
+    const tmpA = new THREE.Vector3();
+    const tmpB = new THREE.Vector3();
+    const qTilt = new THREE.Quaternion();
+    const qFull = new THREE.Quaternion();
+    const arms: Body[] = [];
+    let armsSorted = false;
+
     const frame = () => {
       try {
         const now = performance.now();
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         clock += dt;
-        pos = damp(pos, target, posVel, 0.22, dt);
-        if (Math.abs(pos - target) < 1e-5) pos = target;
+        const stepNow = step;
+        if (step) {
+          const k = Math.min(1, (now - step.t0) / step.dur);
+          pos = step.from + (step.to - step.from) * k;
+          target = pos;
+          if (k >= 1) {
+            step = null;
+            if (queued !== null) {
+              const n = queued;
+              queued = null;
+              goToStop(n);
+            }
+          }
+          syncScroll(pos);
+        } else {
+          pos = damp(pos, target, posVel, 0.22, dt);
+          if (Math.abs(pos - target) < 1e-5) pos = target;
+        }
         lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 3));
         lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 3));
+        // Which stop the film rests on, and for how long.
+        const near = nearestStop(pos);
+        const resting = !step && Math.abs(pos - stopP(near)) < 0.01;
+        if (resting && life.idx !== near) {
+          life.idx = near;
+          life.t = 0;
+        }
+        if (life.idx >= 0) life.t += dt;
+        life.amt += ((resting && life.idx === near ? 1 : 0) - life.amt) * (1 - Math.exp(-dt * (resting ? 1.6 : 3.2)));
 
-        const ph = solveCamera(pos);
+        // A step between neighbours is one camera move on its own curve, not
+        // the scroll mapping's: it leaves at once and lands long and soft.
+        let over: Playhead | undefined;
+        if (stepNow && Math.abs(stepNow.index - stepNow.fromIndex) === 1) {
+          const k = Math.min(1, (now - stepNow.t0) / stepNow.dur);
+          const a = Math.min(stepNow.index, stepNow.fromIndex);
+          const up = stepNow.index > stepNow.fromIndex;
+          if (k < 1) over = {from: a, to: a + 1, t: up ? camEase(k) : 1 - camEase(k), raw: up ? k : 1 - k, holding: -1, holdT: 0};
+        }
+        const ph = solveCamera(pos, over);
         // Explode: the film's, plus whatever build-in a part still has to play.
         let building = false;
+        let restless = false;
         if (ph) {
-          const e = THREE.MathUtils.lerp(SHOTS[ph.from].explode, SHOTS[ph.to].explode, ph.t);
+          const e = THREE.MathUtils.lerp(shots[ph.from].explode, shots[ph.to].explode, ph.t);
+          const f = focusAt(shots, ph);
+          setDim(f.amount > 0.001 ? f.shot : -1);
+          setBrightness(f.amount);
+          const fk = THREE.MathUtils.clamp(f.amount / 0.85, 0, 1);
+          // The presented part eases toward the lens: critically damped, no pop.
+          const pw = 6;
+          present.v += (pw * pw * (fk - present.x) - 2 * pw * present.v) * dt;
+          present.x += present.v * dt;
+          const core = f.amount > 0.001 ? coreOf(f.shot) : null;
+          const lifeShot = life.idx;
+          const A = life.amt;
+          const T = life.t;
+          const Rp = droneRadius / parentScale;
+          toCamP.copy(camera.position).sub(droneCentre).normalize();
+          toParentDir(toCamP);
+          // The motor in its close-up turns on its shaft while it is held; away
+          // from it, it eases to the nearest half turn (the bell's markings
+          // repeat every 180 degrees), so it lands matching the other three.
+          // One slow half turn on arrival, then still.
+          if (lifeShot === MOTOR_I && A > 0.05) {
+            if (T < dt * 1.5) motorFrom = Math.round(motorAng / Math.PI) * Math.PI;
+            motorAng = motorFrom + Math.PI * smooth01(T / 2.6);
+          } else motorAng += (Math.round(motorAng / Math.PI) * Math.PI - motorAng) * (1 - Math.exp(-dt * 2.5));
+          if (!armsSorted && ready && arms.length) {
+            arms.sort((a, b) => Math.atan2(a.seat.y - droneCentreP.y, a.seat.x - droneCentreP.x) - Math.atan2(b.seat.y - droneCentreP.y, b.seat.x - droneCentreP.x));
+            armsSorted = true;
+          }
+          const sub = Math.max(1, Math.ceil(dt / (1 / 240)));
+          const h = dt / sub;
           for (const u of units) {
-            const b = buildIn.get(u);
+            const b = bodies.get(u);
+            if (!b) continue;
+            const bi = buildIn.get(u);
             let k = e;
-            if (b) {
-              const q = b.dur ? Math.min(1, Math.max(0, (clock - b.start) / b.dur)) : 1;
+            if (bi) {
+              const q = bi.dur ? Math.min(1, Math.max(0, (clock - bi.start) / bi.dur)) : 1;
               const rest = 1 - q * q * (3 - 2 * q);
               if (q >= 1) buildIn.delete(u);
               else building = true;
               k = Math.max(k, rest);
             }
-            u.node.position.copy(u.base).add(offsetAt(u.moves, k, tmpOff));
+            offsetAt(u.moves, k, tgt);
+            const light = 1 - smooth01((b.radius / Rp - 0.02) / 0.45);
+            rvT.set(0, 0, 0);
+            // The presented part turns its face a little toward the lens.
+            if (core?.has(u)) {
+              tmpA.crossVectors(upP, toCamP).normalize();
+              rvT.addScaledVector(tmpA, 0.06 * present.x);
+            }
+            // The frame shows itself off once on arrival: each arm slides out
+            // along its length and back in turn (four separate arms, one bolt
+            // each), and the gold side plates swing open like doors.
+            if (lifeShot === FRAME_I && A > 0.01) {
+              if (u.kind === 'arm') {
+                const j = arms.indexOf(b);
+                const tau = T - 0.5 - 0.4 * j;
+                const bump = tau > 0 && tau < 1.6 ? Math.sin((Math.PI * tau) / 1.6) ** 2 : 0;
+                tmpA.copy(b.seat).sub(droneCentreP);
+                tmpA.addScaledVector(upP, -tmpA.dot(upP)).normalize();
+                tgt.addScaledVector(tmpA, b.halfLen * 0.45 * bump * A);
+              } else if (u.kind === 'side') {
+                const front = tmpA.copy(b.long).applyQuaternion(b.q0).normalize();
+                const lat = tmpB.copy(b.seat).sub(droneCentreP);
+                if (front.dot(lat) < 0) front.negate();
+                lat.addScaledVector(front, -lat.dot(front)).addScaledVector(upP, -lat.dot(upP));
+                const sgn = new THREE.Vector3().crossVectors(upP, front).dot(lat) > 0 ? 1 : -1;
+                const ang = sgn * A * 0.45 * smooth01((T - 0.3) / 1.4);
+                // About the hinge at the plate's back edge: a turn about the
+                // centre plus the swing of the centre around the hinge.
+                const arm = front.multiplyScalar(b.halfLen);
+                tgt.add(arm).sub(arm.clone().applyAxisAngle(upP, ang));
+                rvT.addScaledVector(upP, ang);
+              }
+            }
+            // Critically damped springs: a part gathers speed and slows into place
+            // with its weight (heavy plates slower than screws), and never
+            // overshoots or bounces.
+            const w = 6 + 6 * light;
+            const z = 1;
+            const wt = w;
+            const zt = 1;
+            if (snap) {
+              b.off.copy(tgt);
+              b.vel.set(0, 0, 0);
+              b.tilt.copy(rvT);
+              b.tiltVel.set(0, 0, 0);
+            } else {
+              for (let i = 0; i < sub; i++) {
+                acc.copy(tgt).sub(b.off).multiplyScalar(w * w).addScaledVector(b.vel, -2 * z * w);
+                b.vel.addScaledVector(acc, h);
+                b.off.addScaledVector(b.vel, h);
+              }
+              for (let i = 0; i < sub; i++) {
+                tmpB.copy(rvT).sub(b.tilt).multiplyScalar(wt * wt).addScaledVector(b.tiltVel, -2 * zt * wt);
+                b.tiltVel.addScaledVector(tmpB, h);
+                b.tilt.addScaledVector(b.tiltVel, h);
+              }
+            }
+            // Pose: seated rotation, then tilt about the pivot, then any spin.
+            const ang = b.tilt.length();
+            if (ang > 1e-6) qTilt.setFromAxisAngle(tmpA.copy(b.tilt).divideScalar(ang), ang);
+            else qTilt.identity();
+            qFull.copy(qTilt).multiply(b.q0).multiply(b.local);
+            u.node.quaternion.copy(qFull);
+            vA.copy(b.pivot).multiply(u.node.scale).applyQuaternion(b.q0);
+            vB.copy(b.pivot).multiply(u.node.scale).applyQuaternion(qFull);
+            u.node.position.copy(u.base).add(b.off).add(vA).sub(vB);
+            if (b.vel.lengthSq() > (Rp * 1e-4) ** 2 || b.tiltVel.lengthSq() > 1e-8 || b.off.distanceToSquared(tgt) > (Rp * 1e-4) ** 2) restless = true;
           }
-          const f = focusAt(SHOTS, ph);
-          setDim(f.amount > 0.001 ? f.shot : -1);
-          setBrightness(f.amount);
-          // Alive: from the last shot's arrival. Props spool up over about a
-          // second, then a slow idle; the drone lifts a little and breathes.
-          const last = SEGS[SEGS.length - 1];
-          // Like a motor test on the bench: the props spool up, hold, spool
-          // down, and the drone settles. Once per arrival, then the GPU rests.
-          const there = ready && pos > last.travelEnd - (last.travelEnd - last.start) * 0.05;
+          snap = false;
+          // Alive: from the last shot's arrival. Like a motor test on the
+          // bench: the props spool up, hold, spool down, and the drone settles.
+          const lastSeg = SEGS[LAST];
+          const there = ready && pos > lastSeg.travelEnd - (lastSeg.travelEnd - lastSeg.start) * 0.05;
           if (!there) armT = -1;
           else armT = armT < 0 ? 0 : armT + dt;
           // Throttle: 0.7 s spool up, 1.4 s hold, 1.8 s coast down.
@@ -955,38 +1261,29 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           const blur = Math.min(1, Math.max(0, (alive - 0.15) / 0.3));
           discMat.opacity = blur * 0.85;
           for (const sp of spinners) {
-            qSpin.setFromAxisAngle(sp.axis, spin * sp.dir);
-            sp.u.node.quaternion.copy(sp.q0).multiply(qSpin);
-            // Keep the hub still: the local hub point, scaled, in parent space.
-            vA.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(sp.q0);
-            vB.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(sp.u.node.quaternion);
-            sp.u.node.position.add(vA).sub(vB);
+            const b = bodies.get(sp.u);
+            if (!b) continue;
+            b.local.setFromAxisAngle(sp.axis, spin * sp.dir);
             sp.disc.visible = blur > 0.01;
-            // On the hub, wherever the explode and the spin put the prop.
-            sp.disc.position.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(sp.u.node.quaternion).add(sp.u.node.position);
-            sp.disc.quaternion.copy(sp.discQ);
+            // On the hub, wherever the explode, the spring and the spin put it.
+            const ta = b.tilt.length();
+            if (ta > 1e-6) qTilt.setFromAxisAngle(tmpA.copy(b.tilt).divideScalar(ta), ta);
+            else qTilt.identity();
+            sp.disc.position.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(b.q0).add(sp.u.base).add(b.off);
+            sp.disc.quaternion.copy(qTilt).multiply(sp.discQ);
             // The blades hide under the disc once it is dense enough to cover them.
             sp.u.node.traverse((o) => {
               if (o !== sp.disc && o instanceof THREE.Mesh) o.visible = blur < 0.75;
             });
           }
+          if (motorTurn) {
+            const b = bodies.get(motorTurn.u);
+            if (b) b.local.setFromAxisAngle(Y_AXIS, motorAng);
+          }
           // Lift follows thrust: nothing below about half throttle, and it lands
           // before the props stop.
           const lift = Math.max(0, (alive - 0.55) / 0.45);
           if (asm) asm.world.position.y = droneRadius * 0.07 * lift * lift;
-          // The motor close-up: a slow half turn on its shaft over its segment.
-          // The bell's markings repeat every 180 degrees, so it lands matching
-          // the other three motors.
-          if (motorTurn) {
-            const mi = SHOTS.findIndex((x) => x.id === 'motor');
-            const seg = SEGS[mi];
-            const turn = THREE.MathUtils.clamp((pos - seg.start) / (seg.end - seg.start), 0, 1);
-            qSpin.setFromAxisAngle(Y_AXIS, Math.PI * turn * turn * (3 - 2 * turn));
-            motorTurn.u.node.quaternion.copy(motorTurn.q0).multiply(qSpin);
-            vA.copy(motorTurn.centre).applyQuaternion(motorTurn.q0);
-            vB.copy(motorTurn.centre).applyQuaternion(motorTurn.u.node.quaternion);
-            motorTurn.u.node.position.add(vA).sub(vB);
-          }
           const seated = Math.max(0, 1 - e * 3);
           shadowMat.opacity = 0.8 * seated * (1 - 0.4 * lift);
           poolMat.opacity = seated;
@@ -999,6 +1296,12 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         scene.updateMatrixWorld();
         prevPos.copy(cam.pos);
         applyCamera(dt);
+        // The faint trace pattern behind the drone turns with the camera, far
+        // slower than the drone does: depth, not decoration.
+        const az = Math.atan2(cam.pos.z - cam.target.z, cam.pos.x - cam.target.x);
+        const el = Math.atan2(cam.pos.y - cam.target.y, Math.hypot(cam.pos.x - cam.target.x, cam.pos.z - cam.target.z));
+        sec.style.setProperty('--film-px', (az * 60).toFixed(1));
+        sec.style.setProperty('--film-py', (el * 60).toFixed(1));
         // Fog closes in on a close-up (a cheap stand-in for depth of field): the
         // clutter behind the subject sinks into the dark.
         const subjectDist = camera.position.distanceTo(cam.target);
@@ -1019,13 +1322,21 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           sec.toggleAttribute('data-open', open > 0.4);
           sec.toggleAttribute('data-end', endIn > 0.5);
         }
+        // Rest when nothing moves: no move, no spring, no shot business left.
         const settled =
           !building &&
+          !restless &&
+          !step &&
           alive === 0 &&
           pos === target &&
+          Math.abs(present.v) < 1e-4 &&
+          Math.abs(life.amt - (life.idx === near && resting ? 1 : 0)) < 1e-3 &&
+          !(life.idx === FRAME_I && life.t < 4) &&
+          !(life.idx === MOTOR_I && life.t < 3) &&
+          Math.abs(motorAng - Math.round(motorAng / Math.PI) * Math.PI) < 1e-4 &&
           Math.abs(lean.tx - lean.x) < 1e-3 &&
           Math.abs(lean.ty - lean.y) < 1e-3 &&
-          !moving(prevPos, cam.pos) &&
+          prevPos.distanceToSquared(cam.pos) < (droneRadius * 1e-4) ** 2 &&
           Math.abs(cam.fov - want.fov) < 1e-3;
         if (settled && !TEST) stop();
       } catch (err) {
@@ -1070,8 +1381,10 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       // Screenshot hook: jump the playhead (0..1) or to a shot's hold.
       const go = (p: number) => {
         target = pos = p;
+        step = null;
         posVel.v = 0;
         camSeeded = false;
+        snap = true;
         wake();
       };
       (window as unknown as {__film: unknown}).__film = {
@@ -1081,6 +1394,20 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           if (i >= 0) go(holdCentre(SEGS[i]));
         },
         segs: SEGS,
+        /** Retune a shot's framing live: __film.tune('open', {yaw: 0.6}). */
+        tune(id: string, o: Partial<ShotDef>) {
+          const i = shots.findIndex((x) => x.id === id);
+          if (i < 0) return;
+          shots = shots.map((x, j) => (j === i ? {...x, ...o} : x));
+          solveStates();
+          go(stopP(i));
+        },
+        get shots() {
+          return shots;
+        },
+        get states() {
+          return states;
+        },
         scene,
         camera,
         THREE,
@@ -1094,6 +1421,7 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         onStart: (a) => {
           if (disposed) return a.dispose();
           asm = a;
+          shots = shotsFor(a.shots);
           scene.add(a.world);
           setBeats(a.beats);
         },
@@ -1105,11 +1433,22 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
           const s = Math.max(clock, nextStart);
           nextStart = s + dur * 0.3;
           for (const u of landed) {
+            bodies.set(u, makeBody(u));
             units.push(u);
             movingNodes.add(u.node);
             buildIn.set(u, {start: s, dur});
           }
+          if (!parentScale || units.length === landed.length) {
+            const parent = landed[0]?.node.parent;
+            if (parent) {
+              parent.updateWorldMatrix(true, false);
+              parent.getWorldQuaternion(parentQInv).invert();
+              parentScale = parent.getWorldScale(new THREE.Vector3()).x || 1;
+              upP.set(0, 1, 0).applyQuaternion(parentQInv).normalize();
+            }
+          }
           solveStates();
+          coreCache.clear();
           dimKey = '';
           renderer.domElement.style.opacity = '1';
           wake();
@@ -1121,6 +1460,24 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
       if (disposed) return;
       ready = true;
       prepareSpinners();
+      // Compile the dimmed and see-through variants now, off the critical
+      // path, so the first focus shot never stalls a frame on a shader.
+      const built = asm as Assembly | null;
+      if (built) {
+        const warm = new THREE.Group();
+        const seen = new Set<string>();
+        built.parts.traverse((o) => {
+          if (!(o instanceof THREE.Mesh) || o.userData.disc) return;
+          const src = o.material as THREE.Material;
+          for (const m of [twinOf(src, 'far'), twinOf(src, 'mid'), ghostOf(src)]) {
+            const key = `${m.uuid}|${Boolean(o.geometry.attributes.uv)}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            warm.add(new THREE.Mesh(o.geometry, m));
+          }
+        });
+        void renderer.compileAsync(warm, camera, scene).catch(() => {});
+      }
       wake();
       onReady?.();
     })().catch((e: unknown) => fail(e));
@@ -1150,7 +1507,10 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
         const b = s.beat ? beats.find((x) => x.id === s.beat) : undefined;
         // Rendered once the copy is in: an empty heading would be a dead stop.
         if (!b) return null;
-        const plain = (b.handle && heroCaption(b.handle)) || b.caption;
+        const plain = b.pitch || (b.handle && heroCaption(b.handle)) || b.caption;
+        const part = b.handle ? parts[b.handle] : undefined;
+        const qty = part?.quantity ?? 1;
+        const total = part?.price != null ? part.price * qty : null;
         return (
           <div
             key={s.id}
@@ -1161,21 +1521,55 @@ export function HeroFilm({model, section, partLinks = {}, onReady, onFailed}: He
               if (isKeyboardFocus(e.target)) focusShot.current?.(i);
             }}
           >
+            {b.headline ? <p className="film-caption__eyebrow">{b.title}</p> : null}
             <h2 className="film-caption__title">
-              <span>{b.title}</span>
+              <span>{b.headline || b.title}</span>
             </h2>
             {plain ? <p className="film-caption__plain">{plain}</p> : null}
+            {b.features?.length ? (
+              <ul className="film-caption__features">
+                {b.features.map((ft, j) => (
+                  <li key={ft.title} style={{'--i': j} as React.CSSProperties}>
+                    <strong>{ft.title}</strong>
+                    <span>{ft.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <p className="film-caption__note">{b.note}</p>
             {b.handle ? (
-              <Link
-                prefetch="intent"
-                className="film-caption__link"
-                to={partLinks[b.handle] ?? `/products/${b.handle}`}
-                aria-label={(copyText('home.build_view_aria') ?? 'View {part}').replace('{part}', b.title)}
-              >
-                <Txt id="home.walkthrough_link" fallback="See the product" />
-                <span aria-hidden="true"> →</span>
-              </Link>
+              <div className="film-caption__buy">
+                {comingSoon ? (
+                  <Link prefetch="intent" to="/newsletter" className="film-caption__add">
+                    <Txt id="home.build_notify" fallback="Get launch news" />
+                  </Link>
+                ) : part && part.available && total !== null && addUrl ? (
+                  <AddToCartButton
+                    href={cartAddUrl(addUrl, [{sku: part.sku, quantity: qty}])}
+                    product={b.handle}
+                    placement="home_film"
+                    className="film-caption__add"
+                    compactError
+                    revenue={{amount: total, currency: part.currency}}
+                  >
+                    {qty > 1 ? `Add ${qty}` : 'Add'}
+                    <span className="film-caption__price">{formatPrice(total.toFixed(2), part.currency)}</span>
+                  </AddToCartButton>
+                ) : part ? (
+                  <span className="film-caption__out">
+                    <Txt id="home.build_unavailable" fallback="Unavailable" />
+                  </span>
+                ) : null}
+                <Link
+                  prefetch="intent"
+                  className="film-caption__link"
+                  to={partLinks[b.handle] ?? `/products/${b.handle}`}
+                  aria-label={(copyText('home.build_view_aria') ?? 'View {part}').replace('{part}', b.title)}
+                >
+                  <Txt id="home.walkthrough_link" fallback="See the product" />
+                  <span aria-hidden="true"> →</span>
+                </Link>
+              </div>
             ) : null}
           </div>
         );

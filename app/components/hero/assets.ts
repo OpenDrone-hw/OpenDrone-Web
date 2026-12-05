@@ -24,8 +24,20 @@ export type ExplodeDef = {
 };
 export type Unit = ExplodeDef & {node: THREE.Object3D; base: THREE.Vector3};
 
-export type BeatCopy = {id: string; title: string; note: string; handle?: string; caption?: string};
-type StudioJson = {yAxisUp?: boolean; beats: BeatCopy[]};
+export type BeatCopy = {
+  id: string;
+  title: string;
+  note: string;
+  handle?: string;
+  caption?: string;
+  /** The sales line of the shot: a hook, one sentence, up to three features. */
+  headline?: string;
+  pitch?: string;
+  features?: Array<{title: string; detail: string}>;
+};
+/** Per-drone framing overrides for the shared shot list (yaw, pitch, fill...). */
+export type ShotOverrides = Record<string, Record<string, unknown>>;
+type StudioJson = {yAxisUp?: boolean; beats: BeatCopy[]; shots?: ShotOverrides};
 type Chunk = {id: string; label: string; file: string; bytes: number};
 
 export type Assembly = {
@@ -36,6 +48,7 @@ export type Assembly = {
   units: Map<string, Unit>;
   groups: Record<string, string[]>;
   beats: BeatCopy[];
+  shots: ShotOverrides;
   dispose(): void;
 };
 
@@ -107,19 +120,22 @@ export async function loadAssembly(
   const explodeP = get<{units: ExplodeDef[]; groups: Record<string, string[]>}>('explode.json');
   const chunksP = get<{chunks: Chunk[]}>('chunks.json');
   // The weave is optional: after 15 s the carbon goes plain instead of the film waiting.
-  const carbonP = Promise.race([
-    new THREE.TextureLoader().loadAsync(modelUrl('carbon', 'twill-normal.png')),
-    new Promise<null>((r) => setTimeout(() => r(null), 15_000)),
-  ]).catch(() => null);
+  const tex = (file: string) =>
+    Promise.race([
+      new THREE.TextureLoader().loadAsync(modelUrl('carbon', file)),
+      new Promise<null>((r) => setTimeout(() => r(null), 15_000)),
+    ]).catch(() => null);
+  const carbonP = Promise.all([tex('twill-normal.png'), tex('twill-aniso.png')]);
   for (const p of [studioP, explodeP, chunksP] as Array<Promise<unknown>>) void p.catch(() => {});
 
-  const [studio, ex, manifest, carbonNormal] = await Promise.all([studioP, explodeP, chunksP, carbonP]);
+  const [studio, ex, manifest, [carbonNormal, carbonAniso]] = await Promise.all([studioP, explodeP, chunksP, carbonP]);
   let carbon: CarbonMaps | null = null;
-  if (carbonNormal) {
-    carbonNormal.wrapS = carbonNormal.wrapT = THREE.RepeatWrapping;
-    carbonNormal.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    carbon = {normal: carbonNormal};
+  for (const t of [carbonNormal, carbonAniso]) {
+    if (!t) continue;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   }
+  if (carbonNormal) carbon = {normal: carbonNormal, aniso: carbonAniso};
   const defs = new Map(ex.units.map((u) => [u.id, u]));
   const chunks = [...manifest.chunks].sort((a, b) => rank(a) - rank(b));
 
@@ -135,12 +151,14 @@ export async function loadAssembly(
     units,
     groups: ex.groups,
     beats: studio.beats,
+    shots: studio.shots ?? {},
     dispose() {
       world.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose();
       });
       for (const m of new Set(materialsRef.all?.values() ?? [])) m.dispose();
       carbonNormal?.dispose();
+      carbonAniso?.dispose();
     },
   };
 

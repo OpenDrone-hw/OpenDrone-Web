@@ -7,10 +7,10 @@ const home = JSON.parse(read('../../content/copy/home.json')) as Record<string, 
 
 test('the 5-inch scene names the OpenESC-30x30 rating: 60 A per motor', () => {
   const studio = read('../../public/models/od5/studio.json');
-  assert.match(studio, /"note": "4in1 · AM32 · 60A per motor"/);
+  assert.match(studio, /"note": "4in1 · AM32 · 60 A per motor · 2-8S"/);
   const esc = read('../../content/products/openesc.json');
   assert.match(esc, /"subtitle": "4in1, AM32, 60A, 2-8S, 30x30"/, 'source of the figure');
-  assert.match(read('../../public/models/od3/studio.json'), /"note": "4in1 · AM32 · 40A"/, '3-inch (20x20) unchanged');
+  assert.match(read('../../public/models/od3/studio.json'), /"note": "4in1 · AM32 · 40 A · 2-6S"/, '3-inch (20x20) unchanged');
 });
 
 test('the build card shows "parts, not a drone" in words taken from build_help', () => {

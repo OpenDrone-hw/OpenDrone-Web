@@ -249,6 +249,26 @@
   inset: 0;
   z-index: 0;
 }
+/* A board's traces, barely there behind the drone: a hint of what the parts
+   are, turning slowly with the camera (HeroFilm sets --film-px/--film-py).
+   Faded out around the middle, where the drone flies. */
+.film-traces {
+  position: absolute;
+  inset: -6%;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--color-gold);
+  opacity: 0.04;
+  -webkit-mask-image: url('/hero/traces.svg'), radial-gradient(ellipse 70% 65% at 50% 52%, transparent 30%, #000 85%);
+  mask-image: url('/hero/traces.svg'), radial-gradient(ellipse 70% 65% at 50% 52%, transparent 30%, #000 85%);
+  -webkit-mask-size: cover, 100% 100%;
+  mask-size: cover, 100% 100%;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  transform: translate3d(calc(var(--film-px, 0) * -1px), calc(var(--film-py, 0) * 0.6px), 0);
+  transition: opacity 1s ease;
+}
+
 /* Stacking, explicit (DOM order is tab order): canvas, lens and grain, leader
    lines, callouts, then the opening and the kit on top. */
 .film-vignette,
@@ -280,12 +300,15 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Opening shot: bottom left, over the darkest part of the frame. */
+/* Opening shot: the wordmark centred over the drone, the brand's own cover;
+   the picker and the actions centred along the bottom. */
 .film-open {
   position: absolute;
-  left: clamp(1.5rem, 5vw, 5rem);
-  bottom: clamp(2rem, 9vh, 6rem);
-  max-width: 34rem;
+  inset: calc(var(--header-height, 72px) + clamp(0.5rem, 3vh, 2rem)) 0 clamp(1.5rem, 5vh, 3rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
   opacity: var(--film-open);
   transform: translateY(calc((1 - var(--film-open)) * -24px));
   pointer-events: none;
@@ -299,21 +322,44 @@
   line-height: 0;
 }
 .film-open__mark .hero-wordmark-svg {
-  height: clamp(3.6rem, 6.2vw, 6.6rem);
+  height: clamp(4.2rem, 9vw, 9.5rem);
   width: auto;
 }
 .film-open__line {
-  margin: 1.1rem 0 0;
-  font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+  margin: 0.6rem 0 0;
+  max-width: 40rem;
+  font-size: clamp(1rem, 1.2vw, 1.2rem);
   line-height: 1.4;
-  color: color-mix(in srgb, var(--color-text) 78%, transparent);
+  color: color-mix(in srgb, var(--color-text) 72%, transparent);
   text-wrap: balance;
+}
+/* The drone picker: one film per drone. Pushed to the bottom with the actions. */
+.film-open__sizes {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #0b0a09 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+  backdrop-filter: blur(8px);
+}
+.film-open__sizes .film-size {
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.film-open__sizes .film-size.is-active {
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+  color: var(--color-text);
 }
 .film-open__actions {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 1.75rem;
-  margin-top: 1.9rem;
+  margin-top: 1.1rem;
 }
 .film-btn {
   display: inline-flex;
@@ -375,7 +421,9 @@
   position: absolute;
   left: clamp(1.5rem, 6vw, 6rem);
   top: 50%;
-  margin-top: -4rem;
+  /* Centred on the stage whatever its length (transform is HeroFilm's). */
+  translate: 0 -50%;
+  max-height: calc(100svh - var(--header-height, 72px) - 2rem);
   width: min(22rem, 30vw);
   will-change: opacity, transform;
 }
@@ -417,6 +465,135 @@
 }
 .film-caption__link:hover {
   color: var(--color-text);
+}
+.film-caption__eyebrow {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+/* Three features, each following the one before in as the caption arrives
+   (--a, 0 to 1, from HeroFilm). */
+.film-caption__features {
+  list-style: none;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+.film-caption__features li {
+  display: grid;
+  gap: 0.15rem;
+  padding-left: 0.9rem;
+  border-left: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+  opacity: clamp(0, calc((var(--a, 1) - 0.35 - var(--i) * 0.14) * 4), 1);
+  transform: translateX(calc((1 - clamp(0, calc((var(--a, 1) - 0.35 - var(--i) * 0.14) * 4), 1)) * 14px));
+}
+.film-caption__features strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.film-caption__features span {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+}
+.film-caption__buy {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 1.2rem;
+}
+.film-caption__buy .film-caption__link {
+  margin-top: 0;
+}
+.film-caption__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 1.05rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: #141210;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.film-caption__add:hover {
+  background: var(--color-gold-hover);
+}
+.film-caption__add:active {
+  transform: translateY(1px);
+}
+.film-caption__add:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+.film-caption__price {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.film-caption__out {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* The kit pill: bottom right on every shot between the opening and the end,
+   one click from the parts list. */
+.film-kit {
+  position: absolute;
+  right: clamp(1.25rem, 3vw, 3rem);
+  bottom: clamp(1.25rem, 4vh, 2.5rem);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.55rem 0.6rem 0.55rem 1.1rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #0b0a09 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  opacity: calc((1 - var(--film-open)) * (1 - var(--film-end)));
+  transform: translateY(calc(var(--film-open) * 16px));
+  pointer-events: none;
+  transition: border-color 0.2s ease;
+}
+.film:not([data-open]):not([data-end]) .film-kit {
+  pointer-events: auto;
+}
+.film-kit:hover {
+  border-color: color-mix(in srgb, var(--color-gold) 60%, transparent);
+}
+.film-kit:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+.film-kit__name {
+  font-weight: 600;
+}
+.film-kit__meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+.film-kit__go {
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: #141210;
+  font-weight: 600;
+  font-size: 0.8rem;
 }
 
 /* Last shot: the parts list on the left, the rebuilt drone on the right with
@@ -478,10 +655,13 @@
 }
 
 .film-open__proof {
+  position: absolute;
+  left: clamp(1.5rem, 4vw, 4rem);
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  margin: 1.6rem 0 0;
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.12em;
@@ -522,7 +702,7 @@
 }
 
 .film-open__note {
-  margin: 0.9rem 0 0;
+  margin: 0.7rem 0 0;
   font-size: 0.85rem;
   color: color-mix(in srgb, var(--color-text) 70%, transparent);
 }
@@ -591,4 +771,111 @@
   margin-left: 0;
   margin-right: 0;
   width: 100%;
+}
+
+/* ---------------------------------------------------------------- socials
+   A quiet row of where OpenDrone is online. Rises in once; on hover a tile
+   lifts and its mark does its own small move. */
+.socials {
+  display: grid;
+  gap: 1.1rem;
+}
+.socials__title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+.socials__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+.socials__list li {
+  animation: socials-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 90ms);
+  animation-timeline: view();
+  animation-range: entry 0% entry 60%;
+}
+@keyframes socials-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.socials__tile {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+  color: var(--color-text);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.25s ease, background 0.25s ease;
+}
+.socials__tile:hover,
+.socials__tile:focus-visible {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--color-gold) 45%, transparent);
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+.socials__tile:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+.socials__mark {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  color: var(--color-text-muted);
+  transition: color 0.25s ease, transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.socials__play {
+  fill: #0b0a09;
+}
+.socials__tile:hover .socials__mark,
+.socials__tile:focus-visible .socials__mark {
+  color: var(--color-text);
+}
+/* Each mark its own small move: Discord waves, YouTube presses play, GitHub turns. */
+.socials__tile--discord:hover .socials__mark { animation: socials-wave 0.7s ease; }
+.socials__tile--youtube:hover .socials__mark { transform: scale(1.12); }
+.socials__tile--github:hover .socials__mark { transform: rotate(-12deg) scale(1.06); }
+@keyframes socials-wave {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg); }
+  60% { transform: rotate(9deg); }
+}
+.socials__text {
+  display: grid;
+  gap: 0.1rem;
+  flex: 1;
+}
+.socials__label {
+  font-weight: 600;
+}
+.socials__line {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+.socials__arrow {
+  color: var(--color-text-muted);
+  transition: transform 0.3s ease, color 0.25s ease;
+}
+.socials__tile:hover .socials__arrow {
+  transform: translate(2px, -2px);
+  color: var(--color-gold);
+}
+@media (prefers-reduced-motion: reduce) {
+  .socials__list li { animation: none; }
+  .socials__tile, .socials__mark, .socials__arrow { transition: none; }
+  .socials__tile:hover .socials__mark { animation: none; transform: none; }
 }

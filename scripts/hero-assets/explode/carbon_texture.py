@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tileable carbon 2x2 twill maps for the hero (albedo, roughness, normal).
+"""Tileable carbon 2x2 twill maps for the hero (albedo, roughness, normal, anisotropy).
 
 Same weave as scripts/in-the-box (stage.js `twill()`): 8x8 tows of 1.8 mm = one 14.4 mm
 tile, a 2x2 twill stepping one tow per row, tow crown as a sine across the tow, a hairline
@@ -61,6 +61,15 @@ def main(out):
     nrm = np.stack([-dx * s, dy * s, np.ones_like(h)], -1)
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
     Image.fromarray(((nrm * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(out, 'twill-normal.png'), optimize=True)
+    # Fibre direction per tow (three.js anisotropyMap: RG direction in tangent space,
+    # B strength). Lacquered tows reflect a streak along their fibres, so tows running
+    # along and across the part catch the light differently: the checker a carbon
+    # plate shows in a studio, without printing it into the colour.
+    an = np.zeros((SIZE, SIZE, 3))
+    an[..., 0] = np.where(warp > 0, 0.5, 1.0)   # weft: along u
+    an[..., 1] = np.where(warp > 0, 1.0, 0.5)   # warp: along v
+    an[..., 2] = np.clip((0.55 + 0.45 * crown) * (1 - gap), 0, 1)
+    Image.fromarray((an * 255).astype(np.uint8)).save(os.path.join(out, 'twill-aniso.png'), optimize=True)
 
 
 if __name__ == '__main__':

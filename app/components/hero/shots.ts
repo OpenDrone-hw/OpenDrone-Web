@@ -48,8 +48,8 @@ export type ShotDef = {
 };
 
 /*
- * The teardown. Opening: the assembled drone, low and close, too big for the
- * screen. It comes apart while the camera cranes up and rolls (the film's one
+ * The teardown. Opening: the assembled drone seen from high at the front
+ * corner, under the wordmark, the way the brand shows it. It comes apart while the camera cranes up and rolls (the film's one
  * roll): the hero moment, held. Then each part gets its own camera: straight
  * down onto the flight controller, across the stack for the ESC, sideways on the
  * receiver, close on the motor turning on its shaft, then high over the bare
@@ -57,15 +57,35 @@ export type ShotDef = {
  * drone runs a motor test beside the parts list.
  */
 export const SHOTS: ShotDef[] = [
-  {id: 'open', explode: 0, fill: 1.6, yaw: 0.52, pitch: 0.1, fov: 26, shift: [0.41, 0.13], travel: 0, hold: 1.1},
-  {id: 'apart', explode: 1, fill: 1.3, yaw: 0.98, pitch: 0.48, fov: 26, shift: [0.04, 0], roll: 0.06, drift: 0.12, travel: 1.4, hold: 1.1},
-  {id: 'fc', beat: 'fc', explode: 1, focus: 'fc', frameKinds: ['fc'], fill: 0.6, yaw: 0.85, pitch: 1.05, fov: 15, shift: [0.3, 0], dim: 0.85, travel: 1, hold: 1},
-  {id: 'esc', beat: 'esc', explode: 1, focus: 'esc', frameKinds: ['esc'], fill: 0.7, yaw: 0.45, pitch: 0.38, fov: 14, shift: [0.3, 0.1], dim: 0.85, travel: 0.8, hold: 1},
-  {id: 'rx', beat: 'rx', explode: 1, focus: 'rx', frameKinds: ['rx'], fill: 0.52, yaw: 1.2, pitch: 0.45, fov: 16, shift: [0.22, 0], dim: 0.85, travel: 0.6, hold: 0.6},
-  {id: 'motor', beat: 'motor', explode: 1, focus: 'motor', frameKinds: ['motor'], fill: 0.76, yaw: -0.15, pitch: 0.12, fov: 13, shift: [0.3, -0.06], dim: 0.85, travel: 1.1, hold: 1.3},
-  {id: 'frame', beat: 'frame', explode: 1, focus: 'frame', frameKinds: ['top', 'middle', 'bottom', 'arm', 'cross'], fill: 0.86, yaw: 0.87, pitch: 1.18, fov: 22, shift: [0.24, -0.03], roll: 0.15, restFar: true, dim: 0.8, travel: 1, hold: 0.9},
-  {id: 'built', explode: 0, fill: 1.15, yaw: 0.42, pitch: 0.32, fov: 24, shift: [0.37, -0.04], fit: true, travel: 1.4, hold: 1.2},
+  {id: 'open', explode: 0, fill: 1.08, yaw: 2.58, pitch: 0.62, fov: 24, shift: [0.02, -0.14], travel: 0, hold: 0.5},
+  {id: 'apart', explode: 1, fill: 1.3, yaw: 0.98, pitch: 0.48, fov: 26, shift: [0.04, 0], roll: 0.06, drift: 0.12, travel: 1.4, hold: 0.4},
+  {id: 'fc', beat: 'fc', explode: 1, focus: 'fc', frameKinds: ['fc'], fill: 0.6, yaw: 0.85, pitch: 1.05, fov: 15, shift: [0.3, 0], dim: 0.85, travel: 1, hold: 0.4},
+  {id: 'esc', beat: 'esc', explode: 1, focus: 'esc', frameKinds: ['esc'], fill: 0.7, yaw: 0.45, pitch: 0.38, fov: 14, shift: [0.3, 0.1], dim: 0.85, travel: 0.8, hold: 0.4},
+  {id: 'rx', beat: 'rx', explode: 1, focus: 'rx', frameKinds: ['rx'], fill: 0.52, yaw: 1.2, pitch: 0.45, fov: 16, shift: [0.22, 0], dim: 0.85, travel: 0.7, hold: 0.4},
+  {id: 'motor', beat: 'motor', explode: 1, focus: 'motor', frameKinds: ['motor'], fill: 0.76, yaw: -0.15, pitch: 0.12, fov: 13, shift: [0.3, -0.06], dim: 0.85, travel: 1.1, hold: 0.4},
+  {id: 'frame', beat: 'frame', explode: 1, focus: 'frame', frameKinds: ['top', 'middle', 'bottom', 'arm', 'cross', 'side'], fill: 0.95, yaw: 0.6, pitch: 0.75, fov: 22, shift: [0.24, -0.03], roll: 0.06, restFar: true, dim: 0.8, travel: 1, hold: 0.4},
+  {id: 'built', explode: 0, fill: 1.15, yaw: 0.42, pitch: 0.32, fov: 24, shift: [0.37, -0.04], fit: true, travel: 1.4, hold: 0.5},
 ];
+
+/** Framing keys a drone's studio.json may override per shot (never timing). */
+const FRAMING = ['fill', 'yaw', 'pitch', 'fov', 'shift', 'roll', 'drift', 'dim'] as const;
+
+/** The shot list with one drone's framing overrides applied. Timing stays shared,
+ *  so the scroll mapping is the same for every drone. */
+export function shotsFor(overrides: Record<string, Record<string, unknown>> = {}, shots: readonly ShotDef[] = SHOTS): ShotDef[] {
+  return shots.map((shot) => {
+    const o = overrides[shot.id];
+    if (!o) return shot;
+    const out: ShotDef = {...shot};
+    for (const k of FRAMING) {
+      const v = o[k];
+      if (k === 'shift' ? Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number') : typeof v === 'number') {
+        (out as Record<string, unknown>)[k] = v;
+      }
+    }
+    return out;
+  });
+}
 
 export type Segment = {index: number; start: number; travelEnd: number; end: number};
 

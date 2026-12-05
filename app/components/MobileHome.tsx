@@ -17,6 +17,7 @@ import {HeroStackOffer} from '~/components/HeroStackOffer';
 import type {HeroBuild} from '~/lib/hero-build';
 import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, airframeLabel, buildSizeFromSearch} from '~/lib/hero-airframes';
 import {CommunitySection} from '~/components/Discord';
+import {Socials} from '~/components/Socials';
 import type {DiscordCounts} from '~/lib/discord-community';
 
 // Downscaled WebP thumbnails written by scripts/export-board-art.mjs next to
@@ -225,6 +226,7 @@ export function MobileHome({
       </Link>
 
       <CommunitySection counts={discord} />
+      <Socials />
     </div>
   );
 }

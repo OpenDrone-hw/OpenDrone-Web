@@ -14,31 +14,63 @@
     {
       "id": "fc",
       "title": "OpenFC Lite",
-      "note": "RP2354 · BMI270 · Betaflight",
+      "note": "RP2354B · BMI270 · 3-8S · microSD",
       "hint": "RX in, ESC out.",
       "href": "/products/openfc-lite",
       "select": {
         "group": "fc"
       },
       "handle": "openfc-lite",
-      "partSize": 0.62
+      "partSize": 0.62,
+      "headline": "Open hardware brain, Betaflight inside",
+      "pitch": "Betaflight on a Raspberry Pi RP2354, with every schematic and board file published.",
+      "features": [
+        {
+          "title": "Every design file open",
+          "detail": "KiCad schematic and 6-layer board under CERN-OHL-S. Inspect it, fix it, fork it."
+        },
+        {
+          "title": "Own supply for the gyro",
+          "detail": "A dedicated 1.8 V regulator feeds the BMI270, keeping digital noise off the gyro."
+        },
+        {
+          "title": "Blackbox on microSD",
+          "detail": "Logs every flight to a removable card, ready to read for tuning."
+        }
+      ]
     },
     {
       "id": "esc",
       "title": "OpenESC",
-      "note": "4in1 · AM32 · 60A per motor",
+      "note": "4in1 · AM32 · 60 A per motor · 2-8S",
       "hint": "Battery in, four motors out.",
       "href": "/products/openesc",
       "select": {
         "group": "esc"
       },
       "handle": "openesc",
-      "partSize": 0.62
+      "partSize": 0.62,
+      "headline": "Four motors, four brains",
+      "pitch": "Four independent AM32 controllers on one 30.5 mm board, open down to every trace.",
+      "features": [
+        {
+          "title": "One MCU per motor",
+          "detail": "Each motor gets its own AT32F421 running AM32 and its own gate driver."
+        },
+        {
+          "title": "24 MOSFETs, 2-8S",
+          "detail": "Six 40 V MOSFETs per motor, rated 60 A per channel."
+        },
+        {
+          "title": "Current sense built in",
+          "detail": "A shunt pair and INA186 report current to your flight controller."
+        }
+      ]
     },
     {
       "id": "rx",
       "title": "OpenRX Mono",
-      "note": "ELRS receiver",
+      "note": "LR1121 · ExpressLRS · CRSF",
       "select": {
         "group": "rx"
       },
@@ -46,6 +78,22 @@
       "partSize": 0.72,
       "frameKinds": [
         "rx"
+      ],
+      "headline": "One radio, two bands",
+      "pitch": "Dual-band ExpressLRS on one LR1121: 2.4 GHz and sub-GHz through a single antenna, on a 10 x 17.3 mm board.",
+      "features": [
+        {
+          "title": "2.4 GHz and sub-GHz",
+          "detail": "Fly 2.4 GHz now, sub-GHz with a matching ExpressLRS transmitter."
+        },
+        {
+          "title": "Amplified 2.4 GHz",
+          "detail": "A PA/LNA and band-pass filter on the 2.4 GHz path, telemetry up to 100 mW."
+        },
+        {
+          "title": "One antenna, both bands",
+          "detail": "An RF switch routes both bands to one U.FL connector."
+        }
       ]
     },
     {
@@ -62,20 +110,51 @@
       "partSize": 0.62,
       "frameKinds": [
         "motor"
+      ],
+      "headline": "2306, 1950KV, built for 6S",
+      "pitch": "Sized for 6S packs and 5 inch props, in our own gold and green bell. Not an open design.",
+      "features": [
+        {
+          "title": "Wound for 6S, 5 inch",
+          "detail": "A 2306 stator at 1950KV, matched to 5 inch props on OpenFrame."
+        },
+        {
+          "title": "Custom OpenDrone bell",
+          "detail": "Our own bell, logo and gold and green anodising."
+        },
+        {
+          "title": "Ready to bolt on",
+          "detail": "Mounting screws and an M5 nylock prop nut in the box."
+        }
       ]
     },
     {
       "id": "frame",
       "title": "OpenFrame",
-      "note": "5″ · T700 carbon",
+      "note": "226 mm · 6 mm arms · 170 g · 30.5 stack",
       "select": {
         "group": "frame"
       },
       "fade": 0.8,
       "partSize": 0.9,
       "handle": "openframe",
-      "caption": "Carbon plates and arms. Everything bolts onto it and it takes the crashes.",
-      "href": "/products/openframe"
+      "href": "/products/openframe",
+      "headline": "Carbon arms, gold camera plates",
+      "pitch": "A 5 inch freestyle frame in CNC carbon and gold aluminium: 6 mm arms, 170 g before printed parts.",
+      "features": [
+        {
+          "title": "Four separate 6 mm arms",
+          "detail": "Each arm clamps between the plates with one M4 bolt. Break one, swap one."
+        },
+        {
+          "title": "Gold aluminium side plates",
+          "detail": "Two 7 mm CNC plates, anodised gold, hold the camera."
+        },
+        {
+          "title": "Nuts pressed into carbon",
+          "detail": "Self-clinching nuts sit flush in the middle plate: nothing loose to chase."
+        }
+      ]
     },
     {
       "id": "video",

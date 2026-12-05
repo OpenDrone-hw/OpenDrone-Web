@@ -26,12 +26,26 @@ app/components/hero/  (HomeFilm page, HeroFilm scene, shots, studio, assets)  ->
 the stage. Scroll position through the section is the playhead; `HeroFilm` damps it
 into the camera, the explode, the focus dim and the callouts.
 
-Scroll steps from shot to shot. Inside the film one wheel or trackpad gesture moves
-to the next shot's hold and plays the move into it (a trackpad's momentum tail
-belongs to the same gesture); arrow keys, Page Up/Down and Space step the same way.
-A scrollbar drag or touch scroll moves freely and settles on the nearest shot once
-it stops. At the first and last shot the wheel goes on into the page, and a box
-that scrolls itself (the kit list) keeps its own wheel.
+Scroll steps from shot to shot. Inside the film one wheel or trackpad gesture, or
+an arrow key, Page Up/Down or Space, plays the move to the next shot in time: the
+camera follows its own curve and the page scroll follows the playhead. A gesture in
+the second half of a move queues one more step; earlier ones are ignored, so no
+wheel speed can rush the film. A scrollbar drag or touch scroll moves freely and
+settles on the nearest shot once it stops. At the first and last shot the wheel
+goes on into the page, and a box that scrolls itself (the kit list) keeps its own
+wheel.
+
+Every part moves on a critically damped spring toward where the film wants it, so
+parts gather speed and settle with their weight, heavy plates slower than screws,
+with no bounce. Two shots play one piece of business on arrival: the motor turns
+half a turn, and the frame slides each arm out and back and opens its gold side
+plates. When nothing moves, nothing renders.
+
+Each drone has its own film: `public/models/<folder>/studio.json` holds its beat
+copy (`title`, `note`, and the sales line `headline`, `pitch`, `features`) and may
+override any shot's framing under `shots` (`{"open": {"yaw": 2.6}}`; framing keys
+only, never timing). The opening's picker lists every size in the builder
+registry. Captions carry a buy button for their part from the kit.
 
 The film is the shot list in `shots.ts`: each shot names what it frames (an
 `explode.json` group, optionally only some part kinds), the explode amount, the

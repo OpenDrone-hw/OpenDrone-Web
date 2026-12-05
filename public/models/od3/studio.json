@@ -14,31 +14,55 @@
     {
       "id": "fc",
       "title": "OpenFC Lite",
-      "note": "RP2354 · BMI270 · Betaflight",
+      "note": "RP2354A · 3-6S · microSD",
       "hint": "RX in, ESC out.",
       "href": "/products/openfc-lite",
       "select": {
         "group": "fc"
       },
       "handle": "openfc-lite",
-      "partSize": 0.62
+      "partSize": 0.62,
+      "headline": "Open hardware brain, Betaflight inside",
+      "pitch": "Betaflight on a Raspberry Pi RP2354A in 20 x 20 mm, with every design file published.",
+      "features": [
+        {
+          "title": "Every design file open",
+          "detail": "KiCad schematic and 6-layer board under CERN-OHL-S."
+        },
+        {
+          "title": "Blackbox on microSD",
+          "detail": "Logs every flight to a removable card, ready to read for tuning."
+        }
+      ]
     },
     {
       "id": "esc",
       "title": "OpenESC",
-      "note": "4in1 · AM32 · 40A",
+      "note": "4in1 · AM32 · 40 A · 2-6S",
       "hint": "Battery in, four motors out.",
       "href": "/products/openesc",
       "select": {
         "group": "esc"
       },
       "handle": "openesc",
-      "partSize": 0.62
+      "partSize": 0.62,
+      "headline": "Four motors, four brains",
+      "pitch": "Four independent AM32 controllers on one 20 x 20 board.",
+      "features": [
+        {
+          "title": "One MCU per motor",
+          "detail": "Each motor gets its own MCU, gate driver and six MOSFETs."
+        },
+        {
+          "title": "40 A per channel, 2-6S",
+          "detail": "Rated 40 A continuous per motor on 2 to 6S."
+        }
+      ]
     },
     {
       "id": "rx",
       "title": "OpenRX Lite UFL",
-      "note": "ELRS receiver",
+      "note": "SX1281 · 2.4 GHz · U.FL",
       "select": {
         "group": "rx"
       },
@@ -46,6 +70,18 @@
       "partSize": 0.72,
       "frameKinds": [
         "rx"
+      ],
+      "headline": "ExpressLRS in 10 x 11.5 mm",
+      "pitch": "ESP32-C3 and SX1281 on a tiny board with a U.FL antenna connector.",
+      "features": [
+        {
+          "title": "2.4 GHz ExpressLRS",
+          "detail": "SX1281 radio, CRSF to your flight controller."
+        },
+        {
+          "title": "Your antenna, your way",
+          "detail": "A U.FL connector for the antenna that fits your frame."
+        }
       ]
     },
     {
@@ -67,15 +103,26 @@
     {
       "id": "frame",
       "title": "OpenFrame",
-      "note": "3″ · T700 carbon",
+      "note": "141 mm · 4 mm arms · 80 g",
       "select": {
         "group": "frame"
       },
       "fade": 0.8,
       "partSize": 0.9,
       "handle": "openframe",
-      "caption": "Carbon plates and arms. Everything bolts onto it and it takes the crashes.",
-      "href": "/products/openframe"
+      "href": "/products/openframe",
+      "headline": "A 3 inch frame that packs light",
+      "pitch": "CNC carbon and gold aluminium, 141 mm wheelbase, 80 g before printed parts.",
+      "features": [
+        {
+          "title": "Four separate 4 mm arms",
+          "detail": "Each arm bolts in on its own. Break one, swap one."
+        },
+        {
+          "title": "Gold aluminium side plates",
+          "detail": "CNC plates, anodised gold, hold the camera."
+        }
+      ]
     },
     {
       "id": "video",

@@ -72,5 +72,8 @@
   "film_skip": "Skip to the parts list",
   "film_source": "Source on GitHub",
   "film_parts_only": "Parts, not a ready-to-fly drone.",
-  "film_to_list": "See the parts list"
+  "film_to_list": "See the parts list",
+  "film_kit": "kit",
+  "film_kit_parts": "parts",
+  "socials_title": "Follow the build"
 }
