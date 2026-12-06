@@ -1072,7 +1072,7 @@ export class Engine {
           }
           if (c.group === 'fet' && c.phase) {
             const st = phaseState(step, 'ABC'.indexOf(c.phase));
-            this.chipTarget[i] = (st > 0 && c.highSide) || (st < 0 && !c.highSide) ? 0.6 : 0;
+            this.chipTarget[i] = (st > 0 && c.highSide) || (st < 0 && !c.highSide) ? 0.85 : 0;
           } else if (c.group === 'gate-driver') {
             this.chipTarget[i] = 0.45;
           } else if (c.group === 'mcu') {

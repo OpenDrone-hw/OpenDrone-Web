@@ -16,7 +16,7 @@ let simModule: Promise<SimModule> | null = null;
 const loadSim = () => (simModule ??= import('./sim'));
 
 /** What the sim borrows from the film: its WebGL renderer and the loaded drone. */
-export type SimHost = {renderer: THREE.WebGLRenderer; assembly: Assembly | null; busy: boolean; pause(on: boolean): void};
+export type SimHost = {renderer: THREE.WebGLRenderer; assembly: Assembly | null; busy: boolean; pause(on: boolean): void; wake(): void};
 
 /**
  * Idle-time warm-up: the chunk, then the sim's world and shaders on the
@@ -33,7 +33,11 @@ export function warmSim(buildId: string, host: SimHost | null, onPoster?: (url: 
     }
     void m
       .simPoster(buildId, {...share(), width: Math.min(1920, innerWidth), height: Math.min(1200, innerHeight)})
-      .then((url) => url && onPoster?.(url))
+      .then((url) => {
+        // The poster drew on the film's canvas: the film draws its own frame back.
+        host?.wake();
+        if (url) onPoster?.(url);
+      })
       .catch(() => {});
   };
   const go = () =>
