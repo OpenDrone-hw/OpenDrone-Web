@@ -19,22 +19,22 @@
       "id": "board-OpenESC-30x30-4in1",
       "label": "OpenESC-30x30-4in1",
       "file": "board-OpenESC-30x30-4in1.glb",
-      "bytes": 899888,
-      "verts": 171387
+      "bytes": 384412,
+      "verts": 76352
     },
     {
       "id": "board-OpenFC-Lite",
       "label": "OpenFC-Lite",
       "file": "board-OpenFC-Lite.glb",
-      "bytes": 817500,
-      "verts": 154366
+      "bytes": 335112,
+      "verts": 62439
     },
     {
       "id": "board-OpenRX-Mono",
       "label": "OpenRX-Mono",
       "file": "board-OpenRX-Mono.glb",
-      "bytes": 376568,
-      "verts": 64834
+      "bytes": 215124,
+      "verts": 35577
     },
     {
       "id": "video",

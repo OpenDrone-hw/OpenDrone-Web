@@ -15,6 +15,7 @@ import type {FilmPart} from './HeroFilm';
 import {formatPrice} from '~/lib/catalog';
 import {Socials} from '~/components/Socials';
 import {isKeyboardFocus} from './refocus';
+import {preloadAssembly, whenIdle} from './preload';
 import {CommunitySection} from '~/components/Discord';
 import {OpenHardwareLedger} from '~/components/MobileHome';
 import type {DiscordCounts} from '~/lib/discord-community';
@@ -90,6 +91,30 @@ export function HomeFilm({
     const asked = buildSizeFromSearch(location.search);
     if (asked) setSize(asked);
   }, []);
+
+  // The drone's downloads start with the scene's JavaScript, not after it:
+  // the bytes land in the shared cache the loader reads. Once they are in and
+  // the page is idle, the other sizes follow quietly, so the picker swaps
+  // without a wait (not on a data saver or a slow link).
+  useEffect(() => {
+    if (can3D !== true) return;
+    let cancel = () => {};
+    let live = true;
+    const net = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
+    const frugal = Boolean(net?.saveData) || /(^|-)(2g|3g)$/.test(net?.effectiveType ?? '');
+    void preloadAssembly(`od${size}`, 'high')
+      .then(() => {
+        if (!live || frugal) return;
+        cancel = whenIdle(() => {
+          for (const a of HERO_AIRFRAMES) if (a.key !== size) void preloadAssembly(`od${a.key}`, 'idle').catch(() => {});
+        }, 8000);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, [can3D, size]);
 
   // Deep links from product pages (/#fc, /#motors, /#build) land on that shot:
   // only when the film runs, and not on Back/Forward, where the browser's own

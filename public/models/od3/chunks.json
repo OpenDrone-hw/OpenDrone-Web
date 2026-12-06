@@ -19,22 +19,22 @@
       "id": "board-OpenESC-20x20-4in1-mini",
       "label": "OpenESC-20x20-4in1-mini",
       "file": "board-OpenESC-20x20-4in1-mini.glb",
-      "bytes": 892264,
-      "verts": 167245
+      "bytes": 345912,
+      "verts": 69386
     },
     {
       "id": "board-OpenFC-Lite-Mini",
       "label": "OpenFC-Lite-Mini",
       "file": "board-OpenFC-Lite-Mini.glb",
-      "bytes": 581620,
-      "verts": 105601
+      "bytes": 271384,
+      "verts": 47460
     },
     {
       "id": "board-OpenRX-Lite-UFL",
       "label": "OpenRX-Lite-UFL",
       "file": "board-OpenRX-Lite-UFL.glb",
-      "bytes": 313920,
-      "verts": 51938
+      "bytes": 170056,
+      "verts": 27461
     },
     {
       "id": "video",
