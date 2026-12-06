@@ -5,6 +5,7 @@ import {HeroBuildGuide} from '~/components/HeroBuildGuide';
 import {HeroBuildChoice} from '~/components/HeroBuildChoice';
 import {HERO_AIRFRAMES} from '~/lib/hero-airframes';
 import {droneBySize} from './drones';
+import {preloadAssembly} from '~/components/hero/preload';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import type {HeroBuild, HeroBuildPart} from '~/lib/hero-build';
 import type {BuildRole} from '~/lib/build-recommendations';
@@ -65,10 +66,15 @@ export function Kit({build}: {build: HeroBuild | null}) {
 }
 
 export function Picker({size, onSize, className}: {size: string; onSize: (s: string) => void; className: string}) {
+  // Hover or focus on a drone: its bytes start at once, so the switch never waits on the network.
+  const warm = (key: string) => {
+    const d = droneBySize(key);
+    if (d) void preloadAssembly(d.id, 'low').catch(() => {});
+  };
   return (
     <div className={className} role="group" aria-label="Drone">
       {HERO_AIRFRAMES.filter((a) => droneBySize(a.key)).map((a) => (
-        <button key={a.key} type="button" className={`film-size${a.key === size ? ' is-active' : ''}`} aria-pressed={a.key === size} onClick={() => onSize(a.key)}>
+        <button key={a.key} type="button" className={`film-size${a.key === size ? ' is-active' : ''}`} aria-pressed={a.key === size} onClick={() => onSize(a.key)} onPointerEnter={() => warm(a.key)} onFocus={() => warm(a.key)}>
           {a.label}
         </button>
       ))}

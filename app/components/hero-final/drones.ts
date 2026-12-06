@@ -71,6 +71,8 @@ export const DRONES: DroneManifest[] = [
     path: {antenna: 'J1', rxTx: 'TP2', fcRx: 'J44.1', fcEsc: 'P1', motorPads: ['J35.1', 'J37.1', 'J39.1', 'J41.1']},
     motor: {polePairs: 7, source: 'content/products/openmotor.json, 1604: Configuration 12N14P'},
     propClock: 1.15,
+    // The 20x20 ESC is small next to its motor: frame a step closer so its MOSFETs read.
+    framing: {phase: {fill: 0.9}, kit: {fill: 1.0}},
     coverStillH: 687,
   },
 ];

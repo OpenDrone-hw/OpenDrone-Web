@@ -15,12 +15,13 @@ import type {HeroBuild} from '~/lib/hero-build';
 import type {DiscordCounts} from '~/lib/discord-community';
 import {RAIL, STOPS, isStory, stopIndex} from './story';
 import {buyCopy, copyFor, coverCopy} from './content';
-import {DEFAULT_DRONE, droneById, droneBySize, manifest} from './drones';
+import {DEFAULT_DRONE, DRONES, droneById, droneBySize, manifest} from './drones';
 import {BuyRow, Kit, Picker, kitTotal, partFor} from './parts';
 import {Backdrop, type BackdropHandle} from './backdrop/Backdrop';
 import {ImuInset, type ImuHandle} from './overlay/ImuInset';
 import {CommutationInset, type CommutationHandle} from './overlay/CommutationInset';
 import {SimStop, releaseSimIfLoaded, warmSim, type SimHost} from './SimStop';
+import {preloadAssembly} from '~/components/hero/preload';
 import {Column} from './Column';
 import type {EngineHooks} from './scene/engine';
 import simStill from './sim/still.webp';
@@ -93,6 +94,23 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   }, [setSize]);
 
   const film = can3D === true && !reduced && !phone && !forceStatic;
+
+  // Loading schedule (docs/hero-performance.md): the drone on screen right
+  // after hydration, alongside the scene's JavaScript; the other drones'
+  // bytes from the first scroll (download only, nothing parsed until picked).
+  useEffect(() => {
+    if (!film) return;
+    void preloadAssembly(model, 'high').catch(() => {});
+    void import('./scene/Scene').catch(() => {});
+  }, [film, model]);
+  useEffect(() => {
+    if (!film || fixed) return;
+    const warm = () => {
+      for (const d of DRONES) if (d.id !== model) void preloadAssembly(d.id, 'idle').catch(() => {});
+    };
+    addEventListener('scroll', warm, {once: true, passive: true});
+    return () => removeEventListener('scroll', warm);
+  }, [film, fixed, model]);
   useEffect(() => {
     if (!film) return;
     document.documentElement.classList.add('hf-snap');
