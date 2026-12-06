@@ -682,7 +682,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
       motors.forEach((m, i) => {
         spinners.push({node: m.node, q0: m.node.quaternion.clone(), p0: m.node.position.clone(), centre: motorCentresP[i].clone(), axis: upP.clone(), dir: dirOfMotor.get(i) ?? 1, prop: false});
       });
-      for (const t of traces) t.sprite.scale.setScalar(droneRadius * 0.075);
+      for (const t of traces) t.sprite.scale.setScalar(droneRadius * 0.045);
       solveFraming();
     };
 
@@ -929,7 +929,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             t.mesh.visible = t.level > 0.004 && (reveal > 0 || amp > 0);
             // The bright bead at the head.
             const sm = t.sprite.material as THREE.SpriteMaterial;
-            sm.opacity = amp * t.level;
+            sm.opacity = amp * t.level * 0.85;
             t.sprite.visible = sm.opacity > 0.01 && head >= 0;
             if (t.sprite.visible) {
               const u = t.closed ? ((head % 1) + 1) % 1 : clamp01(head);
