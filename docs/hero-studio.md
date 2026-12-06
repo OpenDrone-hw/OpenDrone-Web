@@ -70,7 +70,11 @@ toward the pointer.
 
 Loading: the GLBs stream in build order (the first alone, then three at a time) and
 each part flies home as its chunk lands, so the drone assembling is the loading
-screen. Rendering is on demand: nothing renders while nothing moves, off screen or in
+screen. Downloads go through one cache without three.js (`hero/preload.ts`):
+`HomeFilm` starts the drone's JSON and chunks alongside the scene's JavaScript, and
+once they are in and the page is idle it fetches the other sizes so the picker swaps
+without a wait. Each chunk is compiled (`compileAsync`) before it joins the scene.
+Timings and the loading schedule: `docs/hero-performance.md`. Rendering is on demand: nothing renders while nothing moves, off screen or in
 a hidden tab. Reduced motion cuts between shots instead of travelling and skips the
 build-in and the motor test. Under 768 px, without a hardware GPU, or if the film
 fails (load error, lost context), the static homepage shows instead. Deep links

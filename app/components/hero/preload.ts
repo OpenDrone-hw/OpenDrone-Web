@@ -5,7 +5,9 @@
  * drone while the visitor reads, and the loader (assets.ts) then finds the
  * bytes already there. Import this module freely: it pulls in no 3D code.
  *
- *   preloadAssembly('od5', 'high')   first screen: JSON, then every chunk in build order
+ *   preloadAssembly('od5', 'high', {chunks: 1})  first screen: JSON and the first chunk,
+ *                                    alongside the scene's JavaScript
+ *   preloadAssembly('od5', 'low')    every chunk in build order
  *   preloadAssembly('od3', 'idle')   when the main thread is idle: the other drone
  *   preloadScene()                   the loader and three.js themselves (a JS chunk)
  *
@@ -135,12 +137,14 @@ export function chunkDownloads(folder: string, chunks: readonly Chunk[], priorit
 
 const warmed = new Map<string, Promise<void>>();
 /**
- * Start (or upgrade) every download a drone needs: its JSON, then its chunks
- * in build order. Idempotent and safe to call early and often; resolves when
- * the bytes are in memory (nothing is parsed or sent to the GPU).
+ * Start (or upgrade) the downloads a drone needs: its JSON, then its chunks in
+ * build order (`chunks`: only the first N, e.g. 1 for the first frame while
+ * the scene's JavaScript is still on the wire). Idempotent and safe to call
+ * early and often; resolves when those bytes are in memory (nothing is parsed
+ * or sent to the GPU).
  */
-export function preloadAssembly(folder: string, priority: Priority = 'low', order: readonly string[] = ORDER): Promise<void> {
-  const key = `${folder}|${priority}`;
+export function preloadAssembly(folder: string, priority: Priority = 'low', opts: {order?: readonly string[]; chunks?: number} = {}): Promise<void> {
+  const key = `${folder}|${priority}|${opts.chunks ?? 'all'}`;
   let w = warmed.get(key);
   if (!w) {
     w = (async () => {
@@ -150,7 +154,8 @@ export function preloadAssembly(folder: string, priority: Priority = 'low', orde
         fetchModelJson(folder, 'studio.json', priority),
         fetchModelJson(folder, 'explode.json', priority),
       ]);
-      await Promise.all(chunkDownloads(folder, sortChunks(manifest.chunks, order), priority));
+      const list = sortChunks(manifest.chunks, opts.order).slice(0, opts.chunks ?? Infinity);
+      await Promise.all(chunkDownloads(folder, list, priority));
     })();
     w.catch(() => warmed.delete(key));
     warmed.set(key, w);
