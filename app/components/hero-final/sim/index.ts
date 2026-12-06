@@ -1,0 +1,981 @@
+import * as THREE from 'three';
+import {FULL_CELL_V, hoverThrottle, tuningFor, type SimTuning} from './config';
+import {loadDrone, type Drone} from './drone';
+import {Input, CAL_STEPS, defaultPadMap, type PadMap, type AxisMap} from './input';
+import {MODES, Quad, type Mode, type Sticks} from './physics';
+import {Slot, el, fmtLap, fmtTime, injectStyles} from './ui';
+import {GATES, START, buildWorld, postFrag, postVert, throughGate, type World} from './world';
+
+/*
+ * The FPV simulator that ends the hero.
+ *
+ *   preloadSim(buildId)  idle-time: renderer, world, the build's model, every
+ *                        shader compiled (compileAsync). Idempotent.
+ *   mountSim(el, opts)   puts the preloaded canvas on screen and runs it.
+ *
+ * Physics runs at 500 Hz in fixed steps, decoupled from the display; the
+ * frame loop runs only while mounted, visible and focused; nothing draws while
+ * the quad sits disarmed and nothing moves. Resolution adapts to frame time.
+ */
+
+export type SimOptions = {buildId: string; onExit(): void; reducedMotion: boolean};
+
+const HZ = 500;
+const H = 1 / HZ;
+const DEG = Math.PI / 180;
+const FIELD_RADIUS = 280;
+
+type Core = {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  world: World;
+  rt: THREE.WebGLRenderTarget;
+  post: THREE.ShaderMaterial;
+  postScene: THREE.Scene;
+  postCam: THREE.OrthographicCamera;
+  quadGeo: THREE.BufferGeometry;
+  shadow: THREE.Mesh;
+  lights: THREE.Light[];
+  drones: Map<string, Promise<Drone>>;
+  compiled: Map<string, Promise<void>>;
+  abort: AbortController;
+};
+
+let core: Core | null = null;
+let gpuOk: boolean | undefined;
+
+function hasGpu() {
+  if (gpuOk !== undefined) return gpuOk;
+  if (typeof location !== 'undefined') {
+    const q = new URLSearchParams(location.search);
+    if (q.has('nogl')) return (gpuOk = false);
+    if (q.has('forcegl')) return (gpuOk = true);
+  }
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2', {failIfMajorPerformanceCaveat: true});
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    gpuOk = !!gl && !/swiftshader|llvmpipe|software|basic render/i.test(name);
+  } catch {
+    gpuOk = false;
+  }
+  return gpuOk;
+}
+
+function makeCore(): Core {
+  const renderer = new THREE.WebGLRenderer({antialias: false, alpha: false, powerPreference: 'high-performance'});
+  renderer.setPixelRatio(1);
+  renderer.autoClear = true;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(80, 16 / 9, 0.01, 1300);
+  const world = buildWorld(renderer);
+  scene.add(world.group);
+  scene.environment = world.env;
+  scene.environmentIntensity = 0.75;
+  // The model is the only lit thing: the low sun as a warm rim, a cool fill.
+  const sunLight = new THREE.DirectionalLight(0xffa860, 3);
+  sunLight.position.copy(world.sun).multiplyScalar(10);
+  const fill = new THREE.DirectionalLight(0xd8d2e0, 2.2);
+  fill.position.set(-0.4, 0.8, 1);
+  scene.add(sunLight, fill);
+  // A soft contact shadow under the quad, for the views that show it.
+  const sc = document.createElement('canvas');
+  sc.width = sc.height = 64;
+  const g = sc.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const shadowTex = new THREE.CanvasTexture(sc);
+  const shadowGeo = new THREE.PlaneGeometry(1, 1);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({map: shadowTex, transparent: true, depthWrite: false}));
+  shadow.renderOrder = 1;
+  scene.add(shadow);
+
+  const rt = new THREE.WebGLRenderTarget(2, 2, {type: THREE.HalfFloatType, samples: 4});
+  const post = new THREE.ShaderMaterial({
+    vertexShader: postVert,
+    fragmentShader: postFrag,
+    uniforms: {
+      tScene: {value: rt.texture},
+      uRes: {value: new THREE.Vector2(1, 1)},
+      uTime: {value: 0},
+      uGrain: {value: 0.016},
+      uK: {value: 0.22},
+      uSunUv: {value: new THREE.Vector2(0.5, 0.5)},
+      uSunVis: {value: 0},
+      uFade: {value: 1},
+    },
+    depthTest: false,
+    depthWrite: false,
+  });
+  const quadGeo = new THREE.PlaneGeometry(2, 2);
+  const postScene = new THREE.Scene();
+  const pq = new THREE.Mesh(quadGeo, post);
+  pq.frustumCulled = false;
+  postScene.add(pq);
+  return {
+    renderer,
+    scene,
+    camera,
+    world,
+    rt,
+    post,
+    postScene,
+    postCam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    quadGeo,
+    shadow,
+    lights: [sunLight, fill],
+    drones: new Map(),
+    compiled: new Map(),
+    abort: new AbortController(),
+  };
+}
+
+function droneFor(c: Core, buildId: string) {
+  let p = c.drones.get(buildId);
+  if (!p) {
+    p = loadDrone(tuningFor(buildId).folder, c.renderer, c.abort.signal);
+    c.drones.set(buildId, p);
+    p.catch(() => c.drones.delete(buildId));
+  }
+  return p;
+}
+
+/** Loads, builds and compiles everything the sim needs for this build. Idempotent. */
+export function preloadSim(buildId: string): Promise<void> {
+  if (typeof window === 'undefined' || !hasGpu()) return Promise.resolve();
+  core ??= makeCore();
+  const c = core;
+  let p = c.compiled.get(buildId);
+  if (!p) {
+    p = (async () => {
+      const drone = await droneFor(c, buildId);
+      if (c !== core) return;
+      c.scene.add(drone.pose);
+      drone.pose.visible = true;
+      await c.renderer.compileAsync(c.scene, c.camera);
+      await c.renderer.compileAsync(c.postScene, c.postCam);
+      drone.pose.visible = false;
+    })();
+    c.compiled.set(buildId, p);
+    p.catch(() => c.compiled.delete(buildId));
+  }
+  return p;
+}
+
+function disposeCore() {
+  const c = core;
+  if (!c) return;
+  core = null;
+  c.abort.abort();
+  for (const p of c.drones.values()) void p.then((d) => d.dispose()).catch(() => {});
+  c.world.dispose();
+  c.rt.dispose();
+  c.post.dispose();
+  c.quadGeo.dispose();
+  c.shadow.geometry.dispose();
+  const sm = c.shadow.material as THREE.MeshBasicMaterial;
+  sm.map?.dispose();
+  sm.dispose();
+  c.renderer.dispose();
+  c.renderer.forceContextLoss();
+  c.renderer.domElement.remove();
+}
+
+type Phase = 'loading' | 'idle' | 'arming' | 'fly' | 'crash';
+type View = 'fpv' | 'chase';
+
+export type SimDebug = {
+  set(s: Partial<Sticks> | null): void;
+  state(): Record<string, unknown>;
+  frames(): number[];
+  resetFrames(): void;
+};
+
+export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): void} {
+  injectStyles();
+  const t: SimTuning = tuningFor(opts.buildId);
+  const reduced = opts.reducedMotion;
+  const root = el('div', 'sim');
+  root.setAttribute('role', 'application');
+  root.setAttribute('aria-label', `FPV simulator, OpenDrone ${t.label}`);
+  root.tabIndex = -1;
+  container.append(root);
+
+  const close = el('button', 'sim-btn sim-close', '×', root);
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Exit simulator (Esc)');
+  close.addEventListener('click', () => opts.onExit());
+
+  if (!hasGpu()) {
+    const still = el('div', 'sim-still', '', root);
+    still.style.backgroundImage = 'linear-gradient(180deg,#0d1020 0%,#3a2232 45%,#c46a2c 62%,#1c1a10 63%,#0b0a09 100%)';
+    el('p', '', 'The simulator needs hardware-accelerated WebGL, which this browser does not offer right now. Turn on graphics acceleration or try another browser.', still);
+    root.append(close);
+    return {
+      dispose() {
+        root.remove();
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------- DOM */
+  const osd = el('div', 'sim-osd', '', root);
+  const tl = el('div', 'sim-osd__c sim-tl', '', osd);
+  const battP = el('p', 'sim-batt', '', tl);
+  const batt = new Slot(el('span', '', '', battP));
+  el('span', 'sim-tag', 'SIM', battP);
+  const thr = new Slot(el('p', '', '', tl));
+  const tr = el('div', 'sim-osd__c sim-tr', '', osd);
+  const flyTime = new Slot(el('p', '', '', tr));
+  const lapNow = new Slot(el('p', 'sim-lap', '', tr));
+  const lapBest = new Slot(el('p', 'sim-dim', '', tr));
+  const tc = el('div', 'sim-osd__c sim-tc', '', osd);
+  const gateP = el('p', '', '', tc);
+  const arrow = el('span', 'sim-arrow', '↑', gateP);
+  const gateTxt = new Slot(el('span', '', '', gateP));
+  const bl = el('div', 'sim-osd__c sim-bl', '', osd);
+  const speed = new Slot(el('p', '', '', bl));
+  const alt = new Slot(el('p', '', '', bl));
+  const br = el('div', 'sim-osd__c sim-br', '', osd);
+  el('p', 'sim-dim', `OPENDRONE ${t.label}`, br);
+  const bc = el('div', 'sim-osd__c sim-bc', '', osd);
+  const modeTxt = new Slot(el('p', '', '', bc));
+  el('div', 'sim-cross', '', osd);
+  const warnEl = el('p', 'sim-warn', '', osd);
+  const warn = new Slot(warnEl);
+
+  const bar = el('div', 'sim-bar', '', root);
+  const armBtn = el('button', 'sim-btn sim-btn--gold sim-arm', 'Arm', bar);
+  armBtn.type = 'button';
+  armBtn.style.pointerEvents = 'auto';
+  const modeBtn = el('button', 'sim-btn', '', bar);
+  modeBtn.type = 'button';
+  modeBtn.style.pointerEvents = 'auto';
+  const viewBtn = el('button', 'sim-btn', 'View', bar);
+  viewBtn.type = 'button';
+  viewBtn.style.pointerEvents = 'auto';
+
+  const card = el('div', 'sim-card', '', root);
+  const paused = el('div', 'sim-paused', 'Paused', root);
+  paused.hidden = true;
+  root.append(close);
+
+  /* ---------------------------------------------------------- state */
+  let phase: Phase = 'loading';
+  let view: View = 'fpv';
+  let mode: Mode = 'ANGLE';
+  let drone: Drone | null = null;
+  let quad: Quad | null = null;
+  let acc = 0;
+  let simTime = 0;
+  let flightTime = 0;
+  let phaseT = 0;
+  let spinAngle = Math.PI / 3;
+  let spinRate = 0;
+  let nextGate = 0;
+  let lapStart = -1;
+  let lastLap = -1;
+  const bestKey = `opendrone-sim-best:${opts.buildId}`;
+  let best = Number(safeGet(bestKey)) || -1;
+  let crashMsg = '';
+  let warnMsg = '';
+  let helpShown = true;
+  let helpTimer = 0;
+  let debugSticks: Partial<Sticks> | null = null;
+  let firstArm = true;
+  const sticks: Sticks = {roll: 0, pitch: 0, yaw: 0, throttle: 0};
+
+  void preloadSim(opts.buildId);
+  const k = core!;
+  const {renderer, scene, camera, world, rt, post} = k;
+  const pu = post.uniforms;
+  pu.uGrain.value = reduced ? 0 : 0.016;
+  root.prepend(renderer.domElement);
+
+  const quadPrev = new THREE.Vector3();
+  const vA = new THREE.Vector3();
+  const vB = new THREE.Vector3();
+  const qA = new THREE.Quaternion();
+  const qB = new THREE.Quaternion();
+  const qUptilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), t.uptiltDeg * DEG);
+  const idlePos = new THREE.Vector3();
+  const idleQ = new THREE.Quaternion();
+  const chasePos = new THREE.Vector3();
+  const chaseLook = new THREE.Vector3();
+  const mLook = new THREE.Matrix4();
+  const sunP = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  const actions = {
+    arm: () => toggleArm(),
+    mode: () => cycleMode(),
+    view: () => {
+      view = view === 'fpv' ? 'chase' : 'fpv';
+      dirty = true;
+    },
+    reset: () => {
+      if (quad && phase !== 'loading') resetQuad(false);
+    },
+    exit: () => opts.onExit(),
+    help: () => {
+      helpShown = !helpShown;
+      helpTimer = 0;
+      renderCard();
+    },
+  };
+  const input = new Input(root, actions);
+  // Pads already connected before mount only announce themselves on a button press.
+  for (const p of navigator.getGamepads?.() ?? []) if (p) window.dispatchEvent(Object.assign(new Event('gamepadconnected'), {gamepad: p}));
+
+  armBtn.addEventListener('click', () => {
+    actions.arm();
+    root.focus({preventScroll: true});
+  });
+  modeBtn.addEventListener('click', () => {
+    actions.mode();
+    root.focus({preventScroll: true});
+  });
+  viewBtn.addEventListener('click', () => {
+    actions.view();
+    root.focus({preventScroll: true});
+  });
+
+  function safeGet(key: string) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+  function safeSet(key: string, v: string) {
+    try {
+      localStorage.setItem(key, v);
+    } catch {
+      // Not kept.
+    }
+  }
+
+  function cycleMode() {
+    mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+    modeBtn.textContent = mode;
+    dirty = true;
+  }
+  modeBtn.textContent = mode;
+
+  function toggleArm() {
+    if (!quad || phase === 'loading' || phase === 'crash') return;
+    if (quad.armed) {
+      quad.armed = false;
+      armBtn.textContent = 'Arm';
+      return;
+    }
+    // A radio throttle must be low to arm, as in Betaflight.
+    if (!input.state.spring && input.state.throttle > 0.08) {
+      warnMsg = 'THROTTLE LOW TO ARM';
+      return;
+    }
+    quad.armed = true;
+    armBtn.textContent = 'Disarm';
+    if (phase === 'idle') {
+      phase = 'arming';
+      phaseT = 0;
+      if (firstArm && helpShown) helpTimer = 0;
+    }
+    dirty = true;
+  }
+
+  function resetQuad(crashed: boolean) {
+    if (!quad) return;
+    quad.reset(START.x, START.z, START.yaw);
+    acc = 0;
+    nextGate = 0;
+    lapStart = -1;
+    world.setNext(0);
+    if (crashed) quad.armed = true;
+    dirty = true;
+  }
+
+  /* ----------------------------------------------------- controls card */
+  function renderCard() {
+    card.replaceChildren();
+    if (!helpShown) {
+      card.dataset.hidden = '';
+      return;
+    }
+    delete card.dataset.hidden;
+    const src = input.state.source;
+    el('h3', '', 'Controls', card);
+    const dl = el('dl', 'sim-kb', '', card);
+    const row = (a: string, b: string) => {
+      el('dt', '', a, dl);
+      el('dd', '', b, dl);
+    };
+    if (src === 'gamepad' && input.pad) {
+      const m = input.padMap;
+      row('Sticks', m?.spring ? `Mode ${m.mode}. Throttle springs to hover.` : 'Radio. Throttle stays where you leave it.');
+      row(m?.spring ? 'A' : 'Any switch', 'Arm / disarm');
+      if (m?.spring) row('B / X / Y', 'Mode, reset, view');
+      const cal = el('button', 'sim-btn', 'Set up controller', card);
+      cal.type = 'button';
+      cal.addEventListener('click', () => openPad());
+    } else {
+      row('Space', 'Arm / disarm');
+      row('W / S', 'Throttle (springs back to hover)');
+      row('A / D', 'Yaw');
+      row('Arrows', 'Pitch and roll (Shift: full stick)');
+      row('M / V / R', 'Mode, view, reset');
+      row('Esc', 'Exit');
+    }
+    const touch = el('dl', '', '', card);
+    touch.style.display = matchMedia('(pointer: coarse)').matches && src !== 'gamepad' ? '' : 'none';
+    el('dt', '', 'Left stick', touch);
+    el('dd', '', 'Throttle and yaw', touch);
+    el('dt', '', 'Right stick', touch);
+    el('dd', '', 'Pitch and roll', touch);
+    el('p', '', `ANGLE levels itself; ACRO is rate mode (Betaflight rates). A USB radio in joystick mode works too. Flight values are simulated.`, card);
+  }
+
+  /* -------------------------------------------------- gamepad setup panel */
+  const padPanel = el('div', 'sim-pad', '', root);
+  padPanel.hidden = true;
+  let padFills: HTMLElement[] = [];
+  let padPrompt: Slot | null = null;
+  function openPad() {
+    const pad = input.pad;
+    if (!pad) return;
+    padPanel.hidden = false;
+    padPanel.replaceChildren();
+    const box = el('div', 'sim-pad__box', '', padPanel);
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Controller setup');
+    el('h3', '', 'Controller setup', box);
+    el('p', 'sim-pad__id', pad.id, box);
+    padPrompt = new Slot(el('p', 'sim-pad__prompt', 'Move the sticks: the bars follow.', box));
+    const axes = el('div', 'sim-pad__axes', '', box);
+    const map = input.padMap ?? defaultPadMap(pad);
+    padFills = [];
+    (['throttle', 'yaw', 'pitch', 'roll'] as const).forEach((key) => {
+      el('span', '', key, axes);
+      const track = el('div', 'sim-pad__track', '', axes);
+      padFills.push(el('div', 'sim-pad__fill', '', track));
+      const lab = el('label', '', '', axes);
+      const cb = el('input', '', '', lab);
+      cb.type = 'checkbox';
+      cb.checked = map[key].invert;
+      cb.addEventListener('change', () => {
+        const m = input.padMap ?? defaultPadMap(pad);
+        input.setPadMap({...m, [key]: {...m[key], invert: cb.checked} as AxisMap});
+      });
+      lab.append('invert');
+    });
+    const rowA = el('div', 'sim-pad__row', '', box);
+    const modeSel = el('select', '', '', rowA);
+    for (const v of [2, 1]) {
+      const o = el('option', '', `Mode ${v}`, modeSel);
+      o.value = String(v);
+    }
+    modeSel.value = String(map.mode);
+    modeSel.addEventListener('change', () => {
+      const m = input.padMap ?? defaultPadMap(pad);
+      const preset = defaultPadMap(pad, Number(modeSel.value) as 1 | 2);
+      input.setPadMap({...preset, spring: m.spring});
+      openPad();
+    });
+    const springL = el('label', '', '', rowA);
+    const spring = el('input', '', '', springL);
+    spring.type = 'checkbox';
+    spring.checked = map.spring;
+    springL.append('Throttle springs to centre (gamepad)');
+    spring.addEventListener('change', () => {
+      const m = input.padMap ?? defaultPadMap(pad);
+      input.setPadMap({...m, spring: spring.checked});
+    });
+    const rowB = el('div', 'sim-pad__row', '', box);
+    const cal = el('button', 'sim-btn sim-btn--gold', 'Calibrate sticks', rowB);
+    cal.type = 'button';
+    cal.addEventListener('click', () => input.startCalibration());
+    const done = el('button', 'sim-btn', 'Done', rowB);
+    done.type = 'button';
+    done.addEventListener('click', () => {
+      input.calibration = null;
+      padPanel.hidden = true;
+      renderCard();
+      root.focus({preventScroll: true});
+    });
+  }
+  function updatePad() {
+    if (padPanel.hidden || !input.pad) return;
+    const pad = input.pad;
+    const m: PadMap | null = input.padMap;
+    if (m)
+      (['throttle', 'yaw', 'pitch', 'roll'] as const).forEach((key, i) => {
+        const v = (pad.axes[m[key].axis] ?? 0) * (m[key].invert ? -1 : 1);
+        padFills[i].style.left = `${(50 + v * 49).toFixed(1)}%`;
+      });
+    if (input.calibration) padPrompt?.set(`${input.calibration.step + 1}/${CAL_STEPS.length}: ${input.calibration.prompt}`);
+    else padPrompt?.set('Move the sticks: the bars follow. Calibrate if one is wrong.');
+  }
+
+  /* ----------------------------------------------------- touch sticks */
+  const touchL = el('div', 'sim-touch sim-touch--l', '', root);
+  const touchR = el('div', 'sim-touch sim-touch--r', '', root);
+  const stickL = el('div', 'sim-stick', '', touchL);
+  el('i', '', '', stickL);
+  const stickR = el('div', 'sim-stick', '', touchR);
+  el('i', '', '', stickR);
+  const R_STICK = 56;
+  const bindStick = (zone: HTMLElement, stick: HTMLElement, left: boolean) => {
+    let id = -1;
+    let ox = 0;
+    let oy = 0;
+    const knob = stick.firstElementChild as HTMLElement;
+    const place = (x: number, y: number) => {
+      stick.style.left = `${x}px`;
+      stick.style.top = `${y}px`;
+    };
+    const rest = () => {
+      const r = zone.getBoundingClientRect();
+      place(left ? r.width * 0.32 : r.width * 0.68, r.height * 0.62);
+      knob.style.transform = '';
+    };
+    rest();
+    zone.addEventListener('pointerdown', (e) => {
+      if (id >= 0) return;
+      id = e.pointerId;
+      zone.setPointerCapture(id);
+      const r = zone.getBoundingClientRect();
+      ox = e.clientX - r.left;
+      oy = e.clientY - r.top;
+      place(ox, oy);
+      input.touch.active = true;
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const r = zone.getBoundingClientRect();
+      let dx = e.clientX - r.left - ox;
+      let dy = e.clientY - r.top - oy;
+      const d = Math.hypot(dx, dy);
+      if (d > R_STICK) {
+        dx *= R_STICK / d;
+        dy *= R_STICK / d;
+      }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      if (left) {
+        input.touch.lx = dx / R_STICK;
+        input.touch.ly = -dy / R_STICK;
+      } else {
+        input.touch.rx = dx / R_STICK;
+        input.touch.ry = -dy / R_STICK;
+      }
+    });
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      if (left) input.touch.lx = input.touch.ly = 0;
+      else input.touch.rx = input.touch.ry = 0;
+      input.touch.active = false;
+      rest();
+    };
+    zone.addEventListener('pointerup', up);
+    zone.addEventListener('pointercancel', up);
+  };
+  bindStick(touchL, stickL, true);
+  bindStick(touchR, stickR, false);
+
+  /* ---------------------------------------------------- sizing, quality */
+  const baseRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const LEVELS = [1, 0.85, 0.72, 0.6, 0.5];
+  let level = 0;
+  let W = 1;
+  let Hh = 1;
+  let dirty = true;
+  const resize = () => {
+    W = Math.max(1, root.clientWidth);
+    Hh = Math.max(1, root.clientHeight);
+    const r = baseRatio * LEVELS[level];
+    const w = Math.round(W * r);
+    const h = Math.round(Hh * r);
+    renderer.setSize(w, h, false);
+    rt.setSize(w, h);
+    pu.uRes.value.set(w, h);
+    camera.aspect = W / Hh;
+    // Horizontal field of view held; a tall phone caps the vertical one.
+    const vfov = 2 * Math.atan(Math.tan((t.hfovDeg * DEG) / 2) / camera.aspect) / DEG;
+    camera.fov = Math.min(reduced ? 88 : 100, vfov);
+    camera.updateProjectionMatrix();
+    dirty = true;
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(root);
+
+  // Adaptive resolution: frames that run long against the display's own
+  // period step the resolution down; a long calm spell steps it back up once.
+  let period = 1000 / 60;
+  let slow = 0;
+  let calm = 0;
+  let raisedAt = -1;
+  let noRaise = false;
+  const FRAMES = new Float32Array(600);
+  let frameN = 0;
+  const adapt = (dtMs: number, now: number) => {
+    FRAMES[frameN++ % FRAMES.length] = dtMs;
+    if (dtMs < period) period = period * 0.9 + dtMs * 0.1;
+    else period += (dtMs - period) * 0.002;
+    if (dtMs > period * 1.4 && dtMs < 250) {
+      slow++;
+      calm = 0;
+    } else {
+      slow = Math.max(0, slow - 0.25);
+      calm += dtMs;
+    }
+    if (slow > 18 && level < LEVELS.length - 1) {
+      level++;
+      slow = 0;
+      if (raisedAt > 0 && now - raisedAt < 4000) noRaise = true;
+      resize();
+    } else if (!noRaise && calm > 8000 && level > 0) {
+      level--;
+      calm = 0;
+      raisedAt = now;
+      resize();
+    }
+  };
+
+  /* -------------------------------------------------------- the loop */
+  let raf = 0;
+  let last = -1;
+  let running = false;
+  let osdT = 0;
+  const loop = (now: number) => {
+    raf = requestAnimationFrame(loop);
+    if (last < 0) last = now;
+    const dtMs = now - last;
+    last = now;
+    const dt = Math.min(0.1, dtMs / 1000);
+    adapt(dtMs, now);
+    input.update(dt, now / 1000);
+    updatePad();
+    if (!drone || !quad) return;
+    step(dt);
+    place(dt);
+    if (dirty || phase !== 'idle' || spinRate > 0.01 || pu.uFade.value < 1) {
+      draw(now);
+      dirty = false;
+    }
+    osdT += dt;
+    if (osdT > 0.06) {
+      osdT = 0;
+      updateOsd();
+    }
+  };
+
+  const springToThrottle = (v: number, upY: number) => {
+    // Centre is hover; up adds thrust to full, down takes it to zero. In ANGLE
+    // a tilted quad gets the extra thrust that holds its height.
+    let r = v >= 0 ? 1 + v * (t.thrustToWeight - 1) : 1 + v;
+    if (mode === 'ANGLE' && upY > 0) r /= Math.max(0.55, upY);
+    const m = Math.pow(Math.min(1, Math.max(0, r / t.thrustToWeight)), 1 / t.thrustCurve);
+    return Math.min(1, Math.max(0, (m - t.idle) / (1 - t.idle)));
+  };
+
+  function step(dt: number) {
+    if (!quad || !drone) return;
+    phaseT += dt;
+    const s = input.state;
+    sticks.roll = s.roll;
+    sticks.pitch = s.pitch;
+    sticks.yaw = s.yaw;
+    const upY = vA.set(0, 1, 0).applyQuaternion(quad.q).y;
+    sticks.throttle = s.spring ? springToThrottle(s.throttle, upY) : s.throttle;
+    if (debugSticks) Object.assign(sticks, debugSticks);
+    if (Math.abs(s.roll) + Math.abs(s.pitch) + Math.abs(s.yaw) + Math.abs(s.throttle) > 0.05 && phase === 'fly') {
+      helpTimer += dt;
+      if (helpShown && helpTimer > 5) {
+        helpShown = false;
+        renderCard();
+      }
+    }
+
+    if (phase === 'arming') {
+      // Spool up on the ground, then the camera drops into the FPV mount.
+      if (phaseT > (reduced ? 0.5 : 1.5)) {
+        phase = 'fly';
+        firstArm = false;
+      }
+      // The props run at idle while the view moves.
+      sticks.throttle = 0;
+      sticks.roll = sticks.pitch = sticks.yaw = 0;
+    }
+    if (phase === 'crash') {
+      pu.uFade.value = Math.max(0, 1 - phaseT / 0.28);
+      if (phaseT > 0.45) {
+        resetQuad(true);
+        phase = 'fly';
+        phaseT = 0;
+        crashMsg = '';
+      }
+      return;
+    }
+    if (phase === 'fly' && pu.uFade.value < 1) pu.uFade.value = Math.min(1, pu.uFade.value + dt / 0.35);
+
+    if (phase === 'idle' && !quad.armed) return;
+    acc += dt;
+    while (acc >= H) {
+      acc -= H;
+      simTime += H;
+      quadPrev.copy(quad.pos);
+      const hit = quad.step(sticks, phase === 'fly' ? mode : 'ANGLE', world.boxes);
+      if (hit === 'crash' || quad.turtle > 0.6) {
+        crash('CRASH');
+        return;
+      }
+      if (quad.armed && phase === 'fly') {
+        const g = GATES[nextGate];
+        const p = quad.pos;
+        if (throughGate(g, quadPrev.x, quadPrev.y, quadPrev.z, p.x, p.y, p.z)) passGate();
+      }
+    }
+    if (quad.armed && phase === 'fly' && !quad.onGround) flightTime += dt;
+    if (Math.hypot(quad.pos.x, quad.pos.z) > FIELD_RADIUS) crash('OUT OF FIELD');
+    dirty = true;
+  }
+
+  function passGate() {
+    if (nextGate === 0) {
+      if (lapStart >= 0) {
+        lastLap = simTime - lapStart;
+        if (best < 0 || lastLap < best) {
+          best = lastLap;
+          safeSet(bestKey, best.toFixed(3));
+        }
+      }
+      lapStart = simTime;
+    }
+    nextGate = (nextGate + 1) % GATES.length;
+    world.setNext(nextGate);
+  }
+
+  function crash(msg: string) {
+    phase = 'crash';
+    phaseT = 0;
+    crashMsg = msg;
+    acc = 0;
+  }
+
+  const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  function place(dt: number) {
+    if (!quad || !drone) return;
+    // Rotors: idle when armed, more with thrust; coast down when disarmed.
+    const target = quad.armed ? 9 + 34 * quad.motor : 0;
+    spinRate += (target - spinRate) * (1 - Math.exp(-dt * (quad.armed ? 6 : 1.6)));
+    if (!quad.armed && spinRate < 0.05) spinRate = 0;
+    spinAngle = (spinAngle + spinRate * Math.PI * 2 * dt) % (Math.PI * 2000);
+    const blur = ease((spinRate - 11) / 12);
+
+    // FPV pose: on the body, camera tilted up.
+    const fpvQ = qA.copy(quad.q).multiply(qUptilt);
+    const fpvP = vA.copy(drone.eye).applyQuaternion(quad.q).add(quad.pos);
+    const showModel = phase === 'idle' || phase === 'arming' || view === 'chase';
+    drone.pose.visible = showModel;
+    k.shadow.visible = showModel;
+    if (showModel) {
+      drone.pose.position.copy(quad.pos);
+      drone.pose.quaternion.copy(quad.q);
+      drone.spin(spinAngle, blur);
+      const hgt = Math.max(0, quad.pos.y - quad.groundClear);
+      const sz = t.radius * 4.2 * (1 + hgt * 0.6);
+      k.shadow.scale.set(sz, 1, sz);
+      k.shadow.position.set(quad.pos.x, 0.004, quad.pos.z);
+      (k.shadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - hgt / 3);
+    }
+
+    if (phase === 'idle' || phase === 'arming') {
+      // Behind and to the right of the quad on the grass, looking past it at the field.
+      const s = t.radius / 0.13;
+      idlePos.set(quad.pos.x + 0.26 * s, quad.groundClear + 0.3 * s, quad.pos.z + 0.62 * s);
+      vB.set(quad.pos.x, quad.groundClear + 0.1 * s, quad.pos.z - 1.4 * s);
+      mLook.lookAt(idlePos, vB, UP);
+      idleQ.setFromRotationMatrix(mLook);
+      const swoopStart = reduced ? 0.5 : 0.7;
+      const kk = phase === 'arming' ? (reduced ? (phaseT > swoopStart ? 1 : 0) : ease((phaseT - swoopStart) / 0.8)) : 0;
+      camera.position.lerpVectors(idlePos, fpvP, kk);
+      camera.quaternion.slerpQuaternions(idleQ, fpvQ, kk);
+      if (kk >= 1) drone.pose.visible = false;
+    } else if (view === 'chase') {
+      // Behind and above along the heading, smoothed; calmer when asked.
+      const yaw = quad.yaw();
+      const fx = -Math.sin(yaw);
+      const fz = -Math.cos(yaw);
+      vB.set(quad.pos.x - fx * 1.5, quad.pos.y + 0.55, quad.pos.z - fz * 1.5);
+      const a = 1 - Math.exp(-dt * (reduced ? 3 : 6));
+      chasePos.lerp(vB, a);
+      if (chasePos.distanceToSquared(vB) > 100) chasePos.copy(vB);
+      chasePos.y = Math.max(chasePos.y, 0.15);
+      chaseLook.set(quad.pos.x + fx * 1.5, quad.pos.y + 0.1, quad.pos.z + fz * 1.5);
+      mLook.lookAt(chasePos, chaseLook, UP);
+      camera.position.copy(chasePos);
+      camera.quaternion.setFromRotationMatrix(mLook);
+    } else {
+      camera.position.copy(fpvP);
+      camera.quaternion.copy(fpvQ);
+      // A faint motor buzz in the image at high throttle (not in reduced motion).
+      if (!reduced && quad.armed && quad.motor > 0.35) {
+        const a = (quad.motor - 0.35) * 0.0016;
+        qB.setFromAxisAngle(vB.set(Math.sin(simTime * 431), Math.cos(simTime * 377), 0).normalize(), a);
+        camera.quaternion.multiply(qB);
+      }
+    }
+    if (view === 'fpv') chasePos.copy(camera.position);
+    world.sky.position.copy(camera.position);
+    camera.updateMatrixWorld();
+    sunP.copy(world.sun).multiplyScalar(800).add(camera.position).project(camera);
+    pu.uSunUv.value.set(sunP.x * 0.5 + 0.5, sunP.y * 0.5 + 0.5);
+    pu.uSunVis.value = sunP.z < 1 ? 1 - THREE.MathUtils.smoothstep(Math.hypot(sunP.x, sunP.y), 0.9, 1.6) : 0;
+  }
+
+  function draw(now: number) {
+    pu.uTime.value = reduced ? 0 : (now / 1000) % 100;
+    renderer.setRenderTarget(rt);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(k.postScene, k.postCam);
+  }
+
+  function updateOsd() {
+    if (!quad) return;
+    const used = Math.min(1, flightTime / 300);
+    const v = t.cells * (FULL_CELL_V - 0.65 * used) - t.cells * 0.32 * quad.motor * (quad.armed ? 1 : 0);
+    batt.set(`${v.toFixed(1)}V`);
+    thr.set(`THR ${Math.round(sticks.throttle * 100)
+      .toString()
+      .padStart(3, ' ')}`);
+    flyTime.set(`FLY ${fmtTime(flightTime)}`);
+    lapNow.set(lapStart >= 0 ? `LAP ${fmtLap(simTime - lapStart)}` : lastLap >= 0 ? `LAST ${fmtLap(lastLap)}` : 'LAP --.--');
+    lapBest.set(best > 0 ? `BEST ${fmtLap(best)}` : '');
+    const g = GATES[nextGate];
+    gateTxt.set(` GATE ${nextGate + 1}/${GATES.length}`);
+    // Arrow: where the next gate is relative to the heading.
+    const yaw = quad.yaw();
+    const dx = g.c[0] - quad.pos.x;
+    const dz = g.c[2] - quad.pos.z;
+    const bearing = Math.atan2(-dx, -dz) - yaw;
+    arrow.style.transform = `rotate(${(-bearing / DEG).toFixed(0)}deg)`;
+    speed.set(`${Math.round(quad.vel.length() * 3.6)} KM/H`);
+    alt.set(`ALT ${Math.max(0, quad.pos.y - quad.groundClear).toFixed(1)} M`);
+    modeTxt.set(phase === 'fly' || quad.armed ? mode : `${mode}  DISARMED`);
+    let w = '';
+    if (phase === 'loading') w = 'LOADING';
+    else if (phase === 'crash') w = crashMsg;
+    else if (!quad.armed && phase === 'idle') w = warnMsg || 'DISARMED';
+    else if (!quad.armed) w = 'DISARMED';
+    else if (Math.hypot(quad.pos.x, quad.pos.z) > FIELD_RADIUS - 30) w = 'TURN BACK';
+    else if (phase === 'arming') w = 'ARMED';
+    warn.set(w);
+    if (w === 'DISARMED' || w === 'TURN BACK') warnEl.dataset.blink = '';
+    else delete warnEl.dataset.blink;
+    if (warnMsg && quad.armed) warnMsg = '';
+    armBtn.hidden = phase === 'crash';
+    bar.style.opacity = phase === 'fly' && quad.armed && !helpShown ? '0.35' : '1';
+    if (input.state.source !== cardSource) {
+      cardSource = input.state.source;
+      renderCard();
+    }
+  }
+  let cardSource = input.state.source;
+
+  /* ------------------------------------------------- visibility, focus */
+  const start = () => {
+    if (running) return;
+    running = true;
+    last = -1;
+    paused.hidden = true;
+    dirty = true;
+    raf = requestAnimationFrame(loop);
+  };
+  const stop = (show: boolean) => {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(raf);
+    input.clear();
+    paused.hidden = !show;
+  };
+  const onVis = () => (document.hidden ? stop(false) : start());
+  const onBlur = () => stop(true);
+  const onFocus = () => start();
+  document.addEventListener('visibilitychange', onVis);
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('focus', onFocus);
+
+  renderCard();
+  updateOsd();
+  resize();
+  start();
+  root.focus({preventScroll: true});
+
+  let disposed = false;
+  void preloadSim(opts.buildId)
+    .then(() => droneFor(k, opts.buildId))
+    .then((d) => {
+      if (disposed) return;
+      drone = d;
+      if (d.pose.parent !== scene) scene.add(d.pose);
+      quad = new Quad(t, d.groundClear);
+      quad.setStep(H);
+      quad.reset(START.x, START.z, START.yaw);
+      phase = 'idle';
+      dirty = true;
+      updateOsd();
+    })
+    .catch(() => {
+      if (!disposed) warn.set('COULD NOT LOAD THE MODEL');
+    });
+
+  if (import.meta.env.DEV) {
+    const dbg: SimDebug = {
+      set: (s) => (debugSticks = s),
+      state: () => ({
+        phase,
+        mode,
+        view,
+        armed: quad?.armed,
+        pos: quad?.pos.toArray().map((x) => +x.toFixed(2)),
+        speedKmh: quad ? +(quad.vel.length() * 3.6).toFixed(1) : 0,
+        motor: quad?.motor,
+        nextGate,
+        level,
+        ratio: baseRatio * LEVELS[level],
+        size: [renderer.domElement.width, renderer.domElement.height],
+        calls: renderer.info.render.calls,
+        tris: renderer.info.render.triangles,
+        hover: hoverThrottle(t),
+      }),
+      frames: () => Array.from(FRAMES.slice(0, Math.min(frameN, FRAMES.length))),
+      resetFrames: () => {
+        frameN = 0;
+      },
+    };
+    (window as unknown as {__sim?: SimDebug}).__sim = dbg;
+  }
+
+  return {
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      stop(false);
+      ro.disconnect();
+      input.dispose();
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('focus', onFocus);
+      root.remove();
+      disposeCore();
+      if (import.meta.env.DEV) delete (window as unknown as {__sim?: SimDebug}).__sim;
+    },
+  };
+}
