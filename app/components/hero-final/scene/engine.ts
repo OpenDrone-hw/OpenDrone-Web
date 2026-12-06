@@ -837,6 +837,10 @@ export class Engine {
     return Math.floor(this.shownElec + 1e-6);
   }
 
+  /** Last values written to the section's CSS variables. */
+  private written = new Float32Array([-1, -1, -1]);
+  private parX = NaN;
+  private parY = NaN;
   private frame = () => {
     try {
       this.step();
@@ -896,13 +900,30 @@ export class Engine {
     // The field dissolves in after the kit has gone, as the camera settles.
     const fly = smooth((pos - (LAST - 0.6)) / 0.6);
     if (write) {
-      sec.setProperty('--film-open', open.toFixed(3));
-      sec.setProperty('--film-end', end.toFixed(3));
-      sec.setProperty('--hf-fly', fly.toFixed(3));
+      // Only on change: no strings built on frames where nothing moved.
+      const w = this.written;
+      if (Math.abs(w[0] - open) > 5e-4) {
+        sec.setProperty('--film-open', open.toFixed(3));
+        w[0] = open;
+      }
+      if (Math.abs(w[1] - end) > 5e-4) {
+        sec.setProperty('--film-end', end.toFixed(3));
+        w[1] = end;
+      }
+      if (Math.abs(w[2] - fly) > 5e-4) {
+        sec.setProperty('--hf-fly', fly.toFixed(3));
+        w[2] = fly;
+      }
       this.section.toggleAttribute('data-open', open > 0.4);
       this.section.toggleAttribute('data-end', end > 0.5);
     }
-    this.hooks.parallax?.(-(pos - near) * 60 - L.x * 10, -L.y * 6);
+    const px = -(pos - near) * 60 - L.x * 10;
+    const py = -L.y * 6;
+    if (Math.abs(px - this.parX) > 0.05 || Math.abs(py - this.parY) > 0.05) {
+      this.parX = px;
+      this.parY = py;
+      this.hooks.parallax?.(px, py);
+    }
 
     if (this.asm && this.units.length) {
       this.solveCamera(pos);
@@ -1118,12 +1139,14 @@ export class Engine {
       // and one low MOSFET of different phases are on; the third phase floats.
       if (layer === this.chips.esc && commutating) {
         const step = this.shownStep();
-        layer.chips.forEach((c, i) => {
+        const chips = layer.chips;
+        for (let i = 0; i < chips.length; i++) {
+          const c = chips[i];
           const ch = (c.channel ?? 0) - 1;
-          if (ch < 0) return;
+          if (ch < 0) continue;
           if (ch !== this.focusCh) {
             this.chipTarget[i] = c.group === 'mcu' || c.group === 'gate-driver' ? 0.06 : 0;
-            return;
+            continue;
           }
           if (c.group === 'fet' && c.phase) {
             const st = phaseState(step, 'ABC'.indexOf(c.phase));
@@ -1135,13 +1158,12 @@ export class Engine {
           } else if (c.group === 'motor-pad') {
             this.chipTarget[i] = phaseState(step, 'ABC'.indexOf(c.phase ?? 'A')) === 0 ? 0 : 0.4;
           }
-        });
+        }
       }
       // At the gyro stop the IMU is the subject: it stays brightest while the loop runs.
       if (layer === this.chips.fc && stop.action === 'imu' && since >= 0) {
-        layer.chips.forEach((c, i) => {
-          if (c.group === 'imu') this.chipTarget[i] = Math.max(this.chipTarget[i], 1.1);
-        });
+        const chips = layer.chips;
+        for (let i = 0; i < chips.length; i++) if (chips[i].group === 'imu') this.chipTarget[i] = Math.max(this.chipTarget[i], 1.1);
       }
       const hard = commutating && layer === this.chips.esc;
       for (let i = 0; i < layer.glow.length; i++) {
@@ -1164,7 +1186,7 @@ export class Engine {
   private chipTarget = new Float32Array(256);
 
   /** The stop's chip labels, projected to the screen once the stop has settled. */
-  private labelItems = [0, 1, 2].map(() => ({text: '', x: 0, y: 0}));
+  private labelItems = [0, 1, 2].map(() => ({text: '', x: 0, y: 0, def: null as unknown, focus: -1, layer: null as unknown, idx: -1}));
   private labelOut: Array<{text: string; x: number; y: number}> = [];
   private updateLabels(stop: StopDef, since: number) {
     const defs = stop.labels;
@@ -1173,35 +1195,44 @@ export class Engine {
       return;
     }
     this.labelOut.length = 0;
-    defs.forEach((d, k) => {
+    for (let k = 0; k < defs.length && k < this.labelItems.length; k++) {
+      const d = defs[k];
       const layer = this.chips[d.board];
-      if (!layer || k >= this.labelItems.length) return;
-      const focus = this.focusCh + 1;
-      const ref = d.path ? this.m.path[d.path] : d.ref;
-      const i = layer.chips.findIndex((c) =>
-        ref ? c.ref === ref : c.group === d.group && (d.board !== 'esc' || c.channel === undefined || c.channel === focus) && (d.high === undefined || c.highSide === d.high),
-      );
-      if (i < 0) return;
-      const c = layer.chips[i];
-      const p = layer.worldOf(i, this.tmp).project(this.camera);
+      if (!layer) continue;
       const it = this.labelItems[k];
-      it.text = (d.text ?? c.part.replace(/(IMLTRT|G8U7|DRVR)$/, '').replace(/_C\d+$/, '')) + (c.side === 'bottom' ? ' (underside)' : '');
+      // The chip and its text are looked up once per label and followed motor, not per frame.
+      if (it.def !== d || it.focus !== this.focusCh || it.layer !== layer) {
+        const focus = this.focusCh + 1;
+        const ref = d.path ? this.m.path[d.path] : d.ref;
+        it.def = d;
+        it.focus = this.focusCh;
+        it.layer = layer;
+        it.idx = layer.chips.findIndex((c) =>
+          ref ? c.ref === ref : c.group === d.group && (d.board !== 'esc' || c.channel === undefined || c.channel === focus) && (d.high === undefined || c.highSide === d.high),
+        );
+        const c = layer.chips[it.idx];
+        if (c) it.text = (d.text ?? c.part.replace(/(IMLTRT|G8U7|DRVR)$/, '').replace(/_C\d+$/, '')) + (c.side === 'bottom' ? ' (underside)' : '');
+      }
+      const i = it.idx;
+      if (i < 0) continue;
+      const p = layer.worldOf(i, this.tmp).project(this.camera);
       it.x = ((p.x + 1) / 2) * this.W;
       it.y = ((1 - p.y) / 2) * this.H;
       this.labelOut.push(it);
-    });
+    }
     this.hooks.labels?.(this.labelOut);
   }
 
   private updateRings(stop: StopDef, since: number) {
     let moving = false;
     const s = SCHED.ant!;
-    this.rings.forEach((r, i) => {
+    for (let i = 0; i < this.rings.length; i++) {
+      const r = this.rings[i];
       const k = (since - (s.at - 0.95) - i * 0.5) / 0.95;
       if (stop.id !== 'link' || since < 0 || k <= 0 || k >= 1) {
         r.visible = false;
         if (stop.id === 'link' && since >= 0 && k < 1) moving = true;
-        return;
+        continue;
       }
       moving = true;
       r.visible = true;
@@ -1211,7 +1242,7 @@ export class Engine {
       const maxR = 0.2 * r.position.distanceTo(this.camera.position) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
       r.scale.setScalar(maxR * (1 - 0.94 * e));
       (r.material as THREE.MeshBasicMaterial).opacity = Math.min(1, k * 6) * (1 - k) * 0.7;
-    });
+    }
     return moving;
   }
 
@@ -1227,7 +1258,12 @@ export class Engine {
   }
   /** On screen (input, page state, hooks) or warm in the background. */
   setActive(on: boolean) {
-    if (on && !this.active) this.lastStop = -1;
+    if (on && !this.active) {
+      this.lastStop = -1;
+      // Taking over the page: write every CSS variable and the parallax again.
+      this.written.fill(-1);
+      this.parX = NaN;
+    }
     this.active = on;
     this.wake();
   }

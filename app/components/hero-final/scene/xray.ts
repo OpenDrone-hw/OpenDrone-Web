@@ -34,6 +34,9 @@ const SWEEP_GLSL = /* glsl */ `
 
 type ClassState = {uSolid: {value: number}; uLit: {value: number}; solidMats: THREE.Material[]; ghost: THREE.ShaderMaterial | null; depth: THREE.ShaderMaterial | null; lit: number; lVel: {v: number}};
 
+/** The followed motor: solid at the ESC stop, a motor like the others elsewhere. */
+const solidAt = (s: StopDef, c: SceneClass) => (c === 'focus' ? (s.action === 'commutate' ? 1 : s.solid.motor) : s.solid[c as 'shell']);
+
 export function createXray() {
   const shared = {uNear: {value: new THREE.Vector2(0, 0.001)}, uGlass: {value: 1}, uAxis: {value: new THREE.Vector3(0, 0, -1)}, uMin: {value: 0}, uLen: {value: 1}, uGold: {value: new THREE.Color('#fbb600')}};
   const cls = Object.fromEntries(CLASSES.map((c) => [c, {uSolid: {value: 1}, uLit: {value: 1}, solidMats: [], ghost: null, depth: null, lit: 1, lVel: {v: 0}} as ClassState])) as Record<SceneClass, ClassState>;
@@ -152,9 +155,7 @@ export function createXray() {
       for (const c of CLASSES) {
         const st = cls[c];
         const glass = GLASS_CLASSES.has(c);
-        // The followed motor: solid at the ESC stop, a motor like the others elsewhere.
-        const solidOf = (s: StopDef) => (c === 'focus' ? (s.action === 'commutate' ? 1 : s.solid.motor) : s.solid[c as 'shell']);
-        const solid = glass ? THREE.MathUtils.lerp(solidOf(A), solidOf(B), sweepT) : 1;
+        const solid = glass ? THREE.MathUtils.lerp(solidAt(A, c), solidAt(B, c), sweepT) : 1;
         const as = c === 'focus' ? 'motor' : c;
         const litA = !A.lit || A.lit.includes(as) ? 1 : 0;
         const litB = !B.lit || B.lit.includes(as) ? 1 : 0;
