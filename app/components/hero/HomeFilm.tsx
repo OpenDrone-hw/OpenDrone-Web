@@ -1,5 +1,5 @@
 import {Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
-import {Await, useNavigationType, useRouteLoaderData} from 'react-router';
+import {Await, useLocation, useNavigationType, useRouteLoaderData} from 'react-router';
 import type {loader as RootLoader} from '~/root';
 import {Link} from '~/components/nav';
 import {Txt} from '~/components/Txt';
@@ -15,7 +15,7 @@ import type {FilmPart} from './HeroFilm';
 import {formatPrice} from '~/lib/catalog';
 import {Socials} from '~/components/Socials';
 import {isKeyboardFocus} from './refocus';
-import {preloadAssembly, whenIdle} from './preload';
+import {modelUrl, preloadAssembly, whenIdle} from './preload';
 import {CommunitySection} from '~/components/Discord';
 import {OpenHardwareLedger} from '~/components/MobileHome';
 import type {DiscordCounts} from '~/lib/discord-community';
@@ -77,9 +77,16 @@ export function HomeFilm({
   const section = useRef<HTMLDivElement>(null);
   const navType = useNavigationType();
   const deepLinked = useRef(false);
-  const [size, setSize] = useState<string>(DEFAULT_HERO_SIZE);
+  // ?build=3 is known on the server too: the first paint shows that drone's poster.
+  const search = useLocation().search;
+  const [size, setSize] = useState<string>(() => buildSizeFromSearch(search) ?? DEFAULT_HERO_SIZE);
   // null until the client has checked for a GPU: the shell renders the opening.
   const [can3D, setCan3D] = useState<boolean | null>(null);
+  // The opening frame as an image (public/models/od<N>/poster.webp, made by
+  // scripts/hero-assets/poster.mjs): the first screen's largest paint is a
+  // picture, not a canvas; the film fades in over it once the drone is built.
+  const [posterFor, setPosterFor] = useState<string | null>(size);
+  const [noPoster, setNoPoster] = useState(false);
   const reduced = useSyncExternalStore(
     subscribeReduced,
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -89,7 +96,12 @@ export function HomeFilm({
   useEffect(() => {
     setCan3D(hasHardwareWebGL());
     const asked = buildSizeFromSearch(location.search);
-    if (asked) setSize(asked);
+    if (asked) {
+      setSize(asked);
+      setPosterFor(asked);
+    }
+    // Rendering the poster itself, or a page opened past the first shot.
+    if (new URLSearchParams(location.search).has('noposter') || scrollY > innerHeight * 0.5) setNoPoster(true);
   }, []);
 
   // The drone's first chunk downloads with the scene's JavaScript, not after
@@ -219,7 +231,11 @@ export function HomeFilm({
           type="button"
           className={`film-size${a.key === size ? ' is-active' : ''}`}
           aria-pressed={a.key === size}
-          onClick={() => setSize(a.key)}
+          onClick={() => {
+            if (a.key === size) return;
+            setPosterFor(a.key);
+            setSize(a.key);
+          }}
           onPointerEnter={() => warmSize(a.key)}
           onFocus={() => warmSize(a.key)}
         >
@@ -289,6 +305,19 @@ export function HomeFilm({
             </a>
           </p>
         </div>
+        {posterFor === size && !noPoster ? (
+          <img
+            className="film-canvas"
+            src={modelUrl(`od${size}`, 'poster.webp')}
+            width={1512}
+            height={945}
+            alt=""
+            aria-hidden="true"
+            fetchPriority="high"
+            decoding="async"
+            style={{width: '100%', height: '100%', objectFit: 'cover'}}
+          />
+        ) : null}
         {can3D ? (
           <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
             <Suspense fallback={null}>
@@ -300,6 +329,8 @@ export function HomeFilm({
                 parts={filmParts}
                 addUrl={kit?.addUrl}
                 comingSoon={comingSoon}
+                poster={posterFor === size && !noPoster}
+                onRevealed={() => setPosterFor(null)}
                 onFailed={() => setCan3D(false)}
               />
             </Suspense>
