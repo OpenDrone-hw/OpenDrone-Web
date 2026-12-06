@@ -80,7 +80,7 @@ html.hf-snap footer {
 }
 .hf-copper[data-on] {
   /* Faint: the six layers explain the board, they are not wallpaper. */
-  opacity: 0.45;
+  opacity: 0.25;
 }
 .hf-copper__layer {
   position: absolute;

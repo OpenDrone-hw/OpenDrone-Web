@@ -171,8 +171,7 @@ export function createXray() {
         if (st.depth) st.depth.visible = solid < 0.999;
       }
       // On board stops the rest of the drone steps back to a faint outline: the boards are the subject.
-      // The ESC stop keeps the frame visible: the motor reads as sitting on its arm.
-      const glassOf = (s: StopDef) => (s.action === 'commutate' ? 1.15 : s.lit ? 0.35 : 1);
+      const glassOf = (s: StopDef) => (s.lit ? 0.35 : 1);
       shared.uGlass.value = THREE.MathUtils.lerp(glassOf(A), glassOf(B), sweepT);
       return moving;
     },
