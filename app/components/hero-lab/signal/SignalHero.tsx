@@ -222,12 +222,14 @@ export function SignalHero({
             <h1 className="film-open__mark" aria-label="OpenDrone">
               <HeroWordmark progress={1} className="is-filled" />
             </h1>
-            <p className="film-open__line">Open-source drone parts, designed in Belgium.</p>
-            <button type="button" className="sig-cue" onClick={() => toStop(1)}>
-              <span className="sig-cue__dot" aria-hidden="true" />
-              From stick to thrust: follow one signal through the drone
-              <span aria-hidden="true"> ↓</span>
-            </button>
+            <div className="sig-sub">
+              <p className="film-open__line">Open-source drone parts, designed in Belgium.</p>
+              <button type="button" className="sig-cue" onClick={() => toStop(1)}>
+                <span className="sig-cue__dot" aria-hidden="true" />
+                From stick to thrust: follow one signal through the drone
+                <span aria-hidden="true"> ↓</span>
+              </button>
+            </div>
             {picker('film-open__sizes')}
             {actions}
             <Txt id="home.film_parts_only" as="p" className="film-open__note" fallback="Parts, not a ready-to-fly drone." />
