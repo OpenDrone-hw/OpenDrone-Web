@@ -1,6 +1,6 @@
 import {forwardRef, useEffect, useImperativeHandle, useRef} from 'react';
 import {drawPlacements, loadSheet, type LineSheet} from './lines';
-import type {Backdrop as BackdropDef} from '../story';
+import {STOPS, type Backdrop as BackdropDef} from '../story';
 import {manifest} from '../drones';
 
 /*
@@ -45,14 +45,16 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
     ref,
     () => ({
       prefetch(m: string) {
-        // Each sheet is parsed, then drawn complete into its own bitmap, each in
-        // its own idle callback: showing a stop is then one copy and a fade.
-        for (const path of Object.values(manifest(m).sheets))
-          idle(() =>
-            void loadSheet(sheetUrl(path))
-              .then((sheet) => idle(() => bitmapFor(path, sheet)))
-              .catch(() => {}),
-          );
+        // Only sheets a stop shows are parsed and drawn (each in its own idle
+        // callback): none is wasted work that could land in a move.
+        const used = new Set(STOPS.map((s) => s.backdrop?.sheet).filter(Boolean));
+        for (const [key, path] of Object.entries(manifest(m).sheets))
+          if (used.has(key as never))
+            idle(() =>
+              void loadSheet(sheetUrl(path))
+                .then((sheet) => idle(() => bitmapFor(path, sheet)))
+                .catch(() => {}),
+            );
         // The copper masks decode ahead and are set while the layers are at
         // opacity 0, so their raster never lands in a step's frames.
         idle(() => setMasks(m));
