@@ -91,7 +91,9 @@ const probe = () => {
         s.loaf.push([e.startTime, e.duration, e.blockingDuration, [...(e.scripts || [])].sort((a, b) => b.duration - a.duration).slice(0, 2).map((x) => `${x.sourceFunctionName || x.invoker}@${(x.sourceURL || '').split('/').pop()}:${Math.round(x.duration)}`).join(' ')]),
       ),
     ).observe({type: 'long-animation-frame', buffered: true});
-  } catch {}
+  } catch {
+    // Long animation frames are Chromium 123+.
+  }
   s.lcp = 0;
   new PerformanceObserver((l) => l.getEntries().forEach((e) => (s.lcp = e.startTime))).observe({type: 'largest-contentful-paint', buffered: true});
   s.cls = 0;
@@ -126,7 +128,7 @@ const load = await page.evaluate(() => {
   const res = performance.getEntriesByType('resource');
   const by = {};
   for (const e of res) {
-    const ext = (new URL(e.name).pathname.match(/\.(js|css|glb|json|png|webp|svg|woff2|jpg|avif)$/) || [, 'other'])[1];
+    const ext = (new URL(e.name).pathname.match(/\.(js|css|glb|json|png|webp|svg|woff2|jpg|avif)$/) || ['', 'other'])[1];
     by[ext] = by[ext] || {n: 0, bytes: 0, raw: 0};
     by[ext].n++;
     by[ext].bytes += e.transferSize || e.encodedBodySize;
