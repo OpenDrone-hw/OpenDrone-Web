@@ -526,7 +526,7 @@ export class Engine {
     const uflP = ufl >= 0 ? at(rx, ufl) : base;
     this.ringRoot.copy(tip);
     // On-board hops run thinner than the wires between boards: a board close-up stays clean.
-    const tAnt = add('ant', 0, [tip, tip.clone().lerp(base, 0.5), base, uflP, radio >= 0 ? at(rx, radio) : rxC], {width: 0.8});
+    const tAnt = add('ant', 0, [tip, tip.clone().lerp(base, 0.5), base, uflP, radio >= 0 ? at(rx, radio) : rxC], {width: 0.5});
     hit(tAnt, rx, ufl);
     hit(tAnt, rx, radio);
     const tRx = add('rx', 0, [radio >= 0 ? at(rx, radio) : rxC, rxMcu >= 0 ? at(rx, rxMcu) : rxC, txPad >= 0 ? at(rx, txPad) : rxC], {width: 0.55});
