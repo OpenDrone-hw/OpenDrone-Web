@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {loadAssembly, type Assembly, type Unit} from '~/components/hero/assets';
+import {slicer, type Slicer} from './slice';
 
 /*
  * The real OpenDrone model as the sim's quad. Body frame is three's: nose to
@@ -68,7 +69,9 @@ export async function loadOwnAssembly(folder: string, renderer: THREE.WebGLRende
   return loadAssembly(folder, {signal, renderer});
 }
 
-export function buildDrone(asm: Assembly, shared: boolean): Drone {
+/** Builds the sim's quad from an assembly, in time slices (`s`) so the page keeps animating. */
+export async function buildDrone(asm: Assembly, shared: boolean, s: Slicer = slicer()): Promise<Drone> {
+  await s.check();
   // The graph the sim poses: a clone of a shared assembly, the assembly itself if own.
   let world: THREE.Object3D = asm.world;
   const map = new Map<THREE.Object3D, THREE.Object3D>();
@@ -85,6 +88,7 @@ export function buildDrone(asm: Assembly, shared: boolean): Drone {
       if (o.userData.disc) extra.push(o);
     });
     for (const o of extra) o.removeFromParent();
+    await s.check();
   }
   const nodeOf = (o: THREE.Object3D) => (shared ? (map.get(o) ?? o) : o);
   world.position.set(0, 0, 0);
@@ -105,9 +109,19 @@ export function buildDrone(asm: Assembly, shared: boolean): Drone {
   yawFix.add(centre);
   centre.add(world);
 
-  const display = new Map<THREE.Material, THREE.Material>();
+  // Bounding boxes first, one geometry at a time: the box measurements below
+  // would otherwise compute them all in one go.
+  const meshes: THREE.Mesh[] = [];
   world.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
+    if (o instanceof THREE.Mesh) meshes.push(o);
+  });
+  for (const m of meshes) {
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    await s.check();
+  }
+  const display = new Map<THREE.Material, THREE.Material>();
+  for (const o of meshes) {
+    await s.check();
     o.visible = true;
     const src = o.material as THREE.Material;
     let d = display.get(src);
@@ -118,7 +132,7 @@ export function buildDrone(asm: Assembly, shared: boolean): Drone {
     o.material = d;
     // The quad is small and always near the camera when seen: skip the test.
     o.frustumCulled = false;
-  });
+  }
 
   pose.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(world);
@@ -160,6 +174,7 @@ export function buildDrone(asm: Assembly, shared: boolean): Drone {
     });
   };
   for (const prop of units.filter((u) => u.kind === 'prop')) {
+    await s.check();
     const propNode = nodeOf(prop.node);
     const pc = centreOf(propNode);
     let best = motors[0];

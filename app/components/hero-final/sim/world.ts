@@ -378,8 +378,9 @@ export type World = {
   /** Everything solid. Gates first (GATE_BOXES each), then the rest. */
   boxes: Box[];
   sun: THREE.Vector3;
-  /** The sky as an environment for the model's PBR materials. */
-  env: THREE.Texture;
+  /** The sky as an environment for the model's PBR materials (baked on first call). */
+  bakeEnv(): THREE.Texture;
+  prepareEnv(): void;
   /** Colours the next gate gold. -1 for none. */
   setNext(i: number): void;
   dispose(): void;
@@ -406,15 +407,31 @@ export function buildWorld(renderer: THREE.WebGLRenderer): World {
   sky.frustumCulled = false;
   group.add(sky);
 
-  const envScene = new THREE.Scene();
-  envScene.add(new THREE.Mesh(skyGeo, skyMat));
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envRT = pmrem.fromScene(envScene, 0.02);
-  pmrem.dispose();
+  // The environment is baked on demand (bakeEnv), in its own task: PMREM
+  // compiles its blur shaders and renders a cube, the one heavy step here.
+  let envRT: THREE.WebGLRenderTarget | null = null;
+  let pmrem: THREE.PMREMGenerator | null = null;
+  /** Step 1 of the bake, in a task of its own: the generator compiles its shaders. */
+  const prepareEnv = () => {
+    if (!envRT && !pmrem) pmrem = new THREE.PMREMGenerator(renderer);
+  };
+  const bakeEnv = () => {
+    if (envRT) return envRT.texture;
+    prepareEnv();
+    const envScene = new THREE.Scene();
+    envScene.add(new THREE.Mesh(skyGeo, skyMat), new THREE.Mesh(groundGeo, ground.material));
+    // No extra blur: the sky is smooth already, and the blur pass costs a task.
+    // far past the sky sphere (radius 900), or the capture is empty.
+    envRT = pmrem!.fromScene(envScene, 0, 0.1, 2000, {position: new THREE.Vector3(0, 0.6, 0)});
+    pmrem!.dispose();
+    pmrem = null;
+    return envRT.texture;
+  };
 
   const groundGeo = new THREE.PlaneGeometry(2400, 2400, 1, 1);
   groundGeo.rotateX(-Math.PI / 2);
-  group.add(new THREE.Mesh(groundGeo, mat(groundFrag)));
+  const ground = new THREE.Mesh(groundGeo, mat(groundFrag));
+  group.add(ground);
 
   const rings = [300, 430, 620].map((r) => {
     const g = new THREE.CylinderGeometry(r, r, 60, 160, 1, true);
@@ -496,13 +513,15 @@ export function buildWorld(renderer: THREE.WebGLRenderer): World {
     sky,
     boxes: [...gateList, ...concreteBoxes, ...treeBoxes],
     sun,
-    env: envRT.texture,
+    bakeEnv,
+    prepareEnv,
     setNext,
     dispose() {
       for (const g of geos) g.dispose();
       for (const m of mats) m.dispose();
       gates.dispose();
-      envRT.dispose();
+      envRT?.dispose();
+      pmrem?.dispose();
     },
   };
 }
