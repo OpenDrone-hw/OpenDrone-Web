@@ -311,10 +311,42 @@ export class Engine {
       .compileAsync(this.scene, this.camera)
       .catch(() => {})
       .finally(() => {
+        this.uploadAll();
         vis();
         this.hooks.onReady?.();
         this.wake();
       });
+  }
+
+  /**
+   * Uploads every texture and vertex buffer now, with one draw of the whole
+   * scene into a tiny target, so the first stop that shows a part does not
+   * pay for its upload in the middle of a camera move.
+   */
+  private uploadAll() {
+    if (this.disposed) return;
+    const r = this.renderer;
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
+        for (const v of Object.values(mat)) if (v instanceof THREE.Texture) r.initTexture(v);
+      }
+    });
+    // Off-frame parts too: no culling for this one draw.
+    const culled: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (o.frustumCulled) {
+        culled.push(o);
+        o.frustumCulled = false;
+      }
+    });
+    const rt = new THREE.WebGLRenderTarget(8, 8);
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(rt);
+    r.render(this.scene, this.camera);
+    r.setRenderTarget(prev);
+    rt.dispose();
+    for (const o of culled) o.frustumCulled = true;
   }
 
   /** Makes every mesh visible for a compile pass; returns the undo. */
