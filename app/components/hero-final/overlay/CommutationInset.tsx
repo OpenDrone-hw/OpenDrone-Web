@@ -91,7 +91,7 @@ export const CommutationInset = forwardRef<CommutationHandle, {title: string; dr
               L
             </text>
             {/* phase out to the motor */}
-            <path className="hf-comm__phase" data-ph={p} d={`M${x} 92 H${x + 10} L${MOTOR.x + Math.cos(ANG[p]) * COIL} ${MOTOR.y + Math.sin(ANG[p]) * COIL}`} />
+            <path className="hf-comm__phase" data-ph={p} d={`M${x} 92 V${80 + p * 12} H${206 + p * 4} L${MOTOR.x + Math.cos(ANG[p]) * COIL} ${MOTOR.y + Math.sin(ANG[p]) * COIL}`} />
             <circle className="hf-comm__node" data-ph={p} cx={x} cy={92} r={2.6} />
             <text className="hf-comm__t hf-comm__ph" data-ph={p} x={x + 5} y={88}>
               {PH[p]}

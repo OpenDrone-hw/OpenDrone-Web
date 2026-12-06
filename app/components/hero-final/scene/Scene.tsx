@@ -23,6 +23,7 @@ export function Scene({model, section, hooks, test}: {model: string; section: Re
       imu: (...a) => hooksRef.current.imu?.(...a),
       commutation: (...a) => hooksRef.current.commutation?.(...a),
       parallax: (...a) => hooksRef.current.parallax?.(...a),
+      labels: (a) => hooksRef.current.labels?.(a),
     };
     const engine = new Engine(el, sec, model, proxy);
     if (test) (window as unknown as {__hf: Engine}).__hf = engine;

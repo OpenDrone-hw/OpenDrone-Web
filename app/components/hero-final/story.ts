@@ -21,8 +21,13 @@ export type StopId = 'open' | 'link' | 'crsf' | 'gyro' | 'dshot' | 'phase' | 'th
 /** What the faint drawing behind the drone shows at a stop. */
 export type Backdrop = {sheet?: 'rx' | 'fc-imu' | 'fc-mcu' | 'esc'; copper?: boolean};
 
+/** A chip to name: by group on a board (on the ESC, the focus channel's), or by ref; text overrides the part number. */
+export type ChipLabel = {board: 'rx' | 'fc' | 'esc'; group?: string; ref?: string; text?: string; high?: boolean};
+
 export type StopDef = {
   id: StopId;
+  /** The motor whose channel the ESC stop follows (`motor:near`, nearest the camera). */
+  focus?: string;
   /** Parts framed: `kind:<kind>`, `motor:near` (the motor nearest the camera); empty frames the drone. */
   frame: string[];
   /** Camera azimuth around the subject (rad; world +z is the nose) and elevation. */
@@ -44,6 +49,8 @@ export type StopDef = {
   /** On arrival: the quad rolls and pitches for the gyro, the ESC commutates, the props spin. */
   action?: 'imu' | 'commutate' | 'spin';
   backdrop?: Backdrop;
+  /** Chips named on screen at this stop (a small mono label beside the lit chip). */
+  labels?: ChipLabel[];
   /** Kit role this stop offers to buy. */
   role?: BuildRole;
   /** Label on the signal rail. */
@@ -55,14 +62,14 @@ const SOLID = {shell: 1, motor: 1, prop: 1};
 
 export const STOPS: StopDef[] = [
   {id: 'open', frame: [], yaw: 2.58, pitch: 0.66, fov: 24, fill: 1.1, shift: [0.02, 0.15], solid: SOLID, lift: 0, legs: []},
-  {id: 'link', frame: ['kind:rx'], yaw: 2.3, pitch: 1.0, fov: 16, fill: 0.36, shift: [0.34, -0.02], solid: GLASS, lit: ['rx'], lift: 0, legs: ['ant', 'rx'], backdrop: {sheet: 'rx'}, role: 'receiver', rail: 'Radio'},
-  {id: 'crsf', frame: ['kind:rx', 'kind:fc'], yaw: -2.75, pitch: 0.85, fov: 18, fill: 0.78, shift: [0.34, -0.02], solid: GLASS, lit: ['rx', 'fc'], lift: 0, legs: ['crsf'], backdrop: {sheet: 'fc-mcu'}, rail: 'Receiver'},
-  {id: 'gyro', frame: ['kind:fc'], yaw: 2.3, pitch: 1.02, fov: 16, fill: 0.42, shift: [0.34, 0], solid: GLASS, lit: ['fc'], lift: 0, legs: ['loop'], action: 'imu', backdrop: {sheet: 'fc-imu', copper: true}, role: 'flight-controller', rail: 'Flight controller'},
-  {id: 'dshot', frame: ['kind:fc', 'kind:esc'], yaw: 2.05, pitch: 0.36, fov: 16, fill: 0.6, shift: [0.34, 0], solid: GLASS, lit: ['fc', 'esc'], lift: 1, legs: ['dshot'], backdrop: {sheet: 'esc'}, role: 'esc', rail: 'ESC'},
-  {id: 'phase', frame: ['kind:esc', 'motor:near'], yaw: 1.85, pitch: 0.82, fov: 18, fill: 0.74, shift: [0.32, -0.02], solid: {shell: 0, motor: 1, prop: 0}, lit: ['esc', 'motor'], lift: 1, legs: ['drive', 'phase'], action: 'commutate', backdrop: {sheet: 'esc'}, role: 'motors', rail: 'Motor'},
+  {id: 'link', frame: ['kind:rx'], yaw: 2.3, pitch: 1.0, fov: 16, fill: 0.36, shift: [0.34, -0.02], solid: GLASS, lit: ['rx'], lift: 0, legs: ['ant', 'rx'], labels: [{board: 'rx', group: 'radio'}, {board: 'rx', group: 'mcu'}], backdrop: {sheet: 'rx'}, role: 'receiver', rail: 'Radio'},
+  {id: 'crsf', frame: ['kind:rx', 'kind:fc'], yaw: -2.75, pitch: 0.85, fov: 18, fill: 0.78, shift: [0.34, -0.02], solid: GLASS, lit: ['rx', 'fc'], lift: 0, legs: ['crsf'], labels: [{board: 'rx', ref: 'TP2', text: 'RX TX pad'}, {board: 'fc', ref: 'J44.1', text: 'FC UART RX'}], backdrop: {sheet: 'fc-mcu'}, rail: 'Receiver'},
+  {id: 'gyro', frame: ['kind:fc'], yaw: 2.3, pitch: 1.02, fov: 16, fill: 0.42, shift: [0.34, 0], solid: GLASS, lit: ['fc'], lift: 0, legs: ['loop'], labels: [{board: 'fc', group: 'mcu'}, {board: 'fc', group: 'imu'}], action: 'imu', backdrop: {sheet: 'fc-imu', copper: true}, role: 'flight-controller', rail: 'FC'},
+  {id: 'dshot', frame: ['kind:fc', 'kind:esc'], yaw: 2.05, pitch: 0.36, fov: 16, fill: 0.6, shift: [0.34, 0], solid: GLASS, lit: ['fc', 'esc'], lift: 1, legs: ['dshot'], labels: [{board: 'fc', group: 'mcu'}, {board: 'esc', group: 'mcu'}], backdrop: {sheet: 'esc'}, role: 'esc', rail: 'ESC'},
+  {id: 'phase', frame: ['kind:esc'], focus: 'motor:near', yaw: 1.85, pitch: 0.78, fov: 18, fill: 0.52, shift: [0.3, -0.02], solid: {shell: 0, motor: 1, prop: 0}, lit: ['esc', 'motor'], lift: 1.9, legs: ['drive', 'phase'], labels: [{board: 'esc', group: 'gate-driver'}, {board: 'esc', group: 'fet', high: true, text: 'High-side MOSFET'}], action: 'commutate', backdrop: {sheet: 'esc'}, role: 'motors', rail: 'Motor'},
   {id: 'thrust', frame: [], yaw: 1.25, pitch: 0.5, fov: 24, fill: 1.0, shift: [0.3, -0.04], solid: {shell: 0, motor: 1, prop: 1}, lift: 1, legs: ['loop'], action: 'spin', role: 'props', rail: 'Prop'},
   {id: 'kit', frame: [], yaw: 0.42, pitch: 0.32, fov: 24, fill: 1.12, shift: [0.37, -0.04], solid: SOLID, lift: 0, legs: [], rail: 'Kit'},
-  {id: 'fly', frame: [], yaw: 0.0, pitch: 0.12, fov: 30, fill: 0.9, shift: [0, 0], solid: SOLID, lift: 0, legs: [], rail: 'Fly'},
+  {id: 'fly', frame: [], yaw: -Math.PI / 2, pitch: 0.2, fov: 34, fill: 0.62, shift: [0, -0.42], solid: SOLID, lift: 0, legs: [], rail: 'Fly'},
 ];
 
 export const LAST = STOPS.length - 1;

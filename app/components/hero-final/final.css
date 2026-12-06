@@ -26,7 +26,6 @@ html.hf-snap footer {
   position: absolute;
   inset: 0;
   z-index: 1;
-  opacity: calc(1 - var(--hf-fly));
 }
 .hf-film .film-vignette {
   z-index: 1;
@@ -56,9 +55,9 @@ html.hf-snap footer {
 }
 .hf-copper {
   position: absolute;
-  left: 64%;
-  top: 52%;
-  width: min(30vw, 46vh);
+  left: 67%;
+  top: 50%;
+  width: min(36vw, 56vh);
   aspect-ratio: 1;
   translate: -50% -50%;
   perspective: 1600px;
@@ -72,7 +71,7 @@ html.hf-snap footer {
   position: absolute;
   inset: 0;
   background: var(--color-gold);
-  opacity: 0.055;
+  opacity: 0.018;
   -webkit-mask-size: contain;
   mask-size: contain;
   -webkit-mask-repeat: no-repeat;
@@ -86,7 +85,7 @@ html.hf-snap footer {
 }
 .hf-copper__layer[data-layer='f'],
 .hf-copper__layer[data-layer='b'] {
-  opacity: 0.12;
+  opacity: 0.045;
 }
 
 /* ---------------------------------------------------------------- cover */
@@ -213,9 +212,64 @@ html.hf-snap footer {
 }
 .hf-caption .film-caption__note {
   margin-top: 0.9rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--color-text) 62%, transparent);
 }
 .hf-buy {
   margin-top: 1.3rem;
+}
+
+/* ---------------------------------------------------------- chip labels */
+.hf-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.hf-labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -0.45rem 0 0 1.1rem;
+  padding-left: 1.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff4d6;
+  text-shadow: 0 0 6px #0b0a09, 0 0 2px #0b0a09;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.hf-labels span::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1.1rem;
+  height: 1px;
+  background: color-mix(in srgb, #fff4d6 70%, transparent);
+}
+.hf-labels span:nth-child(2) {
+  /* The second name sits left of its chip, so two neighbours never collide. */
+  translate: calc(-100% - 2.2rem) 0;
+  padding: 0 1.4rem 0 0;
+}
+.hf-labels span:nth-child(2)::before {
+  left: auto;
+  right: 0;
+}
+.hf-labels span:nth-child(3) {
+  margin-top: 1.2rem;
+}
+.hf-labels span[data-on] {
+  opacity: 1;
+  transition: opacity 0.5s ease 0.2s;
 }
 
 /* --------------------------------------------------------------- insets */
@@ -392,9 +446,8 @@ html.hf-snap footer {
 .hf-rail {
   position: absolute;
   z-index: 4;
-  left: 50%;
+  left: clamp(0.5rem, 3vw, 3rem);
   bottom: clamp(1.4rem, 4.2vh, 2.6rem);
-  translate: -50% 0;
   opacity: 0;
   transform: translateY(10px);
   transition: opacity 0.4s ease, transform 0.4s ease;
@@ -432,7 +485,7 @@ html.hf-snap footer {
   display: grid;
   justify-items: center;
   gap: 0.55rem;
-  width: clamp(5rem, 7.6vw, 7.5rem);
+  width: clamp(4.6rem, 6vw, 6rem);
   padding: 0.25rem 0;
   border: 0;
   background: none;
@@ -469,10 +522,6 @@ html.hf-snap footer {
   color: var(--color-text);
 }
 /* The ESC stop keeps the bottom right for its inset: the kit pill steps up. */
-.hf-film[data-stop='gyro'] .hf-kitpill,
-.hf-film[data-stop='phase'] .hf-kitpill {
-  bottom: clamp(1.25rem, 4vh, 2.5rem);
-}
 .hf-film[data-stop='fly'] .hf-kitpill,
 .hf-film[data-stop='fly'] .hf-rail {
   opacity: 0;
@@ -517,6 +566,8 @@ html.hf-snap footer {
   z-index: 5;
   opacity: var(--hf-fly);
   pointer-events: none;
+}
+.hf-fly[data-state='flying'] {
   background: #0b0a09;
 }
 .hf-fly.is-on {

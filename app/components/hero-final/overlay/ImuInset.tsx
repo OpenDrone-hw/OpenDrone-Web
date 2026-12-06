@@ -21,7 +21,7 @@ export type ImuHandle = {
 const CELL = 76;
 const MASS = 26;
 const DRIVE = 7;
-const SENSE = 9;
+const SENSE = 13;
 const AXES = ['Roll', 'Pitch', 'Yaw'] as const;
 
 type Parts = {mass: SVGRectElement; springs: SVGLineElement[]; bar: SVGRectElement};

@@ -56,6 +56,8 @@ export type EngineHooks = {
   commutation?: (step: number, blur: number, on: boolean) => void;
   /** Parallax for the backdrop, pixels. */
   parallax?: (x: number, y: number) => void;
+  /** Screen positions of the stop's chip labels (null hides them). */
+  labels?: (items: ReadonlyArray<{text: string; x: number; y: number}> | null) => void;
 };
 
 type Spin = {rotor: Rotor; ch: number; dir: number};
@@ -599,8 +601,8 @@ export class Engine {
         if (t) this.trackInfo[t.index] = {leg: 'phase', k: (ch - 1) * 3 + ph, ch, phase: ph, hits: []};
       }
     }
-    this.lines.build(R * 0.0024);
-    this.heads.setScale(R * 0.05, this.H, this.camera.fov);
+    this.lines.build(R * 0.0015);
+    this.heads.setScale(R * 0.04, this.H, this.camera.fov);
 
     // Spin groups: everything on a shaft turns together (bell, prop, nut).
     for (const r of rotors) this.spins.push({rotor: r, ch: (chOfMotor.get(r.motor) ?? 1) - 1, dir: r.dir});
@@ -685,6 +687,7 @@ export class Engine {
     this.frames = STOPS.map((s) => {
       this.applyLift(s.lift);
       this.asm!.world.updateMatrixWorld(true);
+      if (s.focus) this.select(s.focus, s);
       const sel = s.frame.flatMap((f) => this.select(f, s));
       const b = sel.length ? this.boxOf(sel) : this.boxOf(this.units.map((u) => u.node));
       const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
@@ -862,6 +865,7 @@ export class Engine {
       if (this.updateRings(stop, since)) moving = true;
     }
 
+    if (this.ready) this.updateLabels(stop, since);
     if (this.asm) {
       this.renderer.render(this.scene, this.camera);
       this.dirtyFrame = false;
@@ -976,7 +980,8 @@ export class Engine {
       if (leg === 'phase' && info.ch !== undefined && info.phase !== undefined) {
         if (commutating || this.rate > 0.5) {
           const st = phaseState(Math.floor(this.elec[info.ch - 1] + 1e-6), info.phase);
-          const base = commutating ? 1 : 0.6;
+          // The channel in the inset leads; the other three run quieter.
+          const base = (commutating ? 1 : 0.6) * (info.ch - 1 === this.focusCh ? 1 : 0.45);
           if (blur > 0.5) {
             level = base * 0.7;
             flowAmp = 0.35;
@@ -1024,10 +1029,10 @@ export class Engine {
       }
       // ESC power stage: gate drivers and MOSFETs follow the commutation.
       if (layer === this.chips.esc && (commutating || this.rate > 0.5)) {
-        const dim = commutating ? 1 : 0.5;
         layer.chips.forEach((c, i) => {
           const ch = (c.channel ?? 0) - 1;
           if (ch < 0) return;
+          const dim = (commutating ? 1 : 0.5) * (ch === this.focusCh ? 1 : 0.5);
           if (c.group === 'fet' && c.phase) {
             const st = phaseState(Math.floor(this.elec[ch] + 1e-6), 'ABC'.indexOf(c.phase));
             const on = (st > 0 && c.highSide) || (st < 0 && !c.highSide);
@@ -1041,6 +1046,12 @@ export class Engine {
             const st = phaseState(Math.floor(this.elec[ch] + 1e-6), 'ABC'.indexOf(c.phase ?? 'A'));
             this.chipTarget[i] = (blur > 0.5 ? 0.5 : st === 0 ? 0.08 : 0.8) * dim;
           }
+        });
+      }
+      // At the gyro stop the IMU is the subject: it stays brightest while the loop runs.
+      if (layer === this.chips.fc && stop.action === 'imu' && since >= 0) {
+        layer.chips.forEach((c, i) => {
+          if (c.group === 'imu') this.chipTarget[i] = Math.max(this.chipTarget[i], 1.1);
         });
       }
       const fast = commutating && blur < 0.5;
@@ -1058,6 +1069,35 @@ export class Engine {
     return moving;
   }
   private chipTarget = new Float32Array(256);
+
+  /** The stop's chip labels, projected to the screen once the stop has settled. */
+  private labelItems = [0, 1, 2].map(() => ({text: '', x: 0, y: 0}));
+  private labelOut: Array<{text: string; x: number; y: number}> = [];
+  private updateLabels(stop: StopDef, since: number) {
+    const defs = stop.labels;
+    if (!defs || since < 0.6) {
+      this.hooks.labels?.(null);
+      return;
+    }
+    this.labelOut.length = 0;
+    defs.forEach((d, k) => {
+      const layer = this.chips[d.board];
+      if (!layer || k >= this.labelItems.length) return;
+      const focus = this.focusCh + 1;
+      const i = layer.chips.findIndex((c) =>
+        d.ref ? c.ref === d.ref : c.group === d.group && (d.board !== 'esc' || c.channel === undefined || c.channel === focus) && (d.high === undefined || c.highSide === d.high),
+      );
+      if (i < 0) return;
+      const c = layer.chips[i];
+      const p = layer.worldOf(i, this.tmp).project(this.camera);
+      const it = this.labelItems[k];
+      it.text = d.text ?? c.part.replace(/(IMLTRT|G8U7|DRVR)$/, '').replace(/_C\d+$/, '');
+      it.x = ((p.x + 1) / 2) * this.W;
+      it.y = ((1 - p.y) / 2) * this.H;
+      this.labelOut.push(it);
+    });
+    this.hooks.labels?.(this.labelOut);
+  }
 
   private updateRings(stop: StopDef, since: number) {
     let moving = false;

@@ -80,7 +80,7 @@ const FRAG = /* glsl */ `
     float dash = B.y * max(0.0, sin((vU * 34.0 - B.x) * 6.2831853)) ;
     float I = A.x * lit * (0.6 + dash) + tail * 0.9 + head * 2.6;
     vec3 col = mix(uGold, uHot, clamp(head * 0.8 + B.w, 0.0, 1.0));
-    float shape = uHalo > 0.5 ? pow(vFacing, 2.2) * 0.3 : 1.0;
+    float shape = uHalo > 0.5 ? pow(vFacing, 2.5) * 0.34 : 1.0;
     gl_FragColor = lightOut(col * I * shape * uGain);
   }`;
 
@@ -173,7 +173,7 @@ export class SignalLines {
     this.disposeMeshes();
     if (!this.tracks.length) return;
     this.core = new THREE.Mesh(mergeTubes(this.tracks, radius, 6), this.coreMat);
-    this.halo = new THREE.Mesh(mergeTubes(this.tracks, radius * 5.5, 8), this.haloMat);
+    this.halo = new THREE.Mesh(mergeTubes(this.tracks, radius * 7, 8), this.haloMat);
     for (const m of [this.halo, this.core]) {
       m.frustumCulled = false;
       m.renderOrder = 20;

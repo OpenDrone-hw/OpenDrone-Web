@@ -53,6 +53,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
   const backdrop = useRef<BackdropHandle>(null);
   const imu = useRef<ImuHandle>(null);
   const comm = useRef<CommutationHandle>(null);
+  const labels = useRef<HTMLDivElement>(null);
   const endHeading = useRef<HTMLHeadingElement>(null);
   const [size, setSize] = useState<string>(DEFAULT_HERO_SIZE);
   const [can3D, setCan3D] = useState<boolean | null>(null);
@@ -110,6 +111,22 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
         warmSim(model);
       },
       parallax: (x, y) => backdrop.current?.parallax(x, y),
+      labels: (items) => {
+        const box = labels.current;
+        if (!box) return;
+        const els = box.children as HTMLCollectionOf<HTMLElement>;
+        for (let k = 0; k < els.length; k++) {
+          const it = items?.[k];
+          const el = els[k];
+          if (!it) {
+            el.removeAttribute('data-on');
+            continue;
+          }
+          if (el.textContent !== it.text) el.textContent = it.text;
+          el.style.transform = `translate3d(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px, 0)`;
+          el.setAttribute('data-on', '');
+        }
+      },
       imu: (t, r, p, y, on) => {
         imu.current?.setOn(on);
         if (on) imu.current?.update(t, r, p, y);
@@ -160,7 +177,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
     );
   }
 
-  const railOn = isStory(active) || active === KIT;
+  const railOn = isStory(active);
 
   return (
     <>
@@ -236,6 +253,12 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
             );
           })}
 
+          <div className="hf-labels" ref={labels} aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+
           <ImuInset ref={imu} label="BMI270 gyro: one MEMS cell per axis" />
           <CommutationInset ref={comm} title={`${esc}, one channel`} mcu="AT32" driver="NSG2065" />
 
@@ -282,7 +305,6 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
               <Kit build={kit} />
             </div>
             <ul className="hf-end__notes">
-              <li>{buy.partsNotRtf}</li>
               <li>{buy.motorOem}</li>
               <li>{buy.video}</li>
             </ul>
