@@ -67,7 +67,7 @@ export function createXray() {
         .replace('void main() {', `${SWEEP_GLSL}\nvoid main() {\nfloat sigC = sigCoord(); float sigTh = sigThreshold();\nif (sigC > sigTh) discard;`)
         .replace(
           '#include <fog_fragment>',
-          'gl_FragColor.rgb = mix(vec3(0.043, 0.039, 0.035), mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, 0.4 + 0.6 * uLit), 0.18 + 0.82 * uLit);\ngl_FragColor.rgb += uGold * sigBand(sigC, sigTh) * 1.1 * smoothstep(uNear.x, uNear.y, length(vViewPosition));\n#include <fog_fragment>',
+          'gl_FragColor.rgb = mix(vec3(0.043, 0.039, 0.035), mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, 0.4 + 0.6 * uLit), 0.18 + 0.82 * uLit);\ngl_FragColor.rgb += uGold * sigBand(sigC, sigTh) * 0.55 * smoothstep(uNear.x, uNear.y, length(vViewPosition));\n#include <fog_fragment>',
         );
     };
     m.customProgramCacheKey = () => 'hf-solid';
@@ -97,7 +97,7 @@ export function createXray() {
       float edge = pow(f, 4.0);
       // Surfaces close to the lens fade out: no smeared edges as the camera passes a prop.
       vec3 col = uTint * edge * 0.3 * uGlass * uGain * (0.35 + 0.65 * uLit) * smoothstep(uNear.x, uNear.y, length(vV));
-      col += uGold * sigBand(c, th) * 0.7 * smoothstep(uNear.x, uNear.y, length(vV));
+      col += uGold * sigBand(c, th) * 0.35 * smoothstep(uNear.x, uNear.y, length(vV));
       gl_FragColor = lightOut(col);
     }`;
   const ghostOf = (c: SceneClass) => {

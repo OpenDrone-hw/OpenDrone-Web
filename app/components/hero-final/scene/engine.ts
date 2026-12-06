@@ -961,7 +961,9 @@ export class Engine {
       this.liftK = damp(this.liftK, liftGoal, this.liftVel, 0.25, dt);
       if (Math.abs(this.liftK - liftGoal) > 1e-4) moving = true;
       this.applyLift(this.liftK);
-      this.lines.lift.copy(UP).multiplyScalar(this.liftDist * this.liftK);
+      // The signal follows the FC up to the DShot stack height only: the ESC stop
+      // sends the FC away, and the lines must not stretch after it.
+      this.lines.lift.copy(UP).multiplyScalar(this.liftDist * Math.min(this.liftK, 1.9));
 
       if (this.updateAttitude(stop, since, dt)) moving = true;
       if (this.updateMotors(stop, since, dt, dtRaw)) moving = true;
