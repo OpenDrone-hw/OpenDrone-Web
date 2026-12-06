@@ -1,0 +1,1225 @@
+import * as THREE from 'three';
+import {loadAssembly, spinPart, type Assembly, type Rotor, type Unit} from '~/components/hero/assets';
+import {dressStudio} from '~/components/hero/studio';
+import {LAST, LEG_STOP, STOPS, isStory, stopIndex, type Leg, type SceneClass, type StopDef} from '../story';
+import {boardData, type BoardRole} from '../content';
+import {manifest, stopFor, type DroneManifest} from '../drones';
+import {ChipLayer} from './chips';
+import {HeadPoints, SignalLines, type Track} from './glow';
+import {bellPerStep, commutationRate, manoeuvre, MANOEUVRE_END, MAX_RATE, phaseState} from './motion';
+import {clamp01, damp, easeInOut, lerpAngle, smooth} from './util';
+import {createXray} from './xray';
+
+/*
+ * The film. The drone stays assembled; scroll walks the stops in story.ts.
+ * Off the brand cover a sweep from the nose back turns carbon, motors and
+ * props to glass; the boards stay lit inside and the signal runs through
+ * them as light, from the antenna tip to the motor windings, lighting each
+ * chip as it reaches it. Three moments go to chip level: the gyro (the quad
+ * rolls and pitches, the IMU inset shows the proof masses), the ESC (6-step
+ * commutation: gate driver, MOSFETs, phase wires and the bell in step) and
+ * the props.
+ *
+ * Everything scroll scrubs is a function of the playhead, eased by critically
+ * damped springs. Arrival business plays once and comes to rest; when nothing
+ * moves, nothing renders (the loop stops itself).
+ */
+
+const MAX_DPR = 1.75;
+const KIT = stopIndex('kit');
+/** Fastest step rate the inset and the followed channel's MOSFETs show (steps per second). */
+const SHOWN_MAX = 6;
+const UP = new THREE.Vector3(0, 1, 0);
+const GOLD = new THREE.Color('#fbb600');
+/** Extra prop clocking per drone (rad): keeps the cover's near blade off the picker. */
+const PROP_CLOCK: Record<string, number> = {od3: 1.15};
+
+/** Signal levels: legs ahead of the story wait faintly, legs behind stay lit. */
+const LEVEL = {ahead: 0.12, past: 0.42, active: 1};
+/** When each leg's pulse runs after arriving (seconds); runs repeat `runs` times. */
+type Sched = {at: number; dur: number; stagger?: number; runs?: number; laps?: number};
+const SCHED: Partial<Record<Leg, Sched>> = {
+  ant: {at: 0.35, dur: 1.1},
+  rx: {at: 1.35, dur: 0.8},
+  crsf: {at: 0.25, dur: 1.5},
+  loop: {at: 0.2, dur: 1.4, laps: 1, runs: 5},
+  dshot: {at: 0.25, dur: 1.1, stagger: 0.07},
+  drive: {at: 0.1, dur: 0.5},
+};
+const RUN_GAP = 1.1;
+const DEFAULT_RUNS = 3;
+
+export type EngineHooks = {
+  onStop?: (i: number) => void;
+  onFailed?: () => void;
+  onReady?: () => void;
+  /** Each rendered frame: the IMU inset (rates -1..1) while the gyro stop plays. */
+  imu?: (t: number, roll: number, pitch: number, yaw: number, on: boolean) => void;
+  /** Each rendered frame at the ESC stop: the step shown and whether the display is slowed below the real rate. */
+  commutation?: (step: number, slowed: boolean, on: boolean) => void;
+  /** Parallax for the backdrop, pixels. */
+  parallax?: (x: number, y: number) => void;
+  /** Screen positions of the stop's chip labels (null hides them). */
+  labels?: (items: ReadonlyArray<{text: string; x: number; y: number}> | null) => void;
+};
+
+type Spin = {rotor: Rotor; ch: number; dir: number};
+
+export class Engine {
+  readonly renderer: THREE.WebGLRenderer;
+  private m: DroneManifest;
+  /** The shared stops with this drone's framing applied. */
+  private stops: StopDef[];
+  private paused = false;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(24, 1, 0.001, 50);
+  /** The quad tilts about its centre for the gyro: everything that belongs to it hangs here. */
+  private pivot = new THREE.Group();
+  private content = new THREE.Group();
+  private cleanup: Array<() => void> = [];
+  private controller = new AbortController();
+  private disposed = false;
+  private failed = false;
+  private W = 1;
+  private H = 1;
+
+  private asm: Assembly | null = null;
+  private units: Unit[] = [];
+  private ready = false;
+  private droneRadius = 0.12;
+  private droneCentre = new THREE.Vector3();
+  private xray = createXray();
+  private lines = new SignalLines();
+  private heads = new HeadPoints(48);
+  private chips: Partial<Record<BoardRole, ChipLayer>> = {};
+  /** Per track: its leg, order in the leg and the chips it passes (layer, index, u). */
+  private trackInfo: Array<{leg: Leg; k: number; ch?: number; phase?: number; hits: Array<{layer: ChipLayer; i: number; u: number}>}> = [];
+  private fcUnits: Unit[] = [];
+  private liftDist = 0;
+  private liftK = 0;
+  private liftVel = {v: 0};
+  private upP = new THREE.Vector3(0, 0, 1);
+  private parentScale = 1;
+  private spins: Spin[] = [];
+  /** Focus channel (the motor nearest the camera at the ESC stop). */
+  private focusCh = 0;
+  private discs: Array<{mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial}> = [];
+  private propMeshes: THREE.Mesh[] = [];
+  private rings: THREE.Mesh[] = [];
+  private ringRoot = new THREE.Vector3();
+  private antTip = new THREE.Vector3();
+  private disposables: Array<{dispose(): void}> = [];
+
+  // playhead
+  private secTop = 0;
+  private vh = 1;
+  private pos = 0;
+  private posVel = {v: 0};
+  private seeded = false;
+  private stepTo: number | null = null;
+  private lastWheel = 0;
+  private lastAbs = 0;
+  private spent = false;
+  private spentAt = 0;
+
+  // loop
+  private running = false;
+  private dirtyFrame = true;
+  private last = 0;
+  private clock = 0;
+  private lastStop = -1;
+  private arrived = -1;
+  private arrivedAt = 0;
+  // motors: commutation steps integrated over time, per channel
+  private elec = [0, 0, 0, 0];
+  private rate = 0;
+  private propClock: number;
+  private discAmt = 0;
+  private discVel = {v: 0};
+  private att = {roll: 0, pitch: 0, rollRate: 0, pitchRate: 0};
+  private attNow = {roll: 0, pitch: 0};
+  private attVel = {r: {v: 0}, p: {v: 0}};
+  private frames: Array<{target: THREE.Vector3; box: THREE.Vector3[]}> = [];
+  private cam = {target: new THREE.Vector3(), pos: new THREE.Vector3(), fov: 24, sx: 0, sy: 0};
+  private want = {target: new THREE.Vector3(), pos: new THREE.Vector3(), fov: 24, sx: 0, sy: 0};
+  private camVel = Array.from({length: 9}, () => ({v: 0}));
+  private camSeeded = false;
+  private lean = {x: 0, y: 0, tx: 0, ty: 0};
+  private tmp = new THREE.Vector3();
+  private tmp2 = new THREE.Vector3();
+
+  constructor(
+    private host: HTMLElement,
+    private section: HTMLElement,
+    private model: string,
+    private hooks: EngineHooks,
+  ) {
+    this.m = manifest(model);
+    this.stops = STOPS.map((s) => stopFor(this.m, s));
+    this.propClock = Math.PI / 3 - 0.45 + (this.m.propClock ?? 0);
+    const r = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
+    this.renderer = r;
+    r.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
+    r.domElement.style.display = 'block';
+    r.domElement.style.opacity = '0';
+    r.domElement.style.transition = 'opacity 0.6s ease';
+    host.append(r.domElement);
+    const lost = (e: Event) => {
+      e.preventDefault();
+      this.fail('webgl context lost');
+    };
+    r.domElement.addEventListener('webglcontextlost', lost);
+    this.cleanup.push(() => r.domElement.removeEventListener('webglcontextlost', lost));
+    const studio = dressStudio(r, this.scene);
+    this.cleanup.push(() => studio.dispose());
+    this.scene.add(this.pivot);
+    this.pivot.add(this.content);
+    this.content.add(this.lines.group, this.heads.points);
+
+    const on = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void, opts?: AddEventListenerOptions) => {
+      addEventListener(type, fn as EventListener, opts);
+      this.cleanup.push(() => removeEventListener(type, fn as EventListener));
+    };
+    on('scroll', () => {
+      if (this.stepTo !== null && Math.abs(scrollY - (this.secTop + this.stepTo * this.vh)) < 2) this.stepTo = null;
+      this.wake();
+    }, {passive: true});
+    on('wheel', (e) => this.onWheel(e), {passive: false});
+    on('pointermove', (e) => {
+      this.lean.tx = (e.clientX / innerWidth) * 2 - 1;
+      this.lean.ty = (e.clientY / innerHeight) * 2 - 1;
+      this.wake();
+    }, {passive: true});
+    // Hidden tab: no frames at all.
+    const vis = () => (document.hidden ? this.sleep() : this.wake());
+    document.addEventListener('visibilitychange', vis);
+    this.cleanup.push(() => document.removeEventListener('visibilitychange', vis));
+    const ro = new ResizeObserver(() => this.resize());
+    ro.observe(host);
+    const roPage = new ResizeObserver(() => {
+      this.measure();
+      this.wake();
+    });
+    roPage.observe(document.body);
+    this.cleanup.push(() => {
+      ro.disconnect();
+      roPage.disconnect();
+    });
+    this.measure();
+    this.resize();
+    void this.load();
+  }
+
+  /* ---------------------------------------------------------------- input */
+
+  private measure() {
+    this.secTop = this.section.getBoundingClientRect().top + scrollY;
+    this.vh = Math.max(1, innerHeight);
+  }
+  private scrollPos() {
+    return Math.min(LAST, Math.max(0, (scrollY - this.secTop) / this.vh));
+  }
+  private inFilm() {
+    return scrollY >= this.secTop - 2 && scrollY <= this.secTop + LAST * this.vh + 2;
+  }
+  /** A scrollable box under the pointer (the kit's list, the sim) keeps its own wheel. */
+  private scrollsItself(t: EventTarget | null, dy: number) {
+    for (let n = t as HTMLElement | null; n && n !== this.section; n = n.parentElement) {
+      if (n.dataset?.ownWheel !== undefined) return true;
+      if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) {
+        if (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true;
+      }
+    }
+    return false;
+  }
+  /*
+   * One wheel gesture, one stop. A gesture is a run of wheel events; a new one
+   * starts after a pause, at a mouse notch, or when a fresh flick rises out of
+   * a trackpad's momentum tail. Inertia after the step is swallowed, so a
+   * flick never double-steps.
+   */
+  private onWheel(e: WheelEvent) {
+    if (e.ctrlKey || this.failed) return;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    if (!dy || !this.inFilm() || this.scrollsItself(e.target, dy)) return;
+    const now = performance.now();
+    const gap = now - this.lastWheel;
+    const abs = Math.abs(dy);
+    const fresh = gap > 200 || (gap > 80 && abs >= 40) || (this.spent && now - this.spentAt > 350 && abs >= 40 && this.lastAbs < 20 && abs > this.lastAbs * 2);
+    this.lastWheel = now;
+    this.lastAbs = abs;
+    if (fresh) this.spent = false;
+    const dir = dy > 0 ? 1 : -1;
+    const cur = this.stepTo ?? Math.round(this.scrollPos());
+    const atEnd = (dir > 0 && cur >= LAST) || (dir < 0 && cur <= 0);
+    if (atEnd && this.stepTo === null && Math.abs(scrollY - (this.secTop + cur * this.vh)) < 3) return;
+    e.preventDefault();
+    if (this.spent || abs < 2) return;
+    this.spent = true;
+    this.spentAt = now;
+    const next = Math.max(0, Math.min(LAST, cur + (atEnd ? 0 : dir)));
+    this.stepTo = next;
+    scrollTo({top: this.secTop + next * this.vh, behavior: 'smooth'});
+  }
+
+  private resize() {
+    this.W = Math.max(1, this.host.clientWidth);
+    this.H = Math.max(1, this.host.clientHeight);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
+    this.renderer.setSize(this.W, this.H, false);
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.camera.aspect = this.W / this.H;
+    this.camera.updateProjectionMatrix();
+    this.measure();
+    this.wake();
+  }
+
+  /* ------------------------------------------------------------ assembly */
+
+  private async load() {
+    try {
+      await loadAssembly(this.model, {
+        signal: this.controller.signal,
+        renderer: this.renderer,
+        onStart: (a) => {
+          if (this.disposed) return a.dispose();
+          this.asm = a;
+          this.content.add(a.world);
+        },
+        onChunk: (landed) => {
+          if (this.disposed || !this.asm) return;
+          this.units.push(...landed);
+          this.asm.world.updateMatrixWorld(true);
+          const b = this.boxOf(this.units.map((u) => u.node));
+          if (!b.isEmpty()) {
+            const s = b.getBoundingSphere(new THREE.Sphere());
+            this.droneRadius = s.radius;
+            this.camera.near = s.radius / 200;
+            this.camera.far = s.radius * 40;
+            this.solveFraming();
+          }
+          this.renderer.domElement.style.opacity = '1';
+          this.wake();
+        },
+      });
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return;
+      this.fail(e);
+      return;
+    }
+    if (this.disposed) return;
+    try {
+      this.setup();
+    } catch (e) {
+      this.fail(e);
+      return;
+    }
+    this.ready = true;
+    // Compile every variant now (x-ray, glow, chips), so no first sweep stalls a frame.
+    const vis = this.setAllVisible();
+    void this.renderer
+      .compileAsync(this.scene, this.camera)
+      .catch(() => {})
+      .finally(() => {
+        vis();
+        this.hooks.onReady?.();
+        this.wake();
+      });
+  }
+
+  /** Makes every mesh visible for a compile pass; returns the undo. */
+  private setAllVisible() {
+    const hidden: THREE.Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    const mats: THREE.Material[] = [];
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m && !m.visible) {
+        mats.push(m);
+        m.visible = true;
+      }
+    });
+    return () => {
+      for (const o of hidden) o.visible = false;
+      for (const m of mats) m.visible = false;
+    };
+  }
+
+  private boxOf(nodes: THREE.Object3D[]) {
+    const b = new THREE.Box3();
+    for (const n of nodes) b.expandByObject(n);
+    return b;
+  }
+  private byKind(k: string) {
+    return this.units.filter((u) => u.kind === k);
+  }
+
+  private setup() {
+    const asm = this.asm!;
+    const parent = this.units[0]?.node.parent;
+    if (!parent) throw new Error('empty assembly');
+    asm.world.updateMatrixWorld(true);
+    const pq = parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    this.parentScale = parent.getWorldScale(new THREE.Vector3()).x || 1;
+    this.upP.copy(UP).applyQuaternion(pq).normalize();
+
+    const whole = this.boxOf(this.units.map((u) => u.node));
+    const sphere = whole.getBoundingSphere(new THREE.Sphere());
+    this.droneRadius = sphere.radius;
+    this.droneCentre.copy(sphere.center);
+    this.camera.near = sphere.radius / 200;
+    this.camera.far = sphere.radius * 40;
+    // The quad tilts about its own centre.
+    this.pivot.position.copy(sphere.center);
+    this.content.position.copy(sphere.center).negate();
+    this.xray.setSweep(whole);
+
+    // Materials: each mesh to its class's x-ray variant; glass twins for shell, motor, prop.
+    // The motor the ESC stop follows, chosen before the materials are dressed.
+    const fs = this.stops.find((s) => s.focus);
+    const focusNode = fs ? this.select(fs.focus!, fs)[0] : undefined;
+    const focusMotor = this.units.find((u) => u.node === focusNode);
+    const classOf = (u: Unit): SceneClass => {
+      switch (u.kind) {
+        case 'fc':
+        case 'esc':
+        case 'rx':
+          return u.kind;
+        case 'motor':
+          return u === focusMotor ? 'focus' : 'motor';
+        case 'prop':
+        case 'propnut':
+          return 'prop';
+        default:
+          return 'shell';
+      }
+    };
+    for (const u of this.units) this.xray.dress(u.node, classOf(u), (m) => classOf(u) === 'prop' && this.propMeshes.push(m));
+
+    // Boards and their chips (placed while every node is seated).
+    // Each role's board is the unit the manifest names (an all-in-one carries two roles).
+    const board = (role: BoardRole) => this.units.find((u) => u.kind === this.m.boards[role].unit);
+    for (const role of ['rx', 'fc', 'esc'] as const) {
+      const u = board(role);
+      if (!u) continue;
+      const layer = new ChipLayer(boardData(this.model, role), u.node);
+      this.chips[role] = layer;
+      this.disposables.push(layer);
+    }
+    this.fcUnits = asm.groups.fc?.map((id) => asm.units.get(id)).filter((u): u is Unit => Boolean(u)) ?? this.byKind('fc');
+    const escU = board('esc');
+    // A stacked FC lifts off its ESC to show the DShot wires; one board carrying both does not.
+    if (escU && board('fc') !== escU) {
+      const s = this.boxOf([escU.node]).getSize(new THREE.Vector3());
+      this.liftDist = Math.max(s.x, s.z) * 0.42;
+    }
+    asm.world.updateMatrixWorld(true);
+    this.buildPath();
+    this.buildMotors();
+    this.solveFraming();
+  }
+
+  /* ------------------------------------------------------------- the path */
+
+  private buildPath() {
+    const {rx, fc, esc} = this.chips;
+    if (!rx || !fc || !esc) return;
+    const R = this.droneRadius;
+    const W = (layer: ChipLayer, ref: string) => {
+      const i = layer.index(ref);
+      return i < 0 ? null : layer.worldOf(i, new THREE.Vector3());
+    };
+    const role = (layer: ChipLayer, g: string) => layer.chips.findIndex((c) => c.group === g);
+    const at = (layer: ChipLayer, i: number) => layer.worldOf(i, new THREE.Vector3());
+    const add = (leg: Leg, k: number, pts: Array<THREE.Vector3 | null>, opts: Parameters<SignalLines['add']>[1] = {}, extra: {ch?: number; phase?: number} = {}) => {
+      const p = pts.filter((x): x is THREE.Vector3 => Boolean(x));
+      const t = this.lines.add(p, opts);
+      if (t) this.trackInfo[t.index] = {leg, k, ...extra, hits: []};
+      return t;
+    };
+    const hit = (t: Track | null, layer: ChipLayer, i: number) => {
+      if (!t || i < 0) return;
+      // Nearest parameter along the track to the chip.
+      const p = layer.worldOf(i, this.tmp);
+      let best = 0;
+      let bd = Infinity;
+      for (let s = 0; s <= 120; s++) {
+        const u = s / 120;
+        t.curve.getPointAt(u, this.tmp2);
+        const d = this.tmp2.distanceToSquared(p);
+        if (d < bd) {
+          bd = d;
+          best = u;
+        }
+      }
+      this.trackInfo[t.index].hits.push({layer, i, u: best});
+    };
+
+    const radio = role(rx, 'radio');
+    const rxMcu = rx.chips.findIndex((c) => c.group === 'mcu');
+    const P = this.m.path;
+    const ufl = rx.index(P.antenna);
+    const txPad = rx.index(P.rxTx);
+    const fcMcu = role(fc, 'mcu');
+    const imu = role(fc, 'imu');
+    const fcRx = fc.index(P.fcRx);
+    const escConn = esc.chips.findIndex((c) => c.group === 'fc-link');
+    const fcConn = fc.index(P.fcEsc);
+
+    // Antenna: its farthest point from the receiver is the tip.
+    const rxBox = this.boxOf([rx.node]);
+    const rxC = rxBox.getCenter(new THREE.Vector3());
+    const ant = this.byKind('rxant');
+    let tip = rxC.clone();
+    let base = rxC.clone();
+    if (ant.length) {
+      let far = -1;
+      let near = Infinity;
+      const v = new THREE.Vector3();
+      for (const a of ant)
+        a.node.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const pa = o.geometry.attributes.position;
+          for (let i = 0; i < pa.count; i += 3) {
+            v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
+            const d = v.distanceTo(rxC);
+            if (d > far) {
+              far = d;
+              tip = v.clone();
+            }
+            if (d < near) {
+              near = d;
+              base = v.clone();
+            }
+          }
+        });
+    }
+    this.antTip.copy(tip);
+    const uflP = ufl >= 0 ? at(rx, ufl) : base;
+    this.ringRoot.copy(tip);
+    const tAnt = add('ant', 0, [tip, tip.clone().lerp(base, 0.5), base, uflP, radio >= 0 ? at(rx, radio) : rxC]);
+    hit(tAnt, rx, ufl);
+    hit(tAnt, rx, radio);
+    const tRx = add('rx', 0, [radio >= 0 ? at(rx, radio) : rxC, rxMcu >= 0 ? at(rx, rxMcu) : rxC, txPad >= 0 ? at(rx, txPad) : rxC]);
+    hit(tRx, rx, rxMcu);
+    hit(tRx, rx, txPad);
+
+    // CRSF: off the receiver's TX pad, up and over onto the FC's UART pad, along to the MCU.
+    const fcBox = this.boxOf([fc.node]);
+    const fcTop = fcBox.max.y;
+    const s0 = txPad >= 0 ? at(rx, txPad) : rxC;
+    const s1 = s0.clone().setY(Math.max(s0.y, fcTop) + R * 0.05);
+    const e0 = fcRx >= 0 ? at(fc, fcRx) : fcBox.getCenter(new THREE.Vector3()).setY(fcTop);
+    const mid = s1.clone().lerp(e0, 0.5).setY(Math.max(s1.y, e0.y) + R * 0.035);
+    const mcuP = fcMcu >= 0 ? at(fc, fcMcu) : fcBox.getCenter(new THREE.Vector3());
+    const tCrsf = add('crsf', 0, [s0, s1, mid, e0.clone().setY(e0.y + R * 0.01), e0, e0.clone().lerp(mcuP, 0.5), mcuP], {liftA: 0, liftB: 1, liftFrom: 0.5, liftTo: 0.66});
+    hit(tCrsf, fc, fcRx);
+    hit(tCrsf, fc, fcMcu);
+
+    // The loop: MCU to IMU and back, round both.
+    if (fcMcu >= 0 && imu >= 0) {
+      const a = at(fc, fcMcu);
+      const b = at(fc, imu);
+      const ab = b.clone().sub(a);
+      const side = new THREE.Vector3().crossVectors(ab, UP).normalize().multiplyScalar(Math.max(ab.length() * 0.35, R * 0.02));
+      const up = R * 0.004;
+      const pts = [a.clone().addScaledVector(UP, up), a.clone().lerp(b, 0.5).add(side).addScaledVector(UP, up), b.clone().addScaledVector(UP, up), a.clone().lerp(b, 0.5).sub(side).addScaledVector(UP, up)];
+      const tLoop = add('loop', 0, pts, {closed: true, liftA: 1, liftB: 1, width: 0.9});
+      hit(tLoop, fc, imu);
+      hit(tLoop, fc, fcMcu);
+    }
+
+    // DShot: MCU to each motor pad, down through the connector to that channel's AT32F421.
+    const escMcus = esc.chips.map((c, i) => ({c, i})).filter(({c}) => c.group === 'mcu');
+    const pads = P.motorPads;
+    const escConnP = escConn >= 0 ? at(esc, escConn) : null;
+    const fcConnP = fcConn >= 0 ? at(fc, fcConn) : null;
+    escMcus.forEach(({c, i}) => {
+      const ch = c.channel ?? 1;
+      const pad = fc.index(pads[ch - 1]);
+      const padP = pad >= 0 ? at(fc, pad) : mcuP;
+      const m = at(esc, i);
+      const t = add(
+        'dshot',
+        ch - 1,
+        [mcuP, mcuP.clone().lerp(padP, 0.6), padP, fcConnP, escConnP, escConnP?.clone().lerp(m, 0.5) ?? null, m],
+        {liftA: 1, liftB: 0, liftFrom: 0.4, liftTo: 0.62, width: 0.85},
+        {ch},
+      );
+      hit(t, fc, pad);
+      hit(t, esc, escConn);
+      hit(t, esc, i);
+    });
+
+    // Drive: each MCU to its gate driver.
+    for (const {c, i} of escMcus) {
+      const d = esc.chips.findIndex((x) => x.group === 'gate-driver' && x.channel === c.channel);
+      if (d < 0) continue;
+      const t = add('drive', (c.channel ?? 1) - 1, [at(esc, i), at(esc, i).lerp(at(esc, d), 0.5).addScaledVector(UP, -R * 0.004), at(esc, d)], {width: 0.8}, {ch: c.channel});
+      hit(t, esc, d);
+    }
+  }
+
+  /* ---------------------------------------------- motors, phases, props */
+
+  private buildMotors() {
+    const asm = this.asm!;
+    const esc = this.chips.esc;
+    const rotors = asm.rotors ?? [];
+    const motors = this.byKind('motor');
+    const R = this.droneRadius;
+    const motorBox = new Map(motors.map((m) => [m, this.boxOf([m.node])]));
+    const escBox = esc ? this.boxOf([esc.node]) : new THREE.Box3();
+    // Channel of each motor: the channel whose phase pads sit nearest it.
+    const chOfMotor = new Map<Unit, number>();
+    if (esc) {
+      const padCentre = [1, 2, 3, 4].map((ch) => {
+        const ps = esc.chips.map((c, i) => ({c, i})).filter(({c}) => c.group === 'motor-pad' && c.channel === ch);
+        const v = new THREE.Vector3();
+        for (const p of ps) v.add(esc.worldOf(p.i, this.tmp));
+        return ps.length ? v.divideScalar(ps.length) : null;
+      });
+      const free = new Set(motors);
+      padCentre.forEach((pc, k) => {
+        if (!pc) return;
+        let best: Unit | null = null;
+        for (const m of free) if (!best || motorBox.get(m)!.getCenter(this.tmp).distanceTo(pc) < motorBox.get(best)!.getCenter(this.tmp2).distanceTo(pc)) best = m;
+        if (best) {
+          chOfMotor.set(best, k + 1);
+          free.delete(best);
+        }
+      });
+    }
+    // Phase wires: from each phase pad out along the arm to its motor.
+    for (const m of motors) {
+      const ch = chOfMotor.get(m);
+      if (!esc || !ch) continue;
+      const mb = motorBox.get(m)!;
+      const e = mb.getCenter(new THREE.Vector3()).setY(mb.min.y + (mb.max.y - mb.min.y) * 0.3);
+      const armY = Math.min(escBox.min.y, e.y);
+      for (let ph = 0; ph < 3; ph++) {
+        const pi = esc.chips.findIndex((c) => c.group === 'motor-pad' && c.channel === ch && c.phase === 'ABC'[ph]);
+        if (pi < 0) continue;
+        const s = esc.worldOf(pi, new THREE.Vector3());
+        const dir = e.clone().sub(s).setY(0).normalize();
+        const side = new THREE.Vector3().crossVectors(UP, dir).normalize();
+        const o = (ph - 1) * R * 0.009;
+        const p1 = s.clone().addScaledVector(dir, R * 0.03).setY(armY).addScaledVector(side, o * 0.5);
+        const p2 = s.clone().lerp(e, 0.8).setY(armY).addScaledVector(side, o);
+        const p3 = e.clone().addScaledVector(side, o * 0.6);
+        const t = this.lines.add([s, p1, p2, p3], {width: 0.75});
+        if (t) this.trackInfo[t.index] = {leg: 'phase', k: (ch - 1) * 3 + ph, ch, phase: ph, hits: []};
+      }
+    }
+    this.lines.build(R * 0.0015);
+    this.heads.setScale(R * 0.04, this.H, this.camera.fov);
+
+    // Spin groups: everything on a shaft turns together (bell, prop, nut).
+    for (const r of rotors) this.spins.push({rotor: r, ch: (chOfMotor.get(r.motor) ?? 1) - 1, dir: r.dir});
+
+    // Blur discs, flat on each prop's plane, sized to its sweep.
+    const discTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d')!;
+      const grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
+      grad.addColorStop(0, 'rgba(200,198,192,0.22)');
+      grad.addColorStop(0.55, 'rgba(210,208,202,0.32)');
+      grad.addColorStop(0.9, 'rgba(210,208,202,0.2)');
+      grad.addColorStop(0.98, 'rgba(210,208,202,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const discGeo = new THREE.CircleGeometry(1, 64);
+    this.disposables.push(discTex, discGeo);
+    for (const p of this.byKind('prop')) {
+      const pb = this.boxOf([p.node]);
+      const ps = pb.getSize(new THREE.Vector3());
+      const nearest = motors.reduce<Unit | null>((b, m) => (!b || motorBox.get(m)!.getCenter(this.tmp).distanceTo(pb.getCenter(this.tmp2)) < motorBox.get(b)!.getCenter(this.tmp).distanceTo(pb.getCenter(this.tmp2)) ? m : b), null);
+      const c = nearest ? motorBox.get(nearest)!.getCenter(new THREE.Vector3()) : pb.getCenter(new THREE.Vector3());
+      const mat = new THREE.MeshBasicMaterial({map: discTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
+      const disc = new THREE.Mesh(discGeo, mat);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(c.x, pb.getCenter(this.tmp).y, c.z);
+      disc.scale.setScalar(Math.max(ps.x, ps.z) * 0.51);
+      disc.visible = false;
+      disc.renderOrder = 3;
+      this.content.add(disc);
+      this.discs.push({mesh: disc, mat});
+      this.disposables.push(mat);
+    }
+
+    // Radio waves: rings closing on the antenna tip.
+    const ringGeo = new THREE.RingGeometry(0.985, 1, 128);
+    this.disposables.push(ringGeo);
+    for (let i = 0; i < 2; i++) {
+      const mat = new THREE.MeshBasicMaterial({color: GOLD, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide});
+      const ring = new THREE.Mesh(ringGeo, mat);
+      ring.renderOrder = 24;
+      ring.visible = false;
+      ring.position.copy(this.ringRoot);
+      this.content.add(ring);
+      this.rings.push(ring);
+      this.disposables.push(mat);
+    }
+  }
+
+  /* -------------------------------------------------------------- framing */
+
+  private applyLift(k: number) {
+    for (const u of this.fcUnits) u.node.position.copy(u.base).addScaledVector(this.upP, (this.liftDist * k) / this.parentScale);
+  }
+  private select(sel: string, s: StopDef): THREE.Object3D[] {
+    const [type, name] = sel.split(':');
+    if (type === 'kind') return this.byKind(name).map((u) => u.node);
+    if (type === 'motor' && name === 'side') {
+      // The motor the ESC stop follows: behind the ESC and to the screen's
+      // right, so its phase wires run up and away from the lit MOSFETs
+      // instead of a bell filling the foreground.
+      const camDir = new THREE.Vector3(Math.cos(s.yaw), 0, Math.sin(s.yaw));
+      const right = new THREE.Vector3(Math.sin(s.yaw), 0, -Math.cos(s.yaw));
+      let best: Unit | null = null;
+      let bd = -Infinity;
+      for (const m of this.byKind('motor')) {
+        const v = this.boxOf([m.node]).getCenter(this.tmp2).sub(this.droneCentre).setY(0);
+        const d = v.dot(right) - v.dot(camDir) * 1.5;
+        if (d > bd) {
+          bd = d;
+          best = m;
+        }
+      }
+      const spin = this.spins.find((x) => x.rotor.motor === best);
+      if (spin) this.focusCh = spin.ch;
+      return best ? [best.node] : [];
+    }
+    return [];
+  }
+  private solveFraming() {
+    if (!this.asm) return;
+    this.frames = this.stops.map((s) => {
+      this.applyLift(s.lift);
+      this.asm!.world.updateMatrixWorld(true);
+      if (s.focus) this.select(s.focus, s);
+      const sel = s.frame.flatMap((f) => this.select(f, s));
+      const b = sel.length ? this.boxOf(sel) : this.boxOf(this.units.map((u) => u.node));
+      const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
+      return {target: b.getCenter(new THREE.Vector3()), box: corners};
+    });
+    this.applyLift(this.liftK);
+    this.asm.world.updateMatrixWorld(true);
+  }
+  private fF = new THREE.Vector3();
+  private fR = new THREE.Vector3();
+  private fU = new THREE.Vector3();
+  private fD = new THREE.Vector3();
+  private fitDistance(f: {target: THREE.Vector3; box: THREE.Vector3[]}, s: StopDef) {
+    const cp = Math.cos(s.pitch);
+    this.fF.set(-cp * Math.cos(s.yaw), -Math.sin(s.pitch), -cp * Math.sin(s.yaw));
+    this.fR.crossVectors(this.fF, UP).normalize();
+    this.fU.crossVectors(this.fR, this.fF);
+    let w = 0;
+    let h = 0;
+    let d = 0;
+    for (const c of f.box) {
+      this.fD.subVectors(c, f.target);
+      w = Math.max(w, Math.abs(this.fD.dot(this.fR)));
+      h = Math.max(h, Math.abs(this.fD.dot(this.fU)));
+      d = Math.max(d, -this.fD.dot(this.fF));
+    }
+    const tanV = Math.tan(THREE.MathUtils.degToRad(s.fov) / 2);
+    const roomX = 1 - Math.abs(s.shift[0]) * 0.9;
+    return Math.max(h / (s.fill * tanV), w / (s.fill * tanV * this.camera.aspect * roomX)) + d * 0.5;
+  }
+  private solveCamera(p: number) {
+    if (!this.frames.length) return;
+    const i = Math.min(LAST - 1, Math.floor(p));
+    const raw = clamp01(p - i);
+    const t = easeInOut(raw);
+    const A = this.stops[i];
+    const B = this.stops[i + 1];
+    const FA = this.frames[i];
+    const FB = this.frames[i + 1];
+    let dist = Math.exp(THREE.MathUtils.lerp(Math.log(this.fitDistance(FA, A)), Math.log(this.fitDistance(FB, B)), t));
+    const w = this.want;
+    w.target.lerpVectors(FA.target, FB.target, t);
+    let yaw = lerpAngle(A.yaw, B.yaw, t);
+    let pitch = THREE.MathUtils.lerp(A.pitch, B.pitch, t);
+    // Between subjects far apart: pull back and crane up, then settle in.
+    const sep = Math.min(1, FA.target.distanceTo(FB.target) / Math.max(1e-6, this.droneRadius));
+    const arc = Math.sin(Math.PI * raw);
+    dist *= 1 + 0.35 * arc * sep;
+    pitch += 0.08 * arc * sep;
+    yaw += this.lean.x * 0.02;
+    pitch = THREE.MathUtils.clamp(pitch + this.lean.y * 0.012, 0.04, 1.45);
+    const cp = Math.cos(pitch);
+    w.pos.set(w.target.x + cp * Math.cos(yaw) * dist, w.target.y + Math.sin(pitch) * dist, w.target.z + cp * Math.sin(yaw) * dist);
+    w.fov = THREE.MathUtils.lerp(A.fov, B.fov, t);
+    w.sx = THREE.MathUtils.lerp(A.shift[0], B.shift[0], t);
+    w.sy = THREE.MathUtils.lerp(A.shift[1], B.shift[1], t);
+  }
+  private applyCamera(dt: number) {
+    const c = this.cam;
+    const w = this.want;
+    const k = this.camSeeded ? 0.18 : 0;
+    const v = this.camVel;
+    if (k) {
+      c.target.set(damp(c.target.x, w.target.x, v[0], k, dt), damp(c.target.y, w.target.y, v[1], k, dt), damp(c.target.z, w.target.z, v[2], k, dt));
+      c.pos.set(damp(c.pos.x, w.pos.x, v[3], k, dt), damp(c.pos.y, w.pos.y, v[4], k, dt), damp(c.pos.z, w.pos.z, v[5], k, dt));
+      c.fov = damp(c.fov, w.fov, v[6], k, dt);
+      c.sx = damp(c.sx, w.sx, v[7], k, dt);
+      c.sy = damp(c.sy, w.sy, v[8], k, dt);
+    } else {
+      c.target.copy(w.target);
+      c.pos.copy(w.pos);
+      c.fov = w.fov;
+      c.sx = w.sx;
+      c.sy = w.sy;
+    }
+    this.camSeeded = true;
+    const cam = this.camera;
+    cam.position.copy(c.pos);
+    cam.up.copy(UP);
+    cam.lookAt(c.target);
+    cam.fov = c.fov;
+    cam.setViewOffset(this.W, this.H, (-c.sx * this.W) / 2, (c.sy * this.H) / 2, this.W, this.H);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    return c.pos.distanceToSquared(w.pos) > (this.droneRadius * 1e-4) ** 2 || Math.abs(v[3].v) + Math.abs(v[0].v) > 1e-5;
+  }
+
+  /* ----------------------------------------------------------------- loop */
+
+  private legLevel(leg: Leg, near: number) {
+    if (!isStory(near)) return 0;
+    const first = LEG_STOP[leg];
+    if (this.stops[near].legs.includes(leg)) return LEVEL.active;
+    // The loop runs again at the thrust stop: between, it stays lit as past.
+    // At the ESC stop only the active path stays: the rest of the signal steps far back.
+    if (this.stops[near].action === 'commutate') return first < near ? 0.07 : LEVEL.ahead;
+    return first < near ? LEVEL.past : LEVEL.ahead;
+  }
+
+  /** The step the inset and the focus channel's MOSFETs show: the real one, capped at a readable rate. */
+  private shownElec = 0;
+  private shownStep() {
+    return Math.floor(this.shownElec + 1e-6);
+  }
+
+  private frame = () => {
+    try {
+      this.step();
+    } catch (e) {
+      this.fail(e);
+    }
+  };
+
+  private step() {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    this.clock += dt;
+    let moving = false;
+    const goal = this.scrollPos();
+    if (!this.seeded) {
+      this.pos = goal;
+      this.seeded = true;
+    }
+    this.pos = damp(this.pos, goal, this.posVel, 0.32, dt);
+    if (Math.abs(this.pos - goal) < 2e-4 && Math.abs(this.posVel.v) < 1e-3) {
+      this.pos = goal;
+      this.posVel.v = 0;
+    } else moving = true;
+    const L = this.lean;
+    L.x += (L.tx - L.x) * (1 - Math.exp(-dt * 3));
+    L.y += (L.ty - L.y) * (1 - Math.exp(-dt * 3));
+    if (Math.abs(L.tx - L.x) > 1e-3 || Math.abs(L.ty - L.y) > 1e-3) moving = true;
+
+    const pos = this.pos;
+    const near = Math.round(pos);
+    if (near !== this.lastStop) {
+      this.lastStop = near;
+      this.hooks.onStop?.(near);
+    }
+    const settled = Math.abs(pos - near) < 0.02 && Math.abs(goal - near) < 0.01;
+    if (settled && this.arrived !== near) {
+      this.arrived = near;
+      this.arrivedAt = this.clock;
+      // The inset starts on the step the followed motor is on, so bell and steps agree.
+      if (this.stops[near].action === 'commutate') this.shownElec = Math.floor(this.elec[this.focusCh]);
+    }
+    if (!settled && Math.abs(pos - this.arrived) > 0.25) this.arrived = -1;
+    const since = this.arrived >= 0 ? this.clock - this.arrivedAt : -1;
+    const stop = this.stops[near];
+
+    // Overlay state for the page's CSS.
+    const sec = this.section.style;
+    const open = 1 - smooth(pos / 0.55);
+    const end = 1 - smooth(Math.abs(pos - KIT) / 0.6);
+    const fly = smooth((pos - (LAST - 1)) / 0.8);
+    sec.setProperty('--film-open', open.toFixed(3));
+    sec.setProperty('--film-end', end.toFixed(3));
+    sec.setProperty('--hf-fly', fly.toFixed(3));
+    this.section.toggleAttribute('data-open', open > 0.4);
+    this.section.toggleAttribute('data-end', end > 0.5);
+    this.hooks.parallax?.(-(pos - near) * 60 - L.x * 10, -L.y * 6);
+
+    if (this.asm && this.units.length) {
+      this.solveCamera(pos);
+      if (this.applyCamera(dt)) moving = true;
+    }
+
+    if (this.ready) {
+      const i0 = Math.min(LAST - 1, Math.floor(pos));
+      const f = clamp01(pos - i0);
+      const A = this.stops[i0];
+      const B = this.stops[i0 + 1];
+      if (this.xray.update(A, B, f, dt)) moving = true;
+      const liftGoal = THREE.MathUtils.lerp(A.lift, B.lift, smooth(f));
+      this.liftK = damp(this.liftK, liftGoal, this.liftVel, 0.25, dt);
+      if (Math.abs(this.liftK - liftGoal) > 1e-4) moving = true;
+      this.applyLift(this.liftK);
+      this.lines.lift.copy(UP).multiplyScalar(this.liftDist * this.liftK);
+
+      if (this.updateAttitude(stop, since, dt)) moving = true;
+      if (this.updateMotors(stop, since, dt)) moving = true;
+      this.content.updateMatrixWorld(true);
+      if (this.updateSignal(stop, near, since, dt)) moving = true;
+      if (this.updateRings(stop, since)) moving = true;
+    }
+
+    if (this.ready) this.updateLabels(stop, since);
+    if (this.asm) {
+      this.renderer.render(this.scene, this.camera);
+      this.dirtyFrame = false;
+    }
+    if (!moving && !this.dirtyFrame) this.sleep();
+  }
+
+  /** The gyro stop's roll and pitch, and the inset's rates. */
+  private updateAttitude(stop: StopDef, since: number, dt: number) {
+    const playing = stop.action === 'imu' && since >= 0;
+    const t = playing ? since - 0.3 : -1;
+    manoeuvre(t, this.att);
+    const a = this.attNow;
+    // Leaving mid-move eases back level instead of snapping.
+    a.roll = playing ? this.att.roll : damp(a.roll, 0, this.attVel.r, 0.25, dt);
+    a.pitch = playing ? this.att.pitch : damp(a.pitch, 0, this.attVel.p, 0.25, dt);
+    this.pivot.rotation.set(a.pitch, 0, a.roll);
+    const on = stop.action === 'imu';
+    this.hooks.imu?.(this.clock, this.att.rollRate / MAX_RATE, this.att.pitchRate / MAX_RATE, 0, on);
+    if (playing && t < MANOEUVRE_END + 2.5) return true;
+    return Math.abs(a.roll) + Math.abs(a.pitch) > 1e-4;
+  }
+
+  /** Commutation, bells and props. */
+  private updateMotors(stop: StopDef, since: number, dt: number) {
+    let goal = 0;
+    let moving = false;
+    if (stop.action === 'commutate' && since >= 0) goal = commutationRate(since - 0.5);
+    if (stop.action === 'spin' && since >= 0) goal = 470 * smooth(since / 2.4);
+    // Spool up as commanded, spin down with the props' inertia.
+    this.rate = goal >= this.rate ? goal : this.rate + (goal - this.rate) * (1 - Math.exp(-dt / 0.5));
+    if (this.rate < 0.05 && goal === 0) this.rate = 0;
+    if (this.rate > 0) {
+      for (let c = 0; c < 4; c++) this.elec[c] += this.rate * dt * (c === this.focusCh ? 1 : 1 + (c + 1) * 0.013);
+      // The steps on screen never run faster than the eye follows; the motor does.
+      this.shownElec += Math.min(this.rate, SHOWN_MAX) * dt;
+    }
+    // Once the motors are a blur, a frozen frame reads the same: stop rendering.
+    const long = (stop.action === 'commutate' && since > 12) || (stop.action === 'spin' && since > 6);
+    if (this.rate > 0 && !long) moving = true;
+
+    this.hooks.commutation?.(this.shownStep(), this.rate > SHOWN_MAX + 0.5, stop.action === 'commutate');
+
+    // Bells, props and nuts turn together, one angle per rotor.
+    const per = bellPerStep(this.m.motor.polePairs);
+    for (const s of this.spins) {
+      const ang = this.propClock + this.elec[s.ch] * per;
+      for (const p of s.rotor.parts) spinPart(p, ang * s.dir);
+    }
+    const discGoal = smooth((this.rate - 180) / 200);
+    this.discAmt = damp(this.discAmt, discGoal, this.discVel, 0.18, dt);
+    if (Math.abs(this.discAmt - discGoal) < 1e-3) this.discAmt = discGoal;
+    else moving = true;
+    for (const d of this.discs) {
+      d.mat.opacity = this.discAmt * 0.95;
+      d.mesh.visible = this.discAmt > 0.01;
+    }
+    const blurred = this.discAmt > 0.985;
+    for (const m of this.propMeshes) m.visible = !blurred;
+    return moving;
+  }
+
+  /** The signal: track levels, pulse heads, chip glows, phase currents. */
+  private updateSignal(stop: StopDef, near: number, since: number, dt: number) {
+    let moving = false;
+    const lines = this.lines;
+    this.heads.begin();
+    const commutating = stop.action === 'commutate';
+    // Chip targets start at zero; tracks raise them.
+    const layers = [this.chips.rx, this.chips.fc, this.chips.esc];
+    for (const tr of lines.tracks) {
+      const info = this.trackInfo[tr.index];
+      if (!info) continue;
+      const A = lines.A[tr.index];
+      const Bv = lines.B[tr.index];
+      const leg = info.leg;
+      let level = this.legLevel(leg, near);
+      let reveal = 1;
+      let head = -1;
+      let amp = 0;
+      let flow = 0;
+      let flowAmp = 0;
+      let heat = 0;
+      const active = stop.legs.includes(leg);
+      const s = SCHED[leg];
+      if (active && s && since >= 0) {
+        const runs = s.runs ?? DEFAULT_RUNS;
+        const period = s.dur + RUN_GAP;
+        const local = since - s.at - (s.stagger ?? 0) * info.k;
+        const run = Math.floor(local / period);
+        const k = (local - Math.max(0, Math.min(runs - 1, run)) * period) / s.dur;
+        if (local < 0) {
+          // Before the first run the leg draws itself in behind the head.
+          reveal = tr.opts.closed ? 1 : 0;
+        } else {
+          const h = clamp01(k) * (s.laps ?? 1);
+          head = tr.opts.closed ? h % 1 : h;
+          reveal = run === 0 && !tr.opts.closed ? Math.min(1, h) : 1;
+          const last = run >= runs - 1;
+          amp = k >= 1 ? (last ? 0.55 : Math.max(0, 1 - (k - 1) * 5)) : Math.min(1, k * 8);
+          // After the last run the head rests on the leg's end, glowing.
+          if (last && k >= 1) head = tr.opts.closed ? 0 : 1;
+          if (!(last && k >= 1.2)) moving = true;
+        }
+      } else if (active && !s && leg === 'phase') {
+        reveal = 1;
+      } else if (active && since < 0) {
+        reveal = tr.opts.closed ? 1 : 0.02;
+      }
+      // Phase currents follow the commutation.
+      if (leg === 'phase' && info.ch !== undefined && info.phase !== undefined) {
+        const focus = info.ch - 1 === this.focusCh;
+        if (commutating && focus) {
+          // The followed motor: two phases carry current (in on the high side, out on the low), one floats.
+          const st = phaseState(this.shownStep(), info.phase);
+          level = st === 0 ? 0.04 : st > 0 ? 0.6 : 0.45;
+          flowAmp = st === 0 ? 0 : 0.8;
+          heat = st > 0 ? 0.25 : 0;
+          flow = this.clock * 1.6 * (st >= 0 ? 1 : -1);
+        } else if (commutating) {
+          level = 0.05;
+        } else if (this.rate > 0.5) {
+          // Spinning (the thrust stop): all four motors fed, steady and quiet.
+          level = 0.3;
+          flowAmp = 0.25;
+        }
+      }
+      // Smoothly approach the level (stored in A.x); phase currents switch hard.
+      const lv = leg === 'phase' && commutating ? level : A.x + (level - A.x) * (1 - Math.exp(-dt / 0.12));
+      if (Math.abs(lv - level) > 2e-3) moving = true;
+      A.set(Math.abs(lv - level) < 2e-3 ? level : lv, reveal, head, amp);
+      Bv.set(flow, flowAmp, tr.opts.closed ? 1 : 0, heat);
+      if (amp > 0.01 && head >= 0) {
+        lines.pointAt(tr, head, this.tmp);
+        this.heads.push(this.tmp, amp * Math.min(1, level + 0.2));
+      }
+    }
+    this.heads.end();
+    lines.visible = isStory(near) || isStory(Math.round(this.pos + 0.49)) || isStory(Math.round(this.pos - 0.49));
+
+    // Chips: lit as the head passes, held while the stop lasts, dim once passed.
+    for (const layer of layers) {
+      if (!layer) continue;
+      for (let i = 0; i < layer.glow.length; i++) this.chipTarget[i] = 0;
+      for (const tr of lines.tracks) {
+        const info = this.trackInfo[tr.index];
+        if (!info) continue;
+        const active = stop.legs.includes(info.leg);
+        const A = lines.A[tr.index];
+        const past = isStory(near) && LEG_STOP[info.leg] < near;
+        for (const h of info.hits) {
+          if (h.layer !== layer) continue;
+          let g = past ? (commutating ? 0.06 : 0.35) : 0;
+          if (active && since >= 0) {
+            // Lit once the pulse has drawn the leg past it, brighter while the head is on it.
+            if (A.y >= h.u - 0.01) g = 0.75;
+            if (A.w > 0.02) g += A.w * 0.7 * Math.exp(-((A.z - h.u) ** 2) / 0.003);
+          }
+          if (g > this.chipTarget[h.i]) this.chipTarget[h.i] = g;
+        }
+      }
+      // ESC power stage: gate drivers and MOSFETs follow the commutation.
+      // ESC power stage: only the followed channel lights. Exactly one high
+      // and one low MOSFET of different phases are on; the third phase floats.
+      if (layer === this.chips.esc && commutating) {
+        const step = this.shownStep();
+        layer.chips.forEach((c, i) => {
+          const ch = (c.channel ?? 0) - 1;
+          if (ch < 0) return;
+          if (ch !== this.focusCh) {
+            this.chipTarget[i] = c.group === 'mcu' || c.group === 'gate-driver' ? 0.06 : 0;
+            return;
+          }
+          if (c.group === 'fet' && c.phase) {
+            const st = phaseState(step, 'ABC'.indexOf(c.phase));
+            this.chipTarget[i] = (st > 0 && c.highSide) || (st < 0 && !c.highSide) ? 0.85 : 0;
+          } else if (c.group === 'gate-driver') {
+            this.chipTarget[i] = 0.45;
+          } else if (c.group === 'mcu') {
+            this.chipTarget[i] = 0.35;
+          } else if (c.group === 'motor-pad') {
+            this.chipTarget[i] = phaseState(step, 'ABC'.indexOf(c.phase ?? 'A')) === 0 ? 0 : 0.4;
+          }
+        });
+      }
+      // At the gyro stop the IMU is the subject: it stays brightest while the loop runs.
+      if (layer === this.chips.fc && stop.action === 'imu' && since >= 0) {
+        layer.chips.forEach((c, i) => {
+          if (c.group === 'imu') this.chipTarget[i] = Math.max(this.chipTarget[i], 1.1);
+        });
+      }
+      const hard = commutating && layer === this.chips.esc;
+      for (let i = 0; i < layer.glow.length; i++) {
+        const g0 = layer.glow[i];
+        const tg = this.chipTarget[i];
+        // MOSFETs and pads switch hard, from one frame to the next; everything else eases.
+        const grp = layer.chips[i]?.group;
+        if (hard && (grp === 'fet' || grp === 'motor-pad')) {
+          layer.glow[i] = tg;
+          continue;
+        }
+        const g = g0 + (tg - g0) * (1 - Math.exp(-dt / 0.18));
+        layer.glow[i] = Math.abs(g - tg) < 1e-3 ? tg : g;
+        if (layer.glow[i] !== tg) moving = true;
+      }
+      layer.commit();
+    }
+    return moving;
+  }
+  private chipTarget = new Float32Array(256);
+
+  /** The stop's chip labels, projected to the screen once the stop has settled. */
+  private labelItems = [0, 1, 2].map(() => ({text: '', x: 0, y: 0}));
+  private labelOut: Array<{text: string; x: number; y: number}> = [];
+  private updateLabels(stop: StopDef, since: number) {
+    const defs = stop.labels;
+    if (!defs || since < 0.6) {
+      this.hooks.labels?.(null);
+      return;
+    }
+    this.labelOut.length = 0;
+    defs.forEach((d, k) => {
+      const layer = this.chips[d.board];
+      if (!layer || k >= this.labelItems.length) return;
+      const focus = this.focusCh + 1;
+      const ref = d.path ? this.m.path[d.path] : d.ref;
+      const i = layer.chips.findIndex((c) =>
+        ref ? c.ref === ref : c.group === d.group && (d.board !== 'esc' || c.channel === undefined || c.channel === focus) && (d.high === undefined || c.highSide === d.high),
+      );
+      if (i < 0) return;
+      const c = layer.chips[i];
+      const p = layer.worldOf(i, this.tmp).project(this.camera);
+      const it = this.labelItems[k];
+      it.text = d.text ?? c.part.replace(/(IMLTRT|G8U7|DRVR)$/, '').replace(/_C\d+$/, '');
+      it.x = ((p.x + 1) / 2) * this.W;
+      it.y = ((1 - p.y) / 2) * this.H;
+      this.labelOut.push(it);
+    });
+    this.hooks.labels?.(this.labelOut);
+  }
+
+  private updateRings(stop: StopDef, since: number) {
+    let moving = false;
+    const s = SCHED.ant!;
+    this.rings.forEach((r, i) => {
+      const k = (since - (s.at - 0.95) - i * 0.5) / 0.95;
+      if (stop.id !== 'link' || since < 0 || k <= 0 || k >= 1) {
+        r.visible = false;
+        if (stop.id === 'link' && since >= 0 && k < 1) moving = true;
+        return;
+      }
+      moving = true;
+      r.visible = true;
+      r.quaternion.copy(this.camera.quaternion);
+      // Waves arrive: rings close in on the tip.
+      const e = 1 - (1 - k) ** 2;
+      const maxR = 0.2 * r.position.distanceTo(this.camera.position) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+      r.scale.setScalar(maxR * (1 - 0.94 * e));
+      (r.material as THREE.MeshBasicMaterial).opacity = Math.min(1, k * 6) * (1 - k) * 0.7;
+    });
+    return moving;
+  }
+
+  /* ------------------------------------------------------------ lifecycle */
+
+  /** The loaded assembly once every chunk is in (the simulator clones it). */
+  get assembly(): Assembly | null {
+    return this.ready ? this.asm : null;
+  }
+  /** True while the film is drawing frames (a poster render waits for rest). */
+  get busy() {
+    return this.running;
+  }
+  /** The simulator borrows the renderer: the film stops drawing until it is handed back. */
+  pause(on: boolean) {
+    this.paused = on;
+    if (on) this.sleep();
+    else this.wake();
+  }
+
+  wake() {
+    this.dirtyFrame = true;
+    if (this.running || this.failed || this.disposed || this.paused || document.hidden) return;
+    this.running = true;
+    this.last = performance.now();
+    this.renderer.setAnimationLoop(this.frame);
+  }
+  private sleep() {
+    this.running = false;
+    this.renderer.setAnimationLoop(null);
+  }
+  private fail(why: unknown) {
+    if (this.failed || this.disposed) return;
+    this.failed = true;
+    console.error('[hero-final]', why);
+    this.sleep();
+    this.hooks.onFailed?.();
+  }
+
+  /** For screenshots: a still of the canvas on the page colour. */
+  capture() {
+    this.scene.background = new THREE.Color('#0b0a09');
+    this.renderer.render(this.scene, this.camera);
+    const url = this.renderer.domElement.toDataURL('image/png');
+    this.scene.background = null;
+    return url;
+  }
+  get state() {
+    return {pos: this.pos, ready: this.ready, running: this.running, arrived: this.arrived, since: this.arrived >= 0 ? this.clock - this.arrivedAt : -1, rate: this.rate};
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.controller.abort();
+    this.sleep();
+    for (const fn of this.cleanup.reverse()) fn();
+    for (const d of this.disposables) d.dispose();
+    this.lines.dispose();
+    this.heads.dispose();
+    this.xray.dispose();
+    this.asm?.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+  }
+}

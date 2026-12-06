@@ -1,0 +1,81 @@
+import {BOARDS, CHIPS, type BoardPlacement, type BoardRole, type BuildId, type Chip} from './data/chips';
+import {COPY, type StopCopy as FactCopy} from './data/copy';
+import type {StopId} from './story';
+import {manifest} from './drones';
+
+/*
+ * The one door from the film to the facts in data/ (every value sourced
+ * there): board placements, chips and the words per stop. The film's six story
+ * stops fold the facts' eight into what one screen can carry: the radio stop
+ * holds the link and the receiver, the commutation stop the ESC with the motor
+ * line under it.
+ */
+
+export type {Chip, BoardPlacement, BoardRole, BuildId};
+
+export type BoardData = {role: BoardRole; place: BoardPlacement; chips: Chip[]};
+
+/** Chips of one board, duplicates (same ref, net and phase) dropped. */
+export function boardData(model: string, role: BoardRole): BoardData {
+  const b = manifest(model).id;
+  const seen = new Set<string>();
+  const chips = CHIPS[b][role].filter((c) => {
+    const k = `${c.ref}|${c.net ?? ''}|${c.phase ?? ''}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return {role, place: BOARDS[b][role], chips};
+}
+
+/* ------------------------------------------------------------------ words */
+
+export type StopCopy = {
+  eyebrow: string;
+  headline: string;
+  line: string;
+  chips?: string[];
+  note?: string;
+  /** Static layout: the board render folder under public/boards. */
+  board?: string;
+};
+
+export function copyFor(model: string, id: StopId): StopCopy | undefined {
+  const m = manifest(model);
+  const art = {rx: m.boards.rx.art, fc: m.boards.fc.art, esc: m.boards.esc.art};
+  const f = (k: FactCopy['id']) => COPY[m.id].stops.find((s) => s.id === k);
+  switch (id) {
+    case 'link': {
+      const link = f('link');
+      const rx = f('rx');
+      if (!link || !rx) return undefined;
+      return {eyebrow: `01 · ${link.title}`, headline: rx.title, line: `${link.body} ${rx.body}`, chips: rx.specs, note: 'The radio transmitter is not sold here.', board: art.rx};
+    }
+    case 'crsf': {
+      const c = f('rx-fc');
+      return c && {eyebrow: '02 · Receiver to flight controller', headline: c.title, line: c.body, chips: c.specs, board: art.rx};
+    }
+    case 'gyro': {
+      const c = f('fc');
+      return c && {eyebrow: '03 · Flight controller', headline: c.title, line: c.body, chips: c.specs, board: art.fc};
+    }
+    case 'dshot': {
+      const c = f('fc-esc');
+      return c && {eyebrow: '04 · Motor commands', headline: c.title, line: c.body, chips: c.specs, board: art.esc};
+    }
+    case 'phase': {
+      const c = f('esc');
+      const m = f('motor');
+      return c && {eyebrow: `05 · ${c.title}`, headline: 'Six-step commutation', line: c.body, chips: c.specs, note: m?.body, board: art.esc};
+    }
+    case 'thrust': {
+      const c = f('thrust');
+      return c && {eyebrow: '06 · Thrust', headline: c.title, line: c.body, chips: c.specs};
+    }
+    default:
+      return undefined;
+  }
+}
+
+export const coverCopy = (model: string) => COPY[manifest(model).id].cover;
+export const buyCopy = (model: string) => COPY[manifest(model).id].buy;
