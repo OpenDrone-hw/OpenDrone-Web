@@ -27,6 +27,15 @@ html.hf-snap footer {
   inset: 0;
   z-index: 1;
 }
+.hf-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
 .hf-canvas__layer {
   position: absolute;
   inset: 0;
@@ -77,6 +86,7 @@ html.hf-snap footer {
   inset: 0;
   background: var(--color-gold);
   opacity: 0.04;
+  will-change: transform, opacity;
   -webkit-mask-size: contain;
   mask-size: contain;
   -webkit-mask-repeat: no-repeat;
@@ -104,8 +114,10 @@ html.hf-snap footer {
   align-items: center;
   padding: 0.35rem 1.5rem 0.5rem;
   border-radius: 999px;
-  background: rgba(11, 10, 9, 0.88);
-  box-shadow: 0 0 36px 26px rgba(11, 10, 9, 0.88);
+  /* Painted once: a soft-edged shade, no blurred shadow over the canvas. */
+  margin: -1.6rem -2.6rem;
+  padding: 1.95rem 4.1rem 2.1rem;
+  background: radial-gradient(closest-side, rgba(11, 10, 9, 0.88) 62%, rgba(11, 10, 9, 0));
 }
 .hf-sub .film-open__line {
   margin-top: 0;
@@ -161,9 +173,10 @@ html.hf-snap footer {
   white-space: normal;
   text-wrap: pretty;
 }
-/* One kit heading: the stop's own; the card's title is dropped. */
-.hf-end .hero-build-heading h2,
-.hf-col__kit .hero-build-heading h2 {
+/* One kit heading: the stop's own; the card's title row is dropped (its
+   help text is the visible note under it). */
+.hf-end .hero-build-heading,
+.hf-col__kit .hero-build-heading {
   display: none;
 }
 
@@ -335,8 +348,7 @@ html.hf-snap footer {
   padding: 0.85rem 1rem 0.8rem;
   border: 1px solid color-mix(in srgb, var(--color-gold) 22%, transparent);
   border-radius: 0.6rem;
-  background: color-mix(in srgb, #0b0a09 78%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, #0b0a09 86%, transparent);
   opacity: 0;
   transform: translateY(8px);
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -633,18 +645,21 @@ html.hf-snap footer {
   left: 0;
   top: 0;
   z-index: 0;
-  width: 160%;
-  height: 160%;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: 0 0;
+  /* Rastered once at screen size on its own layer; the crop is a composited scale. */
+  transform: scale(1.6);
+  transform-origin: 0 0;
+  will-change: opacity, transform;
   transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
   opacity: var(--hf-fly);
   pointer-events: none;
 }
 .hf-fly-bg.is-poster {
   /* The sim's own first frame, drone included: the film's drone gives way to it. */
-  width: 100%;
-  height: 100%;
+  transform: none;
 }
 .hf-film:has(.hf-fly-bg.is-poster) .hf-canvas {
   opacity: calc(1 - var(--hf-fly));

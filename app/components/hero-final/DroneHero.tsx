@@ -94,6 +94,41 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   }, [setSize]);
 
   const film = can3D === true && !reduced && !phone && !forceStatic;
+  // Only when the page opens on the cover: a deep link or restored scroll skips it.
+  const [posterOn, setPosterOn] = useState(true);
+  useEffect(() => {
+    const sec = section.current;
+    if (sec && scrollY > sec.getBoundingClientRect().top + scrollY + 10) setPosterOn(false);
+  }, []);
+  // The fly backdrop mounts in the first idle moment and shows only once decoded,
+  // so the move into the fly stop composites a ready layer instead of rastering it.
+  const [flyMount, setFlyMount] = useState(false);
+  const [flySrc, setFlySrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!film) return;
+    // WebKit has no requestIdleCallback: a timer stands in.
+    const t = setTimeout(() => setFlyMount(true), typeof requestIdleCallback === 'function' ? 0 : 2000);
+    const id = typeof requestIdleCallback === 'function' ? requestIdleCallback(() => setFlyMount(true), {timeout: 5000}) : 0;
+    if (id) clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      if (id) cancelIdleCallback(id);
+    };
+  }, [film]);
+  useEffect(() => {
+    if (!flyMount) return;
+    const src = poster ?? simStill;
+    let live = true;
+    const img = new Image();
+    img.src = src;
+    img.decode().then(
+      () => live && setFlySrc(src),
+      () => live && setFlySrc(src),
+    );
+    return () => {
+      live = false;
+    };
+  }, [flyMount, poster]);
 
   // Loading schedule (docs/hero-performance.md): the drone on screen right
   // after hydration, alongside the scene's JavaScript; the other drones'
@@ -139,15 +174,22 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   // The simulator costs the story nothing: it loads only once the visitor reaches the kit.
   const warmed = useRef('');
   useEffect(() => {
-    if (active < KIT || warmed.current === model || !engine.current?.assembly) return;
+    if (active < stopIndex('gyro') || warmed.current === model || !engine.current?.assembly) return;
     // Only once the camera is at rest and the page is idle: loading the
     // simulator never lands in the move into the kit.
     let t = 0;
+    let restSince = 0;
     const go = () => {
       const e = engine.current;
       if (!e) return;
-      if (e.busy) {
+      // At rest for 300 ms first: a stop that just settled may still start moving.
+      if (e.busy || !restSince) {
+        restSince = e.busy ? 0 : performance.now();
         t = window.setTimeout(go, 300);
+        return;
+      }
+      if (performance.now() - restSince < 300) {
+        t = window.setTimeout(go, 100);
         return;
       }
       warmed.current = model;
@@ -173,6 +215,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
       },
       onFailed: () => setCan3D(false),
       onReady: () => {
+        setTimeout(() => setPosterOn(false), 900);
         backdrop.current?.prefetch(model);
       },
       parallax: (x, y) => backdrop.current?.parallax(x, y),
@@ -256,7 +299,9 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
         <div className="film-stage hf-stage">
           <Backdrop ref={backdrop} model={model} reduced={reduced} />
           {/* The sim's field at sunset behind the drone at the last stop: "Fly it" hands over in place. */}
-          {active >= KIT ? <img className={`hf-fly-bg${poster ? ' is-poster' : ''}`} src={poster ?? simStill} alt="" aria-hidden="true" decoding="async" /> : null}
+          {flySrc ? <img className={`hf-fly-bg${flySrc !== simStill ? ' is-poster' : ''}`} src={flySrc} alt="" aria-hidden="true" decoding="async" /> : null}
+          {/* The cover frame as a still, in the server HTML: the canvas fades in over it once the drone is complete. */}
+          {posterOn ? <img className="hf-poster" src={`/hero-final/${model}-poster.webp`} alt="" aria-hidden="true" width={1512} height={945} fetchPriority="high" decoding="async" /> : null}
           <div className="film-vignette" aria-hidden="true" />
           <div className={`hf-scrim${isStory(active) ? ' is-on' : ''}`} aria-hidden="true" />
           {can3D ? (
@@ -365,7 +410,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
 
           {/* The kit: the whole path in one box of parts. */}
           <div className="film-end hf-end" id="build" inert={active !== KIT}>
-            <p className="film-caption__eyebrow">{buy.kit}</p>
+            <p className="film-caption__eyebrow">07 · Kit</p>
             <h2 className="film-end__title" ref={endHeading} tabIndex={-1}>
               Parts list for the {m.size}&quot; build
             </h2>

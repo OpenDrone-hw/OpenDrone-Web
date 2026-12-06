@@ -55,7 +55,7 @@ export function Column({model, kit, comingSoon, size, onSize, actions}: {model: 
         })}
       </ol>
       <div className={`hf-col__kit hero-buy--guide${comingSoon ? ' hf-soon' : ''}`} id="build">
-        <p className="film-caption__eyebrow">{buy.kit}</p>
+        <p className="film-caption__eyebrow">Kit</p>
         <h2 className="film-end__title">Parts list for the {size}&quot; build</h2>
         <Kit build={kit} />
         <ul className="hf-end__notes">

@@ -46,6 +46,9 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
     () => ({
       prefetch(m: string) {
         for (const path of Object.values(manifest(m).sheets)) idle(() => void loadSheet(sheetUrl(path)).catch(() => {}));
+        // The copper masks decode ahead and are set while the layers are at
+        // opacity 0, so their raster never lands in a step's frames.
+        idle(() => setMasks(m));
       },
       parallax(x: number, y: number) {
         const el = root.current;
@@ -56,16 +59,7 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
         const cv = canvas.current;
         const cu = copper.current;
         if (!cv || !cu) return;
-        if (def?.copper && !cu.dataset.loaded) {
-          // The layer images load the first time the copper is asked for.
-          cu.dataset.loaded = '1';
-          const art = manifest(model).boards.fc.art;
-          cu.querySelectorAll<HTMLElement>('[data-layer]').forEach((el) => {
-            const url = `url(/boards/${art}/layer-${el.dataset.layer}-w1024.webp)`;
-            el.style.maskImage = url;
-            el.style.setProperty('-webkit-mask-image', url);
-          });
-        }
+        if (def?.copper) setMasks(model);
         cu.toggleAttribute('data-on', Boolean(def?.copper));
         const path = def?.sheet ? manifest(model).sheets[def.sheet] : null;
         const k = path ? `${model}:${path}` : '';
@@ -89,14 +83,35 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
     [model],
   );
 
+  function setMasks(m: string) {
+    const cu = copper.current;
+    if (!cu || cu.dataset.loaded === m) return;
+    cu.dataset.loaded = m;
+    const art = manifest(m).boards.fc.art;
+    cu.querySelectorAll<HTMLElement>('[data-layer]').forEach((el) => {
+      const src = `/boards/${art}/layer-${el.dataset.layer}-w1024.webp`;
+      const img = new Image();
+      img.src = src;
+      const apply = () => {
+        if (cu.dataset.loaded !== m) return;
+        el.style.maskImage = `url(${src})`;
+        el.style.setProperty('-webkit-mask-image', `url(${src})`);
+      };
+      img.decode().then(apply, apply);
+    });
+  }
+
   function draw(cv: HTMLCanvasElement, sheet: LineSheet, token: number) {
     const st = state.current;
     const W = cv.clientWidth;
     const H = cv.clientHeight;
     if (!W || !H) return;
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR);
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
+    // A new 2D buffer only when the size changed (resize), not per stop.
+    const cw = Math.round(W * dpr);
+    const ch = Math.round(H * dpr);
+    if (cv.width !== cw) cv.width = cw;
+    if (cv.height !== ch) cv.height = ch;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
     // The drawing fills the right of the screen, behind the subject, a little

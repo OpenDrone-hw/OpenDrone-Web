@@ -37,7 +37,8 @@ export function Scene({model, section, hooks, test}: {model: string; section: Re
       shown.current = m;
       e.engine.pause(false);
       e.engine.setActive(true);
-      e.host.style.opacity = '1';
+      // Hidden until complete: the poster under the canvas holds the cover meanwhile.
+      e.host.style.opacity = e.ready ? '1' : '0';
       hooksRef.current.onEngine?.(e.engine);
       if (test) (window as unknown as {__hf: Engine}).__hf = e.engine;
       if (prev) {
@@ -67,6 +68,7 @@ export function Scene({model, section, hooks, test}: {model: string; section: Re
         if (!e) return;
         e.ready = true;
         if (wanted.current === model) show(model);
+        if (shown.current === model) e.host.style.opacity = '1';
         if (on()) hooksRef.current.onReady?.();
       },
       imu: (...a) => on() && hooksRef.current.imu?.(...a),
@@ -77,7 +79,7 @@ export function Scene({model, section, hooks, test}: {model: string; section: Re
     const engine = new Engine(host, sec, model, proxy);
     pool.current.set(model, {engine, host, ready: false});
     if (first) {
-      // The first drone shows as it streams in (the cover builds up at once).
+      // The first drone renders as it streams in, faded in over the poster once complete.
       show(model);
     } else {
       // A later drone loads behind the one on screen: no input, no page writes.

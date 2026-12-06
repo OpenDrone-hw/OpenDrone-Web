@@ -44,7 +44,7 @@ const SCHED: Partial<Record<Leg, Sched>> = {
   ant: {at: 0.35, dur: 1.1},
   rx: {at: 1.35, dur: 0.8},
   crsf: {at: 0.25, dur: 1.5},
-  loop: {at: 0.2, dur: 1.4, laps: 1, runs: 3},
+  loop: {at: 0.2, dur: 1.4, laps: 1, runs: 2},
   dshot: {at: 0.25, dur: 1.1, stagger: 0.07},
   drive: {at: 0.1, dur: 0.5},
 };
