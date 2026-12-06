@@ -46,12 +46,18 @@ export function warmSim(buildId: string, host: SimHost | null, onPoster?: (url: 
       })
       .catch(() => {});
   };
+  // The chunk, the sim's own preload and the poster each run in their own idle
+  // callback: none of them shares a task with another.
   const go = () =>
     void loadSim()
-      .then(async (m) => {
-        await m.preloadSim(buildId, share());
-        idle(() => poster(m));
-      })
+      .then((m) =>
+        idle(() =>
+          void m
+            .preloadSim(buildId, share())
+            .then(() => idle(() => poster(m)))
+            .catch(() => {}),
+        ),
+      )
       .catch(() => {});
   if ('requestIdleCallback' in window) requestIdleCallback(go, {timeout: 6000});
   else setTimeout(go, 1500);

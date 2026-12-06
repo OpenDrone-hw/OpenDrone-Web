@@ -80,8 +80,8 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
             if (token !== st.token) return;
             const ready = cache.current.get(path);
             if (ready && ready.size === sizeKey()) {
-              // Pre-drawn: copy it in while hidden, after the old one has faded.
-              setTimeout(() => token === st.token && reveal(cv, ready.bmp), 260);
+              // Pre-drawn: one copy, at rest (a full-screen copy mid-move costs a frame).
+              setTimeout(() => token === st.token && reveal(cv, ready.bmp), SETTLE_MS);
               return;
             }
             // Not drawn yet: draw once the camera has settled, never during a move.

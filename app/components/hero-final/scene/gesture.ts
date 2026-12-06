@@ -16,8 +16,9 @@
 export class WheelGestures {
   private lastT = -Infinity;
   private lastAbs = 0;
-  /** Smallest |dy| of the tail since the gesture began. */
-  private tailMin = Infinity;
+  private lastRate = 0;
+  /** Smallest rate of the tail since the gesture began. */
+  private tailMinRate = Infinity;
   private lockUntil = -Infinity;
   /** A fresh gesture began and has not stepped yet. */
   private armed = true;
@@ -40,11 +41,16 @@ export class WheelGestures {
     const gap = t - this.lastT;
     // A pause only starts a gesture if what follows is not the same tail still
     // decaying (input delayed by a stall arrives smaller than before it).
-    const quiet = gap > this.longQuietMs || (gap > this.quietMs && abs >= 4 && abs >= this.lastAbs * 0.8);
-    const rising = !quiet && abs >= 8 && abs > this.lastAbs * 1.8 && abs > this.tailMin * 2.5;
+    const rate = abs / Math.max(8, Math.min(gap, 1000));
+    const quiet = gap > this.longQuietMs || (gap > this.quietMs && abs >= 4 && rate >= this.lastRate * 0.8);
+    // Rising is judged on the rate (px per ms), not the delta: after a stall the
+    // browser hands over the queued tail as one coalesced event whose delta is
+    // the sum of many, but whose rate is still the decaying tail's.
+    const rising = !quiet && abs >= 8 && rate > this.lastRate * 1.8 && rate > this.tailMinRate * 2.5;
     this.lastT = t;
     this.lastAbs = abs;
-    this.tailMin = quiet || rising ? abs : Math.min(this.tailMin, abs);
+    this.lastRate = rate;
+    this.tailMinRate = quiet || rising ? rate : Math.min(this.tailMinRate, rate);
     if (t < this.lockUntil) return false;
     if (quiet || rising) this.armed = true;
     if (!this.armed || abs < 1) return false;

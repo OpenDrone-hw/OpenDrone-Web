@@ -24,6 +24,28 @@ describe('wheel gestures: one gesture, one stop', () => {
   it('a 400 ms gap in event time mid-tail does not start a second step', () => {
     for (let k = 0; k < 10; k++) assert.equal(burst(new WheelGestures(), 0, {stallAt: 50 + k, stall: 400}).steps, 1);
   });
+  it('a 400 ms stall whose queued tail arrives as one coalesced event does not step again', () => {
+    for (let k = 0; k < 10; k++) {
+      const g = new WheelGestures();
+      let t = 0;
+      let steps = 0;
+      const dy = (i: number) => Math.max(1, 120 * Math.exp(-i / 12));
+      for (let i = 0; i < 60; ) {
+        if (i === 9 + k || i === 50) {
+          // 400 ms blocked: 25 events queue up and are delivered as one.
+          let sum = 0;
+          for (let j = 0; j < 25 && i < 60; j++, i++) sum += dy(i);
+          t += 400;
+          if (g.feed(sum, t)) steps++;
+          continue;
+        }
+        if (g.feed(dy(i), t)) steps++;
+        t += 16;
+        i++;
+      }
+      assert.equal(steps, 1);
+    }
+  });
   it('trackpad timing (8-16 ms apart, exponential decay) steps once', () => {
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
