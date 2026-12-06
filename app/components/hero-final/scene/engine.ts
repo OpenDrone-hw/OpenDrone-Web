@@ -1014,9 +1014,11 @@ export class Engine {
       this.dirtyFrame = false;
       this.lastDraw = now;
     }
-    if (!moving && !this.dirtyFrame) {
+    // Readable steps at rest: exactly one frame per step (1.7 a second), no loop,
+    // even if a glow is still easing (it lands on the next step's frame).
+    const restStep = this.stepping && this.rate > 0 && !this.running;
+    if ((!moving && !this.dirtyFrame) || restStep) {
       this.sleep();
-      // Readable steps at rest: one frame per step (1.7 a second), no loop.
       if (this.stepping && this.rate > 0) {
         const r = Math.min(this.rate, SHOWN_MAX);
         const wait = ((Math.floor(this.shownElec) + 1 - this.shownElec) / r) * 1000 + 4;

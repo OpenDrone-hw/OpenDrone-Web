@@ -21,7 +21,7 @@ const GLASS_CLASSES = new Set<SceneClass>(['shell', 'motor', 'focus', 'prop']);
 
 const SWEEP_GLSL = /* glsl */ `
   uniform vec3 uAxis; uniform float uMin; uniform float uLen; uniform vec3 uGold;
-  uniform float uSolid; uniform float uLit; uniform float uGlass; uniform vec2 uNear;
+  uniform float uSolid; uniform float uLit; uniform float uGlass; uniform vec2 uNear; uniform float uBand;
   varying vec3 vSigW;
   const float sigEdge = 0.035;
   float sigCoord() { return (dot(vSigW, uAxis) - uMin) / uLen; }
@@ -32,14 +32,14 @@ const SWEEP_GLSL = /* glsl */ `
   }
 `;
 
-type ClassState = {uSolid: {value: number}; uLit: {value: number}; solidMats: THREE.Material[]; ghost: THREE.ShaderMaterial | null; depth: THREE.ShaderMaterial | null; lit: number; lVel: {v: number}};
+type ClassState = {uSolid: {value: number}; uLit: {value: number}; uBand: {value: number}; solidMats: THREE.Material[]; ghost: THREE.ShaderMaterial | null; depth: THREE.ShaderMaterial | null; lit: number; lVel: {v: number}};
 
 /** The followed motor: solid at the ESC stop, a motor like the others elsewhere. */
 const solidAt = (s: StopDef, c: SceneClass) => (c === 'focus' ? (s.action === 'commutate' ? 1 : s.solid.motor) : s.solid[c as 'shell']);
 
 export function createXray() {
   const shared = {uNear: {value: new THREE.Vector2(0, 0.001)}, uGlass: {value: 1}, uAxis: {value: new THREE.Vector3(0, 0, -1)}, uMin: {value: 0}, uLen: {value: 1}, uGold: {value: new THREE.Color('#fbb600')}};
-  const cls = Object.fromEntries(CLASSES.map((c) => [c, {uSolid: {value: 1}, uLit: {value: 1}, solidMats: [], ghost: null, depth: null, lit: 1, lVel: {v: 0}} as ClassState])) as Record<SceneClass, ClassState>;
+  const cls = Object.fromEntries(CLASSES.map((c) => [c, {uSolid: {value: 1}, uLit: {value: 1}, uBand: {value: c === 'motor' || c === 'focus' || c === 'prop' ? 0 : 1}, solidMats: [], ghost: null, depth: null, lit: 1, lVel: {v: 0}} as ClassState])) as Record<SceneClass, ClassState>;
   const clones = new Map<string, THREE.Material>();
 
   const solidOf = (src: THREE.Material, c: SceneClass) => {
@@ -59,7 +59,7 @@ export function createXray() {
     }
     const u = cls[c];
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, shared, {uSolid: u.uSolid, uLit: u.uLit});
+      Object.assign(shader.uniforms, shared, {uSolid: u.uSolid, uLit: u.uLit, uBand: u.uBand});
       shader.vertexShader = shader.vertexShader
         .replace('void main() {', 'varying vec3 vSigW;\nvoid main() {')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvSigW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -67,7 +67,7 @@ export function createXray() {
         .replace('void main() {', `${SWEEP_GLSL}\nvoid main() {\nfloat sigC = sigCoord(); float sigTh = sigThreshold();\nif (sigC > sigTh) discard;`)
         .replace(
           '#include <fog_fragment>',
-          'gl_FragColor.rgb = mix(vec3(0.043, 0.039, 0.035), mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, 0.4 + 0.6 * uLit), 0.18 + 0.82 * uLit);\ngl_FragColor.rgb += uGold * sigBand(sigC, sigTh) * 0.55 * smoothstep(uNear.x, uNear.y, length(vViewPosition));\n#include <fog_fragment>',
+          'gl_FragColor.rgb = mix(vec3(0.043, 0.039, 0.035), mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, 0.4 + 0.6 * uLit), 0.18 + 0.82 * uLit);\ngl_FragColor.rgb += uGold * sigBand(sigC, sigTh) * 0.55 * uBand * smoothstep(uNear.x, uNear.y, length(vViewPosition));\n#include <fog_fragment>',
         );
     };
     m.customProgramCacheKey = () => 'hf-solid';
@@ -97,14 +97,14 @@ export function createXray() {
       float edge = pow(f, 4.0);
       // Surfaces close to the lens fade out: no smeared edges as the camera passes a prop.
       vec3 col = uTint * edge * 0.3 * uGlass * uGain * (0.35 + 0.65 * uLit) * smoothstep(uNear.x, uNear.y, length(vV));
-      col += uGold * sigBand(c, th) * 0.35 * smoothstep(uNear.x, uNear.y, length(vV));
+      col += uGold * sigBand(c, th) * 0.35 * uBand * smoothstep(uNear.x, uNear.y, length(vV));
       gl_FragColor = lightOut(col);
     }`;
   const ghostOf = (c: SceneClass) => {
     const u = cls[c];
     if (u.ghost) return u.ghost;
     u.ghost = new THREE.ShaderMaterial({
-      uniforms: {...shared, uSolid: u.uSolid, uLit: u.uLit, uTint: {value: new THREE.Color(c === 'shell' ? '#efe7da' : '#f5e3bf')}, uGain: {value: c === 'shell' ? 0.95 : 1.0}},
+      uniforms: {...shared, uSolid: u.uSolid, uLit: u.uLit, uBand: u.uBand, uTint: {value: new THREE.Color(c === 'shell' ? '#efe7da' : '#f5e3bf')}, uGain: {value: c === 'shell' ? 0.95 : 1.0}},
       vertexShader: GHOST_VERT,
       fragmentShader: GHOST_FRAG,
       transparent: true,

@@ -44,7 +44,7 @@ export const COMMUTATION = {
   top: 220,
   /** When the motor eases back to the readable rate, and how fast (s). */
   downAt: 8.4,
-  fall: 0.55,
+  fall: 0.35,
   /** From here on the rate is the readable one for good. */
   settled: 10.8,
 };
