@@ -3,6 +3,8 @@ import type {Assembly} from '~/components/hero/assets';
 import {FULL_CELL_V, hoverThrottle, motorCommand, tuningFor, type SimTuning} from './config';
 import {buildDrone, loadOwnAssembly, type Drone} from './drone';
 import {slicer, type Slicer} from './slice';
+import {bakeAtlas, loadAtlasEnv, type AtlasEnv} from './env';
+import envAtlasUrl from './sky-env.webp';
 import {Input, CAL_STEPS, defaultPadMap, isRadio, type PadMap, type AxisMap} from './input';
 import {MODES, Quad, type Mode, type Sticks} from './physics';
 import stillUrl from './still.webp';
@@ -64,6 +66,9 @@ type Core = {
   shadow: THREE.Mesh;
   drones: Map<string, DroneEntry>;
   abort: AbortController;
+  /** The baked sky environment, once loaded. */
+  atlas: Promise<AtlasEnv> | null;
+  atlasEnv: AtlasEnv | null;
 };
 
 let core: Core | null = null;
@@ -135,6 +140,7 @@ function makeCore(shared?: THREE.WebGLRenderer): Core {
     },
     depthTest: false,
     depthWrite: false,
+    toneMapped: false,
   });
   const quadGeo = new THREE.PlaneGeometry(2, 2);
   const postScene = new THREE.Scene();
@@ -155,6 +161,8 @@ function makeCore(shared?: THREE.WebGLRenderer): Core {
     shadow,
     drones: new Map(),
     abort: new AbortController(),
+    atlas: null,
+    atlasEnv: null,
   };
 }
 
@@ -191,9 +199,36 @@ function entryFor(c: Core, buildId: string, assets?: Assembly, sl?: Slicer): Dro
   return e;
 }
 
-/** Bakes the sky environment once per core (the model's reflections). */
+/** The sky environment for the model's reflections: the baked atlas, or (if it
+ *  never arrived) a PMREM bake in the page as a fallback. */
 function ensureEnv(c: Core) {
-  if (!c.scene.environment) c.scene.environment = c.world.bakeEnv();
+  if (c.scene.environment) return;
+  const a = c.atlasEnv;
+  if (a) {
+    a.step(Infinity);
+    c.scene.environment = a.texture;
+  } else c.scene.environment = c.world.bakeEnv();
+}
+
+/** Loads and copies the baked environment in small slices. */
+async function loadEnvSliced(c: Core, s: Slicer) {
+  if (c.scene.environment) return;
+  c.atlas ??= loadAtlasEnv(c.renderer, envAtlasUrl);
+  let a: AtlasEnv;
+  try {
+    a = await c.atlas;
+  } catch {
+    return;
+  }
+  if (c !== core || c.scene.environment) return;
+  await s.next();
+  await a.compile();
+  c.atlasEnv = a;
+  while (!c.scene.environment) {
+    await s.next();
+    if (c.scene.environment) break;
+    if (a.step(6)) c.scene.environment = a.texture;
+  }
 }
 
 /* Compiles every program the sim draws with, one object (or one material) per
@@ -211,12 +246,28 @@ async function compileSliced(c: Core, drone: Drone, s: Slicer) {
     seen.add(m);
     units.push(o);
   });
+  // Programs depend on the target: the scene always draws into a render
+  // target (linear, no tone mapping), so compile with one bound, or the first
+  // real frame compiles every program again, synchronously.
+  const r0 = c.renderer;
+  const probe = new THREE.WebGLRenderTarget(1, 1);
+  const compileInto = async (o: THREE.Object3D, cam: THREE.Camera, sc: THREE.Scene | null, target: THREE.WebGLRenderTarget | null) => {
+    const saved = r0.getRenderTarget();
+    r0.setRenderTarget(target);
+    const p = r0.compileAsync(o, cam, sc);
+    r0.setRenderTarget(saved);
+    await p;
+  };
   for (const o of units) {
     await s.next();
-    await c.renderer.compileAsync(o, c.camera, c.scene);
+    await compileInto(o, c.camera, c.scene, probe);
   }
+  // The lens pass: to the canvas (the sim) and to a target (the poster).
   await s.next();
-  await c.renderer.compileAsync(c.postScene, c.postCam);
+  await compileInto(c.postScene, c.postCam, null, null);
+  await s.next();
+  await compileInto(c.postScene, c.postCam, null, probe);
+  probe.dispose();
   // Upload every vertex buffer now, a few meshes per slice, into a 1x1
   // target: the first real frame would otherwise upload them all at once.
   const tiny = new THREE.WebGLRenderTarget(1, 1);
@@ -268,15 +319,9 @@ export function preloadSim(buildId: string, opts: PreloadOptions = {}): Promise<
     const s = slicer();
     await s.next();
     const c = getCore(opts.renderer);
-    if (!c.scene.environment) {
-      // The sky's program first (the bake renders it), then the generator, then the bake.
-      await s.next();
-      await c.renderer.compileAsync(c.world.sky, c.camera, c.scene);
-      await s.next();
-      c.world.prepareEnv();
-      await s.next();
-      ensureEnv(c);
-    }
+    await loadEnvSliced(c, s);
+    if (c !== core) return;
+    ensureEnv(c);
     await s.next();
     const e = entryFor(c, buildId, opts.assets, s);
     e.compiled ??= e.drone.then((d) => (c === core ? compileSliced(c, d, s) : undefined));
@@ -296,6 +341,8 @@ export function releaseSim() {
   c.abort.abort();
   for (const e of c.drones.values()) void e.drone.then((d) => d.dispose()).catch(() => {});
   c.world.dispose();
+  c.atlasEnv?.dispose();
+  void c.atlas?.then((a) => a !== c.atlasEnv && a.dispose()).catch(() => {});
   c.rt.dispose();
   c.post.dispose();
   c.quadGeo.dispose();
@@ -312,6 +359,19 @@ export function releaseSim() {
 
 type Phase = 'loading' | 'idle' | 'arming' | 'fly' | 'crash';
 type View = 'fpv' | 'chase';
+
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  // Dev only: bakes the sky environment for sky-env.webp (scripts drive this).
+  (window as unknown as {__simBakeEnv?: () => string}).__simBakeEnv = () => {
+    const r = new THREE.WebGLRenderer();
+    const w = buildWorld(r);
+    const canvas = bakeAtlas(r, w.bakeEnv());
+    w.dispose();
+    r.dispose();
+    r.forceContextLoss();
+    return canvas.toDataURL('image/png');
+  };
+}
 
 export type SimDebug = {
   set(s: Partial<Sticks> | null): void;

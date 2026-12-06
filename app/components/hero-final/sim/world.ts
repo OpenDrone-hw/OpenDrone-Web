@@ -419,9 +419,10 @@ export function buildWorld(renderer: THREE.WebGLRenderer): World {
     if (envRT) return envRT.texture;
     prepareEnv();
     const envScene = new THREE.Scene();
-    envScene.add(new THREE.Mesh(skyGeo, skyMat));
+    envScene.add(new THREE.Mesh(skyGeo, skyMat), new THREE.Mesh(groundGeo, ground.material));
     // No extra blur: the sky is smooth already, and the blur pass costs a task.
-    envRT = pmrem!.fromScene(envScene, 0);
+    // far past the sky sphere (radius 900), or the capture is empty.
+    envRT = pmrem!.fromScene(envScene, 0, 0.1, 2000, {position: new THREE.Vector3(0, 0.6, 0)});
     pmrem!.dispose();
     pmrem = null;
     return envRT.texture;
@@ -429,7 +430,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer): World {
 
   const groundGeo = new THREE.PlaneGeometry(2400, 2400, 1, 1);
   groundGeo.rotateX(-Math.PI / 2);
-  group.add(new THREE.Mesh(groundGeo, mat(groundFrag)));
+  const ground = new THREE.Mesh(groundGeo, mat(groundFrag));
+  group.add(ground);
 
   const rings = [300, 430, 620].map((r) => {
     const g = new THREE.CylinderGeometry(r, r, 60, 160, 1, true);

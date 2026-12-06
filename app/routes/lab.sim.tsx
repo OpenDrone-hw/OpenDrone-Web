@@ -101,7 +101,9 @@ export default function SimLab() {
           (window as unknown as {__lab?: unknown}).__lab = {
             preload: () => m.preloadSim(buildId, sh ?? {}),
             poster: () => m.simPoster(buildId, sh ?? {}),
+            programs: () => sh?.renderer.info.programs?.length ?? -1,
           };
+          if (live) setPreloadMs(0);
           return;
         }
         if (q.has('shared') && heroBox.current) {
