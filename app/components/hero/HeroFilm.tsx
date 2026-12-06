@@ -86,6 +86,7 @@ export type HeroFilmProps = {
 };
 
 const NO_PARTS: Record<string, FilmPart> = {};
+const AXES = ['x', 'y', 'z'] as const;
 
 export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addUrl = '', comingSoon = true, onReady, poster = false, onRevealed, onFailed}: HeroFilmProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -755,11 +756,12 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     };
     const applyCamera = (dt: number) => {
       const k = camSeeded ? 0.14 : 0;
-      const keys = ['x', 'y', 'z'] as const;
-      keys.forEach((a, i) => {
+      // A plain loop: this runs every frame and should leave no garbage.
+      for (let i = 0; i < 3; i++) {
+        const a = AXES[i];
         cam.target[a] = k ? damp(cam.target[a], want.target[a], camVel[i], k, dt) : want.target[a];
         cam.pos[a] = k ? damp(cam.pos[a], want.pos[a], camVel[i + 3], k, dt) : want.pos[a];
-      });
+      }
       cam.fov = k ? damp(cam.fov, want.fov, camVel[6], k, dt) : want.fov;
       cam.sx = k ? damp(cam.sx, want.sx, camVel[7], k, dt) : want.sx;
       cam.sy = k ? damp(cam.sy, want.sy, camVel[8], k, dt) : want.sy;
@@ -789,11 +791,16 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
       return (core.length ? core : g).map((u) => u.node);
     };
     const tmpV = new THREE.Vector3();
+    // Last alpha written per caption: a hidden caption is not rewritten every
+    // frame (no strings, no style invalidation while the film moves).
+    const captionLast: number[] = [];
     const updateCaptions = (p: number) => {
       shots.forEach((shot, i) => {
         const box = captionRefs.current[i];
         if (!box) return;
         const a = ready ? captionAlpha(SEGS[i], p) : 0;
+        if (a < 0.001 && captionLast[i] === 0) return;
+        captionLast[i] = a < 0.001 ? 0 : a;
         // Opacity only: the caption stays in the accessibility tree, and the
         // page scrolls to its shot when its link takes keyboard focus.
         box.style.opacity = a.toFixed(3);
@@ -860,7 +867,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     const prevPos = new THREE.Vector3();
     const movingNodes = new Set<THREE.Object3D>();
     // Props spin about their motor's shaft; each carries the soft disc it blurs into.
-    type Spinner = {u: Unit; q0: THREE.Quaternion; axis: THREE.Vector3; centre: THREE.Vector3; dir: number; disc: THREE.Mesh; discQ: THREE.Quaternion};
+    type Spinner = {u: Unit; q0: THREE.Quaternion; axis: THREE.Vector3; centre: THREE.Vector3; dir: number; disc: THREE.Mesh; discQ: THREE.Quaternion; blades: THREE.Mesh[]};
     let spinners: Spinner[] = [];
     // Everything that turns on a shaft (bell, prop, prop nut or prop screws), from the loader.
     let rotors: Rotor[] = [];
@@ -970,7 +977,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           disc.renderOrder = 2;
           u.node.parent?.add(disc);
           movingNodes.add(disc);
-          return {u, q0, axis, centre, dir: r.dir, disc, discQ};
+          return {u, q0, axis, centre, dir: r.dir, disc, discQ, blades: meshes};
         });
       // Seated centres in parent space, for the frame's choreography.
       const parent = units[0]?.node.parent;
@@ -1289,9 +1296,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
             sp.disc.position.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(b.q0).add(sp.u.base).add(b.off);
             sp.disc.quaternion.copy(qTilt).multiply(sp.discQ);
             // The blades hide under the disc once it is dense enough to cover them.
-            sp.u.node.traverse((o) => {
-              if (o !== sp.disc && o instanceof THREE.Mesh) o.visible = blur < 0.75;
-            });
+            for (const m of sp.blades) m.visible = blur < 0.75;
           }
           // Lift follows thrust: nothing below about half throttle, and it lands
           // before the props stop.

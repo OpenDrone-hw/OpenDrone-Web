@@ -136,6 +136,14 @@ export function HomeFilm({
       for (const e of events) removeEventListener(e, onFirst);
     };
   }, [can3D, size]);
+  // The kit's product thumbnails decode in idle time, not on the step to the end.
+  const decodeKitImages = () =>
+    whenIdle(() => {
+      for (const img of Array.from(section.current?.querySelectorAll<HTMLImageElement>('.film-end img') ?? [])) {
+        img.loading = 'eager';
+        void img.decode().catch(() => {});
+      }
+    }, 4000);
   const warmSize = (key: string) => {
     if (can3D === true && key !== size) void preloadAssembly(`od${key}`, 'low').catch(() => {});
   };
@@ -330,7 +338,10 @@ export function HomeFilm({
                 addUrl={kit?.addUrl}
                 comingSoon={comingSoon}
                 poster={posterFor === size && !noPoster}
-                onRevealed={() => setPosterFor(null)}
+                onRevealed={() => {
+                  setPosterFor(null);
+                  decodeKitImages();
+                }}
                 onFailed={() => setCan3D(false)}
               />
             </Suspense>
@@ -356,6 +367,10 @@ export function HomeFilm({
 
         <div
           className="film-end"
+          // Its own layer, rastered while still invisible: the kit's
+          // thumbnails and text do not decode and paint in the frames that
+          // bring the last shot in.
+          style={{willChange: 'opacity, transform'}}
           id="build"
           onFocus={(e) => {
             // Keyboard focus only: not a click in the kit, not a tab refocus.
