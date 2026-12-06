@@ -17,29 +17,38 @@ export function adaptiveResolution(opts: {max: number; min?: number}) {
   const min = Math.min(max, opts.min ?? 1);
   let ratio = max;
   const WINDOW = 40;
-  const slow: boolean[] = [];
+  // A ring of the last WINDOW frames (1 = slow) and its running count: no
+  // allocation per frame.
+  const ring = new Uint8Array(WINDOW);
+  let filled = 0;
+  let head = 0;
+  let count = 0;
   let skip = 0;
+  const clear = () => {
+    ring.fill(0);
+    filled = head = count = 0;
+  };
   return {
     get ratio() {
       return ratio;
     },
     reset() {
       skip = 3;
-      slow.length = 0;
+      clear();
     },
     tick(dt: number) {
       if (skip > 0) {
         skip--;
         return false;
       }
-      slow.push(dt > 1 / 45);
-      if (slow.length > WINDOW) slow.shift();
-      if (slow.length < WINDOW || ratio <= min) return false;
-      let n = 0;
-      for (const x of slow) if (x) n++;
-      if (n <= WINDOW * 0.6) return false;
+      const s = dt > 1 / 45 ? 1 : 0;
+      count += s - ring[head];
+      ring[head] = s;
+      head = (head + 1) % WINDOW;
+      if (filled < WINDOW) filled++;
+      if (filled < WINDOW || ratio <= min || count <= WINDOW * 0.6) return false;
       ratio = Math.max(min, ratio - 0.25);
-      slow.length = 0;
+      clear();
       return true;
     },
   };

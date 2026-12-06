@@ -76,13 +76,19 @@ export type HeroFilmProps = {
   /** The shop is not selling yet: captions offer the launch list instead. */
   comingSoon?: boolean;
   onReady?: () => void;
+  /** A poster of the opening frame stands in front: parts land seated (no
+   *  build-in) and the canvas fades in only once the drone is complete. */
+  poster?: boolean;
+  /** The canvas has fully replaced the poster (or there was none to replace). */
+  onRevealed?: () => void;
   /** The film cannot run (load failed, context lost, frame threw): show the static page. */
   onFailed?: () => void;
 };
 
 const NO_PARTS: Record<string, FilmPart> = {};
+const AXES = ['x', 'y', 'z'] as const;
 
-export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addUrl = '', comingSoon = true, onReady, onFailed}: HeroFilmProps) {
+export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addUrl = '', comingSoon = true, onReady, poster = false, onRevealed, onFailed}: HeroFilmProps) {
   const host = useRef<HTMLDivElement>(null);
   const captionRefs = useRef<Array<HTMLDivElement | null>>([]);
   const lineRefs = useRef<Array<SVGLineElement | null>>([]);
@@ -91,6 +97,11 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
   const [beats, setBeats] = useState<BeatCopy[]>([]);
   const failedRef = useRef(onFailed);
   failedRef.current = onFailed;
+  const revealedRef = useRef(onRevealed);
+  revealedRef.current = onRevealed;
+  // Read once per mount: the poster going away must not restart the film.
+  const posterRef = useRef(poster);
+  posterRef.current = poster;
 
   useEffect(() => {
     const el = host.current;
@@ -610,6 +621,12 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
       const key = String(shotIdx);
       if (key === dimKey || !asm) return;
       dimKey = key;
+      const tDim = performance.now();
+      applyDim(shotIdx);
+      performance.measure('hero:dim', {start: tDim});
+    };
+    const applyDim = (shotIdx: number) => {
+      if (!asm) return;
       lastBright = -1;
       for (const m of [...dimmed, ...ghosted]) m.material = (m.material as THREE.Material).userData.normal ?? m.material;
       dimmed = [];
@@ -739,11 +756,12 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     };
     const applyCamera = (dt: number) => {
       const k = camSeeded ? 0.14 : 0;
-      const keys = ['x', 'y', 'z'] as const;
-      keys.forEach((a, i) => {
+      // A plain loop: this runs every frame and should leave no garbage.
+      for (let i = 0; i < 3; i++) {
+        const a = AXES[i];
         cam.target[a] = k ? damp(cam.target[a], want.target[a], camVel[i], k, dt) : want.target[a];
         cam.pos[a] = k ? damp(cam.pos[a], want.pos[a], camVel[i + 3], k, dt) : want.pos[a];
-      });
+      }
       cam.fov = k ? damp(cam.fov, want.fov, camVel[6], k, dt) : want.fov;
       cam.sx = k ? damp(cam.sx, want.sx, camVel[7], k, dt) : want.sx;
       cam.sy = k ? damp(cam.sy, want.sy, camVel[8], k, dt) : want.sy;
@@ -773,11 +791,16 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
       return (core.length ? core : g).map((u) => u.node);
     };
     const tmpV = new THREE.Vector3();
+    // Last alpha written per caption: a hidden caption is not rewritten every
+    // frame (no strings, no style invalidation while the film moves).
+    const captionLast: number[] = [];
     const updateCaptions = (p: number) => {
       shots.forEach((shot, i) => {
         const box = captionRefs.current[i];
         if (!box) return;
         const a = ready ? captionAlpha(SEGS[i], p) : 0;
+        if (a < 0.001 && captionLast[i] === 0) return;
+        captionLast[i] = a < 0.001 ? 0 : a;
         // Opacity only: the caption stays in the accessibility tree, and the
         // page scrolls to its shot when its link takes keyboard focus.
         box.style.opacity = a.toFixed(3);
@@ -844,7 +867,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     const prevPos = new THREE.Vector3();
     const movingNodes = new Set<THREE.Object3D>();
     // Props spin about their motor's shaft; each carries the soft disc it blurs into.
-    type Spinner = {u: Unit; q0: THREE.Quaternion; axis: THREE.Vector3; centre: THREE.Vector3; dir: number; disc: THREE.Mesh; discQ: THREE.Quaternion};
+    type Spinner = {u: Unit; q0: THREE.Quaternion; axis: THREE.Vector3; centre: THREE.Vector3; dir: number; disc: THREE.Mesh; discQ: THREE.Quaternion; blades: THREE.Mesh[]};
     let spinners: Spinner[] = [];
     // Everything that turns on a shaft (bell, prop, prop nut or prop screws), from the loader.
     let rotors: Rotor[] = [];
@@ -868,6 +891,8 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     })();
     discTex.colorSpace = THREE.SRGBColorSpace;
     const discMat = new THREE.MeshStandardMaterial({map: discTex, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide, roughness: 0.35, metalness: 0});
+    // A flat disc needs no separate back pass: one program, one draw per prop.
+    discMat.forceSinglePass = true;
     // Its own env map so the intensity is honoured: a haze reflects little.
     discMat.envMap = studio.env;
     discMat.envMapIntensity = 0.45;
@@ -899,11 +924,16 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
       applyExplode(units, 0);
       asm?.world.updateMatrixWorld(true);
       rotors = asm?.rotors ?? [];
-      // Turning parts pivot on the shaft, so a spring tilt never swings them off it.
+      // Turning parts pivot on the shaft, so a spring tilt never swings them off
+      // it, and start clocked where the frame loop will hold them: the first
+      // frame after load already shows the props at rest, not a frame later.
       for (const r of rotors) {
         for (const part of r.parts) {
           const body = part.unit && bodies.get(part.unit);
-          if (body) body.pivot.copy(part.pivot);
+          if (body) {
+            body.pivot.copy(part.pivot);
+            body.local.setFromAxisAngle(part.axis, spin * r.dir);
+          } else if (!part.unit) spinPart(part, spin * r.dir);
         }
       }
       spinners = rotors
@@ -947,7 +977,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           disc.renderOrder = 2;
           u.node.parent?.add(disc);
           movingNodes.add(disc);
-          return {u, q0, axis, centre, dir: r.dir, disc, discQ};
+          return {u, q0, axis, centre, dir: r.dir, disc, discQ, blades: meshes};
         });
       // Seated centres in parent space, for the frame's choreography.
       const parent = units[0]?.node.parent;
@@ -1266,9 +1296,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
             sp.disc.position.copy(sp.centre).multiply(sp.u.node.scale).applyQuaternion(b.q0).add(sp.u.base).add(b.off);
             sp.disc.quaternion.copy(qTilt).multiply(sp.discQ);
             // The blades hide under the disc once it is dense enough to cover them.
-            sp.u.node.traverse((o) => {
-              if (o !== sp.disc && o instanceof THREE.Mesh) o.visible = blur < 0.75;
-            });
+            for (const m of sp.blades) m.visible = blur < 0.75;
           }
           // Lift follows thrust: nothing below about half throttle, and it lands
           // before the props stop.
@@ -1309,7 +1337,9 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           const end = SEGS[SEGS.length - 1];
           const endIn = Math.min(1, Math.max(0, (pos - (end.travelEnd - (end.travelEnd - end.start) * 0.25)) / ((end.travelEnd - end.start) * 0.35)));
           sec.style.setProperty('--film-open', open.toFixed(3));
-          sec.style.setProperty('--film-end', endIn.toFixed(3));
+          // Never fully 0: Chrome does not raster a layer at opacity 0, so the kit
+          // panel would rasterise in the frames of the step that reveals it.
+          sec.style.setProperty('--film-end', Math.max(0.002, endIn).toFixed(3));
           sec.toggleAttribute('data-open', open > 0.4);
           sec.toggleAttribute('data-end', endIn > 0.5);
         }
@@ -1363,6 +1393,8 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     resize();
     readScroll();
     pos = target;
+    // The poster is the opening frame: only meaningful when the film opens there.
+    const posterMode = posterRef.current && target < 0.01;
     // A caption link taking keyboard focus brings its shot on screen.
     focusShot.current = (i: number) => {
       const y = secTop + holdCentre(SEGS[i]) * secSpan;
@@ -1427,7 +1459,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           if (disposed || !asm) return;
           // Build-in: cold loads play each chunk over a second, a cached
           // reload over a fraction, so nobody waits on a timeline.
-          const dur = clock < 0.4 ? 0.55 : 1.1;
+          const dur = posterMode ? 0 : clock < 0.4 ? 0.55 : 1.1;
           const s = Math.max(clock, nextStart);
           nextStart = s + dur * 0.3;
           for (const u of landed) {
@@ -1448,7 +1480,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           solveStates();
           coreCache.clear();
           dimKey = '';
-          renderer.domElement.style.opacity = '1';
+          if (!posterMode) renderer.domElement.style.opacity = '1';
           wake();
         },
       }).catch((e: unknown) => {
@@ -1474,10 +1506,28 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
             warm.add(new THREE.Mesh(o.geometry, m));
           }
         });
+        // The prop discs only show in the motor test at the end: compiled here
+        // too, or their program links on the frame the props spool up.
+        warm.add(new THREE.Mesh(discGeo, discMat));
         void renderer.compileAsync(warm, camera, scene).catch(() => {});
       }
       wake();
       onReady?.();
+      // The drone is complete and seated: the canvas fades in over the poster
+      // (CSS, 0.9 s), then the poster can go.
+      if (posterMode) {
+        // The camera framed each chunk as it landed and is still easing to the
+        // whole drone: jump it there while the canvas is hidden, so the first
+        // visible frame is the poster's.
+        camSeeded = false;
+        snap = true;
+        wake();
+        requestAnimationFrame(() => {
+          if (disposed) return;
+          renderer.domElement.style.opacity = '1';
+          setTimeout(() => !disposed && revealedRef.current?.(), 950);
+        });
+      } else revealedRef.current?.();
     })().catch((e: unknown) => fail(e));
 
     return () => {

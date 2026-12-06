@@ -154,6 +154,91 @@ vary by a factor of two between runs of the same build; read those rows as noise
 | Render on demand | 0 draw calls in 3 s on a settled page, before and after. |
 
 
+## Scroll-step hitches
+
+`node scripts/hero-assets/hero-steps.mjs [--path /lab/hero/final] [--build 3]` steps through
+a hero with the wheel (10 steps, 1.7 s apart) while Chrome traces the renderer, GPU and
+compositor threads, and prints every frame over 25 ms with what each thread did in it.
+`hero-alloc.mjs` samples allocations over the same steps. A frame over 25 ms at 60 Hz is a
+dropped frame; 33 ms is one, 50 ms two.
+
+Current film at `/`, M3 Pro, production build, 3 runs per build (before: the merge of
+`hero-final` at `f63847ae`; after: this branch):
+
+| | 5" before | 5" after | 3" before | 3" after |
+| --- | ---: | ---: | ---: | ---: |
+| p99 frame, ms (per run) | 16.8 / 16.8 / 16.8 | 16.8 / 16.8 | 16.8 / 16.8 / 16.8 | 16.8 / 16.8 / 16.8 |
+| max frame, ms (per run) | 117 / 33 / 33 | 33 / 33 | 33 / 33 / 50 | 67 / 50 / 33 |
+| frames over 25 ms in 10 steps | 3 / 1 / 1 | 1 / 2 | 1 / 1 / 4 | 2 / 1 / 2 |
+
+(One 5" after run is left out: a second probe was running on the GPU at the same time.)
+p99 is at the display rate before and after; the work was on the single long frames:
+
+| Cause (proved in the trace) | Before | Fix | After |
+| --- | --- | --- | --- |
+| Prop disc program linked on the step into the motor test (`GetProgramiv` wait 10 to 29 ms inside the frame; two programs, DoubleSide transparent) | 117 ms frame | `discMat.forceSinglePass`, disc compiled with the other variants after load | No program linked during steps (count checked per step) |
+| Kit panel at the last step: thumbnails decoded (66 ms) and the panel rastered (62 to 79 ms GPU) in the step's frames | 50 to 67 ms | Panel on its own layer, `--film-end` never exactly 0 (Chrome skips raster at opacity 0), thumbnails `decode()`d in idle after the reveal | Not seen in the clean runs |
+| Props and bells clocked a frame late after load (spinner offsets applied after the poses) | visible as a prop jump during the poster fade | Clocked in `prepareSpinners` | 15 px differ during the fade |
+| Major GC (incremental marking with embedder tracing, 30 to 100 ms) | about once per 10 steps | Per-frame closures and caption rewrites removed (garbage 115 to 102 MB per 10 steps) | Still about once per 10 steps |
+| First step of the film (33 to 50 ms, small style and raster work, no script) | every run | not found | every run |
+
+The remaining GC: most garbage is three.js's uniform uploads per draw call (`setValueM4`,
+`setValueM3`, about 50 of the 102 MB), so it scales with the 226 draw calls of the wide
+shots. Fewer draw calls (instancing the fasteners, which today each move on their own in the
+explode) is the next lever; the frame loop's own garbage is now small.
+
+## Hero-final fixes
+
+From Chrome traces of wheel steps through `/lab/hero/final` (`hero-steps.mjs --path
+/lab/hero/final`, 9 stops at 2.2 s, both builds) and program counts per step. These live in
+`app/components/hero-final/` (core and sim agents' files); each line says what the trace
+showed and the change. Line numbers are at `af8a7f7e` (hero-final).
+
+| # | Where | Seen in the trace | Change |
+| --- | --- | --- | --- |
+| 1 | `DroneHero.tsx:219`, `final.css:589` (`.hf-fly-bg`) | kit to fly: one 483 ms frame, all GPU raster (`RasterDecoderImpl::DoEndRaster` 519 ms). The still mounts at the kit stop and is drawn at 160% of a full-screen box at DPR 2 (about 3900x2400 px), its opacity driven by a CSS variable every frame | Mount the `<img>` from the first idle callback (not at `active >= KIT`), `await img.decode()` before it can show, draw it at 100% and scale with `transform: scale(1.6)` on a layer with `will-change: opacity, transform`, so it is rastered once at its own size and only composited after |
+| 2 | `sim/index.ts:278-330` (`simPoster`) via `SimStop.tsx:26-51` | 150 to 166 ms `FireIdleCallback` at the fly stop, plus 25 to 45 ms `SharedImageStub::OnCreateSharedImage` twice on the GPU: the poster resizes the film's own drawing buffer to the window and back, and reads it back synchronously (`toDataURL`) | Render into a `WebGLRenderTarget` of at most 960x600, read it with `renderer.readRenderTargetPixelsAsync`, encode on an `OffscreenCanvas` (`convertToBlob` then `FileReader` to a data URL); never call `setSize`/`setPixelRatio` on the shared renderer |
+| 3 | `DroneHero.tsx:114-120` (`warmSim` at `active >= KIT`), `sim/index.ts:195-209` (`preloadSim`) | thrust to kit, 0.6 s after arrival: a 57 ms microtask with `GetProgramiv` waits (16 ms): `preloadSim` compiles about 30 sim programs on the shared renderer (programs 15 to 32 at that step, 32 to 46 two steps later) and its continuation does the first use in one task | Start warming at the gyro stop, one step per stop at rest (`engine.busy === false` for 300 ms): (a) `import('./sim')`; (b) build world and drone clone; (c) `compileAsync`; (d) the poster. Each step in its own idle callback, skipped and retried if the film starts moving. Do not await the compile and the first use in the same task |
+| 4 | `scene/engine.ts:45` (`loop: {..., runs: 5}`) | The FC (gyro) stop keeps rendering for about 13 s after arrival (5 runs of 1.4 s plus 1.1 s gaps, `updateSignal` returns moving until the last run ends): the critic's 23k draw calls/s at +10 s | `runs: 2` (the manoeuvre ends at 4.2 s anyway, `motion.ts:64`), or hold the last run's lit state and stop rendering after `MANOEUVRE_END + 1` |
+| 5 | `backdrop/Backdrop.tsx:96-97` and `:107-113` | Every stop with a sheet resizes the backdrop canvas (`cv.width =`, a new full-screen 2D buffer) and redraws it every frame for 1.5 s while the camera moves: raster and upload on the GPU in the frames of the step | Size the canvas only on resize; draw each sheet once (into the canvas while it is at opacity 0, or an offscreen canvas per sheet in idle time) and reveal it with a composited opacity or `clip-path` transition, not per-frame redraws |
+| 6 | `backdrop/Backdrop.tsx:58-66` (copper masks set on first `show`), `final.css:70-80` | The copper layers (6 x `mask-image` of 1024 px webp on 3D-transformed boxes) get their masks the first time the gyro stop shows them: image decode and mask raster land in the step's frames (the likely cause of the critic's 361 ms CRSF to FC stall; my runs did not reproduce that one) | Set the mask URLs in `prefetch()` and decode them there (`new Image()` + `decode()`), give `.hf-copper__layer` `will-change: transform, opacity` so the masked layers are rastered while still at opacity 0, before the stop |
+| 7 | `final.css:299` (`.hf-inset`, `backdrop-filter: blur(8px)`) | Not seen as a stall in these traces; a blurred backdrop re-filters the canvas under it on every frame the canvas changes, a steady GPU cost while the inset shows | Drop the blur and use the existing 78% background alone (or an opaque panel); the inset sits on a dark area |
+| 8 | `final.css:103` (`.hf-sub`, `box-shadow: 0 0 36px 26px`) | Not seen as a stall in these traces; a large blurred shadow over the canvas repaints when the cover fades | Replace with a radial-gradient background on the element (painted once) |
+
+The current film needed two of the same fixes (prop disc program compiled on first spin;
+first frame after load drawn before the rotors were clocked); both are in `hero/HeroFilm.tsx`.
+Main-thread garbage collection still costs a 30 to 70 ms frame about once per 10 steps on
+both heroes: most garbage is three.js's per-draw uniform uploads (`setValueM4` and
+`setValueM3` in the allocation profile, proportional to draw calls), so fewer draw calls is
+the lever, not code in the frame loop.
+
+## Poster for the first screen
+
+`public/models/od<N>/poster.webp`: the film's opening frame, the drone and its floor glow on
+transparency, 1512x945 (16:10), about 55 KB each. Made by the film itself, so the canvas
+replaces it without a jump: `node scripts/hero-assets/poster.mjs --out /tmp/posters` (a
+production preview must run) then `python3 scripts/hero-assets/poster.py /tmp/posters
+public/models`. Regenerate whenever the models, studio, shot framing or the opening shot
+change.
+
+The current film (`HomeFilm`): the `<img>` is in the server HTML (`width=1512 height=945`,
+`object-fit: cover`, `fetchpriority=high`, same box as the canvas, below it), CLS 0.
+`HeroFilm` with `poster` seats every part as its chunk lands (no build-in), snaps the camera
+to the complete drone while the canvas is still hidden, then fades the canvas in (0.9 s) and
+calls `onRevealed`, where the poster is removed. Measured on a 10 Mbit/s link: the poster is
+on screen from the first paint, and from the canvas' first visible frame to the end of the
+fade fewer than 20 pixels differ from the poster by more than 40 levels (the poster is 1x, so
+edges are softer until the canvas covers it). Chrome reports the cover text as LCP, not the
+poster (it is a full-viewport image, which LCP treats as a background); either way the
+first screen's largest paint is no longer waiting on WebGL.
+
+For the final hero: render the same `<img>` (or its own cover frame made the same way from
+its engine) in the server HTML behind the canvas, skip any build-in when it is shown,
+reveal the canvas only once the drone is complete with the camera snapped to the opening
+framing, crossfade by fading the canvas in (never the image out, or the two half-transparent
+layers dip in brightness), then unmount the image. Show it only when the page opens at the
+first stop; a deep link or restored scroll skips it.
+
 ## Loading schedule for the final hero
 
 The rule: the first screen needs the brand cover and the assembled drone, nothing else.
