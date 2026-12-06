@@ -399,6 +399,7 @@ export class Engine {
       .finally(() => {
         this.uploadAll();
         vis();
+        this.rehearse();
         this.hooks.onReady?.();
         this.wake();
       });
@@ -435,6 +436,34 @@ export class Engine {
     r.setViewport(vp);
     this.dirtyFrame = true;
     for (const o of culled) o.frustumCulled = true;
+  }
+
+  /**
+   * Draws every stop's x-ray state once into a 1x1 viewport before the film is
+   * shown: the glass and depth variants a stop needs are linked now, not on the
+   * first frame of the first move (they were, on the cover to radio move).
+   */
+  private rehearse() {
+    if (this.disposed) return;
+    const r = this.renderer;
+    const vp = r.getViewport(new THREE.Vector4());
+    r.setViewport(0, 0, 1, 1);
+    this.lines.visible = true;
+    for (const s of this.stops) {
+      this.xray.update(s, s, 1, 10);
+      // Chip glows and radio rings too, hidden on the cover.
+      const undo = this.setAllVisible();
+      r.render(this.scene, this.camera);
+      undo();
+    }
+    // Back to where the film is (the cover on a fresh load).
+    const i0 = Math.min(LAST - 1, Math.floor(this.pos));
+    const f = clamp01(this.pos - i0);
+    this.xray.update(this.stops[i0], this.stops[i0 + 1], f, 10);
+    // The next frame sets the signal's visibility for the stop the film is on.
+    this.lines.visible = false;
+    r.setViewport(vp);
+    this.dirtyFrame = true;
   }
 
   /** Makes every mesh visible for a compile pass; returns the undo. */
