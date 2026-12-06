@@ -154,6 +154,39 @@ vary by a factor of two between runs of the same build; read those rows as noise
 | Render on demand | 0 draw calls in 3 s on a settled page, before and after. |
 
 
+## Scroll-step hitches
+
+`node scripts/hero-assets/hero-steps.mjs [--path /lab/hero/final] [--build 3]` steps through
+a hero with the wheel (10 steps, 1.7 s apart) while Chrome traces the renderer, GPU and
+compositor threads, and prints every frame over 25 ms with what each thread did in it.
+`hero-alloc.mjs` samples allocations over the same steps. A frame over 25 ms at 60 Hz is a
+dropped frame; 33 ms is one, 50 ms two.
+
+Current film at `/`, M3 Pro, production build, 3 runs per build (before: the merge of
+`hero-final` at `f63847ae`; after: this branch):
+
+| | 5" before | 5" after | 3" before | 3" after |
+| --- | ---: | ---: | ---: | ---: |
+| p99 frame, ms (per run) | 16.8 / 16.8 / 16.8 | 16.8 / 16.8 | 16.8 / 16.8 / 16.8 | 16.8 / 16.8 / 16.8 |
+| max frame, ms (per run) | 117 / 33 / 33 | 33 / 33 | 33 / 33 / 50 | 67 / 50 / 33 |
+| frames over 25 ms in 10 steps | 3 / 1 / 1 | 1 / 2 | 1 / 1 / 4 | 2 / 1 / 2 |
+
+(One 5" after run is left out: a second probe was running on the GPU at the same time.)
+p99 is at the display rate before and after; the work was on the single long frames:
+
+| Cause (proved in the trace) | Before | Fix | After |
+| --- | --- | --- | --- |
+| Prop disc program linked on the step into the motor test (`GetProgramiv` wait 10 to 29 ms inside the frame; two programs, DoubleSide transparent) | 117 ms frame | `discMat.forceSinglePass`, disc compiled with the other variants after load | No program linked during steps (count checked per step) |
+| Kit panel at the last step: thumbnails decoded (66 ms) and the panel rastered (62 to 79 ms GPU) in the step's frames | 50 to 67 ms | Panel on its own layer, `--film-end` never exactly 0 (Chrome skips raster at opacity 0), thumbnails `decode()`d in idle after the reveal | Not seen in the clean runs |
+| Props and bells clocked a frame late after load (spinner offsets applied after the poses) | visible as a prop jump during the poster fade | Clocked in `prepareSpinners` | 15 px differ during the fade |
+| Major GC (incremental marking with embedder tracing, 30 to 100 ms) | about once per 10 steps | Per-frame closures and caption rewrites removed (garbage 115 to 102 MB per 10 steps) | Still about once per 10 steps |
+| First step of the film (33 to 50 ms, small style and raster work, no script) | every run | not found | every run |
+
+The remaining GC: most garbage is three.js's uniform uploads per draw call (`setValueM4`,
+`setValueM3`, about 50 of the 102 MB), so it scales with the 226 draw calls of the wide
+shots. Fewer draw calls (instancing the fasteners, which today each move on their own in the
+explode) is the next lever; the frame loop's own garbage is now small.
+
 ## Hero-final fixes
 
 From Chrome traces of wheel steps through `/lab/hero/final` (`hero-steps.mjs --path

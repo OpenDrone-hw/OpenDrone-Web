@@ -1337,7 +1337,9 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           const end = SEGS[SEGS.length - 1];
           const endIn = Math.min(1, Math.max(0, (pos - (end.travelEnd - (end.travelEnd - end.start) * 0.25)) / ((end.travelEnd - end.start) * 0.35)));
           sec.style.setProperty('--film-open', open.toFixed(3));
-          sec.style.setProperty('--film-end', endIn.toFixed(3));
+          // Never fully 0: Chrome does not raster a layer at opacity 0, so the kit
+          // panel would rasterise in the frames of the step that reveals it.
+          sec.style.setProperty('--film-end', Math.max(0.002, endIn).toFixed(3));
           sec.toggleAttribute('data-open', open > 0.4);
           sec.toggleAttribute('data-end', endIn > 0.5);
         }
