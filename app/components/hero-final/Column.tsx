@@ -2,6 +2,7 @@ import {HeroWordmark} from '~/components/HeroWordmark';
 import type {HeroBuild} from '~/lib/hero-build';
 import {STOPS} from './story';
 import {buyCopy, copyFor, coverCopy} from './content';
+import {manifest} from './drones';
 import {BuyRow, Kit, Picker, partFor} from './parts';
 
 /*
@@ -12,11 +13,9 @@ import {BuyRow, Kit, Picker, partFor} from './parts';
  */
 
 const STILLS = new Set(['open', 'link', 'crsf', 'gyro', 'dshot', 'phase', 'thrust']);
-/** Cover still heights at 900 px wide (each is cropped to its drone). */
-const COVER_H: Record<string, number> = {od5: 547, od3: 687};
 const still = (model: string, id: string) => (STILLS.has(id) ? `/hero-final/${model}-${id}.webp` : null);
 
-export function Column({model, kit, comingSoon, size, onSize, actions}: {model: string; kit: HeroBuild | null; comingSoon: boolean; size: string; onSize: (s: string) => void; actions: React.ReactNode}) {
+export function Column({model, kit, comingSoon, size, onSize, actions}: {model: string; kit: HeroBuild | null; comingSoon: boolean; size: string; onSize?: (s: string) => void; actions: React.ReactNode}) {
   const cover = coverCopy(model);
   const buy = buyCopy(model);
   const stops = STOPS.map((s) => ({s, c: copyFor(model, s.id)})).filter((x) => x.c);
@@ -27,8 +26,8 @@ export function Column({model, kit, comingSoon, size, onSize, actions}: {model: 
           <HeroWordmark progress={1} className="is-filled" />
         </h1>
         <p className="film-open__line">{cover.line}</p>
-        <img className="hf-col__hero" src={still(model, 'open')!} alt="The assembled drone, seen from above at the front corner" width={900} height={COVER_H[model] ?? 600} fetchPriority="high" />
-        <Picker size={size} onSize={onSize} className="hf-col__sizes" />
+        <img className="hf-col__hero" src={still(model, 'open')!} alt="The assembled drone, seen from above at the front corner" width={900} height={manifest(model).coverStillH} fetchPriority="high" />
+        {onSize ? <Picker size={size} onSize={onSize} className="hf-col__sizes" /> : null}
         {actions}
         <p className="film-open__note">{buy.partsNotRtf}</p>
       </header>

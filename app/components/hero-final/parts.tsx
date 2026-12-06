@@ -4,6 +4,7 @@ import {AddToCartButton} from '~/components/AddToCartButton';
 import {HeroBuildGuide} from '~/components/HeroBuildGuide';
 import {HeroBuildChoice} from '~/components/HeroBuildChoice';
 import {HERO_AIRFRAMES} from '~/lib/hero-airframes';
+import {droneBySize} from './drones';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import type {HeroBuild, HeroBuildPart} from '~/lib/hero-build';
 import type {BuildRole} from '~/lib/build-recommendations';
@@ -66,7 +67,7 @@ export function Kit({build}: {build: HeroBuild | null}) {
 export function Picker({size, onSize, className}: {size: string; onSize: (s: string) => void; className: string}) {
   return (
     <div className={className} role="group" aria-label="Drone">
-      {HERO_AIRFRAMES.map((a) => (
+      {HERO_AIRFRAMES.filter((a) => droneBySize(a.key)).map((a) => (
         <button key={a.key} type="button" className={`film-size${a.key === size ? ' is-active' : ''}`} aria-pressed={a.key === size} onClick={() => onSize(a.key)}>
           {a.label}
         </button>

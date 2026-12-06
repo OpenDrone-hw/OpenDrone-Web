@@ -16,13 +16,32 @@ let simModule: Promise<SimModule> | null = null;
 const loadSim = () => (simModule ??= import('./sim'));
 
 /** What the sim borrows from the film: its WebGL renderer and the loaded drone. */
-export type SimHost = {renderer: THREE.WebGLRenderer; assembly: Assembly | null; pause(on: boolean): void};
+export type SimHost = {renderer: THREE.WebGLRenderer; assembly: Assembly | null; busy: boolean; pause(on: boolean): void};
 
-/** Idle-time warm-up: the chunk, then the sim's world and shaders on the film's own renderer and model. */
-export function warmSim(buildId: string, host: SimHost | null) {
+/**
+ * Idle-time warm-up: the chunk, then the sim's world and shaders on the
+ * film's own renderer and model, then the poster for the last stop (the sim's
+ * first frame), rendered only while the film is at rest.
+ */
+export function warmSim(buildId: string, host: SimHost | null, onPoster?: (url: string) => void) {
+  const idle = (fn: () => void, t = 6000) => ('requestIdleCallback' in window ? requestIdleCallback(fn, {timeout: t}) : setTimeout(fn, 1500));
+  const share = () => (host ? {renderer: host.renderer, assets: host.assembly ?? undefined} : {});
+  const poster = (m: SimModule, tries = 0) => {
+    if (host?.busy && tries < 40) {
+      setTimeout(() => idle(() => poster(m, tries + 1), 2000), 500);
+      return;
+    }
+    void m
+      .simPoster(buildId, {...share(), width: Math.min(1920, innerWidth), height: Math.min(1200, innerHeight)})
+      .then((url) => url && onPoster?.(url))
+      .catch(() => {});
+  };
   const go = () =>
     void loadSim()
-      .then((m) => m.preloadSim(buildId, host ? {renderer: host.renderer, assets: host.assembly ?? undefined} : {}))
+      .then(async (m) => {
+        await m.preloadSim(buildId, share());
+        idle(() => poster(m));
+      })
       .catch(() => {});
   if ('requestIdleCallback' in window) requestIdleCallback(go, {timeout: 6000});
   else setTimeout(go, 1500);

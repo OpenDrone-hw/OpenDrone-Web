@@ -1,7 +1,7 @@
 import {forwardRef, useEffect, useImperativeHandle, useRef} from 'react';
 import {drawPlacements, loadSheet, type LineSheet} from './lines';
 import type {Backdrop as BackdropDef} from '../story';
-import {droneOf} from '../content';
+import {manifest} from '../drones';
 
 /*
  * The flare behind the drone: the real KiCad drawing of the board the story is
@@ -43,8 +43,7 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
     ref,
     () => ({
       prefetch(m: string) {
-        const d = droneOf(m);
-        for (const path of Object.values(d.sheets)) idle(() => void loadSheet(sheetUrl(path)).catch(() => {}));
+        for (const path of Object.values(manifest(m).sheets)) idle(() => void loadSheet(sheetUrl(path)).catch(() => {}));
       },
       parallax(x: number, y: number) {
         const el = root.current;
@@ -58,7 +57,7 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
         if (def?.copper && !cu.dataset.loaded) {
           // The layer images load the first time the copper is asked for.
           cu.dataset.loaded = '1';
-          const art = droneOf(model).art.fc;
+          const art = manifest(model).boards.fc.art;
           cu.querySelectorAll<HTMLElement>('[data-layer]').forEach((el) => {
             const url = `url(/boards/${art}/layer-${el.dataset.layer}-w1024.webp)`;
             el.style.maskImage = url;
@@ -66,7 +65,7 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
           });
         }
         cu.toggleAttribute('data-on', Boolean(def?.copper));
-        const path = def?.sheet ? droneOf(model).sheets[def.sheet] : null;
+        const path = def?.sheet ? manifest(model).sheets[def.sheet] : null;
         const k = path ? `${model}:${path}` : '';
         if (k === st.key) return;
         st.key = k;

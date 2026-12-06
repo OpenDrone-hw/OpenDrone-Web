@@ -589,6 +589,14 @@ html.hf-snap footer {
   opacity: var(--hf-fly);
   pointer-events: none;
 }
+.hf-fly-bg.is-poster {
+  /* The sim's own first frame, drone included: the film's drone gives way to it. */
+  width: 100%;
+  height: 100%;
+}
+.hf-film:has(.hf-fly-bg.is-poster) .hf-canvas {
+  opacity: calc(1 - var(--hf-fly));
+}
 .hf-fly__sim {
   position: absolute;
   inset: 0;

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import {loadAssembly, spinPart, type Assembly, type Rotor, type Unit} from '~/components/hero/assets';
 import {dressStudio} from '~/components/hero/studio';
 import {LAST, LEG_STOP, STOPS, isStory, stopIndex, type Leg, type SceneClass, type StopDef} from '../story';
-import {boardData, droneOf, type BoardRole} from '../content';
+import {boardData, type BoardRole} from '../content';
+import {manifest, stopFor, type DroneManifest} from '../drones';
 import {ChipLayer} from './chips';
 import {HeadPoints, SignalLines, type Track} from './glow';
 import {bellPerStep, commutationRate, manoeuvre, MANOEUVRE_END, MAX_RATE, phaseState} from './motion';
@@ -66,6 +67,9 @@ type Spin = {rotor: Rotor; ch: number; dir: number};
 
 export class Engine {
   readonly renderer: THREE.WebGLRenderer;
+  private m: DroneManifest;
+  /** The shared stops with this drone's framing applied. */
+  private stops: StopDef[];
   private paused = false;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(24, 1, 0.001, 50);
@@ -150,7 +154,9 @@ export class Engine {
     private model: string,
     private hooks: EngineHooks,
   ) {
-    this.propClock = Math.PI / 3 - 0.45 + (PROP_CLOCK[model] ?? 0);
+    this.m = manifest(model);
+    this.stops = STOPS.map((s) => stopFor(this.m, s));
+    this.propClock = Math.PI / 3 - 0.45 + (this.m.propClock ?? 0);
     const r = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
     this.renderer = r;
     r.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
@@ -393,7 +399,8 @@ export class Engine {
     for (const u of this.units) this.xray.dress(u.node, classOf(u), (m) => classOf(u) === 'prop' && this.propMeshes.push(m));
 
     // Boards and their chips (placed while every node is seated).
-    const board = (role: BoardRole) => this.units.find((u) => u.kind === role);
+    // Each role's board is the unit the manifest names (an all-in-one carries two roles).
+    const board = (role: BoardRole) => this.units.find((u) => u.kind === this.m.boards[role].unit);
     for (const role of ['rx', 'fc', 'esc'] as const) {
       const u = board(role);
       if (!u) continue;
@@ -403,7 +410,8 @@ export class Engine {
     }
     this.fcUnits = asm.groups.fc?.map((id) => asm.units.get(id)).filter((u): u is Unit => Boolean(u)) ?? this.byKind('fc');
     const escU = board('esc');
-    if (escU) {
+    // A stacked FC lifts off its ESC to show the DShot wires; one board carrying both does not.
+    if (escU && board('fc') !== escU) {
       const s = this.boxOf([escU.node]).getSize(new THREE.Vector3());
       this.liftDist = Math.max(s.x, s.z) * 0.42;
     }
@@ -451,13 +459,14 @@ export class Engine {
 
     const radio = role(rx, 'radio');
     const rxMcu = rx.chips.findIndex((c) => c.group === 'mcu');
-    const ufl = rx.index('J1');
-    const txPad = rx.index('TP2');
+    const P = this.m.path;
+    const ufl = rx.index(P.antenna);
+    const txPad = rx.index(P.rxTx);
     const fcMcu = role(fc, 'mcu');
     const imu = role(fc, 'imu');
-    const fcRx = fc.index('J44.1');
+    const fcRx = fc.index(P.fcRx);
     const escConn = esc.chips.findIndex((c) => c.group === 'fc-link');
-    const fcConn = fc.index('P1');
+    const fcConn = fc.index(P.fcEsc);
 
     // Antenna: its farthest point from the receiver is the tip.
     const rxBox = this.boxOf([rx.node]);
@@ -524,7 +533,7 @@ export class Engine {
 
     // DShot: MCU to each motor pad, down through the connector to that channel's AT32F421.
     const escMcus = esc.chips.map((c, i) => ({c, i})).filter(({c}) => c.group === 'mcu');
-    const pads = ['J35.1', 'J37.1', 'J39.1', 'J41.1'];
+    const pads = P.motorPads;
     const escConnP = escConn >= 0 ? at(esc, escConn) : null;
     const fcConnP = fcConn >= 0 ? at(fc, fcConn) : null;
     escMcus.forEach(({c, i}) => {
@@ -692,7 +701,7 @@ export class Engine {
   }
   private solveFraming() {
     if (!this.asm) return;
-    this.frames = STOPS.map((s) => {
+    this.frames = this.stops.map((s) => {
       this.applyLift(s.lift);
       this.asm!.world.updateMatrixWorld(true);
       if (s.focus) this.select(s.focus, s);
@@ -731,8 +740,8 @@ export class Engine {
     const i = Math.min(LAST - 1, Math.floor(p));
     const raw = clamp01(p - i);
     const t = easeInOut(raw);
-    const A = STOPS[i];
-    const B = STOPS[i + 1];
+    const A = this.stops[i];
+    const B = this.stops[i + 1];
     const FA = this.frames[i];
     const FB = this.frames[i + 1];
     let dist = Math.exp(THREE.MathUtils.lerp(Math.log(this.fitDistance(FA, A)), Math.log(this.fitDistance(FB, B)), t));
@@ -788,10 +797,10 @@ export class Engine {
   private legLevel(leg: Leg, near: number) {
     if (!isStory(near)) return 0;
     const first = LEG_STOP[leg];
-    if (STOPS[near].legs.includes(leg)) return LEVEL.active;
+    if (this.stops[near].legs.includes(leg)) return LEVEL.active;
     // The loop runs again at the thrust stop: between, it stays lit as past.
     // At the ESC stop only the active path stays: the rest of the signal steps far back.
-    if (STOPS[near].action === 'commutate') return first < near ? 0.07 : LEVEL.ahead;
+    if (this.stops[near].action === 'commutate') return first < near ? 0.07 : LEVEL.ahead;
     return first < near ? LEVEL.past : LEVEL.ahead;
   }
 
@@ -841,11 +850,11 @@ export class Engine {
       this.arrived = near;
       this.arrivedAt = this.clock;
       // The inset starts on the step the followed motor is on, so bell and steps agree.
-      if (STOPS[near].action === 'commutate') this.shownElec = Math.floor(this.elec[this.focusCh]);
+      if (this.stops[near].action === 'commutate') this.shownElec = Math.floor(this.elec[this.focusCh]);
     }
     if (!settled && Math.abs(pos - this.arrived) > 0.25) this.arrived = -1;
     const since = this.arrived >= 0 ? this.clock - this.arrivedAt : -1;
-    const stop = STOPS[near];
+    const stop = this.stops[near];
 
     // Overlay state for the page's CSS.
     const sec = this.section.style;
@@ -867,8 +876,8 @@ export class Engine {
     if (this.ready) {
       const i0 = Math.min(LAST - 1, Math.floor(pos));
       const f = clamp01(pos - i0);
-      const A = STOPS[i0];
-      const B = STOPS[i0 + 1];
+      const A = this.stops[i0];
+      const B = this.stops[i0 + 1];
       if (this.xray.update(A, B, f, dt)) moving = true;
       const liftGoal = THREE.MathUtils.lerp(A.lift, B.lift, smooth(f));
       this.liftK = damp(this.liftK, liftGoal, this.liftVel, 0.25, dt);
@@ -928,7 +937,7 @@ export class Engine {
     this.hooks.commutation?.(this.shownStep(), this.rate > SHOWN_MAX + 0.5, stop.action === 'commutate');
 
     // Bells, props and nuts turn together, one angle per rotor.
-    const per = bellPerStep(droneOf(this.model).polePairs);
+    const per = bellPerStep(this.m.motor.polePairs);
     for (const s of this.spins) {
       const ang = this.propClock + this.elec[s.ch] * per;
       for (const p of s.rotor.parts) spinPart(p, ang * s.dir);
@@ -1109,8 +1118,9 @@ export class Engine {
       const layer = this.chips[d.board];
       if (!layer || k >= this.labelItems.length) return;
       const focus = this.focusCh + 1;
+      const ref = d.path ? this.m.path[d.path] : d.ref;
       const i = layer.chips.findIndex((c) =>
-        d.ref ? c.ref === d.ref : c.group === d.group && (d.board !== 'esc' || c.channel === undefined || c.channel === focus) && (d.high === undefined || c.highSide === d.high),
+        ref ? c.ref === ref : c.group === d.group && (d.board !== 'esc' || c.channel === undefined || c.channel === focus) && (d.high === undefined || c.highSide === d.high),
       );
       if (i < 0) return;
       const c = layer.chips[i];
@@ -1151,6 +1161,10 @@ export class Engine {
   /** The loaded assembly once every chunk is in (the simulator clones it). */
   get assembly(): Assembly | null {
     return this.ready ? this.asm : null;
+  }
+  /** True while the film is drawing frames (a poster render waits for rest). */
+  get busy() {
+    return this.running;
   }
   /** The simulator borrows the renderer: the film stops drawing until it is handed back. */
   pause(on: boolean) {

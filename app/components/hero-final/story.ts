@@ -21,8 +21,8 @@ export type StopId = 'open' | 'link' | 'crsf' | 'gyro' | 'dshot' | 'phase' | 'th
 /** What the faint drawing behind the drone shows at a stop. */
 export type Backdrop = {sheet?: 'rx' | 'fc-imu' | 'fc-mcu' | 'esc'; copper?: boolean};
 
-/** A chip to name: by group on a board (on the ESC, the focus channel's), or by ref; text overrides the part number. */
-export type ChipLabel = {board: 'rx' | 'fc' | 'esc'; group?: string; ref?: string; text?: string; high?: boolean};
+/** A chip to name: by group on a board (on the ESC, the followed channel's), by ref, or by the manifest's path ref; text overrides the part number. */
+export type ChipLabel = {board: 'rx' | 'fc' | 'esc'; group?: string; ref?: string; path?: 'antenna' | 'rxTx' | 'fcRx' | 'fcEsc'; text?: string; high?: boolean};
 
 export type StopDef = {
   id: StopId;
@@ -63,7 +63,7 @@ const SOLID = {shell: 1, motor: 1, prop: 1};
 export const STOPS: StopDef[] = [
   {id: 'open', frame: [], yaw: 2.58, pitch: 0.66, fov: 24, fill: 1.1, shift: [0.02, 0.15], solid: SOLID, lift: 0, legs: []},
   {id: 'link', frame: ['kind:rx'], yaw: 2.3, pitch: 1.0, fov: 16, fill: 0.36, shift: [0.34, -0.02], solid: GLASS, lit: ['rx'], lift: 0, legs: ['ant', 'rx'], labels: [{board: 'rx', group: 'radio'}, {board: 'rx', group: 'mcu'}], backdrop: {sheet: 'rx'}, role: 'receiver', rail: 'Radio'},
-  {id: 'crsf', frame: ['kind:rx', 'kind:fc'], yaw: -2.75, pitch: 0.85, fov: 18, fill: 0.78, shift: [0.34, -0.02], solid: GLASS, lit: ['rx', 'fc'], lift: 0, legs: ['crsf'], labels: [{board: 'rx', ref: 'TP2', text: 'RX TX pad'}, {board: 'fc', ref: 'J44.1', text: 'FC UART RX'}], backdrop: {sheet: 'fc-mcu'}, rail: 'Receiver'},
+  {id: 'crsf', frame: ['kind:rx', 'kind:fc'], yaw: -2.75, pitch: 0.85, fov: 18, fill: 0.78, shift: [0.34, -0.02], solid: GLASS, lit: ['rx', 'fc'], lift: 0, legs: ['crsf'], labels: [{board: 'rx', path: 'rxTx', text: 'RX TX pad'}, {board: 'fc', path: 'fcRx', text: 'FC UART RX'}], backdrop: {sheet: 'fc-mcu'}, rail: 'Receiver'},
   {id: 'gyro', frame: ['kind:fc'], yaw: 2.3, pitch: 1.02, fov: 16, fill: 0.42, shift: [0.34, 0], solid: GLASS, lit: ['fc'], lift: 0, legs: ['loop'], labels: [{board: 'fc', group: 'mcu'}, {board: 'fc', group: 'imu'}], action: 'imu', backdrop: {sheet: 'fc-imu', copper: true}, role: 'flight-controller', rail: 'FC'},
   {id: 'dshot', frame: ['kind:fc', 'kind:esc'], yaw: 2.05, pitch: 0.36, fov: 16, fill: 0.6, shift: [0.34, 0], solid: GLASS, lit: ['fc', 'esc'], lift: 1, legs: ['dshot'], labels: [{board: 'fc', group: 'mcu'}, {board: 'esc', group: 'mcu'}], backdrop: {sheet: 'esc'}, role: 'esc', rail: 'ESC'},
   {id: 'phase', frame: ['kind:esc', 'motor:side'], focus: 'motor:side', yaw: 1.85, pitch: 0.78, fov: 18, fill: 0.74, shift: [0.22, 0.14], solid: {shell: 0, motor: 1, prop: 0}, lit: ['esc', 'motor'], lift: 1.9, legs: ['drive', 'phase'], labels: [{board: 'esc', group: 'gate-driver'}, {board: 'esc', group: 'fet', high: true, text: 'High-side MOSFET'}], action: 'commutate', backdrop: {sheet: 'esc'}, role: 'motors', rail: 'Motor'},

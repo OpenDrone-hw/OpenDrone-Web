@@ -5,7 +5,7 @@ import {resolveHeroBuilds, type HeroBuild} from '~/lib/hero-build';
 import {parseBuilds} from '~/lib/build-recommendations';
 import buildsJson from '../../content/builds.json';
 import {fetchDiscordCounts} from '~/lib/discord-community';
-import {FinalHero} from '~/components/hero-final/FinalHero';
+import {DroneHero} from '~/components/hero-final/DroneHero';
 import '../styles/routes/home.css';
 
 /*
@@ -33,5 +33,5 @@ export async function loader({context}: Route.LoaderArgs) {
 
 export default function FinalLab() {
   const {heroBuilds, discord} = useLoaderData<typeof loader>();
-  return <FinalHero heroBuilds={heroBuilds} discord={discord} />;
+  return <DroneHero heroBuilds={heroBuilds} discord={discord} />;
 }

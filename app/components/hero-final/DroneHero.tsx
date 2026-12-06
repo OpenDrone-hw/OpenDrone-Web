@@ -9,12 +9,13 @@ import {Socials} from '~/components/Socials';
 import {CommunitySection} from '~/components/Discord';
 import {OpenHardwareLedger} from '~/components/MobileHome';
 import {hasHardwareWebGL} from '~/components/hero/HomeFilm';
-import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
+import {HERO_AIRFRAMES, buildSizeFromSearch} from '~/lib/hero-airframes';
 import {formatPrice} from '~/lib/catalog';
 import type {HeroBuild} from '~/lib/hero-build';
 import type {DiscordCounts} from '~/lib/discord-community';
 import {RAIL, STOPS, isStory, stopIndex} from './story';
-import {buyCopy, copyFor, coverCopy, buildOf} from './content';
+import {buyCopy, copyFor, coverCopy} from './content';
+import {DEFAULT_DRONE, droneById, droneBySize, manifest} from './drones';
 import {BuyRow, Kit, Picker, kitTotal, partFor} from './parts';
 import {Backdrop, type BackdropHandle} from './backdrop/Backdrop';
 import {ImuInset, type ImuHandle} from './overlay/ImuInset';
@@ -49,15 +50,22 @@ const subscribeMq = (q: string) => (cb: () => void) => {
 const subReduced = subscribeMq('(prefers-reduced-motion: reduce)');
 const subPhone = subscribeMq(PHONE_QUERY);
 
-export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; discord: Promise<DiscordCounts | null>}) {
+/**
+ * One drone's hero, driven by its manifest (drones.ts). `drone` fixes the
+ * drone (a drone's own page); without it the visitor picks, starting from
+ * `?build=<size>` or the first drone.
+ */
+export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]; discord: Promise<DiscordCounts | null>; drone?: string}) {
   const section = useRef<HTMLDivElement>(null);
   const backdrop = useRef<BackdropHandle>(null);
   const imu = useRef<ImuHandle>(null);
   const comm = useRef<CommutationHandle>(null);
   const labels = useRef<HTMLDivElement>(null);
   const engine = useRef<SimHost | null>(null);
+  const [poster, setPoster] = useState<string | null>(null);
   const endHeading = useRef<HTMLHeadingElement>(null);
-  const [size, setSize] = useState<string>(DEFAULT_HERO_SIZE);
+  const fixed = droneById(drone);
+  const [picked, setPicked] = useState<string>((fixed ?? DEFAULT_DRONE).id);
   const [can3D, setCan3D] = useState<boolean | null>(null);
   const [forceStatic, setForceStatic] = useState(false);
   const [testHook, setTestHook] = useState(false);
@@ -65,8 +73,13 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
   const reduced = useSyncExternalStore(subReduced, () => matchMedia('(prefers-reduced-motion: reduce)').matches, () => false);
   const phone = useSyncExternalStore(subPhone, () => matchMedia(PHONE_QUERY).matches, () => false);
   const comingSoon = useRouteLoaderData<typeof RootLoader>('root')?.comingSoon ?? true;
+  const m = manifest(fixed?.id ?? picked);
+  const model = m.id;
+  const size = m.size;
+  const setSize = useCallback((s: string) => setPicked(droneBySize(s)?.id ?? DEFAULT_DRONE.id), []);
+  const picker = !fixed;
   const kit = useMemo(() => heroBuilds.find((b) => b.size === size) ?? null, [heroBuilds, size]);
-  const model = `od${size}`;
+  useEffect(() => setPoster(null), [model]);
   const cover = coverCopy(model);
   const buy = buyCopy(model);
 
@@ -77,7 +90,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
     setTestHook(q.has('herotest'));
     const asked = buildSizeFromSearch(location.search);
     if (asked) setSize(asked);
-  }, []);
+  }, [setSize]);
 
   const film = can3D === true && !reduced && !phone && !forceStatic;
   useEffect(() => {
@@ -98,6 +111,14 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
     toStop(KIT);
   };
 
+  // The simulator costs the story nothing: it loads only once the visitor reaches the kit.
+  const warmed = useRef('');
+  useEffect(() => {
+    if (active < KIT || warmed.current === model || !engine.current?.assembly) return;
+    warmed.current = model;
+    warmSim(model, engine.current, setPoster);
+  }, [active, model]);
+
   // The backdrop follows the stop; the next drawings parse in idle time.
   useEffect(() => {
     backdrop.current?.show(STOPS[active]?.backdrop, `${model}:${active}`);
@@ -113,8 +134,6 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
       onFailed: () => setCan3D(false),
       onReady: () => {
         backdrop.current?.prefetch(model);
-        // The simulator loads while the story plays, from idle time.
-        warmSim(model, engine.current);
       },
       parallax: (x, y) => backdrop.current?.parallax(x, y),
       labels: (items) => {
@@ -147,7 +166,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
 
   const total = kitTotal(kit, comingSoon);
   const sizeLabel = HERO_AIRFRAMES.find((a) => a.key === size)?.label ?? size;
-  const esc = buildOf(model) === 'od3' ? 'OpenESC 20x20' : 'OpenESC 30x30';
+  const esc = m.boards.esc.name;
 
   const actions = (
     <div className="film-open__actions">
@@ -177,7 +196,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
   if (can3D !== null && !film) {
     return (
       <>
-        <Column model={model} kit={kit} comingSoon={comingSoon} size={size} onSize={setSize} actions={actions} />
+        <Column model={model} kit={kit} comingSoon={comingSoon} size={size} onSize={picker ? setSize : undefined} actions={actions} />
         {after}
       </>
     );
@@ -197,7 +216,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
         <div className="film-stage hf-stage">
           <Backdrop ref={backdrop} model={model} reduced={reduced} />
           {/* The sim's field at sunset behind the drone at the last stop: "Fly it" hands over in place. */}
-          {active >= KIT ? <img className="hf-fly-bg" src={simStill} alt="" aria-hidden="true" decoding="async" /> : null}
+          {active >= KIT ? <img className={`hf-fly-bg${poster ? ' is-poster' : ''}`} src={poster ?? simStill} alt="" aria-hidden="true" decoding="async" /> : null}
           <div className="film-vignette" aria-hidden="true" />
           <div className={`hf-scrim${isStory(active) ? ' is-on' : ''}`} aria-hidden="true" />
           {can3D ? (
@@ -221,7 +240,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
                 <span aria-hidden="true"> ↓</span>
               </button>
             </div>
-            <Picker size={size} onSize={setSize} className="film-open__sizes" />
+            {picker ? <Picker size={size} onSize={setSize} className="film-open__sizes" /> : null}
             {actions}
             <p className="film-open__note">{buy.partsNotRtf}</p>
             <p className="film-open__proof">
@@ -308,7 +327,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
             <h2 className="film-end__title" ref={endHeading} tabIndex={-1}>
               Build the {sizeLabel}.
             </h2>
-            <Picker size={size} onSize={setSize} className="film-end__sizes" />
+            {picker ? <Picker size={size} onSize={setSize} className="film-end__sizes" /> : null}
             <div className={`film-end__kit hero-buy--guide${comingSoon ? ' hf-soon' : ''}`} data-own-wheel="">
               <Kit build={kit} />
             </div>
@@ -321,7 +340,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
             </button>
           </div>
 
-          <SimStop model={model} label={`OPENDRONE ${sizeLabel.replace(/[^0-9]/g, '')}"`} active={active === FLY} reduced={reduced} onExit={() => toStop(KIT)} host={() => engine.current} />
+          <SimStop model={model} label={m.craft} active={active === FLY} reduced={reduced} onExit={() => toStop(KIT)} host={() => engine.current} />
         </div>
       </div>
       {after}
