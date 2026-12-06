@@ -28,7 +28,7 @@ export class WheelGestures {
   /** Spell without events that ends a gesture (ms, event time). */
   private quietMs: number;
   /** Spell after which any event starts a gesture (ms). */
-  private longQuietMs = 700;
+  private longQuietMs = 1500;
 
   constructor(lockMs = 900, quietMs = 260) {
     this.lockMs = lockMs;

@@ -709,7 +709,10 @@ export class Engine {
       u.node.visible = k < 4;
     }
     if (!this.rxUnits?.length) this.rxUnits = this.byKind('rx');
-    for (const u of this.rxUnits) u.node.visible = k < 4;
+    // The receiver only where it belongs: on stops that light it, or show the whole drone.
+    const lit = this.stops[Math.round(this.pos)]?.lit;
+    const rxOn = k < 4 && (!lit || lit.includes('rx'));
+    for (const u of this.rxUnits) u.node.visible = rxOn;
   }
   private select(sel: string, s: StopDef): THREE.Object3D[] {
     const [type, name] = sel.split(':');
@@ -1154,8 +1157,8 @@ export class Engine {
         for (const h of info.hits) {
           if (h.layer !== layer) continue;
           let g = 0;
-          // The stop's chips light as soon as it is reached, not only when the pulse gets there.
-          if (active && since >= 0.15) g = 0.4 * Math.min(1, (since - 0.15) / 0.3);
+          // The stop's chips light up as the camera closes in, before the pulse gets there.
+          if (active) g = 0.8 * clamp01(1 - Math.abs(this.pos - near) / 0.45);
           if (active && since >= 0) {
             // Lit once the pulse has drawn the leg past it, brighter while the head is on it.
             if (A.y >= h.u - 0.01) g = Math.max(g, 0.75);
@@ -1216,7 +1219,7 @@ export class Engine {
           layer.glow[i] = tg;
           continue;
         }
-        const g = g0 + (tg - g0) * (1 - Math.exp(-dt / 0.18));
+        const g = g0 + (tg - g0) * (1 - Math.exp(-dt / 0.1));
         layer.glow[i] = Math.abs(g - tg) < 1e-3 ? tg : g;
         if (layer.glow[i] !== tg) moving = true;
       }
