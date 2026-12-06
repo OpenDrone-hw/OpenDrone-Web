@@ -557,6 +557,8 @@ html.hf-snap {
   position: absolute;
   inset: 0;
   z-index: 5;
+  /* The last frame eases into the page below: no hard edge where the hero ends. */
+  background: linear-gradient(to bottom, transparent 62%, var(--color-bg, #0b0a09) 100%);
   opacity: var(--hf-fly);
   transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
