@@ -346,10 +346,16 @@ export class Input {
     if (this.touch.active) this.lastTouch = now;
     const touchActive = this.lastTouch >= 0 && this.lastTouch >= this.lastKey && this.lastTouch >= this.lastPadMove;
     if (touchActive && !padActive) {
-      s.yaw = this.touch.lx;
-      s.throttle = this.touch.ly;
-      s.roll = this.touch.rx;
-      s.pitch = this.touch.ry;
+      // Thumbs are imprecise: a deadzone and a little expo on the springy
+      // axes, a wider detent at throttle centre (hover, or hold in ANGLE).
+      const shape = (v: number) => {
+        const d = dead(v, 0.08);
+        return d * (0.55 + 0.45 * Math.abs(d));
+      };
+      s.yaw = shape(this.touch.lx) * 0.8;
+      s.throttle = dead(this.touch.ly, 0.15);
+      s.roll = shape(this.touch.rx);
+      s.pitch = shape(this.touch.ry);
       s.assist = true;
       s.source = 'touch';
     } else if (!padActive) {

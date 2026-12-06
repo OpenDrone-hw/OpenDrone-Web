@@ -44,6 +44,7 @@ export class Quad {
   turtle = 0;
   /** Thrust as a share of weight, for the OSD and the sound of things. */
   thrustG = 0;
+  private washT = 0;
 
   /** Collision half extents: [r, groundClear, r]. */
   private ext = new THREE.Vector3();
@@ -139,6 +140,15 @@ export class Quad {
       this.w.z += (set.z - this.w.z) * this.aRate;
     } else {
       this.w.multiplyScalar(1 - Math.min(1, 20 * h));
+    }
+
+    // Prop wash: dropping into its own downwash the quad shakes a little.
+    const sink = -this.vel.dot(up);
+    if (this.armed && sink > 2.5 && this.motor > 0.12) {
+      this.washT += h;
+      const k = Math.min(1, (sink - 2.5) / 6) * this.motor * this.t.propWash;
+      this.w.x += Math.sin(this.washT * 61.3) * Math.sin(this.washT * 17.1) * k * h * 22;
+      this.w.z += Math.sin(this.washT * 47.9 + 1.3) * Math.sin(this.washT * 13.7) * k * h * 22;
     }
 
     // Attitude: q = q * exp(w h / 2).
