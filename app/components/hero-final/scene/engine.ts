@@ -159,6 +159,9 @@ export class Engine {
     this.stops = STOPS.map((s) => stopFor(this.m, s));
     this.propClock = Math.PI / 3 - 0.45 + (this.m.propClock ?? 0);
     const r = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
+    // No shader-log reads on a program's first use: they force a synchronous link
+    // wait in the middle of the first move. Compile errors still show in dev tools.
+    r.debug.checkShaderErrors = false;
     this.renderer = r;
     r.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
     r.domElement.style.display = 'block';
@@ -340,12 +343,14 @@ export class Engine {
         o.frustumCulled = false;
       }
     });
-    const rt = new THREE.WebGLRenderTarget(8, 8);
-    const prev = r.getRenderTarget();
-    r.setRenderTarget(rt);
+    // Into the canvas itself, in a 1x1 viewport: a render target would build
+    // other program variants (no tone mapping, linear output) and leave the
+    // canvas ones to be linked on the first frame of a move.
+    const vp = r.getViewport(new THREE.Vector4());
+    r.setViewport(0, 0, 1, 1);
     r.render(this.scene, this.camera);
-    r.setRenderTarget(prev);
-    rt.dispose();
+    r.setViewport(vp);
+    this.dirtyFrame = true;
     for (const o of culled) o.frustumCulled = true;
   }
 
