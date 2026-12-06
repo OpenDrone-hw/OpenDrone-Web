@@ -41,7 +41,7 @@ export const OSD_BUILDS: Record<string, OsdBuild> = {
       ['FC', 'RP2354A BTFL'],
       ['ESC', 'AM32 4IN1 2-6S'],
       ['RX', 'SX1281 2.4G'],
-      ['MOT', '1604 2850KV'],
+      ['MOT', '1604 3800KV'],
       ['FRM', '141MM 4MM ARMS'],
     ],
   },
