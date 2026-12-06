@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type {Assembly} from '~/components/hero/assets';
-import {FULL_CELL_V, hoverThrottle, tuningFor, type SimTuning} from './config';
+import {FULL_CELL_V, hoverThrottle, motorCommand, tuningFor, type SimTuning} from './config';
 import {buildDrone, loadOwnAssembly, type Drone} from './drone';
 import {Input, CAL_STEPS, defaultPadMap, isRadio, type PadMap, type AxisMap} from './input';
 import {MODES, Quad, type Mode, type Sticks} from './physics';
@@ -45,7 +45,7 @@ const H = 1 / HZ;
 const DEG = Math.PI / 180;
 const FIELD_RADIUS = 280;
 /** Vertical field of view of the arm moment's camera, degrees. */
-const IDLE_FOV = 40;
+const IDLE_FOV = 58;
 const RELEASE_AFTER_MS = 3 * 60_000;
 
 type DroneEntry = {src: Assembly | null; drone: Promise<Drone>; compiled: Promise<void> | null};
@@ -242,6 +242,93 @@ export type SimDebug = {
   resetFrames(): void;
 };
 
+/* The arm view: the quad on the grass facing the camera, seen from its front
+ * corner a little above, the sunset, treeline and building in the top third
+ * behind it. Shared by the sim's first frame and simPoster. */
+// The camera looks toward the low sun (world.ts: sun at x 0.22, z -1); the quad
+// turns its front corner (35 degrees off its nose) to the camera.
+const IDLE_CAM_DIR = new THREE.Vector3(-0.22, 0, 1).normalize();
+const IDLE_YAW = Math.atan2(IDLE_CAM_DIR.x * -1, -IDLE_CAM_DIR.z) + 35 * DEG;
+const IDLE_PITCH = 8 * DEG;
+const _hz = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+function idleView(quadPos: THREE.Vector3, radius: number, aspect: number, outPos: THREE.Vector3, outQ: THREE.Quaternion) {
+  const vHalf = (IDLE_FOV / 2) * DEG;
+  const hHalf = Math.atan(Math.tan(vHalf) * aspect);
+  const d = (radius * 2.4) / Math.sin(Math.min(vHalf, hHalf));
+  // Opposite the sun, 14 degrees up: the quad low in the frame, the horizon in the top third.
+  const el = 14 * DEG;
+  outPos.copy(IDLE_CAM_DIR).multiplyScalar(d * Math.cos(el)).add(quadPos);
+  outPos.y = quadPos.y + d * Math.sin(el);
+  // Look along the azimuth to the quad, pitched down a little: horizon high, quad low.
+  _hz.set(quadPos.x - outPos.x, 0, quadPos.z - outPos.z).normalize();
+  _hz.multiplyScalar(Math.cos(IDLE_PITCH));
+  _hz.y = -Math.sin(IDLE_PITCH);
+  _hz.add(outPos);
+  _m.lookAt(outPos, _hz, UP);
+  outQ.setFromRotationMatrix(_m);
+}
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * The arm view as a still (a data: URL, WebP where supported), for
+ * the hero's "Fly it" stop. Uses the same renderer and assets rules as mountSim.
+ * Resolves null without hardware WebGL.
+ */
+export async function simPoster(buildId: string, opts: PreloadOptions & {width?: number; height?: number} = {}): Promise<string | null> {
+  if (typeof window === 'undefined' || !hasGpu()) return null;
+  await preloadSim(buildId, opts);
+  const c = core;
+  if (!c) return null;
+  const drone = await entryFor(c, buildId, opts.assets).drone;
+  const w = opts.width ?? 1600;
+  const h = opts.height ?? 1000;
+  const r = c.renderer;
+  const saved = {ratio: r.getPixelRatio(), size: r.getSize(new THREE.Vector2()), target: r.getRenderTarget(), tm: r.toneMapping};
+  const pos = new THREE.Vector3(START.x, drone.groundClear, START.z);
+  drone.pose.position.copy(pos);
+  drone.pose.quaternion.setFromAxisAngle(UP, IDLE_YAW);
+  drone.spin(Math.PI / 3, 0);
+  drone.pose.visible = true;
+  c.shadow.visible = true;
+  c.shadow.scale.set(drone.radius * 3.6, 1, drone.radius * 3.6);
+  c.shadow.position.set(pos.x, 0.004, pos.z);
+  (c.shadow.material as THREE.MeshBasicMaterial).opacity = 1;
+  c.camera.aspect = w / h;
+  c.camera.fov = IDLE_FOV;
+  c.camera.updateProjectionMatrix();
+  idleView(pos, drone.radius, w / h, c.camera.position, c.camera.quaternion);
+  c.camera.updateMatrixWorld();
+  c.world.sky.position.copy(c.camera.position);
+  const pu = c.post.uniforms;
+  pu.uFade.value = 1;
+  pu.uGrain.value = 0;
+  pu.uSunVis.value = 0;
+  r.setPixelRatio(1);
+  r.setSize(w, h, false);
+  c.rt.setSize(w, h);
+  pu.uRes.value.set(w, h);
+  r.toneMapping = THREE.NoToneMapping;
+  r.setRenderTarget(c.rt);
+  r.render(c.scene, c.camera);
+  r.setRenderTarget(null);
+  r.render(c.postScene, c.postCam);
+  // Read back in the same task, before the drawing buffer is presented. A
+  // data URL, not a blob URL: the site's CSP allows data: images, not blob:.
+  let url: string | null = null;
+  try {
+    url = r.domElement.toDataURL('image/webp', 0.82);
+  } catch {
+    url = null;
+  }
+  drone.pose.visible = mounted > 0;
+  r.setRenderTarget(saved.target);
+  r.setPixelRatio(saved.ratio);
+  r.setSize(saved.size.x, saved.size.y, false);
+  r.toneMapping = saved.tm;
+  return url;
+}
+
 export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): void} {
   injectStyles();
   const t: SimTuning = tuningFor(opts.buildId);
@@ -381,6 +468,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   const quadPrev = new THREE.Vector3();
   const vA = new THREE.Vector3();
   const vB = new THREE.Vector3();
+  const vC = new THREE.Vector3();
   const qA = new THREE.Quaternion();
   const qB = new THREE.Quaternion();
   const qUptilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), t.uptiltDeg * DEG);
@@ -390,7 +478,6 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   const chaseLook = new THREE.Vector3();
   const mLook = new THREE.Matrix4();
   const sunP = new THREE.Vector3();
-  const UP = new THREE.Vector3(0, 1, 0);
 
   const actions = {
     arm: () => toggleArm(),
@@ -805,14 +892,23 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       }
     }
     if (phase === 'arming') {
-      // Spool up on the ground, then the camera drops into the FPV mount.
-      if (phaseT > (reduced ? 0.5 : 1.5)) {
+      // Spool up, hop to knee height and turn to face the field (the pilot's
+      // first move), while the camera swings into the FPV mount. Scripted, so
+      // every visitor starts the same way; physics takes over at the end.
+      const end = reduced ? 0.5 : 1.6;
+      const lift = reduced ? 0 : ease((phaseT - 0.35) / 0.5) * (1 - ease((phaseT - 1.1) / 0.5)) * 0.35;
+      const turn = reduced ? (phaseT > 0.25 ? 1 : 0) : ease((phaseT - 0.45) / 0.9);
+      quad.pos.y = quad.groundClear + lift;
+      quad.q.setFromAxisAngle(UP, IDLE_YAW + (START.yaw - IDLE_YAW) * turn);
+      quad.vel.set(0, 0, 0);
+      quad.w.set(0, 0, 0);
+      quad.motor += (motorCommand(t, lift > 0.01 ? hoverThrottle(t) : 0) - quad.motor) * Math.min(1, dt * 20);
+      if (phaseT > end) {
+        quad.q.setFromAxisAngle(UP, START.yaw);
         phase = 'fly';
         firstArm = false;
       }
-      // The props run at idle while the view moves.
-      sticks.throttle = 0;
-      sticks.roll = sticks.pitch = sticks.yaw = 0;
+      return;
     }
     if (phase === 'crash') {
       pu.uFade.value = Math.max(0, 1 - phaseT / 0.28);
@@ -904,20 +1000,14 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     }
 
     if (phase === 'idle' || phase === 'arming') {
-      // The brand-cover view: from the front corner, a little above, the quad
-      // whole and low in the frame. Arming swings the camera up over the quad
-      // and down into its FPV mount.
-      const vHalf = (IDLE_FOV / 2) * DEG;
-      const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
-      const d = (drone.radius * 1.9) / Math.sin(Math.min(vHalf, hHalf));
-      idlePos.set(0.55, 0.58, -0.66).normalize().multiplyScalar(d).add(quad.pos);
-      vB.set(quad.pos.x, quad.pos.y + d * 0.05, quad.pos.z);
-      mLook.lookAt(idlePos, vB, UP);
-      idleQ.setFromRotationMatrix(mLook);
-      const swoopStart = reduced ? 0.5 : 0.6;
-      const kk = phase === 'arming' ? (reduced ? (phaseT > swoopStart ? 1 : 0) : ease((phaseT - swoopStart) / 0.9)) : 0;
-      // Quadratic Bezier through a point above the quad.
-      vB.set(quad.pos.x, quad.pos.y + d * 0.8, quad.pos.z + d * 0.2);
+      // The arm view (see idleView); arming swings the camera up over the
+      // quad and down into its FPV mount.
+      idleView(vC.set(START.x, quad.groundClear, START.z), drone.radius, camera.aspect, idlePos, idleQ);
+      const d = idlePos.distanceTo(vC);
+      const swoopStart = reduced ? 0.25 : 0.5;
+      const kk = phase === 'arming' ? (reduced ? (phaseT > swoopStart ? 1 : 0) : ease((phaseT - swoopStart) / 1.05)) : 0;
+      // Quadratic Bezier through a point above and behind the quad.
+      vB.set(quad.pos.x, quad.pos.y + d * 0.6, quad.pos.z + d * 0.25);
       const a0 = (1 - kk) * (1 - kk);
       const a1 = 2 * kk * (1 - kk);
       const a2 = kk * kk;
@@ -1058,7 +1148,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       if (d.pose.parent !== scene) scene.add(d.pose);
       quad = new Quad(t, d.groundClear);
       quad.setStep(H);
-      quad.reset(START.x, START.z, START.yaw);
+      quad.reset(START.x, START.z, IDLE_YAW);
       phase = 'idle';
       dirty = true;
       updateOsd();
