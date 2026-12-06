@@ -74,7 +74,7 @@ export const DRONES: DroneManifest[] = [
     // The 20x20 ESC is small next to its motor: frame a step closer so its MOSFETs read.
     // The 3" antenna stands tall: the radio stop is seen a little more from above,
     // the receiver framed big, the antenna leaving at the top right.
-    framing: {link: {yaw: 1.7, pitch: 1.2, fill: 0.7, shift: [0.34, 0.04]}, kit: {fill: 1.0}},
+    framing: {link: {yaw: 1.7, pitch: 1.2, fill: 0.7, shift: [0.34, 0.04]}, phase: {fill: 0.7, shift: [0.08, -0.1]}, kit: {fill: 1.0}},
     coverStillH: 687,
   },
 ];
