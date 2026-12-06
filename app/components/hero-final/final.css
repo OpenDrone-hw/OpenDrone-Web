@@ -252,6 +252,10 @@ html.hf-snap footer {
   white-space: nowrap;
   color: #fff4d6;
   text-shadow: 0 0 6px #0b0a09, 0 0 2px #0b0a09;
+  /* A dark tab under the name: it sits over silkscreen and glow. */
+  background: linear-gradient(90deg, transparent 0 2.2rem, rgba(11, 10, 9, 0.78) 2.2rem);
+  padding-right: 0.4rem;
+  border-radius: 2px;
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -267,7 +271,8 @@ html.hf-snap footer {
 .hf-labels span:nth-child(2) {
   /* The second name sits left of its chip, so two neighbours never collide. */
   translate: calc(-100% - 3.2rem) 0;
-  padding: 0 2.2rem 0 0;
+  padding: 0 2.2rem 0 0.4rem;
+  background: linear-gradient(270deg, transparent 0 2.2rem, rgba(11, 10, 9, 0.78) 2.2rem);
 }
 .hf-labels span:nth-child(2)::before {
   left: auto;
