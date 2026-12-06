@@ -381,6 +381,10 @@ export class Engine {
     this.xray.setSweep(whole);
 
     // Materials: each mesh to its class's x-ray variant; glass twins for shell, motor, prop.
+    // The motor the ESC stop follows, chosen before the materials are dressed.
+    const fs = this.stops.find((s) => s.focus);
+    const focusNode = fs ? this.select(fs.focus!, fs)[0] : undefined;
+    const focusMotor = this.units.find((u) => u.node === focusNode);
     const classOf = (u: Unit): SceneClass => {
       switch (u.kind) {
         case 'fc':
@@ -388,7 +392,7 @@ export class Engine {
         case 'rx':
           return u.kind;
         case 'motor':
-          return 'motor';
+          return u === focusMotor ? 'focus' : 'motor';
         case 'prop':
         case 'propnut':
           return 'prop';

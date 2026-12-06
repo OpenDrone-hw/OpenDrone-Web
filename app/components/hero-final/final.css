@@ -225,6 +225,11 @@ html.hf-snap footer {
 }
 .hf-buy {
   margin-top: 1.3rem;
+  flex-wrap: wrap;
+  row-gap: 0.7rem;
+}
+.hf-buy .film-caption__add {
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------- chip labels */
@@ -238,8 +243,8 @@ html.hf-snap footer {
   position: absolute;
   left: 0;
   top: 0;
-  margin: -0.45rem 0 0 1.1rem;
-  padding-left: 1.4rem;
+  margin: -0.45rem 0 0 1.6rem;
+  padding-left: 2.2rem;
   font-family: var(--font-mono);
   font-size: 0.64rem;
   letter-spacing: 0.1em;
@@ -255,14 +260,14 @@ html.hf-snap footer {
   position: absolute;
   left: 0;
   top: 50%;
-  width: 1.1rem;
+  width: 1.9rem;
   height: 1px;
   background: color-mix(in srgb, #fff4d6 70%, transparent);
 }
 .hf-labels span:nth-child(2) {
   /* The second name sits left of its chip, so two neighbours never collide. */
-  translate: calc(-100% - 2.2rem) 0;
-  padding: 0 1.4rem 0 0;
+  translate: calc(-100% - 3.2rem) 0;
+  padding: 0 2.2rem 0 0;
 }
 .hf-labels span:nth-child(2)::before {
   left: auto;
@@ -612,7 +617,8 @@ html.hf-snap footer {
   text-align: center;
   font-family: var(--font-mono);
   color: #fff;
-  text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000;  /* A soft shade behind the words, so they read over the bright sky. */
+  background: radial-gradient(ellipse 46% 30% at 50% 14%, rgba(11, 10, 9, 0.55), transparent 100%);
 }
 .hf-osd__craft {
   position: absolute;

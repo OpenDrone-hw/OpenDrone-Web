@@ -16,8 +16,8 @@ import {damp, smooth} from './util';
  * edge, scrubbed by scroll, so parts dissolve into glass and condense back.
  */
 
-const CLASSES: SceneClass[] = ['shell', 'motor', 'prop', 'fc', 'esc', 'rx'];
-const GLASS_CLASSES = new Set<SceneClass>(['shell', 'motor', 'prop']);
+const CLASSES: SceneClass[] = ['shell', 'motor', 'focus', 'prop', 'fc', 'esc', 'rx'];
+const GLASS_CLASSES = new Set<SceneClass>(['shell', 'motor', 'focus', 'prop']);
 
 const SWEEP_GLSL = /* glsl */ `
   uniform vec3 uAxis; uniform float uMin; uniform float uLen; uniform vec3 uGold;
@@ -138,9 +138,12 @@ export function createXray() {
       for (const c of CLASSES) {
         const st = cls[c];
         const glass = GLASS_CLASSES.has(c);
-        const solid = glass ? THREE.MathUtils.lerp(A.solid[c as 'shell'], B.solid[c as 'shell'], sweepT) : 1;
-        const litA = !A.lit || A.lit.includes(c) ? 1 : 0;
-        const litB = !B.lit || B.lit.includes(c) ? 1 : 0;
+        // The followed motor: solid at the ESC stop, a motor like the others elsewhere.
+        const solidOf = (s: StopDef) => (c === 'focus' ? (s.action === 'commutate' ? 1 : s.solid.motor) : s.solid[c as 'shell']);
+        const solid = glass ? THREE.MathUtils.lerp(solidOf(A), solidOf(B), sweepT) : 1;
+        const as = c === 'focus' ? 'motor' : c;
+        const litA = !A.lit || A.lit.includes(as) ? 1 : 0;
+        const litB = !B.lit || B.lit.includes(as) ? 1 : 0;
         const litGoal = THREE.MathUtils.lerp(litA, litB, smooth(f * 1.4 - 0.2));
         st.lit = damp(st.lit, litGoal, st.lVel, 0.2, dt);
         if (Math.abs(st.lit - litGoal) > 1e-3) moving = true;

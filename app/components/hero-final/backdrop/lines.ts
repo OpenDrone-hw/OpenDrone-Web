@@ -390,7 +390,7 @@ export function drawPlacements(ctx: CanvasRenderingContext2D, list: Placement[])
         bucketPaths(sheet, bk);
         ctx.strokeStyle = `rgba(${r},${g},${b},${0.92 * pl.alpha})`;
         ctx.stroke(bk.graphic!);
-        ctx.strokeStyle = `rgba(${r},${g},${b},${0.55 * pl.alpha})`;
+        ctx.strokeStyle = `rgba(${r},${g},${b},${0.28 * pl.alpha})`;
         ctx.stroke(bk.text!);
         // Recently finished segments still glow a little.
         if (p - bk.end < 0.06) for (let i = bk.from; i < bk.to; i++) hot.push(i);
@@ -419,7 +419,7 @@ export function drawPlacements(ctx: CanvasRenderingContext2D, list: Placement[])
       }
       ctx.strokeStyle = `rgba(${r},${g},${b},${0.92 * pl.alpha})`;
       ctx.stroke();
-      ctx.strokeStyle = `rgba(${r},${g},${b},${0.55 * pl.alpha})`;
+      ctx.strokeStyle = `rgba(${r},${g},${b},${0.28 * pl.alpha})`;
       ctx.stroke(tp);
     }
     // The pen front: bright, a touch wider, fading over a short afterglow.
