@@ -49,7 +49,7 @@ const SCHED: Partial<Record<Leg, Sched>> = {
   drive: {at: 0.1, dur: 0.5},
 };
 const RUN_GAP = 1.1;
-const DEFAULT_RUNS = 3;
+const DEFAULT_RUNS = 2;
 
 export type EngineHooks = {
   onStop?: (i: number) => void;
@@ -845,7 +845,9 @@ export class Engine {
     const dtRaw = Math.min(1, (now - this.last) / 1000);
     const dt = Math.min(0.05, dtRaw);
     this.last = now;
-    this.clock += dt;
+    // A frame drawn from the step timer (no loop running) advances the clock by
+    // the real time since the last frame, so the motor's rate keeps its schedule.
+    this.clock += this.running ? dt : dtRaw;
     let moving = false;
     const goal = this.scrollPos();
     if (!this.seeded) {
@@ -982,7 +984,8 @@ export class Engine {
     if (stop.action === 'commutate' && since >= 0) goal = commutationRate(since - 0.5);
     if (stop.action === 'spin' && since >= 0) goal = 470 * smooth(since / 2.4);
     // Spool up as commanded, spin down with the props' inertia.
-    this.rate = goal >= this.rate ? goal : this.rate + (goal - this.rate) * (1 - Math.exp(-dt / 0.5));
+    // Slowing eases over real time (a timer frame at rest can be 0.6 s after the last).
+    this.rate = goal >= this.rate ? goal : this.rate + (goal - this.rate) * (1 - Math.exp(-dtRaw / 0.5));
     if (this.rate < 0.05 && goal === 0) this.rate = 0;
     if (this.rate > 0) {
       // Real elapsed time: at the readable rate the film draws only when a step is due.
