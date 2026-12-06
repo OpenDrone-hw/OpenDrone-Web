@@ -701,7 +701,12 @@ export class Engine {
   /* -------------------------------------------------------------- framing */
 
   private applyLift(k: number) {
-    for (const u of this.fcUnits) u.node.position.copy(u.base).addScaledVector(this.upP, (this.liftDist * k) / this.parentScale);
+    // Lifted far (the ESC stop sends the FC up and away), it leaves the scene:
+    // no ghost board at the edge of the frame.
+    for (const u of this.fcUnits) {
+      u.node.position.copy(u.base).addScaledVector(this.upP, (this.liftDist * k) / this.parentScale);
+      u.node.visible = k < 4;
+    }
   }
   private select(sel: string, s: StopDef): THREE.Object3D[] {
     const [type, name] = sel.split(':');
