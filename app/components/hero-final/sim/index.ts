@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import type {Assembly} from '~/components/hero/assets';
 import {FULL_CELL_V, hoverThrottle, tuningFor, type SimTuning} from './config';
-import {loadDrone, type Drone} from './drone';
-import {Input, CAL_STEPS, defaultPadMap, type PadMap, type AxisMap} from './input';
+import {buildDrone, loadOwnAssembly, type Drone} from './drone';
+import {Input, CAL_STEPS, defaultPadMap, isRadio, type PadMap, type AxisMap} from './input';
 import {MODES, Quad, type Mode, type Sticks} from './physics';
 import stillUrl from './still.webp';
 import {Slot, el, fmtLap, fmtTime, injectStyles} from './ui';
@@ -10,24 +11,47 @@ import {GATES, START, buildWorld, postFrag, postVert, throughGate, type World} f
 /*
  * The FPV simulator that ends the hero.
  *
- *   preloadSim(buildId)  idle-time: renderer, world, the build's model, every
- *                        shader compiled (compileAsync). Idempotent.
- *   mountSim(el, opts)   puts the preloaded canvas on screen and runs it.
+ *   preloadSim(buildId, {renderer?, assets?})
+ *       Idle-time: world, the build's model, every shader compiled
+ *       (compileAsync). Idempotent. With the hero's renderer and its loaded
+ *       Assembly nothing is fetched and no WebGL context is opened.
+ *   mountSim(container, {buildId, onExit, reducedMotion, renderer?, assets?})
+ *       Runs the sim in the container. A passed renderer is borrowed: its
+ *       canvas moves into the sim and comes back, size and state restored, on
+ *       dispose. The hero must not render with it while the sim is mounted.
+ *   releaseSim()
+ *       Frees what the sim made (call it when the hero disposes its renderer).
+ *       Otherwise that happens on its own 3 minutes after the sim closes, or
+ *       on pagehide; until then a second mount is instant.
  *
  * Physics runs at 500 Hz in fixed steps, decoupled from the display; the
  * frame loop runs only while mounted, visible and focused; nothing draws while
  * the quad sits disarmed and nothing moves. Resolution adapts to frame time.
  */
 
-export type SimOptions = {buildId: string; onExit(): void; reducedMotion: boolean};
+export type SimOptions = {
+  buildId: string;
+  onExit(): void;
+  reducedMotion: boolean;
+  /** The hero's renderer, borrowed while mounted. */
+  renderer?: THREE.WebGLRenderer;
+  /** The hero's loaded assembly for this build (app/components/hero/assets.ts). Cloned, never disposed. */
+  assets?: Assembly;
+};
+export type PreloadOptions = Pick<SimOptions, 'renderer' | 'assets'>;
 
 const HZ = 500;
 const H = 1 / HZ;
 const DEG = Math.PI / 180;
 const FIELD_RADIUS = 280;
+/** Vertical field of view of the arm moment's camera, degrees. */
+const IDLE_FOV = 40;
+const RELEASE_AFTER_MS = 3 * 60_000;
 
+type DroneEntry = {src: Assembly | null; drone: Promise<Drone>; compiled: Promise<void> | null};
 type Core = {
   renderer: THREE.WebGLRenderer;
+  ownRenderer: boolean;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   world: World;
@@ -37,14 +61,14 @@ type Core = {
   postCam: THREE.OrthographicCamera;
   quadGeo: THREE.BufferGeometry;
   shadow: THREE.Mesh;
-  lights: THREE.Light[];
-  drones: Map<string, Promise<Drone>>;
-  compiled: Map<string, Promise<void>>;
+  drones: Map<string, DroneEntry>;
   abort: AbortController;
 };
 
 let core: Core | null = null;
 let gpuOk: boolean | undefined;
+let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+let mounted = 0;
 
 function hasGpu() {
   if (gpuOk !== undefined) return gpuOk;
@@ -65,11 +89,9 @@ function hasGpu() {
   return gpuOk;
 }
 
-function makeCore(): Core {
-  const renderer = new THREE.WebGLRenderer({antialias: false, alpha: false, powerPreference: 'high-performance'});
-  renderer.setPixelRatio(1);
-  renderer.autoClear = true;
-  renderer.info.autoReset = false;
+function makeCore(shared?: THREE.WebGLRenderer): Core {
+  const renderer = shared ?? new THREE.WebGLRenderer({antialias: false, alpha: false, powerPreference: 'high-performance'});
+  if (!shared) renderer.setPixelRatio(1);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(80, 16 / 9, 0.01, 1300);
   const world = buildWorld(renderer);
@@ -91,10 +113,9 @@ function makeCore(): Core {
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
-  const shadowTex = new THREE.CanvasTexture(sc);
   const shadowGeo = new THREE.PlaneGeometry(1, 1);
   shadowGeo.rotateX(-Math.PI / 2);
-  const shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({map: shadowTex, transparent: true, depthWrite: false}));
+  const shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false}));
   shadow.renderOrder = 1;
   scene.add(shadow);
 
@@ -122,6 +143,7 @@ function makeCore(): Core {
   postScene.add(pq);
   return {
     renderer,
+    ownRenderer: !shared,
     scene,
     camera,
     world,
@@ -131,51 +153,70 @@ function makeCore(): Core {
     postCam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
     quadGeo,
     shadow,
-    lights: [sunLight, fill],
     drones: new Map(),
-    compiled: new Map(),
     abort: new AbortController(),
   };
 }
 
-function droneFor(c: Core, buildId: string) {
-  let p = c.drones.get(buildId);
-  if (!p) {
-    p = loadDrone(tuningFor(buildId).folder, c.renderer, c.abort.signal);
-    c.drones.set(buildId, p);
-    p.catch(() => c.drones.delete(buildId));
+/** The core for this renderer (or any live one when none is passed). */
+function getCore(renderer?: THREE.WebGLRenderer): Core {
+  if (core && (core.renderer.getContext().isContextLost() || (renderer && core.renderer !== renderer))) releaseSim();
+  core ??= makeCore(renderer);
+  if (typeof window !== 'undefined' && !pagehideBound) {
+    pagehideBound = true;
+    window.addEventListener('pagehide', () => releaseSim());
   }
-  return p;
+  return core;
+}
+let pagehideBound = false;
+
+function entryFor(c: Core, buildId: string, assets?: Assembly): DroneEntry {
+  let e = c.drones.get(buildId);
+  if (e && assets && e.src !== assets) {
+    // The hero has a newer assembly for this build: rebuild from it.
+    void e.drone.then((d) => d.dispose()).catch(() => {});
+    e = undefined;
+  }
+  if (!e) {
+    const drone = assets
+      ? Promise.resolve(buildDrone(assets, true))
+      : loadOwnAssembly(tuningFor(buildId).folder, c.renderer, c.abort.signal).then((a) => buildDrone(a, false));
+    const entry: DroneEntry = {src: assets ?? null, drone, compiled: null};
+    c.drones.set(buildId, entry);
+    drone.catch(() => {
+      if (c.drones.get(buildId) === entry) c.drones.delete(buildId);
+    });
+    e = entry;
+  }
+  return e;
 }
 
-/** Loads, builds and compiles everything the sim needs for this build. Idempotent. */
-export function preloadSim(buildId: string): Promise<void> {
+/** Loads (or takes), builds and compiles everything the sim needs for this build. Idempotent. */
+export function preloadSim(buildId: string, opts: PreloadOptions = {}): Promise<void> {
   if (typeof window === 'undefined' || !hasGpu()) return Promise.resolve();
-  core ??= makeCore();
-  const c = core;
-  let p = c.compiled.get(buildId);
-  if (!p) {
-    p = (async () => {
-      const drone = await droneFor(c, buildId);
-      if (c !== core) return;
-      c.scene.add(drone.pose);
-      drone.pose.visible = true;
-      await c.renderer.compileAsync(c.scene, c.camera);
-      await c.renderer.compileAsync(c.postScene, c.postCam);
-      drone.pose.visible = false;
-    })();
-    c.compiled.set(buildId, p);
-    p.catch(() => c.compiled.delete(buildId));
-  }
-  return p;
+  const c = getCore(opts.renderer);
+  const e = entryFor(c, buildId, opts.assets);
+  e.compiled ??= (async () => {
+    const drone = await e.drone;
+    if (c !== core) return;
+    if (drone.pose.parent !== c.scene) c.scene.add(drone.pose);
+    const was = drone.pose.visible;
+    drone.pose.visible = true;
+    await c.renderer.compileAsync(c.scene, c.camera);
+    await c.renderer.compileAsync(c.postScene, c.postCam);
+    drone.pose.visible = was && mounted > 0;
+  })();
+  return e.compiled;
 }
 
-function disposeCore() {
+/** Frees everything the sim made. A borrowed renderer and the hero's assembly are left alone. */
+export function releaseSim() {
+  clearTimeout(releaseTimer);
   const c = core;
-  if (!c) return;
+  if (!c || mounted > 0) return;
   core = null;
   c.abort.abort();
-  for (const p of c.drones.values()) void p.then((d) => d.dispose()).catch(() => {});
+  for (const e of c.drones.values()) void e.drone.then((d) => d.dispose()).catch(() => {});
   c.world.dispose();
   c.rt.dispose();
   c.post.dispose();
@@ -184,9 +225,11 @@ function disposeCore() {
   const sm = c.shadow.material as THREE.MeshBasicMaterial;
   sm.map?.dispose();
   sm.dispose();
-  c.renderer.dispose();
-  c.renderer.forceContextLoss();
-  c.renderer.domElement.remove();
+  if (c.ownRenderer) {
+    c.renderer.dispose();
+    c.renderer.forceContextLoss();
+    c.renderer.domElement.remove();
+  }
 }
 
 type Phase = 'loading' | 'idle' | 'arming' | 'fly' | 'crash';
@@ -248,7 +291,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   el('p', 'sim-dim', `OPENDRONE ${t.label}`, br);
   const bc = el('div', 'sim-osd__c sim-bc', '', osd);
   const modeTxt = new Slot(el('p', '', '', bc));
-  el('div', 'sim-cross', '', osd);
+  const cross = el('div', 'sim-cross', '', osd);
   const warnEl = el('p', 'sim-warn', '', osd);
   const warn = new Slot(warnEl);
 
@@ -264,6 +307,14 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   viewBtn.style.pointerEvents = 'auto';
 
   const card = el('div', 'sim-card', '', root);
+  const helpBtn = el('button', 'sim-btn sim-help', '?', root);
+  helpBtn.type = 'button';
+  helpBtn.setAttribute('aria-label', 'Show controls (H)');
+  helpBtn.hidden = true;
+  helpBtn.addEventListener('click', () => {
+    actions.help();
+    root.focus({preventScroll: true});
+  });
   const paused = el('div', 'sim-paused', 'Paused', root);
   paused.hidden = true;
   root.append(close);
@@ -289,16 +340,43 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   let warnMsg = '';
   let helpShown = true;
   let helpTimer = 0;
+  let helpPinned = false;
   let debugSticks: Partial<Sticks> | null = null;
   let firstArm = true;
   const sticks: Sticks = {roll: 0, pitch: 0, yaw: 0, throttle: 0};
 
-  void preloadSim(opts.buildId);
-  const k = core!;
+  const tMount = performance.now();
+  clearTimeout(releaseTimer);
+  mounted++;
+  const shareOpts: PreloadOptions = {renderer: opts.renderer, assets: opts.assets};
+  const k = getCore(opts.renderer);
+  void preloadSim(opts.buildId, shareOpts);
   const {renderer, scene, camera, world, rt, post} = k;
   const pu = post.uniforms;
   pu.uGrain.value = reduced ? 0 : 0.016;
-  root.prepend(renderer.domElement);
+  pu.uFade.value = 1;
+  // Borrow the canvas and the renderer's state; all of it goes back on dispose.
+  const canvas = renderer.domElement;
+  const saved = {
+    parent: canvas.parentNode,
+    next: canvas.nextSibling,
+    css: canvas.style.cssText,
+    ratio: renderer.getPixelRatio(),
+    size: renderer.getSize(new THREE.Vector2()),
+    autoClear: renderer.autoClear,
+    autoReset: renderer.info.autoReset,
+    toneMapping: renderer.toneMapping,
+    target: renderer.getRenderTarget(),
+    clear: renderer.getClearColor(new THREE.Color()),
+    alpha: renderer.getClearAlpha(),
+  };
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+  renderer.setPixelRatio(1);
+  renderer.autoClear = true;
+  renderer.info.autoReset = false;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setClearColor(0x0b0a09, 1);
+  root.prepend(canvas);
 
   const quadPrev = new THREE.Vector3();
   const vA = new THREE.Vector3();
@@ -327,6 +405,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     exit: () => opts.onExit(),
     help: () => {
       helpShown = !helpShown;
+      helpPinned = helpShown;
       helpTimer = 0;
       renderCard();
     },
@@ -379,7 +458,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       return;
     }
     // A radio throttle must be low to arm, as in Betaflight.
-    if (!input.state.spring && input.state.throttle > 0.08) {
+    if (!input.state.assist && input.state.throttle > 0.08) {
       warnMsg = 'THROTTLE LOW TO ARM';
       return;
     }
@@ -407,6 +486,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   /* ----------------------------------------------------- controls card */
   function renderCard() {
     card.replaceChildren();
+    helpBtn.hidden = helpShown;
     if (!helpShown) {
       card.dataset.hidden = '';
       return;
@@ -421,9 +501,10 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     };
     if (src === 'gamepad' && input.pad) {
       const m = input.padMap;
-      row('Sticks', m?.spring ? `Mode ${m.mode}. Throttle springs to hover.` : 'Radio. Throttle stays where you leave it.');
-      row(m?.spring ? 'A' : 'Any switch', 'Arm / disarm');
-      if (m?.spring) row('B / X / Y', 'Mode, reset, view');
+      const radio = isRadio(input.pad);
+      row('Throttle', m?.assist ? 'Centre is hover (assist on)' : 'Real: stick travel is 0 to 100 %. Low to arm.');
+      row(radio ? 'Any switch' : 'A', 'Arm / disarm');
+      if (!radio) row('B / X / Y', 'Mode, reset, view');
       const cal = el('button', 'sim-btn', 'Set up controller', card);
       cal.type = 'button';
       cal.addEventListener('click', () => openPad());
@@ -488,17 +569,17 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     modeSel.addEventListener('change', () => {
       const m = input.padMap ?? defaultPadMap(pad);
       const preset = defaultPadMap(pad, Number(modeSel.value) as 1 | 2);
-      input.setPadMap({...preset, spring: m.spring});
+      input.setPadMap({...preset, assist: m.assist});
       openPad();
     });
     const springL = el('label', '', '', rowA);
     const spring = el('input', '', '', springL);
     spring.type = 'checkbox';
-    spring.checked = map.spring;
-    springL.append('Throttle springs to centre (gamepad)');
+    spring.checked = map.assist;
+    springL.append('Throttle assist (centre is hover)');
     spring.addEventListener('change', () => {
       const m = input.padMap ?? defaultPadMap(pad);
-      input.setPadMap({...m, spring: spring.checked});
+      input.setPadMap({...m, assist: spring.checked});
     });
     const rowB = el('div', 'sim-pad__row', '', box);
     const cal = el('button', 'sim-btn sim-btn--gold', 'Calibrate sticks', rowB);
@@ -599,6 +680,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   let W = 1;
   let Hh = 1;
   let dirty = true;
+  let fpvFov = 90;
   const resize = () => {
     W = Math.max(1, root.clientWidth);
     Hh = Math.max(1, root.clientHeight);
@@ -611,7 +693,8 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     camera.aspect = W / Hh;
     // Horizontal field of view held; a tall phone caps the vertical one.
     const vfov = 2 * Math.atan(Math.tan((t.hfovDeg * DEG) / 2) / camera.aspect) / DEG;
-    camera.fov = Math.min(reduced ? 88 : 100, vfov);
+    fpvFov = Math.min(reduced ? 88 : 100, vfov);
+    camera.fov = fpvFov;
     camera.updateProjectionMatrix();
     dirty = true;
   };
@@ -684,7 +767,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     const m = Math.pow(Math.min(1, Math.max(0, r / t.thrustToWeight)), 1 / t.thrustCurve);
     return Math.min(1, Math.max(0, (m - t.idle) / (1 - t.idle)));
   };
-  /* A springy throttle (keyboard, gamepad, touch). In ANGLE it sets the climb
+  /* An assisted throttle (keyboard, touch; a gamepad only if opted in). In ANGLE it sets the climb
    * rate (centre holds height, tilt compensated): the beginner assist. In
    * HORIZON and ACRO it is raw thrust: centre is hover thrust, up is more to
    * full, down is less to zero, as on a real quad. */
@@ -710,20 +793,13 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     sticks.yaw = s.yaw;
     vA.set(0, 1, 0).applyQuaternion(quad.q);
     const inflow = 1 - Math.max(0, quad.vel.dot(vA)) / t.propPitchSpeed;
-    sticks.throttle = s.spring ? springToThrottle(s.throttle, vA.y, quad.vel.y, inflow, dt) : s.throttle;
+    sticks.throttle = s.assist ? springToThrottle(s.throttle, vA.y, quad.vel.y, inflow, dt) : s.throttle;
     if (debugSticks) Object.assign(sticks, debugSticks);
-    if (Math.abs(s.roll) + Math.abs(s.pitch) + Math.abs(s.yaw) + Math.abs(s.throttle) > 0.05 && phase === 'fly') {
+    // The card steps aside to a "?" after 6 s of flying or the first gate,
+    // unless the pilot brought it back on purpose.
+    if (phase === 'fly' && quad.armed && helpShown && !helpPinned) {
       helpTimer += dt;
-      if (helpShown && helpTimer > 5) {
-        helpShown = false;
-        renderCard();
-      }
-    }
-
-    // The card steps aside a few seconds into the first flight.
-    if (phase === 'fly' && helpShown && quad.armed) {
-      helpTimer += dt * 0.5;
-      if (helpTimer > 5) {
+      if (helpTimer > 6 || nextGate > 0 || lapStart >= 0) {
         helpShown = false;
         renderCard();
       }
@@ -794,6 +870,12 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     acc = 0;
   }
 
+  const setFov = (f: number) => {
+    if (camera.fov !== f) {
+      camera.fov = f;
+      camera.updateProjectionMatrix();
+    }
+  };
   const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   function place(dt: number) {
     if (!quad || !drone) return;
@@ -822,20 +904,37 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     }
 
     if (phase === 'idle' || phase === 'arming') {
-      // Behind and to the right of the quad on the grass, looking past it at the field.
-      const s = t.radius / 0.13;
-      // Portrait: straight behind, so the quad stays in the narrow frame.
-      const side = camera.aspect < 1 ? 0 : 1;
-      idlePos.set(quad.pos.x - 0.16 * s * side, quad.groundClear + 0.2 * s, quad.pos.z + 0.42 * s);
-      vB.set(quad.pos.x - 0.3 * s * side, quad.groundClear + (side ? 0.02 : 0.1) * s, quad.pos.z - 1.2 * s);
+      // The brand-cover view: from the front corner, a little above, the quad
+      // whole and low in the frame. Arming swings the camera up over the quad
+      // and down into its FPV mount.
+      const vHalf = (IDLE_FOV / 2) * DEG;
+      const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+      const d = (drone.radius * 1.9) / Math.sin(Math.min(vHalf, hHalf));
+      idlePos.set(0.55, 0.58, -0.66).normalize().multiplyScalar(d).add(quad.pos);
+      vB.set(quad.pos.x, quad.pos.y + d * 0.05, quad.pos.z);
       mLook.lookAt(idlePos, vB, UP);
       idleQ.setFromRotationMatrix(mLook);
-      const swoopStart = reduced ? 0.5 : 0.7;
-      const kk = phase === 'arming' ? (reduced ? (phaseT > swoopStart ? 1 : 0) : ease((phaseT - swoopStart) / 0.8)) : 0;
-      camera.position.lerpVectors(idlePos, fpvP, kk);
+      const swoopStart = reduced ? 0.5 : 0.6;
+      const kk = phase === 'arming' ? (reduced ? (phaseT > swoopStart ? 1 : 0) : ease((phaseT - swoopStart) / 0.9)) : 0;
+      // Quadratic Bezier through a point above the quad.
+      vB.set(quad.pos.x, quad.pos.y + d * 0.8, quad.pos.z + d * 0.2);
+      const a0 = (1 - kk) * (1 - kk);
+      const a1 = 2 * kk * (1 - kk);
+      const a2 = kk * kk;
+      camera.position.set(
+        idlePos.x * a0 + vB.x * a1 + fpvP.x * a2,
+        idlePos.y * a0 + vB.y * a1 + fpvP.y * a2,
+        idlePos.z * a0 + vB.z * a1 + fpvP.z * a2,
+      );
       camera.quaternion.slerpQuaternions(idleQ, fpvQ, kk);
+      const fov = IDLE_FOV + (fpvFov - IDLE_FOV) * kk;
+      if (camera.fov !== fov) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
       if (kk >= 1) drone.pose.visible = false;
     } else if (view === 'chase') {
+      setFov(fpvFov);
       // Behind and above along the heading, smoothed; calmer when asked.
       const yaw = quad.yaw();
       const fx = -Math.sin(yaw);
@@ -850,6 +949,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       camera.position.copy(chasePos);
       camera.quaternion.setFromRotationMatrix(mLook);
     } else {
+      setFov(fpvFov);
       camera.position.copy(fpvP);
       camera.quaternion.copy(fpvQ);
       // A faint motor buzz in the image at high throttle (not in reduced motion).
@@ -881,9 +981,8 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     const used = Math.min(1, flightTime / 300);
     const v = t.cells * (FULL_CELL_V - 0.65 * used) - t.cells * 0.32 * quad.motor * (quad.armed ? 1 : 0);
     batt.set(`${v.toFixed(1)}V`);
-    thr.set(`THR ${Math.round((quad.armed ? sticks.throttle : 0) * 100)
-      .toString()
-      .padStart(3, ' ')}`);
+    const assist = input.state.assist && mode === 'ANGLE';
+    thr.set(`THR ${Math.round((quad.armed ? sticks.throttle : 0) * 100)}${assist ? ' ASSIST' : ''}`);
     flyTime.set(`FLY ${fmtTime(flightTime)}`);
     lapNow.set(lapStart >= 0 ? `LAP ${fmtLap(simTime - lapStart)}` : lastLap >= 0 ? `LAST ${fmtLap(lastLap)}` : 'LAP --.--');
     lapBest.set(best > 0 ? `BEST ${fmtLap(best)}` : '');
@@ -910,6 +1009,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     else delete warnEl.dataset.blink;
     if (warnMsg && quad.armed) warnMsg = '';
     armBtn.hidden = phase === 'crash';
+    cross.hidden = phase === 'idle' || phase === 'arming' || view === 'chase';
     bar.style.opacity = phase === 'fly' && quad.armed && !helpShown ? '0.35' : '1';
     if (input.state.source !== cardSource) {
       cardSource = input.state.source;
@@ -948,10 +1048,12 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   root.focus({preventScroll: true});
 
   let disposed = false;
-  void preloadSim(opts.buildId)
-    .then(() => droneFor(k, opts.buildId))
+  let mountMs = -1;
+  void preloadSim(opts.buildId, shareOpts)
+    .then(() => entryFor(k, opts.buildId, opts.assets).drone)
     .then((d) => {
       if (disposed) return;
+      mountMs = performance.now() - tMount;
       drone = d;
       if (d.pose.parent !== scene) scene.add(d.pose);
       quad = new Quad(t, d.groundClear);
@@ -984,6 +1086,11 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
         tris: renderer.info.render.triangles,
         hover: hoverThrottle(t),
         spinners: drone?.spinners,
+        mountMs,
+        cam: [camera.fov, ...camera.position.toArray()].map((x) => +x.toFixed(3)),
+        droneR: drone?.radius,
+        sharedRenderer: !k.ownRenderer,
+        sharedAssets: !!drone && drone.source === opts.assets,
       }),
       frames: () => Array.from(FRAMES.slice(0, Math.min(frameN, FRAMES.length))),
       resetFrames: () => {
@@ -1003,8 +1110,21 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('focus', onFocus);
+      if (drone) drone.pose.visible = false;
+      renderer.setRenderTarget(saved.target);
+      renderer.setPixelRatio(saved.ratio);
+      renderer.setSize(saved.size.x, saved.size.y, false);
+      renderer.autoClear = saved.autoClear;
+      renderer.info.autoReset = saved.autoReset;
+      renderer.toneMapping = saved.toneMapping;
+      renderer.setClearColor(saved.clear, saved.alpha);
+      canvas.style.cssText = saved.css;
+      if (saved.parent) saved.parent.insertBefore(canvas, saved.next && saved.next.parentNode === saved.parent ? saved.next : null);
+      else canvas.remove();
       root.remove();
-      disposeCore();
+      mounted--;
+      clearTimeout(releaseTimer);
+      releaseTimer = setTimeout(releaseSim, RELEASE_AFTER_MS);
       if (import.meta.env.DEV) delete (window as unknown as {__sim?: SimDebug}).__sim;
     },
   };

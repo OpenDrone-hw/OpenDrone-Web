@@ -22,7 +22,7 @@ const CSS = /* css */ `
 .sim-batt{font-size:1.35em}
 .sim-tag{font-size:.62em;color:var(--color-gold,#fbb600);margin-left:.35em;vertical-align:.5em}
 .sim-dim{color:rgb(246 243 236/.62)}
-.sim-warn{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:1.3em;letter-spacing:.14em;white-space:nowrap}
+.sim-warn{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-size:1.3em;letter-spacing:.14em;white-space:nowrap}
 .sim-warn[data-blink]{animation:sim-blink 1s steps(2,start) infinite}
 @keyframes sim-blink{to{visibility:hidden}}
 .sim-cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:.75}
@@ -36,6 +36,8 @@ const CSS = /* css */ `
 .sim-btn:focus-visible{outline:2px solid var(--color-gold,#fbb600);outline-offset:2px}
 .sim-btn--gold{background:var(--color-gold,#fbb600);border-color:var(--color-gold,#fbb600);color:#0b0a09}
 .sim-close{z-index:4;position:absolute;right:clamp(.7rem,2vw,1.4rem);top:clamp(.7rem,2vh,1.4rem);width:2.6rem;height:2.6rem;padding:0;font-size:1.2rem;line-height:1}
+.sim-help{z-index:3;position:absolute;left:clamp(.9rem,3.5vw,3rem);bottom:clamp(5.2rem,13vh,7.5rem);width:2.4rem;height:2.4rem;padding:0;font-size:1rem}
+.sim-help[hidden]{display:none}
 .sim-bar{z-index:3;position:absolute;left:50%;bottom:clamp(3.6rem,10vh,6rem);transform:translateX(-50%);display:flex;gap:.5rem;pointer-events:none}
 .sim-arm{font-size:1rem;padding:.75em 1.8em}
 .sim-card{z-index:3;position:absolute;left:clamp(.9rem,3.5vw,3rem);bottom:clamp(4.5rem,13vh,7.5rem);max-width:min(23rem,calc(100% - 2rem));

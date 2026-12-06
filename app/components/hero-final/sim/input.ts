@@ -3,11 +3,11 @@
  * EdgeTX and OpenTX radios show up as a joystick in USB HID mode), and touch.
  * The most recently used source drives.
  *
- * Throttle comes two ways. A radio's throttle stick stays where it is put:
- * linear, 0..1. A gamepad stick, the keyboard and a touch stick spring back to
- * centre: centre then means "hover" (the sim maps it to the thrust that holds
- * height), up is more, down is less. The returned `throttle` is -1..1 for the
- * springy sources (`spring` true) and 0..1 for a radio.
+ * Throttle comes two ways. A gamepad or a radio is real Betaflight throttle by
+ * default: the stick's travel is 0..100 %, nothing holds height. The keyboard
+ * and a touch stick spring back to centre, so for them (and for a gamepad that
+ * opts in) centre means hover and the sim assists: `assist` true, `throttle`
+ * -1..1. Otherwise `throttle` is 0..1.
  *
  * Nothing allocates per frame except the browser's own getGamepads().
  */
@@ -18,8 +18,8 @@ export type PadMap = {
   yaw: AxisMap;
   pitch: AxisMap;
   roll: AxisMap;
-  /** Throttle springs to centre (gamepad) rather than staying (radio). */
-  spring: boolean;
+  /** Centre of the throttle stick means hover, with the angle-mode height assist. Off by default. */
+  assist: boolean;
   mode: 1 | 2;
 };
 
@@ -30,7 +30,7 @@ export type InputState = {
   pitch: number;
   yaw: number;
   throttle: number;
-  spring: boolean;
+  assist: boolean;
   source: Source;
 };
 
@@ -55,7 +55,7 @@ export function defaultPadMap(pad: Gamepad, mode: 1 | 2 = 2): PadMap {
       roll: {axis: 2, invert: false},
       throttle: mode === 2 ? leftY : rightY,
       pitch: mode === 2 ? rightY : leftY,
-      spring: true,
+      assist: false,
       mode,
     };
   }
@@ -65,12 +65,13 @@ export function defaultPadMap(pad: Gamepad, mode: 1 | 2 = 2): PadMap {
     pitch: {axis: 1, invert: false},
     throttle: {axis: 2, invert: false},
     yaw: {axis: 3, invert: false},
-    spring: false,
+    assist: false,
     mode,
   };
 }
 
-const storeKey = (id: string) => `opendrone-sim-pad:${id}`;
+const storeKey = (id: string) => `opendrone-sim-pad2:${id}`;
+export const isRadio = (pad: Gamepad) => pad.mapping !== 'standard' || RADIO.test(pad.id);
 export function loadPadMap(pad: Gamepad): PadMap {
   try {
     const raw = localStorage.getItem(storeKey(pad.id));
@@ -164,11 +165,11 @@ const clamp1 = (v: number) => (v < -1 ? -1 : v > 1 ? 1 : v);
 /** Key codes that drive, so the page does not scroll on them. */
 const DRIVE_KEYS = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
-  'ShiftLeft', 'ShiftRight', 'KeyM', 'KeyV', 'KeyR', 'KeyH',
+  'ShiftLeft', 'ShiftRight', 'KeyM', 'KeyV', 'KeyR', 'KeyH', 'Slash',
 ]);
 
 export class Input {
-  state: InputState = {roll: 0, pitch: 0, yaw: 0, throttle: 0, spring: true, source: 'keyboard'};
+  state: InputState = {roll: 0, pitch: 0, yaw: 0, throttle: 0, assist: true, source: 'keyboard'};
   pad: Gamepad | null = null;
   padMap: PadMap | null = null;
   calibration: Calibration | null = null;
@@ -180,6 +181,7 @@ export class Input {
   private padButtons: boolean[] = [];
   private padIndex = -1;
   private lastPadMove = -1;
+  private lastThr = 0;
   private lastKey = 0;
   private lastTouch = -1;
   private now = 0;
@@ -253,6 +255,7 @@ export class Input {
         this.actions.reset();
         return;
       case 'KeyH':
+      case 'Slash':
         this.actions.help();
         return;
     }
@@ -310,19 +313,22 @@ export class Input {
           const pitch = dead(ax(m.pitch));
           const yaw = dead(ax(m.yaw));
           const thrRaw = ax(m.throttle);
-          if (Math.abs(roll) + Math.abs(pitch) + Math.abs(yaw) > 0.1 || (m.spring && Math.abs(thrRaw) > 0.1)) this.lastPadMove = now;
+          if (Math.abs(roll) + Math.abs(pitch) + Math.abs(yaw) > 0.1 || Math.abs(thrRaw - this.lastThr) > 0.08) {
+            this.lastPadMove = now;
+            this.lastThr = thrRaw;
+          }
           padActive = this.lastPadMove >= 0 && this.lastPadMove >= this.lastKey && this.lastPadMove >= this.lastTouch;
           if (padActive) {
             s.roll = roll;
             s.pitch = pitch;
             s.yaw = yaw;
-            s.throttle = m.spring ? dead(thrRaw) : (thrRaw + 1) / 2;
-            s.spring = m.spring;
+            s.throttle = m.assist ? dead(thrRaw) : (thrRaw + 1) / 2;
+            s.assist = m.assist;
             s.source = 'gamepad';
           }
           // Buttons: a standard pad has A arm, B mode, X reset, Y view; on a
           // radio any switch or button flipped on toggles arm.
-          const std = pad.mapping === 'standard' && m.spring;
+          const std = !isRadio(pad);
           for (let i = 0; i < pad.buttons.length; i++) {
             const p = pad.buttons[i].pressed;
             if (p && !this.padButtons[i]) {
@@ -344,14 +350,14 @@ export class Input {
       s.throttle = this.touch.ly;
       s.roll = this.touch.rx;
       s.pitch = this.touch.ry;
-      s.spring = true;
+      s.assist = true;
       s.source = 'touch';
     } else if (!padActive) {
       s.roll = this.k.roll;
       s.pitch = this.k.pitch;
       s.yaw = this.k.yaw;
       s.throttle = this.k.thr;
-      s.spring = true;
+      s.assist = true;
       s.source = 'keyboard';
     }
   }
