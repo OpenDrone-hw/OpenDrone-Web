@@ -12,6 +12,8 @@ import {BuyRow, Kit, Picker, partFor} from './parts';
  */
 
 const STILLS = new Set(['open', 'link', 'crsf', 'gyro', 'dshot', 'phase', 'thrust']);
+/** Cover still heights at 900 px wide (each is cropped to its drone). */
+const COVER_H: Record<string, number> = {od5: 547, od3: 687};
 const still = (model: string, id: string) => (STILLS.has(id) ? `/hero-final/${model}-${id}.webp` : null);
 
 export function Column({model, kit, comingSoon, size, onSize, actions}: {model: string; kit: HeroBuild | null; comingSoon: boolean; size: string; onSize: (s: string) => void; actions: React.ReactNode}) {
@@ -25,7 +27,7 @@ export function Column({model, kit, comingSoon, size, onSize, actions}: {model: 
           <HeroWordmark progress={1} className="is-filled" />
         </h1>
         <p className="film-open__line">{cover.line}</p>
-        <img className="hf-col__hero" src={still(model, 'open')!} alt="The assembled drone, seen from above at the front corner" width={900} height={720} fetchPriority="high" />
+        <img className="hf-col__hero" src={still(model, 'open')!} alt="The assembled drone, seen from above at the front corner" width={900} height={COVER_H[model] ?? 600} fetchPriority="high" />
         <Picker size={size} onSize={onSize} className="hf-col__sizes" />
         {actions}
         <p className="film-open__note">{buy.partsNotRtf}</p>
@@ -47,7 +49,7 @@ export function Column({model, kit, comingSoon, size, onSize, actions}: {model: 
                 </ul>
               ) : null}
               {c!.note ? <p className="film-caption__note">{c!.note}</p> : null}
-              {img ? <img className="hf-col__img" src={img} alt={`${c!.eyebrow}: ${c!.headline}`} width={900} height={600} loading="lazy" decoding="async" /> : null}
+              {img ? <img className="hf-col__img" src={img} alt={`${c!.eyebrow}: ${c!.headline}`} width={900} height={783} loading="lazy" decoding="async" /> : null}
               <BuyRow part={partFor(kit, s.role)} kit={kit} comingSoon={comingSoon} />
             </li>
           );

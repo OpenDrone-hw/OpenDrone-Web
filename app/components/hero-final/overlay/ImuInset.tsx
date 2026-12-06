@@ -82,7 +82,7 @@ export const ImuInset = forwardRef<ImuHandle, {label: string}>(function ImuInset
             <svg viewBox={`0 0 ${CELL} ${CELL + 14}`} width={CELL} height={CELL + 14}>
               <rect className="hf-imu__frame" x={1} y={1} width={CELL - 2} height={CELL - 2} rx={3} />
               {anchors.map(([ax, ay], k) => (
-                <rect key={k} className="hf-imu__anchor" x={ax - 3} y={ay - 3} width={6} height={6} />
+                <rect key={`a${ax}-${ay}`} className="hf-imu__anchor" x={ax - 3} y={ay - 3} width={6} height={6} />
               ))}
               {/* drive combs: fixed fingers left and right */}
               {[0, 1, 2, 3].map((k) => (
@@ -93,7 +93,7 @@ export const ImuInset = forwardRef<ImuHandle, {label: string}>(function ImuInset
               ))}
               {anchors.map(([ax, ay], k) => (
                 <line
-                  key={`s${k}`}
+                  key={`s${ax}-${ay}`}
                   className="hf-imu__spring"
                   x1={ax}
                   y1={ay}

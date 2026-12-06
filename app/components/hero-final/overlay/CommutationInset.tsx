@@ -74,7 +74,7 @@ export const CommutationInset = forwardRef<CommutationHandle, {title: string; dr
         </text>
         <line className="hf-comm__wire" x1={21} x2={21} y1={80} y2={104} />
         {X.map((x, p) => (
-          <g key={p}>
+          <g key={PH[p]}>
             {/* gate lines from the driver */}
             <path className="hf-comm__gate" data-ph={p} d={`M38 ${110 + p * 3} H${x - 16} V52`} />
             <path className="hf-comm__gate hf-comm__gate--lo" data-ph={p} d={`M38 ${120 + p * 2} H${x - 16} V132`} />
