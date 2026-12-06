@@ -1297,7 +1297,7 @@ export class Engine {
   setActive(on: boolean) {
     if (on && !this.active) {
       this.lastStop = -1;
-      this.easeIn = true;
+      this.easeIn = this.camSeeded;
       // Taking over the page: write every CSS variable and the parallax again.
       this.written.fill(-1);
       this.parX = NaN;
