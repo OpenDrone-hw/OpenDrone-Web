@@ -283,8 +283,8 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
         case 'esc':
           return 'esc';
         case 'rx':
-        case 'rxant':
           return 'rx';
+        // The antenna goes to glass with the frame: the pulse traces it, the board is the subject.
         case 'motor':
           return 'motor';
         case 'prop':
@@ -295,7 +295,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
       }
     };
     const CLASSES: SceneClass[] = ['shell', 'motor', 'prop', 'fc', 'esc', 'rx'];
-    type ClassState = {uSolid: {value: number}; uLit: {value: number}; solidMats: THREE.Material[]; ghost: THREE.ShaderMaterial | null; solid: number; lit: number; sVel: {v: number}; lVel: {v: number}};
+    type ClassState = {uSolid: {value: number}; uLit: {value: number}; solidMats: THREE.Material[]; ghost: THREE.ShaderMaterial | null; depthMat?: THREE.ShaderMaterial; solid: number; lit: number; sVel: {v: number}; lVel: {v: number}};
     const shared = {uAxis: {value: new THREE.Vector3(0, 0, -1)}, uMin: {value: 0}, uLen: {value: 1}, uGold: {value: new THREE.Color().copy(GOLD)}};
     const cls = Object.fromEntries(
       CLASSES.map((c) => [c, {uSolid: {value: 1}, uLit: {value: 1}, solidMats: [], ghost: null, solid: 1, lit: 1, sVel: {v: 0}, lVel: {v: 0}} as ClassState]),
@@ -360,19 +360,39 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             if (c <= th) discard;
             float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
             float rim = pow(f, 2.6);
-            vec3 col = uTint * (0.022 + rim * 0.55) * uGain * (0.35 + 0.65 * uLit);
+            float edge = pow(f, 4.0);
+            vec3 col = uTint * edge * 0.3 * uGain * (0.35 + 0.65 * uLit);
             col += uGold * sigBand(c, th) * 0.9;
             gl_FragColor = vec4(col, 1.0);
           }`,
         transparent: true,
         depthWrite: false,
+        depthFunc: THREE.LessEqualDepth,
         ...LIGHT,
         side: THREE.FrontSide,
       });
       u.ghost = g;
       return g;
     };
+    const ghostDepth = new Map<SceneClass, THREE.ShaderMaterial>();
+    const ghostDepthOf = (c: SceneClass) => {
+      let m = ghostDepth.get(c);
+      if (m) return m;
+      const g = ghostOf(c);
+      m = new THREE.ShaderMaterial({
+        uniforms: g.uniforms,
+        vertexShader: g.vertexShader,
+        fragmentShader: g.fragmentShader,
+        transparent: true,
+        colorWrite: false,
+        depthWrite: true,
+      });
+      ghostDepth.set(c, m);
+      cls[c].depthMat = m;
+      return m;
+    };
     cleanup.push(() => {
+      for (const m of ghostDepth.values()) m.dispose();
       for (const m of solidClones.values()) m.dispose();
       for (const c of CLASSES) cls[c].ghost?.dispose();
     });
@@ -464,6 +484,9 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
     const ringMat = new THREE.MeshBasicMaterial({color: GOLD, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide});
     const ringGeo = new THREE.RingGeometry(0.988, 1, 128);
     const antTip = new THREE.Vector3();
+    const antBase = new THREE.Vector3();
+    // Where the radio rings start: the receiver's edge nearest its antenna (the U.FL end).
+    const rxRingAt = new THREE.Vector3();
     let antSet = false;
     let antReach = 0.05;
     cleanup.push(() => {
@@ -545,7 +568,13 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             g.userData.sigGhost = true;
             g.frustumCulled = false;
             g.renderOrder = 1;
-            o.add(g);
+            // Depth first, colour second: only the glass nearest the lens
+            // draws, so no standoff or screw shows through another.
+            const d = new THREE.Mesh(o.geometry, ghostDepthOf(c));
+            d.userData.sigGhost = true;
+            d.frustumCulled = false;
+            d.renderOrder = 0.5;
+            o.add(d, g);
           }
           if (c === 'prop') propMeshes.push(o);
         });
@@ -596,6 +625,9 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
           });
       }
       antTip.copy(tip);
+      antBase.copy(base);
+      rxBox.clampPoint(base, rxRingAt);
+      rxRingAt.y = rxBox.max.y;
       antSet = ant.length > 0;
       antReach = Math.max(droneRadius * 0.08, tip.distanceTo(rxC));
       addTrace('ant', 0, [tip, tip.clone().lerp(base, 0.5), base, rxC.clone().setY(rxBox.max.y)]);
@@ -648,7 +680,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
         const r = new THREE.Mesh(ringGeo, ringMat.clone());
         r.renderOrder = 12;
         r.visible = false;
-        r.position.copy(antTip);
+        r.position.copy(rxRingAt);
         rings.push(r);
         scene.add(r);
       }
@@ -727,7 +759,8 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
       const tanV = Math.tan(THREE.MathUtils.degToRad(s.fov) / 2);
       // Fit into the room the shift leaves, so a subject beside the words never runs under them.
       const roomX = 1 - Math.abs(s.shift[0]) * 0.9;
-      const roomY = 1 - Math.abs(s.shift[1]);
+      // Only the caption side is kept clear; a vertical shift may bleed (the cover sits under the wordmark).
+      const roomY = 1;
       return Math.max(h / (s.fill * tanV * roomY), w / (s.fill * tanV * camera.aspect * roomX)) + d * 0.5;
     };
 
@@ -891,6 +924,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             const showGhost = st.solid < 0.999;
             for (const m of st.solidMats) m.visible = showSolid;
             if (st.ghost) st.ghost.visible = showGhost;
+            if (st.depthMat) st.depthMat.visible = showGhost;
           }
           const liftGoal = THREE.MathUtils.lerp(A.lift, B.lift, smooth(f));
           liftK = damp(liftK, liftGoal, liftVel, 0.25, dt);
@@ -945,18 +979,21 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
               r.visible = false;
               return;
             }
-            const k = (since - airS.at - i * 0.32) / 1.25;
-            if (k <= 0 || k >= 1) {
+            // One ring at a time, out from the antenna and gone: the link, not a show.
+            const k = (since - airS.at - i * 0.9) / 1.0;
+            if (i > 1 || k <= 0 || k >= 1) {
               r.visible = false;
-              if (k < 1) moving = true;
+              if (i <= 1 && k < 1) moving = true;
               return;
             }
             moving = true;
             r.visible = true;
             r.quaternion.copy(camera.quaternion);
-            const e = 1 - (1 - k) * (1 - k);
-            r.scale.setScalar(antReach * (0.04 + 0.75 * (1 - e)));
-            (r.material as THREE.MeshBasicMaterial).opacity = Math.sin(Math.PI * k) * 0.6;
+            const e = 1 - (1 - k) ** 3;
+            // At most a quarter of the screen across, whatever the framing.
+            const maxR = 0.25 * r.position.distanceTo(camera.position) * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+            r.scale.setScalar(maxR * (0.06 + 0.94 * e));
+            (r.material as THREE.MeshBasicMaterial).opacity = Math.min(1, k * 8) * (1 - k) * 0.55;
           });
 
           // Motors turn over on arriving at the power stop.

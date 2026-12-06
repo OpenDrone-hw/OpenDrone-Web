@@ -305,7 +305,7 @@ export function SignalHero({
             </h2>
             <p className="sig-end__line">Every board you just followed is open hardware: schematics, layouts and firmware on GitHub. Parts, not a ready-to-fly drone.</p>
             {picker('film-end__sizes')}
-            <div className="film-end__kit hero-buy--guide">
+            <div className={`film-end__kit hero-buy--guide${comingSoon ? ' sig-soon' : ''}`}>
               <Kit build={kit} />
             </div>
           </div>
@@ -372,7 +372,7 @@ function SignalColumn({model, kit, comingSoon, picker, actions}: {model: string;
           );
         })}
       </ol>
-      <div className="sig-col__kit hero-buy--guide" id="build">
+      <div className={`sig-col__kit hero-buy--guide${comingSoon ? ' sig-soon' : ''}`} id="build">
         <h2 className="film-end__title">The whole path, in one box of parts.</h2>
         <Kit build={kit} />
       </div>

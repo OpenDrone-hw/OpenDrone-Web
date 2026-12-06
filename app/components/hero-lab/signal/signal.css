@@ -23,8 +23,17 @@ html.sig-snap footer {
 }
 
 /* The board traces behind the drone, a touch more present: this film is about what runs on them. */
-.sig-traces {
-  opacity: 0.05;
+/* A faint clue only: a third of the homepage's, and gone towards the centre. */
+.film-traces.sig-traces {
+  opacity: 0.016;
+  -webkit-mask-image: url('/hero/traces.svg'), radial-gradient(ellipse 80% 75% at 50% 50%, transparent 45%, #000 100%);
+  mask-image: url('/hero/traces.svg'), radial-gradient(ellipse 80% 75% at 50% 50%, transparent 45%, #000 100%);
+}
+
+/* While the shop is not selling, a per-part "Unavailable" reads as a broken
+   shop: the rows keep their names, the one launch-news button speaks for all. */
+.sig-soon .hero-build-price {
+  visibility: hidden;
 }
 
 .sig-cue {
