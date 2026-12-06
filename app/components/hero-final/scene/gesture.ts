@@ -36,6 +36,7 @@ export class WheelGestures {
   }
 
   private prevIsolated = true;
+  private lastDenseT = -Infinity;
   /** The event came in lines or pages (deltaMode 1/2): a mouse wheel, never a trackpad. */
   lineMode = false;
 
@@ -55,7 +56,11 @@ export class WheelGestures {
     // event (a wheel notch, never a tail). Each one counts, even inside the lock.
     // A stall inside a burst does not qualify: the event before it was dense.
     const isolated = gap > 100;
-    const discrete = (isolated && this.prevIsolated && abs >= 40) || (this.lineMode && isolated);
+    // ...and no dense run (a trackpad tail) in the last 300 ms: a stall, or two,
+    // inside an inertia burst never reads as a notch.
+    if (gap < 50) this.lastDenseT = t;
+    const calm = t - this.lastDenseT > 300;
+    const discrete = calm && ((isolated && this.prevIsolated && abs >= 40) || (this.lineMode && isolated));
     this.prevIsolated = isolated;
     this.lastT = t;
     this.lastAbs = abs;
@@ -67,7 +72,7 @@ export class WheelGestures {
     // An event that ends a stall inside a gesture has no trustworthy rate (its
     // delta is spread over the stall): the tail keeps its last rates, or the
     // next ordinary event would read as a rise.
-    if (!(gap > this.quietMs && !quiet)) {
+    if (!(gap > 100 && !quiet)) {
       this.lastRate = rate;
       this.tailMinRate = quiet || rising ? rate : Math.min(this.tailMinRate, rate);
     }

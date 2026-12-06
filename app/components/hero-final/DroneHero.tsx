@@ -152,18 +152,43 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
     // Snapping holds only inside the film. From the fly stop on it lets go, so
     // the page carries on into the blocks below with normal scrolling, no snap.
     const root = document.documentElement;
-    const sync = () => {
+    // The fly stop's offset is measured on resize only: a layout read per
+    // scroll event would force a layout in every frame of a move.
+    let flyTop = 0;
+    let on: boolean | null = null;
+    const measure = () => {
       const sec = section.current;
-      if (!sec) return;
-      const flyTop = sec.getBoundingClientRect().top + scrollY + FLY * innerHeight;
-      root.classList.toggle('hf-snap', scrollY < flyTop - 2);
+      if (sec) flyTop = sec.getBoundingClientRect().top + scrollY + FLY * innerHeight;
     };
-    sync();
+    const sync = () => {
+      const next = scrollY < flyTop - 8;
+      if (next !== on) root.classList.toggle('hf-snap', (on = next));
+    };
+    const resize = () => {
+      measure();
+      sync();
+    };
+    // Focus leaving the film forward (Tab to a field below the hero): release
+    // snapping and bring the field into view, or WebKit holds the page at the
+    // fly stop with the focused field out of sight.
+    const onFocus = (e: FocusEvent) => {
+      const sec = section.current;
+      const el = e.target as HTMLElement | null;
+      if (!sec || !el || sec.contains(el) || !(sec.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+      const r = el.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= innerHeight) return;
+      root.classList.remove('hf-snap');
+      on = false;
+      el.scrollIntoView({block: 'center'});
+    };
+    resize();
     addEventListener('scroll', sync, {passive: true});
-    addEventListener('resize', sync);
+    addEventListener('resize', resize);
+    document.addEventListener('focusin', onFocus);
     return () => {
       removeEventListener('scroll', sync);
-      removeEventListener('resize', sync);
+      removeEventListener('resize', resize);
+      document.removeEventListener('focusin', onFocus);
       root.classList.remove('hf-snap');
     };
   }, [film]);

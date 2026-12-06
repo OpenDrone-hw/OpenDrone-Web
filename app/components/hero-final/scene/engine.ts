@@ -30,6 +30,8 @@ const MAX_DPR = 1.75;
 const KIT = stopIndex('kit');
 /** Fastest step rate the inset and the followed channel's MOSFETs show (steps per second). */
 const SHOWN_MAX = 6;
+/** Pixels around the end of the film still read as "at the fly stop" (WebKit leaves scroll a few px off). */
+const END_BAND = 12;
 /** Pulse runs per leg when a stop is reached (then the leg rests lit). */
 const UP = new THREE.Vector3(0, 1, 0);
 const GOLD = new THREE.Color('#fbb600');
@@ -226,7 +228,7 @@ export class Engine {
     return Math.min(LAST, Math.max(0, (scrollY - this.secTop) / this.vh));
   }
   private inFilm() {
-    return scrollY >= this.secTop - 2 && scrollY <= this.secTop + LAST * this.vh + 2;
+    return scrollY >= this.secTop - 2 && scrollY <= this.secTop + LAST * this.vh + END_BAND;
   }
   /** A scrollable box under the pointer (the kit's list, the sim) keeps its own wheel. */
   private scrollsItself(t: EventTarget | null, dy: number) {
@@ -246,14 +248,10 @@ export class Engine {
     // scrolls by the wheel's delta (WebKit will not scroll it for a wheel over
     // the sticky stage), and coming back up lands on the fly stop.
     const flyTop = this.secTop + LAST * this.vh;
-    if (dy && scrollY > flyTop + 2 && this.section.contains(e.target as Node)) {
+    if (dy && scrollY > flyTop + END_BAND && this.section.contains(e.target as Node)) {
       e.preventDefault();
-      if (dy < 0 && scrollY + dy <= flyTop + 2) {
-        this.fromBelow = false;
-        this.gestures.lock(e.timeStamp || performance.now());
-        this.stepTo = LAST;
-        scrollTo({top: flyTop, behavior: 'smooth'});
-      } else scrollBy(0, dy);
+      if (dy < 0 && scrollY + dy <= flyTop + END_BAND) this.landOnFly(e);
+      else scrollBy(0, dy);
       return;
     }
     if (!dy || !this.inFilm() || this.scrollsItself(e.target, dy)) return;
@@ -261,18 +259,12 @@ export class Engine {
     // Coming back up from the page below: the first step lands on the fly stop
     // itself (the page under the hero scrolled freely), not on the stop before it.
     if (this.fromBelow && dir < 0) {
-      const flyTop = this.secTop + LAST * this.vh;
-      if (scrollY > flyTop + 2) return;
+      if (scrollY > flyTop + END_BAND) return;
       e.preventDefault();
-      this.fromBelow = false;
-      this.gestures.lock(e.timeStamp || performance.now());
-      if (Math.abs(scrollY - flyTop) > 2) {
-        this.stepTo = LAST;
-        scrollTo({top: flyTop, behavior: 'smooth'});
-      }
+      this.landOnFly(e);
       return;
     }
-    if (dir > 0 || scrollY < this.secTop + LAST * this.vh - 2) this.fromBelow = false;
+    if (dir > 0 || scrollY < flyTop - END_BAND) this.fromBelow = false;
     const cur = this.stepTo ?? Math.round(this.scrollPos());
     const atEnd = (dir > 0 && cur >= LAST) || (dir < 0 && cur <= 0);
     // Past either end, at (or all but at) that stop: the page scrolls on as usual.
@@ -302,6 +294,18 @@ export class Engine {
    * new target without stopping. Never more than three stops ahead of where
    * the film is, so a held key cannot fly through it.
    */
+  /**
+   * Back up from the page below: land exactly on the fly stop (no smooth
+   * scroll a few pixels short of it, which WebKit can leave), and let the rest
+   * of this burst go, so the next gesture steps on from a clean fly stop.
+   */
+  private landOnFly(e: WheelEvent) {
+    this.fromBelow = false;
+    this.stepTo = null;
+    this.gestures.lock(e.timeStamp || performance.now());
+    scrollTo({top: Math.round(this.secTop + LAST * this.vh), behavior: 'instant'});
+  }
+
   private queueStep(dir: number) {
     const here = Math.round(this.scrollPos());
     const from = this.stepTo ?? here;
@@ -316,6 +320,12 @@ export class Engine {
     if (this.failed || !this.active || e.altKey || e.ctrlKey || e.metaKey || !this.inFilm()) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    // A held key moves one stop per press: auto-repeat is swallowed (it never
+    // queues more stops, and never scrolls the page natively either).
+    if (e.repeat && /^(ArrowUp|ArrowDown|PageUp|PageDown| )$/.test(e.key)) {
+      e.preventDefault();
+      return;
+    }
     const dir = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey) ? -1 : 0;
     if (!dir) return;
     // A space on a focused button presses it; it does not scroll.
