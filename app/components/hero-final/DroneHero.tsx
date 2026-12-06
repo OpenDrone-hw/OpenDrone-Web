@@ -140,8 +140,23 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   const warmed = useRef('');
   useEffect(() => {
     if (active < KIT || warmed.current === model || !engine.current?.assembly) return;
-    warmed.current = model;
-    warmSim(model, engine.current, setPoster);
+    // Only once the camera is at rest and the page is idle: loading the
+    // simulator never lands in the move into the kit.
+    let t = 0;
+    const go = () => {
+      const e = engine.current;
+      if (!e) return;
+      if (e.busy) {
+        t = window.setTimeout(go, 300);
+        return;
+      }
+      warmed.current = model;
+      const run = () => warmSim(model, e, setPoster);
+      if ('requestIdleCallback' in window) requestIdleCallback(run, {timeout: 3000});
+      else run();
+    };
+    go();
+    return () => clearTimeout(t);
   }, [active, model]);
 
   // The backdrop follows the stop; the next drawings parse in idle time.

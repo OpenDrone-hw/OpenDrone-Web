@@ -935,13 +935,15 @@ export class Engine {
     }
     if (!moving && !this.dirtyFrame) {
       this.sleep();
-      // Readable steps at rest: wake for the next step only (about two frames a second).
+      // Readable steps at rest: one frame per step (1.7 a second), no loop.
       if (this.stepping && this.rate > 0) {
         const r = Math.min(this.rate, SHOWN_MAX);
         const wait = ((Math.floor(this.shownElec) + 1 - this.shownElec) / r) * 1000 + 4;
-        this.stepTimer = setTimeout(() => this.wake(), wait);
+        this.stepTimer = setTimeout(() => {
+          if (!this.running && !this.disposed && !this.paused && !document.hidden) this.frame();
+        }, wait);
       }
-    }
+    } else if (!this.running) this.wake();
   }
   private stepping = false;
   private stepTimer: ReturnType<typeof setTimeout> | undefined;
