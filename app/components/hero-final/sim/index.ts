@@ -606,10 +606,9 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     const touch = el('dl', '', '', card);
     touch.style.display = matchMedia('(pointer: coarse)').matches && src !== 'gamepad' ? '' : 'none';
     el('dt', '', 'Left stick', touch);
-    el('dd', '', 'Throttle and yaw', touch);
+    el('dd', '', 'Throttle (stays put, centre line holds height) and yaw', touch);
     el('dt', '', 'Right stick', touch);
     el('dd', '', 'Pitch and roll', touch);
-    if (matchMedia('(pointer: coarse)').matches && root.clientWidth < root.clientHeight) el('p', '', 'Turn the phone sideways for a wider view.', card);
     el('p', '', `ANGLE levels itself; ACRO is rate mode (Betaflight rates). A USB radio in joystick mode works too. Flight values are simulated.`, card);
   }
 
@@ -697,61 +696,91 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   /* ----------------------------------------------------- touch sticks */
   const touchL = el('div', 'sim-touch sim-touch--l', '', root);
   const touchR = el('div', 'sim-touch sim-touch--r', '', root);
-  const stickL = el('div', 'sim-stick', '', touchL);
+  const stickL = el('div', 'sim-stick sim-stick--thr', '', touchL);
+  el('p', 'sim-rotate', 'Turn the phone sideways: wider view, room for both thumbs', root);
   el('i', '', '', stickL);
   const stickR = el('div', 'sim-stick', '', touchR);
   el('i', '', '', stickR);
   const R_STICK = 56;
+  /* Left: a fixed gimbal. Throttle (up/down) stays where the thumb leaves it,
+   * like a radio's; yaw springs back. Right: floats under the thumb and
+   * springs back on both axes. Square gate on the left, round on the right. */
+  let touches = 0;
+  const restAll: Array<() => void> = [];
   const bindStick = (zone: HTMLElement, stick: HTMLElement, left: boolean) => {
     let id = -1;
     let ox = 0;
     let oy = 0;
+    let keepY = 0;
     const knob = stick.firstElementChild as HTMLElement;
     const place = (x: number, y: number) => {
       stick.style.left = `${x}px`;
       stick.style.top = `${y}px`;
     };
-    const rest = () => {
+    const home = () => {
       const r = zone.getBoundingClientRect();
-      place(left ? r.width * 0.32 : r.width * 0.68, r.height * 0.62);
-      knob.style.transform = '';
+      return [left ? r.width * 0.3 : r.width * 0.7, r.height * 0.58];
     };
+    const show = (dx: number, dy: number) => {
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+    };
+    const rest = () => {
+      const [x, y] = home();
+      ox = x;
+      oy = y;
+      place(x, y);
+      show(0, left ? -keepY * R_STICK : 0);
+    };
+    restAll.push(rest);
     rest();
+    const move = (e: PointerEvent) => {
+      const r = zone.getBoundingClientRect();
+      let dx = e.clientX - r.left - ox;
+      let dy = e.clientY - r.top - oy;
+      if (left) {
+        dx = Math.max(-R_STICK, Math.min(R_STICK, dx));
+        dy = Math.max(-R_STICK, Math.min(R_STICK, dy));
+        input.touch.lx = dx / R_STICK;
+        input.touch.ly = keepY = -dy / R_STICK;
+      } else {
+        const d = Math.hypot(dx, dy);
+        if (d > R_STICK) {
+          dx *= R_STICK / d;
+          dy *= R_STICK / d;
+        }
+        input.touch.rx = dx / R_STICK;
+        input.touch.ry = -dy / R_STICK;
+      }
+      show(dx, dy);
+    };
     zone.addEventListener('pointerdown', (e) => {
       if (id >= 0) return;
       id = e.pointerId;
       zone.setPointerCapture(id);
-      const r = zone.getBoundingClientRect();
-      ox = e.clientX - r.left;
-      oy = e.clientY - r.top;
-      place(ox, oy);
+      touches++;
       input.touch.active = true;
+      if (left) {
+        const [x, y] = home();
+        ox = x;
+        oy = y;
+        move(e);
+      } else {
+        const r = zone.getBoundingClientRect();
+        ox = e.clientX - r.left;
+        oy = e.clientY - r.top;
+        place(ox, oy);
+      }
     });
     zone.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== id) return;
-      const r = zone.getBoundingClientRect();
-      let dx = e.clientX - r.left - ox;
-      let dy = e.clientY - r.top - oy;
-      const d = Math.hypot(dx, dy);
-      if (d > R_STICK) {
-        dx *= R_STICK / d;
-        dy *= R_STICK / d;
-      }
-      knob.style.transform = `translate(${dx}px,${dy}px)`;
-      if (left) {
-        input.touch.lx = dx / R_STICK;
-        input.touch.ly = -dy / R_STICK;
-      } else {
-        input.touch.rx = dx / R_STICK;
-        input.touch.ry = -dy / R_STICK;
-      }
+      if (e.pointerId === id) move(e);
     });
     const up = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       id = -1;
-      if (left) input.touch.lx = input.touch.ly = 0;
+      touches = Math.max(0, touches - 1);
+      if (left) input.touch.lx = 0;
       else input.touch.rx = input.touch.ry = 0;
-      input.touch.active = false;
+      input.touch.active = touches > 0 || keepY !== 0;
       rest();
     };
     zone.addEventListener('pointerup', up);
@@ -769,6 +798,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   let dirty = true;
   let fpvFov = 90;
   const resize = () => {
+    for (const r of restAll) r();
     W = Math.max(1, root.clientWidth);
     Hh = Math.max(1, root.clientHeight);
     const r = baseRatio * LEVELS[level];
@@ -1099,6 +1129,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     else delete warnEl.dataset.blink;
     if (warnMsg && quad.armed) warnMsg = '';
     armBtn.hidden = phase === 'crash';
+    root.dataset.phase = phase;
     cross.hidden = phase === 'idle' || phase === 'arming' || view === 'chase';
     bar.style.opacity = phase === 'fly' && quad.armed && !helpShown ? '0.35' : '1';
     if (input.state.source !== cardSource) {
@@ -1177,6 +1208,11 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
         hover: hoverThrottle(t),
         spinners: drone?.spinners,
         mountMs,
+        mem: {...renderer.info.memory, programs: renderer.info.programs?.length ?? 0},
+        heapMB: Math.round(((performance as unknown as {memory?: {usedJSHeapSize: number}}).memory?.usedJSHeapSize ?? 0) / 1048576),
+        touch: {...input.touch},
+        thr: sticks.throttle,
+        source: input.state.source,
         cam: [camera.fov, ...camera.position.toArray()].map((x) => +x.toFixed(3)),
         droneR: drone?.radius,
         sharedRenderer: !k.ownRenderer,
