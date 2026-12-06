@@ -48,7 +48,7 @@ const H = 1 / HZ;
 const DEG = Math.PI / 180;
 const FIELD_RADIUS = 280;
 /** Vertical field of view of the arm moment's camera, degrees. */
-const IDLE_FOV = 58;
+const IDLE_FOV = 46;
 const RELEASE_AFTER_MS = 3 * 60_000;
 
 type DroneEntry = {src: Assembly | null; drone: Promise<Drone>; compiled: Promise<void> | null};
@@ -273,18 +273,37 @@ async function compileSliced(c: Core, drone: Drone, s: Slicer) {
   const tiny = new THREE.WebGLRenderTarget(1, 1);
   const r = c.renderer;
   const saved = r.getRenderTarget();
+  // Another build's warm-up may still be hiding meshes: end it first, so the
+  // states captured here are the real ones.
+  warmRestore?.();
   const all: THREE.Mesh[] = [];
   c.scene.traverse((o) => {
     if (o instanceof THREE.Mesh && o.visible) all.push(o);
   });
   const culled = all.map((m) => m.frustumCulled);
+  const shown = all.map((m) => m.visible);
+  // A mount must never see the scene half hidden: it stops the warm-up first.
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    all.forEach((m, j) => {
+      m.visible = shown[j];
+      m.frustumCulled = culled[j];
+    });
+    r.setRenderTarget(saved);
+    tiny.dispose();
+    warmRestore = null;
+  };
+  warmRestore = restore;
   for (const m of all) {
     m.visible = false;
     m.frustumCulled = false;
   }
   try {
-    for (let i = 0; i < all.length; ) {
+    for (let i = 0; i < all.length && !restored; ) {
       await s.next();
+      if (restored || mounted > 0) break;
       const t0 = performance.now();
       while (i < all.length && performance.now() - t0 < 4) {
         all[i].visible = true;
@@ -295,18 +314,15 @@ async function compileSliced(c: Core, drone: Drone, s: Slicer) {
       }
     }
   } finally {
-    all.forEach((m, j) => {
-      m.visible = true;
-      m.frustumCulled = culled[j];
-    });
-    r.setRenderTarget(saved);
-    tiny.dispose();
+    restore();
   }
   drone.pose.visible = was && mounted > 0;
 }
 
 const pending = new Map<string, Promise<void>>();
 let lastSlice = 0;
+/** Undoes an unfinished buffer warm-up (it hides meshes between slices). */
+let warmRestore: (() => void) | null = null;
 
 /** Loads (or takes), builds and compiles everything the sim needs for this build. Idempotent, time-sliced. */
 export function preloadSim(buildId: string, opts: PreloadOptions = {}): Promise<void> {
@@ -388,23 +404,49 @@ export type SimDebug = {
 const IDLE_CAM_DIR = new THREE.Vector3(-0.22, 0, 1).normalize();
 const IDLE_YAW = Math.atan2(IDLE_CAM_DIR.x * -1, -IDLE_CAM_DIR.z) + 35 * DEG;
 const IDLE_PITCH = 8 * DEG;
+/** Share of the frame width the quad fills in the arm view. */
+const IDLE_FILL = 0.6;
 const _hz = new THREE.Vector3();
 const _m = new THREE.Matrix4();
-function idleView(quadPos: THREE.Vector3, radius: number, aspect: number, outPos: THREE.Vector3, outQ: THREE.Quaternion) {
-  const vHalf = (IDLE_FOV / 2) * DEG;
-  const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-  const d = (radius * 2.4) / Math.sin(Math.min(vHalf, hHalf));
-  // Opposite the sun, 14 degrees up: the quad low in the frame, the horizon in the top third.
-  const el = 14 * DEG;
-  outPos.copy(IDLE_CAM_DIR).multiplyScalar(d * Math.cos(el)).add(quadPos);
-  outPos.y = quadPos.y + d * Math.sin(el);
-  // Look along the azimuth to the quad, pitched down a little: horizon high, quad low.
-  _hz.set(quadPos.x - outPos.x, 0, quadPos.z - outPos.z).normalize();
-  _hz.multiplyScalar(Math.cos(IDLE_PITCH));
-  _hz.y = -Math.sin(IDLE_PITCH);
-  _hz.add(outPos);
-  _m.lookAt(outPos, _hz, UP);
-  outQ.setFromRotationMatrix(_m);
+const _corners = Array.from({length: 8}, () => new THREE.Vector3());
+const _qi = new THREE.Quaternion();
+const _qy = new THREE.Quaternion();
+function idleView(quadPos: THREE.Vector3, box: THREE.Box3, aspect: number, outPos: THREE.Vector3, outQ: THREE.Quaternion) {
+  const tv = Math.tan((IDLE_FOV / 2) * DEG);
+  const th = tv * aspect;
+  // Opposite the sun, 15 degrees up: the quad low in the frame, the horizon in the top third.
+  const el = 15 * DEG;
+  _qy.setFromAxisAngle(UP, IDLE_YAW);
+  let d = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 1.5;
+  // Fit by projection: the quad's box fills IDLE_FILL of the width (the near
+  // corner looms larger than a radius-based fit expects) and stays in frame.
+  for (let it = 0; it < 5; it++) {
+    outPos.copy(IDLE_CAM_DIR).multiplyScalar(d * Math.cos(el)).add(quadPos);
+    outPos.y = quadPos.y + d * Math.sin(el);
+    _hz.set(quadPos.x - outPos.x, 0, quadPos.z - outPos.z).normalize();
+    _hz.multiplyScalar(Math.cos(IDLE_PITCH));
+    _hz.y = -Math.sin(IDLE_PITCH);
+    _hz.add(outPos);
+    _m.lookAt(outPos, _hz, UP);
+    outQ.setFromRotationMatrix(_m);
+    _qi.copy(outQ).invert();
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    for (let i = 0; i < 8; i++) {
+      const c = _corners[i].set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      c.applyQuaternion(_qy).add(quadPos).sub(outPos).applyQuaternion(_qi);
+      const x = c.x / -c.z / th;
+      const y = c.y / -c.z / tv;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+    }
+    const fill = (x1 - x0) / 2;
+    // Pull back if the bottom would leave the frame, else close in to the fill.
+    const k = Math.max(fill / IDLE_FILL, y0 < -0.9 ? 1 + (-0.9 - y0) * 0.8 : 0);
+    d *= k;
+  }
 }
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -419,6 +461,7 @@ export async function simPoster(buildId: string, opts: PreloadOptions & {width?:
   const c = core;
   if (!c) return null;
   const drone = await entryFor(c, buildId, opts.assets).drone;
+  warmRestore?.();
   const w = opts.width ?? 1280;
   const h = opts.height ?? 800;
   const r = c.renderer;
@@ -446,7 +489,7 @@ export async function simPoster(buildId: string, opts: PreloadOptions & {width?:
     c.camera.aspect = w / h;
     c.camera.fov = IDLE_FOV;
     c.camera.updateProjectionMatrix();
-    idleView(pos, drone.radius, w / h, c.camera.position, c.camera.quaternion);
+    idleView(pos, drone.box, w / h, c.camera.position, c.camera.quaternion);
     c.camera.updateMatrixWorld();
     c.world.sky.position.copy(c.camera.position);
     r.toneMapping = THREE.NoToneMapping;
@@ -613,6 +656,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   clearTimeout(releaseTimer);
   mounted++;
   const shareOpts: PreloadOptions = {renderer: opts.renderer, assets: opts.assets};
+  warmRestore?.();
   const k = getCore(opts.renderer);
   ensureEnv(k);
   void preloadSim(opts.buildId, shareOpts);
@@ -1210,7 +1254,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     if (phase === 'idle' || phase === 'arming') {
       // The arm view (see idleView); arming swings the camera up over the
       // quad and down into its FPV mount.
-      idleView(vC.set(START.x, quad.groundClear, START.z), drone.radius, camera.aspect, idlePos, idleQ);
+      idleView(vC.set(START.x, quad.groundClear, START.z), drone.box, camera.aspect, idlePos, idleQ);
       const d = idlePos.distanceTo(vC);
       const swoopStart = reduced ? 0.25 : 0.5;
       const kk = phase === 'arming' ? (reduced ? (phaseT > swoopStart ? 1 : 0) : ease((phaseT - swoopStart) / 1.05)) : 0;
