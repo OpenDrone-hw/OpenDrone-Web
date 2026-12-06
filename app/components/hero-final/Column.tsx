@@ -61,6 +61,7 @@ export function Column({model, kit, comingSoon, size, onSize, actions}: {model: 
         <ul className="hf-end__notes">
           <li>{buy.motorOem}</li>
           <li>{buy.video}</li>
+          <li>The radio transmitter is not sold here.</li>
         </ul>
       </div>
     </div>

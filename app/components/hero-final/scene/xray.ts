@@ -169,8 +169,8 @@ export function createXray() {
         if (st.ghost) st.ghost.visible = solid < 0.999;
         if (st.depth) st.depth.visible = solid < 0.999;
       }
-      // The wide glass views need brighter edges to keep the drone's shape.
-      shared.uGlass.value = 1;
+      // On board stops the rest of the drone steps back to a faint outline: the boards are the subject.
+      shared.uGlass.value = THREE.MathUtils.lerp(A.lit ? 0.35 : 1, B.lit ? 0.35 : 1, sweepT);
       return moving;
     },
     dispose() {

@@ -562,22 +562,17 @@ export class Engine {
     const escMcus = esc.chips.map((c, i) => ({c, i})).filter(({c}) => c.group === 'mcu');
     const pads = P.motorPads;
     const escConnP = escConn >= 0 ? at(esc, escConn) : null;
-    const fcConnP = fcConn >= 0 ? at(fc, fcConn) : null;
     escMcus.forEach(({c, i}) => {
       const ch = c.channel ?? 1;
       const pad = fc.index(pads[ch - 1]);
       const padP = pad >= 0 ? at(fc, pad) : mcuP;
-      const m = at(esc, i);
-      const t = add(
-        'dshot',
-        ch - 1,
-        [mcuP, mcuP.clone().lerp(padP, 0.6), padP, fcConnP, escConnP, escConnP?.clone().lerp(m, 0.5) ?? null, m],
-        {liftA: 1, liftB: 0, liftFrom: 0.4, liftTo: 0.62, width: 0.85},
-        {ch},
-      );
+      // Four straight, parallel lines: each motor pad of the FC straight down to
+      // the ESC's plane. The FC end rides the lift, so they stay parallel.
+      const plane = escConnP ?? at(esc, i);
+      const end = padP.clone().addScaledVector(UP, -padP.clone().sub(plane).dot(UP));
+      const t = add('dshot', ch - 1, [padP, padP.clone().lerp(end, 0.5), end], {liftA: 1, liftB: 0, liftFrom: 0, liftTo: 1, width: 0.7}, {ch});
       hit(t, fc, pad);
       hit(t, esc, escConn);
-      hit(t, esc, i);
     });
 
     // Drive: each MCU to its gate driver.
@@ -823,12 +818,8 @@ export class Engine {
 
   private legLevel(leg: Leg, near: number) {
     if (!isStory(near)) return 0;
-    const first = LEG_STOP[leg];
-    if (this.stops[near].legs.includes(leg)) return LEVEL.active;
-    // The loop runs again at the thrust stop: between, it stays lit as past.
-    // At the ESC stop only the active path stays: the rest of the signal steps far back.
-    if (this.stops[near].action === 'commutate') return first < near ? 0.07 : LEVEL.ahead;
-    return first < near ? LEVEL.past : LEVEL.ahead;
+    // Only the stop's own path is drawn: no faint threads of the legs before or after.
+    return this.stops[near].legs.includes(leg) ? LEVEL.active : 0;
   }
 
   /** The step the inset and the focus channel's MOSFETs show: the real one, capped at a readable rate. */
@@ -949,7 +940,6 @@ export class Engine {
       if (this.updateRings(stop, since)) moving = true;
     }
 
-    if (this.ready) this.updateLabels(stop, since);
     if (this.asm) {
       this.renderer.render(this.scene, this.camera);
       this.dirtyFrame = false;
@@ -1122,10 +1112,9 @@ export class Engine {
         if (!info) continue;
         const active = stop.legs.includes(info.leg);
         const A = lines.A[tr.index];
-        const past = isStory(near) && LEG_STOP[info.leg] < near;
         for (const h of info.hits) {
           if (h.layer !== layer) continue;
-          let g = past ? (commutating ? 0.06 : 0.35) : 0;
+          let g = 0;
           if (active && since >= 0) {
             // Lit once the pulse has drawn the leg past it, brighter while the head is on it.
             if (A.y >= h.u - 0.01) g = 0.75;
@@ -1165,6 +1154,17 @@ export class Engine {
         const chips = layer.chips;
         for (let i = 0; i < chips.length; i++) if (chips[i].group === 'imu') this.chipTarget[i] = Math.max(this.chipTarget[i], 1.1);
       }
+      // One focal point: the brightest chip keeps its glow, every other is held
+      // to half of it at most.
+      let top = 0;
+      let topI = -1;
+      for (let i = 0; i < layer.glow.length; i++) {
+        if (this.chipTarget[i] > top) {
+          top = this.chipTarget[i];
+          topI = i;
+        }
+      }
+      for (let i = 0; i < layer.glow.length; i++) if (i !== topI && !(commutating && layer === this.chips.esc)) this.chipTarget[i] = Math.min(this.chipTarget[i], top * 0.5);
       const hard = commutating && layer === this.chips.esc;
       for (let i = 0; i < layer.glow.length; i++) {
         const g0 = layer.glow[i];

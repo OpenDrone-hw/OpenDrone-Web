@@ -79,7 +79,8 @@ html.hf-snap footer {
   transition: opacity 0.8s ease;
 }
 .hf-copper[data-on] {
-  opacity: 1;
+  /* Faint: the six layers explain the board, they are not wallpaper. */
+  opacity: 0.45;
 }
 .hf-copper__layer {
   position: absolute;
@@ -213,7 +214,7 @@ html.hf-snap footer {
   left: clamp(1.5rem, 6vw, 6rem);
   /* One top line on every stop, whatever the caption's height. */
   top: clamp(6rem, 27vh, 16rem);
-  width: min(26rem, 32vw);
+  width: min(22rem, 30vw);
   opacity: 0;
   transform: translateY(12px);
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -227,10 +228,10 @@ html.hf-snap footer {
 }
 .hf-caption__title {
   margin: 0;
-  font-size: clamp(1.9rem, 2.7vw, 2.7rem);
+  font-size: clamp(1.9rem, 2.9vw, 2.8rem);
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.04;
+  line-height: 1.02;
   color: var(--color-text);
   text-wrap: balance;
 }
@@ -286,58 +287,6 @@ html.hf-snap footer {
 }
 
 /* ---------------------------------------------------------- chip labels */
-.hf-labels {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-.hf-labels span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  margin: -0.45rem 0 0 1.6rem;
-  padding-left: 2.2rem;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: #fff4d6;
-  text-shadow: 0 0 6px #0b0a09, 0 0 2px #0b0a09;
-  /* A dark tab under the name: it sits over silkscreen and glow. */
-  background: linear-gradient(90deg, transparent 0 2.2rem, rgba(11, 10, 9, 0.78) 2.2rem);
-  padding-right: 0.4rem;
-  border-radius: 2px;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-.hf-labels span::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 1.9rem;
-  height: 1px;
-  background: color-mix(in srgb, #fff4d6 70%, transparent);
-}
-.hf-labels span:nth-child(2) {
-  /* The second name sits left of its chip, so two neighbours never collide. */
-  translate: calc(-100% - 3.2rem) 0;
-  padding: 0 2.2rem 0 0.4rem;
-  background: linear-gradient(270deg, transparent 0 2.2rem, rgba(11, 10, 9, 0.78) 2.2rem);
-}
-.hf-labels span:nth-child(2)::before {
-  left: auto;
-  right: 0;
-}
-.hf-labels span:nth-child(3) {
-  margin-top: 1.2rem;
-}
-.hf-labels span[data-on] {
-  opacity: 1;
-  transition: opacity 0.5s ease 0.2s;
-}
 
 /* --------------------------------------------------------------- insets */
 .hf-inset {
@@ -535,7 +484,7 @@ html.hf-snap footer {
 .hf-rail li + li::before {
   content: '';
   position: absolute;
-  top: 0.6rem;
+  top: 0.65rem;
   right: 50%;
   width: 100%;
   height: 1px;
@@ -544,22 +493,20 @@ html.hf-snap footer {
 }
 .hf-rail li.is-past + li::before {
   background: var(--color-gold);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--color-gold) 60%, transparent);
 }
 .hf-rail button {
   display: grid;
   justify-items: center;
-  gap: 0.55rem;
-  width: clamp(4.6rem, 6vw, 6rem);
-  padding: 0.25rem 0;
+  width: 1.6rem;
+  padding: 0.35rem 0;
   border: 0;
   background: none;
   cursor: pointer;
 }
 .hf-rail__dot {
   position: relative;
-  width: 9px;
-  height: 9px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--color-text) 40%, transparent);
   background: #0b0a09;
@@ -572,19 +519,6 @@ html.hf-snap footer {
 .hf-rail li.is-here .hf-rail__dot {
   border-color: #fff4d6;
   background: var(--color-gold);
-  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--color-gold) 60%, transparent);
-}
-.hf-rail__label {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: color-mix(in srgb, var(--color-text) 50%, transparent);
-}
-.hf-rail li.is-here .hf-rail__label,
-.hf-rail button:hover .hf-rail__label {
-  color: var(--color-text);
 }
 /* The ESC stop keeps the bottom right for its inset: the kit pill steps up. */
 .hf-film[data-stop='fly'] .hf-kitpill,
@@ -797,8 +731,8 @@ html.hf-snap footer {
   position: absolute;
   left: calc(-1.6rem - 5px);
   top: 0.1rem;
-  width: 9px;
-  height: 9px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--color-gold);
   box-shadow: 0 0 10px 2px color-mix(in srgb, var(--color-gold) 55%, transparent);

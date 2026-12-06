@@ -61,7 +61,6 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   const backdrop = useRef<BackdropHandle>(null);
   const imu = useRef<ImuHandle>(null);
   const comm = useRef<CommutationHandle>(null);
-  const labels = useRef<HTMLDivElement>(null);
   const engine = useRef<SimHost | null>(null);
   const [poster, setPoster] = useState<string | null>(null);
   const endHeading = useRef<HTMLHeadingElement>(null);
@@ -223,22 +222,6 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
         backdrop.current?.prefetch(model);
       },
       parallax: (x, y) => backdrop.current?.parallax(x, y),
-      labels: (items) => {
-        const box = labels.current;
-        if (!box) return;
-        const els = box.children as HTMLCollectionOf<HTMLElement>;
-        for (let k = 0; k < els.length; k++) {
-          const it = items?.[k];
-          const el = els[k];
-          if (!it) {
-            el.removeAttribute('data-on');
-            continue;
-          }
-          if (el.textContent !== it.text) el.textContent = it.text;
-          el.style.transform = `translate3d(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px, 0)`;
-          el.setAttribute('data-on', '');
-        }
-      },
       imu: (t, r, p, y, on) => {
         imu.current?.setOn(on);
         if (on) imu.current?.update(t, r, p, y);
@@ -371,12 +354,6 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
             );
           })}
 
-          <div className="hf-labels" ref={labels} aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-
           <ImuInset ref={imu} label="BMI270 gyro: one MEMS cell per axis" />
           <CommutationInset ref={comm} title={`${esc}, one channel`} mcu="AT32" driver="NSG2065" />
 
@@ -386,9 +363,8 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
                 const state = i === active ? 'is-here' : i < active ? 'is-past' : '';
                 return (
                   <li key={s.id} className={state}>
-                    <button type="button" onClick={() => toStop(i)} aria-current={i === active ? 'step' : undefined}>
+                    <button type="button" onClick={() => toStop(i)} aria-current={i === active ? 'step' : undefined} aria-label={s.rail} title={s.rail}>
                       <span className="hf-rail__dot" aria-hidden="true" />
-                      <span className="hf-rail__label">{s.rail}</span>
                     </button>
                   </li>
                 );
@@ -425,6 +401,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
             <ul className="hf-end__notes">
               <li>{buy.motorOem}</li>
               <li>{buy.video}</li>
+              <li>The radio transmitter is not sold here.</li>
             </ul>
             <button type="button" className="hf-end__fly" onClick={() => toStop(FLY)}>
               Fly it in the simulator <span aria-hidden="true">↓</span>
