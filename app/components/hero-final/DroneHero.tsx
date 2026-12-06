@@ -222,7 +222,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
           {can3D ? (
             <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
               <Suspense fallback={null}>
-                <Scene key={model} model={model} section={section} hooks={hooks} test={testHook} />
+                <Scene model={model} section={section} hooks={hooks} test={testHook} />
               </Suspense>
             </SceneErrorBoundary>
           ) : null}

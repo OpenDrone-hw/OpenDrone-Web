@@ -27,6 +27,11 @@ html.hf-snap footer {
   inset: 0;
   z-index: 1;
 }
+.hf-canvas__layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
 .hf-film .film-vignette {
   z-index: 1;
 }
@@ -578,6 +583,7 @@ html.hf-snap footer {
   inset: 0;
   z-index: 5;
   opacity: var(--hf-fly);
+  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
 }
 .hf-fly[data-state='flying'] {
@@ -596,6 +602,7 @@ html.hf-snap footer {
   height: 160%;
   object-fit: cover;
   object-position: 0 0;
+  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
   opacity: var(--hf-fly);
   pointer-events: none;
 }
@@ -606,6 +613,7 @@ html.hf-snap footer {
 }
 .hf-film:has(.hf-fly-bg.is-poster) .hf-canvas {
   opacity: calc(1 - var(--hf-fly));
+  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .hf-fly__sim {
   position: absolute;
@@ -717,8 +725,9 @@ html.hf-snap footer {
   list-style: none;
   margin: 0;
   padding: 0 0 0 1.6rem;
+  /* The gold line with a soft glow on its own, so nothing bleeds to the right edge. */
   border-left: 1px solid var(--color-gold);
-  box-shadow: -1px 0 8px -2px color-mix(in srgb, var(--color-gold) 60%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-gold) 16%, transparent), transparent 6px) no-repeat;
   display: grid;
   gap: 2.75rem;
 }

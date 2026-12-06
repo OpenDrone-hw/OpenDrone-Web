@@ -54,11 +54,13 @@ export type Track = {
 
 const VERT = /* glsl */ `
   attribute float aTrack; attribute float aU; attribute float aLift;
-  uniform vec3 uLift;
-  varying float vU; varying float vTrack; varying float vFacing;
+  uniform vec3 uLift; uniform vec2 uNear;
+  varying float vU; varying float vTrack; varying float vFacing; varying float vNear;
   void main() {
     vU = aU; vTrack = aTrack;
     vec4 mv = modelViewMatrix * vec4(position + uLift * aLift, 1.0);
+    // Light that passes close to the lens fades out instead of blooming across the screen.
+    vNear = smoothstep(uNear.x, uNear.y, -mv.z);
     vec3 n = normalize(normalMatrix * normal);
     vFacing = abs(dot(n, normalize(-mv.xyz)));
     gl_Position = projectionMatrix * mv;
@@ -67,7 +69,7 @@ const VERT = /* glsl */ `
 const FRAG = /* glsl */ `
   uniform vec4 uA[${MAX_TRACKS}]; uniform vec4 uB[${MAX_TRACKS}];
   uniform vec3 uGold; uniform vec3 uHot; uniform float uHalo; uniform float uGain;
-  varying float vU; varying float vTrack; varying float vFacing;
+  varying float vU; varying float vTrack; varying float vFacing; varying float vNear;
   ${LIGHT_OUT}
   void main() {
     int t = int(vTrack + 0.5);
@@ -81,7 +83,7 @@ const FRAG = /* glsl */ `
     float I = A.x * lit * (0.6 + dash) + tail * 0.9 + head * 2.6;
     vec3 col = mix(uGold, uHot, clamp(head * 0.8 + B.w, 0.0, 1.0));
     float shape = uHalo > 0.5 ? pow(vFacing, 2.5) * 0.34 : 1.0;
-    gl_FragColor = lightOut(col * I * shape * uGain);
+    gl_FragColor = lightOut(col * I * shape * uGain * vNear);
   }`;
 
 /** One merged tube geometry for every track (core or halo). */
@@ -139,6 +141,7 @@ export class SignalLines {
     uGold: {value: new THREE.Color('#ffb81c')},
     uHot: {value: new THREE.Color('#fff4d6')},
     uGain: {value: 1},
+    uNear: {value: new THREE.Vector2(0, 0.001)},
   };
   private core: THREE.Mesh | null = null;
   private halo: THREE.Mesh | null = null;
@@ -191,6 +194,12 @@ export class SignalLines {
     return out.addScaledVector(this.lift, w);
   }
 
+  /** Overall brightness (fades the path in off the cover) and the lens-distance fade band. */
+  setGain(g: number, nearA: number, nearB: number) {
+    this.uniforms.uGain.value = g;
+    this.uniforms.uNear.value.set(nearA, nearB);
+  }
+
   set visible(v: boolean) {
     this.group.visible = v;
   }
@@ -218,11 +227,11 @@ export class SignalLines {
  */
 const POINT_VERT = /* glsl */ `
   attribute float aAmp;
-  uniform float uSize; uniform float uScale;
+  uniform float uSize; uniform float uScale; uniform vec2 uNear; uniform float uGain;
   varying float vAmp;
   void main() {
-    vAmp = aAmp;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vAmp = aAmp * uGain * smoothstep(uNear.x, uNear.y, -mv.z);
     gl_PointSize = aAmp > 0.001 ? uSize * uScale / -mv.z : 0.0;
     gl_Position = projectionMatrix * mv;
   }`;
@@ -244,7 +253,12 @@ export class HeadPoints {
   private pos: Float32Array;
   private amp: Float32Array;
   private used = 0;
-  private uniforms = {uSize: {value: 0.01}, uScale: {value: 500}};
+  private uniforms = {uSize: {value: 0.01}, uScale: {value: 500}, uNear: {value: new THREE.Vector2(0, 0.001)}, uGain: {value: 1}};
+
+  setGain(g: number, nearA: number, nearB: number) {
+    this.uniforms.uGain.value = g;
+    this.uniforms.uNear.value.set(nearA, nearB);
+  }
 
   constructor(readonly capacity = 48) {
     this.pos = new Float32Array(capacity * 3);

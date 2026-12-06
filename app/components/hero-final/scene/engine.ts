@@ -71,6 +71,8 @@ export class Engine {
   /** The shared stops with this drone's framing applied. */
   private stops: StopDef[];
   private paused = false;
+  /** The engine on screen takes the wheel and writes the page's state; a warm one in the background does not. */
+  private active = true;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(24, 1, 0.001, 50);
   /** The quad tilts about its centre for the gyro: everything that belongs to it hangs here. */
@@ -239,7 +241,7 @@ export class Engine {
    * flick never double-steps.
    */
   private onWheel(e: WheelEvent) {
-    if (e.ctrlKey || this.failed) return;
+    if (e.ctrlKey || this.failed || !this.active) return;
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
     if (!dy || !this.inFilm() || this.scrollsItself(e.target, dy)) return;
     const now = performance.now();
@@ -862,14 +864,18 @@ export class Engine {
 
     // Overlay state for the page's CSS.
     const sec = this.section.style;
+    const write = this.active;
     const open = 1 - smooth(pos / 0.55);
     const end = 1 - smooth(Math.abs(pos - KIT) / 0.6);
-    const fly = smooth((pos - (LAST - 1)) / 0.8);
-    sec.setProperty('--film-open', open.toFixed(3));
-    sec.setProperty('--film-end', end.toFixed(3));
-    sec.setProperty('--hf-fly', fly.toFixed(3));
-    this.section.toggleAttribute('data-open', open > 0.4);
-    this.section.toggleAttribute('data-end', end > 0.5);
+    // The field dissolves in over the last part of the move, as the camera settles.
+    const fly = smooth((pos - (LAST - 0.75)) / 0.75);
+    if (write) {
+      sec.setProperty('--film-open', open.toFixed(3));
+      sec.setProperty('--film-end', end.toFixed(3));
+      sec.setProperty('--hf-fly', fly.toFixed(3));
+      this.section.toggleAttribute('data-open', open > 0.4);
+      this.section.toggleAttribute('data-end', end > 0.5);
+    }
     this.hooks.parallax?.(-(pos - near) * 60 - L.x * 10, -L.y * 6);
 
     if (this.asm && this.units.length) {
@@ -1035,6 +1041,11 @@ export class Engine {
       }
     }
     this.heads.end();
+    // Off the cover the path fades in as the camera arrives, and nothing near the lens blooms.
+    const gain = smooth((this.pos - 0.35) / 0.6);
+    const R = this.droneRadius;
+    lines.setGain(gain, R * 0.05, R * 0.2);
+    this.heads.setGain(gain, R * 0.05, R * 0.2);
     lines.visible = isStory(near) || isStory(Math.round(this.pos + 0.49)) || isStory(Math.round(this.pos - 0.49));
 
     // Chips: lit as the head passes, held while the stop lasts, dim once passed.
@@ -1170,6 +1181,13 @@ export class Engine {
   get busy() {
     return this.running;
   }
+  /** On screen (input, page state, hooks) or warm in the background. */
+  setActive(on: boolean) {
+    if (on && !this.active) this.lastStop = -1;
+    this.active = on;
+    this.wake();
+  }
+
   /** The simulator borrows the renderer: the film stops drawing until it is handed back. */
   pause(on: boolean) {
     this.paused = on;
