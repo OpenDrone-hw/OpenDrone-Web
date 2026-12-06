@@ -29,6 +29,8 @@ export type Drone = {
   eye: THREE.Vector3;
   /** Body centre height above the ground when resting. */
   groundClear: number;
+  /** Parts that turn with the props: props, rotor bodies, prop nuts. */
+  spinners: string[];
   /** Turns the rotors to angle (radians) and blends the blades into discs (0..1). */
   spin(angle: number, blur: number): void;
   dispose(): void;
@@ -131,10 +133,9 @@ export async function loadDrone(folder: string, renderer: THREE.WebGLRenderer, s
     blades.push(prop.node);
     const height = best.box.max.y - best.box.min.y;
     const rotorFloor = best.box.min.y + 0.7 * height;
-    const bodies: THREE.Object3D[] = [];
-    best.u.node.traverse((o) => {
-      if (o instanceof THREE.Mesh) bodies.push(o);
-    });
+    // A body is a direct child of the motor node: a mesh, or a group holding
+    // one mesh per material (a bell with its magnets), which turns as one.
+    const bodies: THREE.Object3D[] = best.u.node instanceof THREE.Mesh ? [] : [...best.u.node.children];
     if (bodies.length <= 1) addSpinner(best.u.node, pivot, dir);
     else
       for (const b of bodies) {
@@ -163,6 +164,7 @@ export async function loadDrone(folder: string, renderer: THREE.WebGLRenderer, s
     pose,
     eye,
     groundClear,
+    spinners: spinners.map((s) => s.node.name || s.node.parent?.name || '?'),
     spin(angle, blur) {
       for (const s of spinners) {
         qa.setFromAxisAngle(s.axis, angle * s.dir);

@@ -96,7 +96,7 @@ void main(){
   c *= .9 + .1 * smoothstep(-.4, .4, sin(p.x * .55 + big * 3.));
   float dc = length(vW - cameraPosition);
   // Close to the lens: mottled grass, faded out before it can alias.
-  float near = 1. - smoothstep(1.5, 9., dc);
+  float near = 1. - smoothstep(1.5, 22., dc);
   float tuft = vnoise(p * 9.) * .6 + vnoise(p * 31.) * .4;
   c *= mix(1., .62 + .7 * tuft, near);
   // A worn track to the bando, and the take-off patch.
@@ -105,7 +105,7 @@ void main(){
   c = mix(c, vec3(.34, .3, .25), (1. - smoothstep(.9, 1.3, length(p))) * .6);
   vec3 V = normalize(vW - cameraPosition);
   float back = pow(max(dot(normalize(vec3(V.x, 0., V.z) + 1e-5), normalize(vec3(uSun.x, 0., uSun.z))), 0.), 4.);
-  c *= vec3(.34, .29, .36) + vec3(1., .62, .3) * (.24 + .8 * back * (.5 + .5 * mid));
+  c *= vec3(.42, .36, .42) + vec3(1., .62, .3) * (.28 + .8 * back * (.5 + .5 * mid));
   gl_FragColor = vec4(fogIt(c, vW, .0068), 1.);
 }`;
 
@@ -217,16 +217,17 @@ export type Gate = {
   dir: 1 | -1;
 };
 
-/** Inner opening (a MultiGP-size 1.5 m gate, a little roomier) and pipe thickness. */
+/** Inner opening (a MultiGP-size 1.5 m gate, a little roomier) and pipe thickness.
+ *  A ground gate (centre 1.0) has its bottom pipe on the ground. */
 export const GATE_OPEN = 1.7;
 const PIPE = 0.14;
 
 export const GATES: Gate[] = [
-  {c: [0, 1.5, -14], axis: 'z', dir: -1},
-  {c: [0, 1.35, -57.5], axis: 'z', dir: -1},
-  {c: [33.5, 1.4, -95.5], axis: 'x', dir: 1},
-  {c: [52, 8, -58], axis: 'z', dir: 1},
-  {c: [18, 2.2, 10], axis: 'x', dir: -1},
+  {c: [0, 1.0, -14], axis: 'z', dir: -1},
+  {c: [0, 1.25, -57.5], axis: 'z', dir: -1},
+  {c: [33.5, 1.0, -95.5], axis: 'x', dir: 1},
+  {c: [52, 7, -58], axis: 'z', dir: 1},
+  {c: [18, 1.0, 10], axis: 'x', dir: -1},
 ];
 
 /** Where the quad sits before arming, and its heading (0 = facing -z). */

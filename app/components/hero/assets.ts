@@ -366,7 +366,11 @@ export async function loadAssembly(
   let asm: THREE.Group | null = null;
   opts.onStart?.(assembly);
   for (let i = 0; i < chunks.length; i++) {
-    const g = await loader.parseAsync(await downloads[i], `/models/${folder}/`);
+    const buf = await downloads[i];
+    const t0 = performance.now();
+    const g = await loader.parseAsync(buf, `/models/${folder}/`);
+    // Visible in the Performance panel and to scripts/hero-assets/hero-perf.mjs.
+    performance.measure(`hero:parse:${folder}/${chunks[i].id}`, {start: t0});
     if (signal.aborted) throw new DOMException('aborted', 'AbortError');
     const src = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
     if (!asm) {

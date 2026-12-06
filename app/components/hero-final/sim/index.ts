@@ -3,6 +3,7 @@ import {FULL_CELL_V, hoverThrottle, tuningFor, type SimTuning} from './config';
 import {loadDrone, type Drone} from './drone';
 import {Input, CAL_STEPS, defaultPadMap, type PadMap, type AxisMap} from './input';
 import {MODES, Quad, type Mode, type Sticks} from './physics';
+import stillUrl from './still.webp';
 import {Slot, el, fmtLap, fmtTime, injectStyles} from './ui';
 import {GATES, START, buildWorld, postFrag, postVert, throughGate, type World} from './world';
 
@@ -68,6 +69,7 @@ function makeCore(): Core {
   const renderer = new THREE.WebGLRenderer({antialias: false, alpha: false, powerPreference: 'high-performance'});
   renderer.setPixelRatio(1);
   renderer.autoClear = true;
+  renderer.info.autoReset = false;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(80, 16 / 9, 0.01, 1300);
   const world = buildWorld(renderer);
@@ -214,7 +216,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
 
   if (!hasGpu()) {
     const still = el('div', 'sim-still', '', root);
-    still.style.backgroundImage = 'linear-gradient(180deg,#0d1020 0%,#3a2232 45%,#c46a2c 62%,#1c1a10 63%,#0b0a09 100%)';
+    still.style.backgroundImage = `url(${stillUrl})`;
     el('p', '', 'The simulator needs hardware-accelerated WebGL, which this browser does not offer right now. Turn on graphics acceleration or try another browser.', still);
     root.append(close);
     return {
@@ -365,6 +367,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length];
     modeBtn.textContent = mode;
     dirty = true;
+    renderCard();
   }
   modeBtn.textContent = mode;
 
@@ -426,7 +429,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       cal.addEventListener('click', () => openPad());
     } else {
       row('Space', 'Arm / disarm');
-      row('W / S', 'Throttle (springs back to hover)');
+      row('W / S', mode === 'ANGLE' ? 'Climb / descend (centre holds height)' : 'Throttle (centre is hover thrust)');
       row('A / D', 'Yaw');
       row('Arrows', 'Pitch and roll (Shift: full stick)');
       row('M / V / R', 'Mode, view, reset');
@@ -438,6 +441,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     el('dd', '', 'Throttle and yaw', touch);
     el('dt', '', 'Right stick', touch);
     el('dd', '', 'Pitch and roll', touch);
+    if (matchMedia('(pointer: coarse)').matches && root.clientWidth < root.clientHeight) el('p', '', 'Turn the phone sideways for a wider view.', card);
     el('p', '', `ANGLE levels itself; ACRO is rate mode (Betaflight rates). A USB radio in joystick mode works too. Flight values are simulated.`, card);
   }
 
@@ -675,13 +679,26 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     }
   };
 
-  const springToThrottle = (v: number, upY: number) => {
-    // Centre is hover; up adds thrust to full, down takes it to zero. In ANGLE
-    // a tilted quad gets the extra thrust that holds its height.
-    let r = v >= 0 ? 1 + v * (t.thrustToWeight - 1) : 1 + v;
-    if (mode === 'ANGLE' && upY > 0) r /= Math.max(0.55, upY);
+  let climbI = 0;
+  const thrustToThrottle = (r: number) => {
     const m = Math.pow(Math.min(1, Math.max(0, r / t.thrustToWeight)), 1 / t.thrustCurve);
     return Math.min(1, Math.max(0, (m - t.idle) / (1 - t.idle)));
+  };
+  /* A springy throttle (keyboard, gamepad, touch). In ANGLE it sets the climb
+   * rate (centre holds height, tilt compensated): the beginner assist. In
+   * HORIZON and ACRO it is raw thrust: centre is hover thrust, up is more to
+   * full, down is less to zero, as on a real quad. */
+  const springToThrottle = (v: number, upY: number, vy: number, inflow: number, dt: number) => {
+    if (mode === 'ANGLE') {
+      const want = v >= 0 ? v * 7 : v * 5;
+      const err = want - vy;
+      // Integral: drag and wash pull down in fast flight; this trims it out.
+      if (quad && !quad.onGround) climbI = Math.min(6, Math.max(-6, climbI + err * 6 * dt));
+      else climbI = 0;
+      const r = (1 + (5 * err + climbI) / 9.81) / Math.max(0.55, upY) / Math.max(0.4, inflow);
+      return thrustToThrottle(r);
+    }
+    return thrustToThrottle(v >= 0 ? 1 + v * (t.thrustToWeight - 1) : 1 + v);
   };
 
   function step(dt: number) {
@@ -691,8 +708,9 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     sticks.roll = s.roll;
     sticks.pitch = s.pitch;
     sticks.yaw = s.yaw;
-    const upY = vA.set(0, 1, 0).applyQuaternion(quad.q).y;
-    sticks.throttle = s.spring ? springToThrottle(s.throttle, upY) : s.throttle;
+    vA.set(0, 1, 0).applyQuaternion(quad.q);
+    const inflow = 1 - Math.max(0, quad.vel.dot(vA)) / t.propPitchSpeed;
+    sticks.throttle = s.spring ? springToThrottle(s.throttle, vA.y, quad.vel.y, inflow, dt) : s.throttle;
     if (debugSticks) Object.assign(sticks, debugSticks);
     if (Math.abs(s.roll) + Math.abs(s.pitch) + Math.abs(s.yaw) + Math.abs(s.throttle) > 0.05 && phase === 'fly') {
       helpTimer += dt;
@@ -702,6 +720,14 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       }
     }
 
+    // The card steps aside a few seconds into the first flight.
+    if (phase === 'fly' && helpShown && quad.armed) {
+      helpTimer += dt * 0.5;
+      if (helpTimer > 5) {
+        helpShown = false;
+        renderCard();
+      }
+    }
     if (phase === 'arming') {
       // Spool up on the ground, then the camera drops into the FPV mount.
       if (phaseT > (reduced ? 0.5 : 1.5)) {
@@ -798,8 +824,10 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     if (phase === 'idle' || phase === 'arming') {
       // Behind and to the right of the quad on the grass, looking past it at the field.
       const s = t.radius / 0.13;
-      idlePos.set(quad.pos.x + 0.26 * s, quad.groundClear + 0.3 * s, quad.pos.z + 0.62 * s);
-      vB.set(quad.pos.x, quad.groundClear + 0.1 * s, quad.pos.z - 1.4 * s);
+      // Portrait: straight behind, so the quad stays in the narrow frame.
+      const side = camera.aspect < 1 ? 0 : 1;
+      idlePos.set(quad.pos.x - 0.16 * s * side, quad.groundClear + 0.2 * s, quad.pos.z + 0.42 * s);
+      vB.set(quad.pos.x - 0.3 * s * side, quad.groundClear + (side ? 0.02 : 0.1) * s, quad.pos.z - 1.2 * s);
       mLook.lookAt(idlePos, vB, UP);
       idleQ.setFromRotationMatrix(mLook);
       const swoopStart = reduced ? 0.5 : 0.7;
@@ -812,7 +840,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       const yaw = quad.yaw();
       const fx = -Math.sin(yaw);
       const fz = -Math.cos(yaw);
-      vB.set(quad.pos.x - fx * 1.5, quad.pos.y + 0.55, quad.pos.z - fz * 1.5);
+      vB.set(quad.pos.x - fx * 1.0, quad.pos.y + 0.32, quad.pos.z - fz * 1.0);
       const a = 1 - Math.exp(-dt * (reduced ? 3 : 6));
       chasePos.lerp(vB, a);
       if (chasePos.distanceToSquared(vB) > 100) chasePos.copy(vB);
@@ -841,6 +869,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
 
   function draw(now: number) {
     pu.uTime.value = reduced ? 0 : (now / 1000) % 100;
+    renderer.info.reset();
     renderer.setRenderTarget(rt);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
@@ -852,7 +881,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     const used = Math.min(1, flightTime / 300);
     const v = t.cells * (FULL_CELL_V - 0.65 * used) - t.cells * 0.32 * quad.motor * (quad.armed ? 1 : 0);
     batt.set(`${v.toFixed(1)}V`);
-    thr.set(`THR ${Math.round(sticks.throttle * 100)
+    thr.set(`THR ${Math.round((quad.armed ? sticks.throttle : 0) * 100)
       .toString()
       .padStart(3, ' ')}`);
     flyTime.set(`FLY ${fmtTime(flightTime)}`);
@@ -868,7 +897,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     arrow.style.transform = `rotate(${(-bearing / DEG).toFixed(0)}deg)`;
     speed.set(`${Math.round(quad.vel.length() * 3.6)} KM/H`);
     alt.set(`ALT ${Math.max(0, quad.pos.y - quad.groundClear).toFixed(1)} M`);
-    modeTxt.set(phase === 'fly' || quad.armed ? mode : `${mode}  DISARMED`);
+    modeTxt.set(mode);
     let w = '';
     if (phase === 'loading') w = 'LOADING';
     else if (phase === 'crash') w = crashMsg;
@@ -954,6 +983,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
         calls: renderer.info.render.calls,
         tris: renderer.info.render.triangles,
         hover: hoverThrottle(t),
+        spinners: drone?.spinners,
       }),
       frames: () => Array.from(FRAMES.slice(0, Math.min(frameN, FRAMES.length))),
       resetFrames: () => {
