@@ -242,6 +242,20 @@ export class Engine {
   private onWheel(e: WheelEvent) {
     if (e.ctrlKey || this.failed || !this.active) return;
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    // Below the last stop, with the stage still under the pointer: the page
+    // scrolls by the wheel's delta (WebKit will not scroll it for a wheel over
+    // the sticky stage), and coming back up lands on the fly stop.
+    const flyTop = this.secTop + LAST * this.vh;
+    if (dy && scrollY > flyTop + 2 && this.section.contains(e.target as Node)) {
+      e.preventDefault();
+      if (dy < 0 && scrollY + dy <= flyTop + 2) {
+        this.fromBelow = false;
+        this.gestures.lock(e.timeStamp || performance.now());
+        this.stepTo = LAST;
+        scrollTo({top: flyTop, behavior: 'smooth'});
+      } else scrollBy(0, dy);
+      return;
+    }
     if (!dy || !this.inFilm() || this.scrollsItself(e.target, dy)) return;
     const dir = dy > 0 ? 1 : -1;
     // Coming back up from the page below: the first step lands on the fly stop
@@ -266,6 +280,13 @@ export class Engine {
     // WebKit can leave both a hair off, and the wheel must never be held here.
     if (atEnd && Math.abs(this.scrollPos() - (dir > 0 ? LAST : 0)) < 0.05) {
       this.stepTo = null;
+      // Down past the last stop the page scrolls by the wheel's own delta. Done
+      // here, not left to the browser: WebKit does not scroll the page for a
+      // wheel over the sticky stage, which held the visitor at the fly stop.
+      if (dir > 0) {
+        e.preventDefault();
+        scrollBy(0, dy);
+      }
       return;
     }
     e.preventDefault();

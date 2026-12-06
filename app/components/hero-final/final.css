@@ -802,3 +802,23 @@ html.hf-snap {
     transition: none !important;
   }
 }
+
+/* The stage clips without being a scroll container: WebKit latches a wheel to
+   an overflow:hidden box and never hands it to the page, which held the wheel
+   at the fly stop. */
+.film-stage.hf-stage {
+  overflow: clip;
+}
+/* Snapping released: the points go too (WebKit keeps snapping to points left
+   behind after scroll-snap-type changes). */
+html:not(.hf-snap) .hf-snap-pt {
+  scroll-snap-align: none;
+  scroll-snap-stop: normal;
+}
+/* WebKit does not scroll the page by wheel at all while html/body carry
+   overscroll-behavior-y: none (set site-wide in app.css). On the hero's page
+   the document keeps its normal scroll chaining. */
+html:has(.hf-film),
+html:has(.hf-film) body {
+  overscroll-behavior-y: auto;
+}
