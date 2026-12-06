@@ -38,6 +38,38 @@ export async function loader({context}: Route.LoaderArgs) {
 }
 
 type SimModule = typeof import('~/components/hero-final/sim');
+type Shared = {renderer: import('three').WebGLRenderer; assets: import('~/components/hero/assets').Assembly};
+
+/* ?shared: stand in for the hero. One renderer and one loaded assembly, drawn
+ * once into a small canvas on the page, then handed to the sim, the way the
+ * hero will hand over its own. */
+const heroes = new Map<string, Promise<Shared>>();
+function fakeHero(buildId: string, host: HTMLElement): Promise<Shared> {
+  let p = heroes.get(buildId);
+  if (!p) {
+    p = makeFakeHero(buildId, host);
+    heroes.set(buildId, p);
+  }
+  return p;
+}
+async function makeFakeHero(buildId: string, host: HTMLElement): Promise<Shared> {
+  const THREE = await import('three');
+  const {loadAssembly} = await import('~/components/hero/assets');
+  const renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(320, 200);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  host.replaceChildren(renderer.domElement);
+  const assets = await loadAssembly(buildId, {signal: new AbortController().signal, renderer});
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1816);
+  scene.add(assets.world, new THREE.HemisphereLight(0xffffff, 0x222222, 3));
+  const cam = new THREE.PerspectiveCamera(30, 1.6, 0.01, 10);
+  cam.position.set(0.35, 0.3, 0.45);
+  cam.lookAt(0, 0, 0);
+  renderer.render(scene, cam);
+  return {renderer, assets};
+}
 const SIZES = [
   {id: 'od5', label: '5"'},
   {id: 'od3', label: '3"'},
@@ -50,6 +82,8 @@ export default function SimLab() {
   const [flying, setFlying] = useState(false);
   const [preloadMs, setPreloadMs] = useState<number | null>(null);
   const mod = useRef<SimModule | null>(null);
+  const heroBox = useRef<HTMLDivElement>(null);
+  const shared = useRef<Shared | null>(null);
 
   // Preload in idle time, the way the hero does.
   useEffect(() => {
@@ -59,7 +93,10 @@ export default function SimLab() {
     const go = () =>
       void import('~/components/hero-final/sim').then(async (m) => {
         mod.current = m;
-        await m.preloadSim(buildId);
+        if (new URLSearchParams(location.search).has('shared') && heroBox.current) {
+          shared.current = await fakeHero(buildId, heroBox.current);
+          await m.preloadSim(buildId, shared.current);
+        } else await m.preloadSim(buildId);
         if (live) setPreloadMs(Math.round(performance.now() - t0));
         if (live && new URLSearchParams(location.search).has('autostart')) setFlying(true);
       });
@@ -74,7 +111,7 @@ export default function SimLab() {
   useEffect(() => {
     if (!flying || !host.current || !mod.current) return;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sim = mod.current.mountSim(host.current, {buildId, reducedMotion, onExit: () => setFlying(false)});
+    const sim = mod.current.mountSim(host.current, {buildId, reducedMotion, onExit: () => setFlying(false), ...(shared.current ?? {})});
     return () => sim.dispose();
   }, [flying, buildId]);
 
@@ -105,6 +142,7 @@ export default function SimLab() {
           Fly
         </button>
       </div>
+      <div ref={heroBox} style={{width: 320, height: 200}} />
       <div ref={host} style={{position: 'fixed', inset: 0, zIndex: 50, display: flying ? 'block' : 'none'}} />
     </main>
   );

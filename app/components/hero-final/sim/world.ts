@@ -152,11 +152,15 @@ ${ATMOS}
 void main(){
   vec3 n = normalize(vN);
   vec3 V = normalize(cameraPosition - vW);
-  // Leaf clumps: noise breaks the smooth crown up close.
-  float leaf = vnoise(vW.xy * 2.3 + vW.z) * .6 + vnoise(vW.zy * 5.1) * .4;
-  vec3 c = vec3(.02, .028, .018) * (.6 + .8 * leaf) + vec3(.05, .05, .03) * max(n.y, 0.);
-  float rim = pow(1. - max(dot(n, V), 0.), 3.) * max(dot(-V, uSun), 0.);
-  c += vec3(.9, .45, .18) * rim * .22;
+  float facing = max(dot(n, V), 0.);
+  // Faceted clumps: each facet a slightly different green, leaf noise on top.
+  float leaf = vnoise(vW.xy * 3.1 + vW.z * 1.7) * .5 + vnoise(vW.zy * 7.3) * .5;
+  vec3 c = vec3(.028, .036, .02) * (.55 + .9 * leaf);
+  c += vec3(.06, .06, .035) * max(n.y, 0.) + vec3(.08, .05, .02) * max(dot(n, uSun), 0.);
+  // A darker rim toward the silhouette, then the low sun catching the very edge.
+  c *= .45 + .55 * smoothstep(0., .6, facing);
+  float rim = pow(1. - facing, 4.) * max(dot(-V, uSun), 0.);
+  c += vec3(.9, .45, .18) * rim * .2;
   gl_FragColor = vec4(fogIt(c, vW, .0065), 1.);
 }`;
 
@@ -212,9 +216,11 @@ void main(){
 export type Gate = {
   /** Centre of the opening. */
   c: [number, number, number];
-  /** The axis it is flown along, and which way. */
-  axis: 'x' | 'z';
+  /** The axis it is flown along, and which way ('y' lies flat: a dive gate). */
+  axis: 'x' | 'y' | 'z';
   dir: 1 | -1;
+  /** Hangs in an opening instead of standing on posts. */
+  hung?: boolean;
 };
 
 /** Inner opening (a MultiGP-size 1.5 m gate, a little roomier) and pipe thickness.
@@ -222,9 +228,15 @@ export type Gate = {
 export const GATE_OPEN = 1.7;
 const PIPE = 0.14;
 
+/* The lap: the field gate, through the ground floor and out the back, back
+ * in through the floor-2 window, over the open right half and down the shaft,
+ * out the back door, the second ruin, the high gate, home. */
 export const GATES: Gate[] = [
   {c: [0, 1.0, -14], axis: 'z', dir: -1},
   {c: [0, 1.25, -57.5], axis: 'z', dir: -1},
+  {c: [0, 8.45, -68.6], axis: 'z', dir: 1, hung: true},
+  {c: [8, 5.25, -64.5], axis: 'y', dir: -1, hung: true},
+  {c: [7.6, 1.25, -68.6], axis: 'z', dir: -1},
   {c: [33.5, 1.0, -95.5], axis: 'x', dir: 1},
   {c: [52, 7, -58], axis: 'z', dir: 1},
   {c: [18, 1.0, 10], axis: 'x', dir: -1},
@@ -279,6 +291,15 @@ function bando(): Box[] {
   b.push([4.2, 0.25, -68.75, 6.6, 2.88, -68.45]);
   b.push([8.6, 0.25, -68.75, 11.8, 2.88, -68.45]);
   b.push([6.6, 2.3, -68.75, 8.6, 2.88, -68.45]);
+  // Floor 2 back wall, middle bay, with the window the lap comes back in by.
+  b.push([-3.8, 7.15, -68.75, -1.15, 9.88, -68.45]);
+  b.push([1.15, 7.15, -68.75, 3.8, 9.88, -68.45]);
+  b.push([-1.15, 7.15, -68.75, 1.15, 7.42, -68.45]);
+  b.push([-1.15, 9.48, -68.75, 1.15, 9.88, -68.45]);
+  // A fallen slab across the left bay, front: a low gap to dive under.
+  b.push([-11.7, 1.35, -56.2, -4.3, 1.6, -54.6]);
+  // A beam hanging low on floor 1, middle bay: over it or under it.
+  b.push([-3.8, 4.9, -61.3, 3.8, 5.25, -60.7]);
   // Second ruin, two storeys.
   for (const x of [30, 37, 44]) for (const z of [-92, -99]) b.push([x - 0.22, 0, z - 0.22, x + 0.22, 7, z + 0.22]);
   b.push([29.4, 3.35, -99.6, 44.6, 3.65, -91.4]);
@@ -297,12 +318,23 @@ function gateBoxes(g: Gate): Box[] {
   const [cx, cy, cz] = g.c;
   // In gate space: u across, v up; the depth is the flight axis.
   const out: Box[] = [];
+  if (g.axis === 'y') {
+    // Flat: four bars round the opening, in the x-z plane.
+    const y0 = cy - t / 2;
+    const y1 = cy + t / 2;
+    out.push([cx - h - t, y0, cz - h - t, cx - h, y1, cz + h + t]);
+    out.push([cx + h, y0, cz - h - t, cx + h + t, y1, cz + h + t]);
+    out.push([cx - h, y0, cz - h - t, cx + h, y1, cz - h]);
+    out.push([cx - h, y0, cz + h, cx + h, y1, cz + h + t]);
+    return out;
+  }
   const add = (u0: number, v0: number, u1: number, v1: number) => {
     if (g.axis === 'z') out.push([cx + u0, v0, cz - t / 2, cx + u1, v1, cz + t / 2]);
     else out.push([cx - t / 2, v0, cz + u0, cx + t / 2, v1, cz + u1]);
   };
-  add(-h - t, 0, -h, cy + h + t); // left post, from the ground
-  add(h, 0, h + t, cy + h + t); // right post
+  const foot = g.hung ? cy - h - t : 0;
+  add(-h - t, foot, -h, cy + h + t); // left post, from the ground unless hung
+  add(h, foot, h + t, cy + h + t); // right post
   add(-h, cy + h, h, cy + h + t); // top
   add(-h, cy - h - t, h, cy - h); // bottom
   return out;
@@ -315,6 +347,30 @@ const TREES: Array<[number, number, number]> = [
   [-18, -180, 17], [44, -160, 15], [-24, -20, 13], [-30, 6, 16], [36, 24, 15],
   [-14, 34, 14], [60, 10, 17], [-48, -36, 15],
 ];
+
+function canopy() {
+  const g = new THREE.IcosahedronGeometry(1, 2);
+  const pos = g.attributes.position;
+  const v = new THREE.Vector3();
+  // Same displacement for vertices that coincide, so the surface stays closed.
+  const key = (x: number, y: number, z: number) => `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`;
+  const amount = new Map<string, number>();
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const k = key(v.x, v.y, v.z);
+    let a = amount.get(k);
+    if (a === undefined) {
+      a = 0.84 + rnd() * 0.3;
+      amount.set(k, a);
+    }
+    v.multiplyScalar(a);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 
 export type World = {
   group: THREE.Group;
@@ -403,7 +459,9 @@ export function buildWorld(renderer: THREE.WebGLRenderer): World {
   // Poplars: crown and trunk, one instanced mesh each. Collision: a box inside
   // the crown, and the trunk.
   const treeMat = mat(treeFrag);
-  const crownGeo = new THREE.SphereGeometry(1, 14, 10);
+  // Canopy: an icosphere with its vertices pushed in and out, flat shaded, so
+  // up close it reads as clumps of leaves rather than a smooth blob.
+  const crownGeo = canopy();
   const trunkGeo = new THREE.CylinderGeometry(0.12, 0.2, 1, 6);
   trunkGeo.translate(0, 0.5, 0);
   const crowns = new THREE.InstancedMesh(crownGeo, treeMat, TREES.length);
@@ -417,8 +475,10 @@ export function buildWorld(renderer: THREE.WebGLRenderer): World {
   TREES.forEach(([x, z, h], i) => {
     const r = h * (0.16 + rnd() * 0.06);
     const y0 = h * 0.18;
+    q.setFromAxisAngle(p.set(0, 1, 0), rnd() * Math.PI * 2);
     m4.compose(p.set(x, y0 + (h - y0) / 2, z), q, s.set(r, (h - y0) / 2, r));
     crowns.setMatrixAt(i, m4);
+    q.identity();
     m4.compose(p.set(x, 0, z), q, s.set(1, y0 + 1, 1));
     trunks.setMatrixAt(i, m4);
     const k = r * 0.72;
@@ -449,15 +509,19 @@ export function buildWorld(renderer: THREE.WebGLRenderer): World {
 
 /** Did the segment a to b fly through the gate the right way? */
 export function throughGate(g: Gate, ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
-  const i = g.axis === 'x' ? 0 : 2;
-  const c = g.c[i];
-  const a = (i === 0 ? ax : az) - c;
-  const b = (i === 0 ? bx : bz) - c;
+  const i = g.axis === 'x' ? 0 : g.axis === 'y' ? 1 : 2;
+  const pa = [ax, ay, az];
+  const pb = [bx, by, bz];
+  const a = pa[i] - g.c[i];
+  const b = pb[i] - g.c[i];
   // Crossed the plane going the gate's way.
   if (!(a * g.dir < 0 && b * g.dir >= 0)) return false;
   const k = a / (a - b);
-  const u = i === 0 ? az + (bz - az) * k - g.c[2] : ax + (bx - ax) * k - g.c[0];
-  const v = ay + (by - ay) * k - g.c[1];
+  // The two in-plane offsets from the centre.
+  const j = i === 0 ? 2 : 0;
+  const l = i === 1 ? 2 : 1;
+  const u = pa[j] + (pb[j] - pa[j]) * k - g.c[j];
+  const v = pa[l] + (pb[l] - pa[l]) * k - g.c[l];
   const h = GATE_OPEN / 2;
   return Math.abs(u) < h && Math.abs(v) < h;
 }
