@@ -18,10 +18,11 @@ import {ADD_LIGHT, LIGHT_OUT} from './glow';
 const PAD = 1.9;
 
 const VERT = /* glsl */ `
-  attribute float iGlow; attribute vec2 iSize;
+  attribute float iGlow; attribute vec2 iSize; attribute float iBack;
   varying vec2 vP; varying float vGlow; varying vec2 vSize;
   void main() {
-    vP = (uv - 0.5) * 2.0; vGlow = iGlow; vSize = iSize;
+    // A chip on the far side shows through the board at half strength, so it never crowds the near side.
+    vP = (uv - 0.5) * 2.0; vGlow = iGlow * (iBack > 0.5 ? 0.5 : 1.0); vSize = iSize;
     gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
   }`;
 const FRAG = /* glsl */ `
@@ -35,10 +36,11 @@ const FRAG = /* glsl */ `
     vec2 b = vSize * 0.5;
     float m = min(b.x, b.y);
     float d = sdBox(p, b, m * 0.2);
-    float rim = 1.0 - smoothstep(0.0, fwidth(d) * 1.5 + m * 0.07, abs(d));
-    float fill = d < 0.0 ? 0.24 : 0.0;
-    float halo = d > 0.0 ? exp(-d / (m * 0.42)) * 0.5 : 0.0;
-    float I = (rim * 1.25 + fill + halo) * vGlow;
+    // One thin outline, a soft glow on the package itself, a short halo.
+    float rim = 1.0 - smoothstep(0.0, fwidth(d) * 1.2 + m * 0.035, abs(d));
+    float fill = d < 0.0 ? 0.12 + 0.2 * exp(d / (m * 0.5)) : 0.0;
+    float halo = d > 0.0 ? exp(-d / (m * 0.3)) * 0.35 : 0.0;
+    float I = (rim * 1.1 + fill + halo) * vGlow;
     vec3 col = mix(uGold, uHot, clamp(vGlow - 0.55, 0.0, 1.0) * 0.8 + rim * 0.12);
     gl_FragColor = lightOut(col * I);
   }`;
@@ -82,6 +84,9 @@ export class ChipLayer {
     const size = new Float32Array(n * 2);
     g.setAttribute('iGlow', this.glowAttr);
     g.setAttribute('iSize', new THREE.InstancedBufferAttribute(size, 2));
+    const back = new Float32Array(n);
+    this.chips.forEach((c, i) => (back[i] = c.side === 'bottom' ? 1 : 0));
+    g.setAttribute('iBack', new THREE.InstancedBufferAttribute(back, 1));
     this.mesh = new THREE.InstancedMesh(g, sharedMat, n);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 18;

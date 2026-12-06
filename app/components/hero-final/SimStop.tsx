@@ -115,13 +115,6 @@ export function SimStop({model, label, active, reduced, onExit, host}: {model: s
             {state === 'loading' ? SIM_COPY.loading : state === 'failed' ? 'The simulator did not load. Try again' : SIM_COPY.start}
           </button>
           <p className="hf-osd__line">{SIM_COPY.intro}</p>
-          <ul className="hf-osd__keys">
-            {SIM_COPY.controls.map((c) => (
-              <li key={c.action}>
-                <span>{c.action}</span> {c.keys}
-              </li>
-            ))}
-          </ul>
         </div>
       ) : null}
     </div>

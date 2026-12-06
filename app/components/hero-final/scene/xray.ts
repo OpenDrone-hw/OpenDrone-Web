@@ -21,7 +21,7 @@ const GLASS_CLASSES = new Set<SceneClass>(['shell', 'motor', 'focus', 'prop']);
 
 const SWEEP_GLSL = /* glsl */ `
   uniform vec3 uAxis; uniform float uMin; uniform float uLen; uniform vec3 uGold;
-  uniform float uSolid; uniform float uLit; uniform float uGlass;
+  uniform float uSolid; uniform float uLit; uniform float uGlass; uniform vec2 uNear;
   varying vec3 vSigW;
   const float sigEdge = 0.035;
   float sigCoord() { return (dot(vSigW, uAxis) - uMin) / uLen; }
@@ -35,7 +35,7 @@ const SWEEP_GLSL = /* glsl */ `
 type ClassState = {uSolid: {value: number}; uLit: {value: number}; solidMats: THREE.Material[]; ghost: THREE.ShaderMaterial | null; depth: THREE.ShaderMaterial | null; lit: number; lVel: {v: number}};
 
 export function createXray() {
-  const shared = {uGlass: {value: 1}, uAxis: {value: new THREE.Vector3(0, 0, -1)}, uMin: {value: 0}, uLen: {value: 1}, uGold: {value: new THREE.Color('#fbb600')}};
+  const shared = {uNear: {value: new THREE.Vector2(0, 0.001)}, uGlass: {value: 1}, uAxis: {value: new THREE.Vector3(0, 0, -1)}, uMin: {value: 0}, uLen: {value: 1}, uGold: {value: new THREE.Color('#fbb600')}};
   const cls = Object.fromEntries(CLASSES.map((c) => [c, {uSolid: {value: 1}, uLit: {value: 1}, solidMats: [], ghost: null, depth: null, lit: 1, lVel: {v: 0}} as ClassState])) as Record<SceneClass, ClassState>;
   const clones = new Map<string, THREE.Material>();
 
@@ -44,6 +44,9 @@ export function createXray() {
     let m = clones.get(key);
     if (m) return m;
     m = src.clone();
+    // KiCad's placeholder colour for some 3D parts is pure yellow: it reads as a
+    // floating gold cube. Shown as plain ceramic, the part's real look.
+    if (/\|1\.000,1\.000,0\.000$/.test(src.name) && 'color' in m) (m as THREE.MeshStandardMaterial).color.setRGB(0.62, 0.6, 0.55);
     const u = cls[c];
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, shared, {uSolid: u.uSolid, uLit: u.uLit});
@@ -54,7 +57,7 @@ export function createXray() {
         .replace('void main() {', `${SWEEP_GLSL}\nvoid main() {\nfloat sigC = sigCoord(); float sigTh = sigThreshold();\nif (sigC > sigTh) discard;`)
         .replace(
           '#include <fog_fragment>',
-          'gl_FragColor.rgb = mix(vec3(0.043, 0.039, 0.035), mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, 0.4 + 0.6 * uLit), 0.18 + 0.82 * uLit);\ngl_FragColor.rgb += uGold * sigBand(sigC, sigTh) * 1.6;\n#include <fog_fragment>',
+          'gl_FragColor.rgb = mix(vec3(0.043, 0.039, 0.035), mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, 0.4 + 0.6 * uLit), 0.18 + 0.82 * uLit);\ngl_FragColor.rgb += uGold * sigBand(sigC, sigTh) * 1.1 * smoothstep(uNear.x, uNear.y, length(vViewPosition));\n#include <fog_fragment>',
         );
     };
     m.customProgramCacheKey = () => 'hf-solid';
@@ -83,7 +86,7 @@ export function createXray() {
       float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
       float edge = pow(f, 4.0);
       vec3 col = uTint * edge * 0.3 * uGlass * uGain * (0.35 + 0.65 * uLit);
-      col += uGold * sigBand(c, th) * 1.0;
+      col += uGold * sigBand(c, th) * 0.7 * smoothstep(uNear.x, uNear.y, length(vV));
       gl_FragColor = lightOut(col);
     }`;
   const ghostOf = (c: SceneClass) => {
@@ -103,6 +106,10 @@ export function createXray() {
   };
 
   return {
+    /** Distance band (world units) inside which the sweep's gold edge fades out near the lens. */
+    setNear(a: number, b: number) {
+      shared.uNear.value.set(a, b);
+    },
     /** The sweep runs nose (+z) to tail across the drone's box. */
     setSweep(box: THREE.Box3) {
       shared.uAxis.value.set(0, 0, -1);

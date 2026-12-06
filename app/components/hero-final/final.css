@@ -146,6 +146,20 @@ html.hf-snap footer {
   visibility: hidden;
 }
 
+/* The cover's buy group: always at the bottom, on a soft shade so the drone
+   never runs under the buttons or the small print. */
+.hf-open__buy {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 2.5rem 0.2rem;
+  background: radial-gradient(ellipse 50% 60% at 50% 60%, rgba(11, 10, 9, 0.82), rgba(11, 10, 9, 0) 100%);
+}
+.hf-open__buy .film-open__sizes {
+  margin-top: 0;
+}
+
 /* ------------------------------------------------------------- captions */
 .hf-scrim {
   position: absolute;
@@ -622,16 +636,25 @@ html.hf-snap footer {
 /* The OSD bridge: white glyphs with a hard outline, as through goggles. */
 .hf-osd {
   position: absolute;
-  inset: calc(var(--header-height, 72px) + 2rem) clamp(1.5rem, 5vw, 5rem) 3rem;
+  inset: calc(var(--header-height, 72px) + 2rem) clamp(1.5rem, 5vw, 5rem) clamp(2rem, 7vh, 4rem);
   display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 0.9rem;
-  text-align: center;
+  justify-items: start;
+  align-content: end;
+  gap: 0.8rem;
+  text-align: left;
   font-family: var(--font-mono);
   color: #fff;
-  text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000;  /* A soft shade behind the words, so they read over the bright sky. */
-  background: radial-gradient(ellipse 46% 30% at 50% 14%, rgba(11, 10, 9, 0.55), transparent 100%);
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000;}
+/* A soft shade from the bottom left corner under the words; the whole stage, so it has no edge. */
+.hf-fly::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 60% 55% at 0% 100%, rgba(11, 10, 9, 0.78), rgba(11, 10, 9, 0) 75%);
+}
+.hf-fly[data-state='flying']::before {
+  display: none;
 }
 .hf-osd__craft {
   position: absolute;
@@ -666,7 +689,7 @@ html.hf-snap footer {
 }
 .hf-osd__line {
   margin: 0;
-  max-width: 34rem;
+  max-width: 26rem;
   font-family: var(--font-sans, inherit);
   font-size: 0.85rem;
   line-height: 1.5;

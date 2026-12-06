@@ -258,9 +258,11 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
                 <span aria-hidden="true"> ↓</span>
               </button>
             </div>
-            {picker ? <Picker size={size} onSize={setSize} className="film-open__sizes" /> : null}
-            {actions}
-            <p className="film-open__note">{buy.partsNotRtf}</p>
+            <div className="hf-open__buy">
+              {picker ? <Picker size={size} onSize={setSize} className="film-open__sizes" /> : null}
+              {actions}
+              <p className="film-open__note">{buy.partsNotRtf}</p>
+            </div>
             <p className="film-open__proof">
               <Txt id="home.m_ledger_licence_value" />
               <span aria-hidden="true">·</span>

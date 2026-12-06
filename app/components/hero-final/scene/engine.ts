@@ -381,6 +381,7 @@ export class Engine {
     this.pivot.position.copy(sphere.center);
     this.content.position.copy(sphere.center).negate();
     this.xray.setSweep(whole);
+    this.xray.setNear(sphere.radius * 0.25, sphere.radius * 0.9);
 
     // Materials: each mesh to its class's x-ray variant; glass twins for shell, motor, prop.
     // The motor the ESC stop follows, chosen before the materials are dressed.
@@ -505,10 +506,11 @@ export class Engine {
     this.antTip.copy(tip);
     const uflP = ufl >= 0 ? at(rx, ufl) : base;
     this.ringRoot.copy(tip);
-    const tAnt = add('ant', 0, [tip, tip.clone().lerp(base, 0.5), base, uflP, radio >= 0 ? at(rx, radio) : rxC]);
+    // On-board hops run thinner than the wires between boards: a board close-up stays clean.
+    const tAnt = add('ant', 0, [tip, tip.clone().lerp(base, 0.5), base, uflP, radio >= 0 ? at(rx, radio) : rxC], {width: 0.8});
     hit(tAnt, rx, ufl);
     hit(tAnt, rx, radio);
-    const tRx = add('rx', 0, [radio >= 0 ? at(rx, radio) : rxC, rxMcu >= 0 ? at(rx, rxMcu) : rxC, txPad >= 0 ? at(rx, txPad) : rxC]);
+    const tRx = add('rx', 0, [radio >= 0 ? at(rx, radio) : rxC, rxMcu >= 0 ? at(rx, rxMcu) : rxC, txPad >= 0 ? at(rx, txPad) : rxC], {width: 0.55});
     hit(tRx, rx, rxMcu);
     hit(tRx, rx, txPad);
 
@@ -851,14 +853,16 @@ export class Engine {
       this.lastStop = near;
       this.hooks.onStop?.(near);
     }
-    const settled = Math.abs(pos - near) < 0.02 && Math.abs(goal - near) < 0.01;
+    // A stop "arrives" once the move is headed into it and most of the way there:
+    // its leg starts drawing while the camera eases in, not after it settles.
+    const settled = Math.abs(goal - near) < 0.01 && Math.abs(pos - near) < 0.3;
     if (settled && this.arrived !== near) {
       this.arrived = near;
       this.arrivedAt = this.clock;
       // The inset starts on the step the followed motor is on, so bell and steps agree.
       if (this.stops[near].action === 'commutate') this.shownElec = Math.floor(this.elec[this.focusCh]);
     }
-    if (!settled && Math.abs(pos - this.arrived) > 0.25) this.arrived = -1;
+    if (!settled && Math.abs(pos - this.arrived) > 0.45) this.arrived = -1;
     const since = this.arrived >= 0 ? this.clock - this.arrivedAt : -1;
     const stop = this.stops[near];
 
@@ -1025,9 +1029,10 @@ export class Engine {
         } else if (commutating) {
           level = 0.05;
         } else if (this.rate > 0.5) {
-          // Spinning (the thrust stop): all four motors fed, steady and quiet.
-          level = 0.3;
-          flowAmp = 0.25;
+          // Spinning (the thrust stop): all four motors fed; current flows in every phase.
+          level = 0.7;
+          flowAmp = 0.6;
+          flow = this.clock * 1.6 + info.k * 0.13;
         }
       }
       // Smoothly approach the level (stored in A.x); phase currents switch hard.
