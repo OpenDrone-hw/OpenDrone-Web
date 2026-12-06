@@ -1115,9 +1115,11 @@ export class Engine {
         for (const h of info.hits) {
           if (h.layer !== layer) continue;
           let g = 0;
+          // The stop's chips light as soon as it is reached, not only when the pulse gets there.
+          if (active && since >= 0.15) g = 0.4 * Math.min(1, (since - 0.15) / 0.3);
           if (active && since >= 0) {
             // Lit once the pulse has drawn the leg past it, brighter while the head is on it.
-            if (A.y >= h.u - 0.01) g = 0.75;
+            if (A.y >= h.u - 0.01) g = Math.max(g, 0.75);
             if (A.w > 0.02) g += A.w * 0.7 * Math.exp(-((A.z - h.u) ** 2) / 0.003);
           }
           if (g > this.chipTarget[h.i]) this.chipTarget[h.i] = g;

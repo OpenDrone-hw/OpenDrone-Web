@@ -722,10 +722,14 @@ html.hf-snap footer {
   border-left: 1px solid var(--color-gold);
   background: linear-gradient(90deg, color-mix(in srgb, var(--color-gold) 16%, transparent), transparent 6px) no-repeat;
   display: grid;
-  gap: 2.75rem;
+  /* 64 px between stops, 24 px between a still and its caption. */
+  gap: 4rem;
 }
 .hf-col__stop {
   position: relative;
+}
+.hf-col__fig {
+  margin: 0;
 }
 .hf-col__node {
   position: absolute;
@@ -741,7 +745,7 @@ html.hf-snap footer {
   display: block;
   width: 100%;
   height: auto;
-  margin-top: 1.2rem;
+  margin-top: 1.5rem;
   border-radius: 0.6rem;
 }
 .hf-col__kit {

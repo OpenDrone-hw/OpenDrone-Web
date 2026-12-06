@@ -37,18 +37,23 @@ export function Column({model, kit, comingSoon, size, onSize, actions}: {model: 
           return (
             <li key={s.id} className="hf-col__stop">
               <span className="hf-col__node" aria-hidden="true" />
-              <p className="film-caption__eyebrow">{c!.eyebrow}</p>
-              <h2 className="hf-caption__title">{c!.headline}</h2>
-              <p className="hf-caption__line">{c!.line}</p>
-              {c!.chips?.length ? (
-                <ul className="hf-chips">
-                  {c!.chips.map((chip) => (
-                    <li key={chip}>{chip}</li>
-                  ))}
-                </ul>
-              ) : null}
-              {c!.note ? <p className="film-caption__note">{c!.note}</p> : null}
-              {img ? <img className="hf-col__img" src={img} alt={`${c!.eyebrow}: ${c!.headline}`} width={900} height={783} loading="lazy" decoding="async" /> : null}
+              {/* Each still sits with its own caption: one figure per stop. */}
+              <figure className="hf-col__fig">
+                <figcaption>
+                  <p className="film-caption__eyebrow">{c!.eyebrow}</p>
+                  <h2 className="hf-caption__title">{c!.headline}</h2>
+                  <p className="hf-caption__line">{c!.line}</p>
+                  {c!.chips?.length ? (
+                    <ul className="hf-chips">
+                      {c!.chips.map((chip) => (
+                        <li key={chip}>{chip}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {c!.note ? <p className="film-caption__note">{c!.note}</p> : null}
+                </figcaption>
+                {img ? <img className="hf-col__img" src={img} alt={`${c!.eyebrow}: ${c!.headline}`} width={900} height={783} loading="lazy" decoding="async" /> : null}
+              </figure>
               <BuyRow part={partFor(kit, s.role)} kit={kit} comingSoon={comingSoon} />
             </li>
           );
