@@ -95,7 +95,8 @@ export function createXray() {
       if (c <= th) discard;
       float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
       float edge = pow(f, 4.0);
-      vec3 col = uTint * edge * 0.3 * uGlass * uGain * (0.35 + 0.65 * uLit);
+      // Surfaces close to the lens fade out: no smeared edges as the camera passes a prop.
+      vec3 col = uTint * edge * 0.3 * uGlass * uGain * (0.35 + 0.65 * uLit) * smoothstep(uNear.x, uNear.y, length(vV));
       col += uGold * sigBand(c, th) * 0.7 * smoothstep(uNear.x, uNear.y, length(vV));
       gl_FragColor = lightOut(col);
     }`;

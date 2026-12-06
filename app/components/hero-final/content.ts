@@ -73,7 +73,8 @@ export function copyFor(model: string, id: StopId): StopCopy | undefined {
     }
     case 'thrust': {
       const c = f('thrust');
-      return c && {eyebrow: '06 · Thrust', headline: c.title, line: c.body, chips: c.specs};
+      // The buy row here is the motor: it says what the motor is.
+      return c && {eyebrow: '06 · Thrust', headline: c.title, line: c.body, chips: c.specs, note: 'OEM motor, not an open design.'};
     }
     default:
       return undefined;

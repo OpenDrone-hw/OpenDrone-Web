@@ -700,6 +700,7 @@ export class Engine {
 
   /* -------------------------------------------------------------- framing */
 
+  private rxUnits: Array<{node: THREE.Object3D}> | null = null;
   private applyLift(k: number) {
     // Lifted far (the ESC stop sends the FC up and away), it leaves the scene:
     // no ghost board at the edge of the frame.
@@ -707,6 +708,8 @@ export class Engine {
       u.node.position.copy(u.base).addScaledVector(this.upP, (this.liftDist * k) / this.parentScale);
       u.node.visible = k < 4;
     }
+    if (!this.rxUnits?.length) this.rxUnits = this.byKind('rx');
+    for (const u of this.rxUnits) u.node.visible = k < 4;
   }
   private select(sel: string, s: StopDef): THREE.Object3D[] {
     const [type, name] = sel.split(':');
@@ -799,6 +802,17 @@ export class Engine {
   private applyCamera(dt: number) {
     const c = this.cam;
     const w = this.want;
+    if (this.easeIn && this.camSeeded) {
+      // Switched in from the picker: start at this stop's framing, a little
+      // farther out, and settle in, instead of cutting to it.
+      this.easeIn = false;
+      c.target.copy(w.target);
+      c.pos.copy(w.pos).sub(w.target).multiplyScalar(1.14).add(w.target);
+      c.fov = w.fov;
+      c.sx = w.sx;
+      c.sy = w.sy;
+      for (const x of this.camVel) x.v = 0;
+    }
     const k = this.camSeeded ? 0.18 : 0;
     const v = this.camVel;
     if (k) {
@@ -844,6 +858,7 @@ export class Engine {
   private written = new Float32Array([-1, -1, -1]);
   private parX = NaN;
   private lastDraw = 0;
+  private easeIn = false;
   private parY = NaN;
   private frame = () => {
     try {
@@ -1282,6 +1297,7 @@ export class Engine {
   setActive(on: boolean) {
     if (on && !this.active) {
       this.lastStop = -1;
+      this.easeIn = true;
       // Taking over the page: write every CSS variable and the parallax again.
       this.written.fill(-1);
       this.parX = NaN;
