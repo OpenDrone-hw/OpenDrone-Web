@@ -56,9 +56,8 @@ await cdp.send('Tracing.start', {
     ],
   },
 });
-const t0 = await page.evaluate(() => {
+await page.evaluate(() => {
   window.__steps.on = true;
-  return performance.timeOrigin + performance.now();
 });
 const stepAt = [];
 for (let i = 0; i < STEPS; i++) {
