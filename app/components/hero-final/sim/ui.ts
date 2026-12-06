@@ -77,7 +77,7 @@ const CSS = /* css */ `
 @media (pointer:coarse) and (orientation:landscape){.sim-card{bottom:auto;top:3.6rem;left:50%;transform:translateX(-50%);max-width:20rem;padding:.6rem .8rem;font-size:.7rem}
   .sim-card p{display:none}.sim-bar{bottom:.8rem}.sim-arm{padding:.6em 1.4em}.sim-osd{font-size:.72rem}.sim-bl,.sim-br,.sim-bc{display:none}.sim-touch{height:70%}}
 .sim-rotate{display:none;position:absolute;left:50%;top:52%;transform:translateX(-50%);z-index:3;padding:.55rem .9rem;border-radius:999px;
-  background:rgb(11 10 9/.7);font-size:.75rem;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
+  background:rgb(11 10 9/.7);font-size:.75rem;letter-spacing:.04em;max-width:calc(100% - 2rem);text-align:center;pointer-events:none}
 @media (pointer:coarse) and (orientation:portrait){.sim[data-phase="idle"] .sim-rotate{display:block}}
 .sim-stick--thr::before{content:"";position:absolute;left:12%;right:12%;top:50%;height:1px;background:rgb(246 243 236/.3)}
 @media (pointer:fine){.sim-touch{display:none}}

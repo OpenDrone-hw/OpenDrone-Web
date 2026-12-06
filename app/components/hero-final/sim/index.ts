@@ -697,7 +697,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   const touchL = el('div', 'sim-touch sim-touch--l', '', root);
   const touchR = el('div', 'sim-touch sim-touch--r', '', root);
   const stickL = el('div', 'sim-stick sim-stick--thr', '', touchL);
-  el('p', 'sim-rotate', 'Turn the phone sideways: wider view, room for both thumbs', root);
+  el('p', 'sim-rotate', 'Turn the phone sideways for more room', root);
   el('i', '', '', stickL);
   const stickR = el('div', 'sim-stick', '', touchR);
   el('i', '', '', stickR);
