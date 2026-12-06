@@ -3,6 +3,7 @@ import {FULL_CELL_V, hoverThrottle, tuningFor, type SimTuning} from './config';
 import {loadDrone, type Drone} from './drone';
 import {Input, CAL_STEPS, defaultPadMap, type PadMap, type AxisMap} from './input';
 import {MODES, Quad, type Mode, type Sticks} from './physics';
+import stillUrl from './still.webp';
 import {Slot, el, fmtLap, fmtTime, injectStyles} from './ui';
 import {GATES, START, buildWorld, postFrag, postVert, throughGate, type World} from './world';
 
@@ -215,7 +216,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
 
   if (!hasGpu()) {
     const still = el('div', 'sim-still', '', root);
-    still.style.backgroundImage = 'linear-gradient(180deg,#0d1020 0%,#3a2232 45%,#c46a2c 62%,#1c1a10 63%,#0b0a09 100%)';
+    still.style.backgroundImage = `url(${stillUrl})`;
     el('p', '', 'The simulator needs hardware-accelerated WebGL, which this browser does not offer right now. Turn on graphics acceleration or try another browser.', still);
     root.append(close);
     return {
@@ -440,6 +441,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     el('dd', '', 'Throttle and yaw', touch);
     el('dt', '', 'Right stick', touch);
     el('dd', '', 'Pitch and roll', touch);
+    if (matchMedia('(pointer: coarse)').matches && root.clientWidth < root.clientHeight) el('p', '', 'Turn the phone sideways for a wider view.', card);
     el('p', '', `ANGLE levels itself; ACRO is rate mode (Betaflight rates). A USB radio in joystick mode works too. Flight values are simulated.`, card);
   }
 
@@ -718,6 +720,14 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
       }
     }
 
+    // The card steps aside a few seconds into the first flight.
+    if (phase === 'fly' && helpShown && quad.armed) {
+      helpTimer += dt * 0.5;
+      if (helpTimer > 5) {
+        helpShown = false;
+        renderCard();
+      }
+    }
     if (phase === 'arming') {
       // Spool up on the ground, then the camera drops into the FPV mount.
       if (phaseT > (reduced ? 0.5 : 1.5)) {
@@ -814,8 +824,10 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
     if (phase === 'idle' || phase === 'arming') {
       // Behind and to the right of the quad on the grass, looking past it at the field.
       const s = t.radius / 0.13;
-      idlePos.set(quad.pos.x - 0.16 * s, quad.groundClear + 0.2 * s, quad.pos.z + 0.42 * s);
-      vB.set(quad.pos.x - 0.3 * s, quad.groundClear + 0.02 * s, quad.pos.z - 1.2 * s);
+      // Portrait: straight behind, so the quad stays in the narrow frame.
+      const side = camera.aspect < 1 ? 0 : 1;
+      idlePos.set(quad.pos.x - 0.16 * s * side, quad.groundClear + 0.2 * s, quad.pos.z + 0.42 * s);
+      vB.set(quad.pos.x - 0.3 * s * side, quad.groundClear + (side ? 0.02 : 0.1) * s, quad.pos.z - 1.2 * s);
       mLook.lookAt(idlePos, vB, UP);
       idleQ.setFromRotationMatrix(mLook);
       const swoopStart = reduced ? 0.5 : 0.7;

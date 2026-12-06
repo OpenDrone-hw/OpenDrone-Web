@@ -35,10 +35,10 @@ const CSS = /* css */ `
 .sim-btn:hover{border-color:rgb(246 243 236/.6)}
 .sim-btn:focus-visible{outline:2px solid var(--color-gold,#fbb600);outline-offset:2px}
 .sim-btn--gold{background:var(--color-gold,#fbb600);border-color:var(--color-gold,#fbb600);color:#0b0a09}
-.sim-close{position:absolute;right:clamp(.7rem,2vw,1.4rem);top:clamp(.7rem,2vh,1.4rem);width:2.6rem;height:2.6rem;padding:0;font-size:1.2rem;line-height:1}
-.sim-bar{position:absolute;left:50%;bottom:clamp(3.6rem,10vh,6rem);transform:translateX(-50%);display:flex;gap:.5rem;pointer-events:none}
+.sim-close{z-index:4;position:absolute;right:clamp(.7rem,2vw,1.4rem);top:clamp(.7rem,2vh,1.4rem);width:2.6rem;height:2.6rem;padding:0;font-size:1.2rem;line-height:1}
+.sim-bar{z-index:3;position:absolute;left:50%;bottom:clamp(3.6rem,10vh,6rem);transform:translateX(-50%);display:flex;gap:.5rem;pointer-events:none}
 .sim-arm{font-size:1rem;padding:.75em 1.8em}
-.sim-card{position:absolute;left:clamp(.9rem,3.5vw,3rem);bottom:clamp(4.5rem,13vh,7.5rem);max-width:min(23rem,calc(100% - 2rem));
+.sim-card{z-index:3;position:absolute;left:clamp(.9rem,3.5vw,3rem);bottom:clamp(4.5rem,13vh,7.5rem);max-width:min(23rem,calc(100% - 2rem));
   background:rgb(11 10 9/.62);backdrop-filter:blur(8px);border:1px solid rgb(246 243 236/.14);border-radius:12px;padding:.9rem 1rem;
   font-size:.78rem;line-height:1.5;letter-spacing:.02em;text-transform:none;text-shadow:none;transition:opacity .6s ease;pointer-events:auto}
 .sim-card[data-hidden]{opacity:0;pointer-events:none}
@@ -47,7 +47,7 @@ const CSS = /* css */ `
 .sim-card dt{font-weight:700;white-space:nowrap}.sim-card dd{margin:0;color:rgb(246 243 236/.75)}
 .sim-card p{margin:.5rem 0 0;font-size:.72rem;line-height:1.45;color:rgb(246 243 236/.6)}
 .sim-card .sim-btn{margin-top:.6rem;font-size:.7rem}
-.sim-pad{position:absolute;inset:0;display:grid;place-items:center;background:rgb(11 10 9/.55);pointer-events:auto}
+.sim-pad{z-index:5;position:absolute;inset:0;display:grid;place-items:center;background:rgb(11 10 9/.55);pointer-events:auto}
 .sim-pad[hidden]{display:none}
 .sim-pad__box{width:min(26rem,calc(100% - 2rem));background:#141210;border:1px solid rgb(246 243 236/.16);border-radius:14px;padding:1.1rem 1.2rem;
   font-size:.8rem;text-transform:none;letter-spacing:.02em;text-shadow:none}
@@ -64,13 +64,13 @@ const CSS = /* css */ `
 .sim-touch--l{left:0}.sim-touch--r{right:0}
 .sim-stick{position:absolute;width:8.5rem;height:8.5rem;margin:-4.25rem 0 0 -4.25rem;border-radius:50%;border:1.5px solid rgb(246 243 236/.35);
   background:rgb(11 10 9/.18);pointer-events:none}
-.sim-stick i{position:absolute;left:50%;top:50%;width:3rem;height:3rem;margin:-1.5rem 0 0 -1.5rem;border-radius:50%;background:rgb(246 243 236/.55)}
+.sim-stick i{position:absolute;left:50%;top:50%;width:3rem;height:3rem;margin:-1.5rem 0 0 -1.5rem;border-radius:50%;background:rgb(246 243 236/.32)}
 .sim-still{position:absolute;inset:0;background:#0b0a09 center/cover no-repeat;display:grid;place-items:center;text-align:center}
 .sim-still p{max-width:28rem;margin:0 1.5rem;padding:1rem 1.2rem;background:rgb(11 10 9/.7);border-radius:12px;font-size:.9rem;line-height:1.5;
   text-transform:none;letter-spacing:.01em}
 .sim-paused{position:absolute;inset:0;display:grid;place-items:center;background:rgb(11 10 9/.45);font-size:1.1rem;letter-spacing:.14em;pointer-events:none}
 .sim-paused[hidden]{display:none}
-@media (pointer:coarse){.sim-card{bottom:auto;top:4.2rem}.sim-kb{display:none}}
+@media (pointer:coarse){.sim-card{bottom:auto;top:9.4rem;left:50%;transform:translateX(-50%);width:max-content}.sim-card .sim-kb{display:none}.sim-bar{bottom:auto;top:6.4rem}.sim-tr{right:4rem}.sim-tc{top:4.2rem}}
 @media (pointer:fine){.sim-touch{display:none}}
 `;
 
