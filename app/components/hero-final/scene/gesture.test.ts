@@ -48,6 +48,16 @@ describe('wheel gestures: one gesture, one stop', () => {
       assert.equal(steps, 1);
     }
   });
+  it('discrete notches each count, even inside the lock', () => {
+    const g = new WheelGestures();
+    let s = 0;
+    for (let i = 0; i < 4; i++) if (g.feed(100, 5000 + i * 333)) s++;
+    assert.equal(s, 4);
+    const h = new WheelGestures();
+    s = 0;
+    for (let i = 0; i < 2; i++) if (h.feed(100, 5000 + i * 750)) s++;
+    assert.equal(s, 2);
+  });
   it('trackpad timing (8-16 ms apart, exponential decay) steps once', () => {
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

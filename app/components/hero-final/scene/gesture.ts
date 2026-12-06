@@ -35,6 +35,10 @@ export class WheelGestures {
     this.quietMs = quietMs;
   }
 
+  private prevIsolated = true;
+  /** The event came in lines or pages (deltaMode 1/2): a mouse wheel, never a trackpad. */
+  lineMode = false;
+
   /** Feeds one wheel event; true when it starts a step. */
   feed(dy: number, t: number): boolean {
     const abs = Math.abs(dy);
@@ -47,8 +51,19 @@ export class WheelGestures {
     // browser hands over the queued tail as one coalesced event whose delta is
     // the sum of many, but whose rate is still the decaying tail's.
     const rising = !quiet && abs >= 8 && rate > this.lastRate * 1.8 && rate > this.tailMinRate * 2.5;
+    // A discrete notch: a full step of delta, alone in time, after another lone
+    // event (a wheel notch, never a tail). Each one counts, even inside the lock.
+    // A stall inside a burst does not qualify: the event before it was dense.
+    const isolated = gap > 100;
+    const discrete = (isolated && this.prevIsolated && abs >= 40) || (this.lineMode && isolated);
+    this.prevIsolated = isolated;
     this.lastT = t;
     this.lastAbs = abs;
+    if (discrete && Number.isFinite(gap)) {
+      this.armed = false;
+      this.lockUntil = t + this.lockMs;
+      return true;
+    }
     // An event that ends a stall inside a gesture has no trustworthy rate (its
     // delta is spread over the stall): the tail keeps its last rates, or the
     // next ordinary event would read as a rise.

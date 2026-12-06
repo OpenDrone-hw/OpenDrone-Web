@@ -189,6 +189,7 @@ export class Engine {
       this.wake();
     }, {passive: true});
     on('wheel', (e) => this.onWheel(e), {passive: false});
+    on('keydown', (e) => this.onKey(e));
     on('pointermove', (e) => {
       this.lean.tx = (e.clientX / innerWidth) * 2 - 1;
       this.lean.ty = (e.clientY / innerHeight) * 2 - 1;
@@ -247,11 +248,41 @@ export class Engine {
     // Past either end, at rest there: the page scrolls on as usual.
     if (atEnd && this.stepTo === null && Math.abs(scrollY - (this.secTop + cur * this.vh)) < 3) return;
     e.preventDefault();
+    this.gestures.lineMode = e.deltaMode !== 0;
     // The event's own time: when the input happened, not when a busy frame let us see it.
     if (!this.gestures.feed(dy, e.timeStamp || performance.now()) || atEnd) return;
-    const next = Math.max(0, Math.min(LAST, cur + dir));
-    this.stepTo = next;
-    scrollTo({top: this.secTop + next * this.vh, behavior: 'smooth'});
+    this.queueStep(dir);
+  }
+
+  /**
+   * One stop on: from the stop already being moved to, so discrete inputs
+   * queue (each notch or key press counts) and the camera carries on into the
+   * new target without stopping. Never more than three stops ahead of where
+   * the film is, so a held key cannot fly through it.
+   */
+  private queueStep(dir: number) {
+    const here = Math.round(this.scrollPos());
+    const from = this.stepTo ?? here;
+    const next = Math.max(0, Math.min(LAST, from + dir, here + 3), here - 3);
+    const clamped = Math.max(0, Math.min(LAST, next));
+    if (clamped === from) return;
+    this.stepTo = clamped;
+    scrollTo({top: this.secTop + clamped * this.vh, behavior: 'smooth'});
+  }
+
+  private onKey(e: KeyboardEvent) {
+    if (this.failed || !this.active || e.altKey || e.ctrlKey || e.metaKey || !this.inFilm()) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const dir = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey) ? -1 : 0;
+    if (!dir) return;
+    // A space on a focused button presses it; it does not scroll.
+    if (e.key === ' ' && t && /^(BUTTON|A)$/.test(t.tagName)) return;
+    const cur = this.stepTo ?? Math.round(this.scrollPos());
+    if ((dir > 0 && cur >= LAST) || (dir < 0 && cur <= 0)) return;
+    e.preventDefault();
+    this.gestures.lock(e.timeStamp || performance.now());
+    this.queueStep(dir);
   }
 
   private resize() {
