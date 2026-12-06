@@ -52,7 +52,8 @@ export function copyFor(model: string, id: StopId): StopCopy | undefined {
       const link = f('link');
       const rx = f('rx');
       if (!link || !rx) return undefined;
-      return {eyebrow: '01 · Radio', headline: rx.title, line: rx.body, chips: rx.specs, board: art.rx};
+      // The subject first (the packet from your radio), then the chip that takes it.
+      return {eyebrow: '01 · Radio', headline: rx.title, line: `${sentences(link.body, 1)} ${sentences(rx.body, 1)}`, chips: rx.specs, board: art.rx};
     }
     case 'crsf': {
       const c = f('rx-fc');

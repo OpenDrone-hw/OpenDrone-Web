@@ -565,18 +565,20 @@ export class Engine {
 
     // DShot: MCU to each motor pad, down through the connector to that channel's AT32F421.
     const escMcus = esc.chips.map((c, i) => ({c, i})).filter(({c}) => c.group === 'mcu');
-    const pads = P.motorPads;
     const escConnP = escConn >= 0 ? at(esc, escConn) : null;
+    const fcConnP = fcConn >= 0 ? at(fc, fcConn) : null;
     escMcus.forEach(({c, i}) => {
       const ch = c.channel ?? 1;
-      const pad = fc.index(pads[ch - 1]);
-      const padP = pad >= 0 ? at(fc, pad) : mcuP;
-      // Four straight, parallel lines: each motor pad of the FC straight down to
-      // the ESC's plane. The FC end rides the lift, so they stay parallel.
-      const plane = escConnP ?? at(esc, i);
-      const end = padP.clone().addScaledVector(UP, -padP.clone().sub(plane).dot(UP));
-      const t = add('dshot', ch - 1, [padP, padP.clone().lerp(end, 0.5), end], {liftA: 1, liftB: 0, liftFrom: 0, liftTo: 1, width: 0.7}, {ch});
-      hit(t, fc, pad);
+      // The real path: four parallel lines from the FC's 8-pin JST SH connector to
+      // the ESC's, one per motor signal, a pin pitch apart. The FC end rides the lift.
+      const a0 = fcConnP ?? mcuP;
+      const b0 = escConnP ?? at(esc, i);
+      const across = new THREE.Vector3().crossVectors(UP, mcuP.clone().sub(a0).setY(0)).normalize();
+      const off = (ch - 2.5) * R * 0.005;
+      const a1 = a0.clone().addScaledVector(across, off);
+      const b1 = b0.clone().addScaledVector(across, off);
+      const t = add('dshot', ch - 1, [a1, a1.clone().lerp(b1, 0.5), b1], {liftA: 1, liftB: 0, liftFrom: 0, liftTo: 1, width: 0.7}, {ch});
+      hit(t, fc, fcConn);
       hit(t, esc, escConn);
     });
 
@@ -836,6 +838,7 @@ export class Engine {
   /** Last values written to the section's CSS variables. */
   private written = new Float32Array([-1, -1, -1]);
   private parX = NaN;
+  private lastDraw = 0;
   private parY = NaN;
   private frame = () => {
     try {
@@ -947,9 +950,13 @@ export class Engine {
       if (this.updateRings(stop, since)) moving = true;
     }
 
-    if (this.asm) {
+    // While the ESC motor spins up and down after the camera has settled, the
+    // steps shown are capped at 6 a second anyway: 15 frames a second is enough.
+    const capped = stop.action === 'commutate' && since > 1.5 && this.rate > SHOWN_MAX && Math.abs(this.pos - Math.round(this.pos)) < 0.002 && now - this.lastDraw < 66;
+    if (this.asm && !capped) {
       this.renderer.render(this.scene, this.camera);
       this.dirtyFrame = false;
+      this.lastDraw = now;
     }
     if (!moving && !this.dirtyFrame) {
       this.sleep();

@@ -72,10 +72,9 @@ export const DRONES: DroneManifest[] = [
     motor: {polePairs: 7, source: 'content/products/openmotor.json, 1604: Configuration 12N14P'},
     propClock: 1.15,
     // The 20x20 ESC is small next to its motor: frame a step closer so its MOSFETs read.
-    // The 3" antenna stands tall: the radio stop frames it with the receiver, seen
-    // from above so the wire runs short and its tip sits below the nav. Its motor
-    // sits high: a smaller ESC frame.
-    framing: {link: {frame: ['kind:rx', 'kind:rxant'], pitch: 1.42, fill: 0.78, shift: [0.32, 0.12]}, phase: {fill: 0.74, shift: [0.22, 0.02]}, kit: {fill: 1.0}},
+    // The 3" antenna stands tall: the radio stop is seen a little more from above,
+    // the receiver framed big, the antenna leaving at the top right.
+    framing: {link: {yaw: 1.7, pitch: 1.2, fill: 0.7, shift: [0.34, 0.04]}, kit: {fill: 1.0}},
     coverStillH: 687,
   },
 ];
