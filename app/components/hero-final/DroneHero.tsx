@@ -176,7 +176,9 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   // The simulator costs the story nothing: it loads only once the visitor reaches the kit.
   const warmed = useRef('');
   useEffect(() => {
-    if (active < stopIndex('gyro') || warmed.current === model || !engine.current?.assembly) return;
+    // From the kit only: the sim clones the film's materials as they are dressed,
+    // and the kit is the first stop where the drone is solid again.
+    if (active < KIT || warmed.current === model || !engine.current?.assembly) return;
     // Only once the camera is at rest and the page is idle: loading the
     // simulator never lands in the move into the kit.
     let t = 0;
