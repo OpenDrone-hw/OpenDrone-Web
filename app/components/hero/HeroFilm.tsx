@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState, type RefObject} from 'react';
 import * as THREE from 'three';
 import {updateHeroMatrices} from '~/lib/hero-geometry';
+import {adaptiveResolution, applyPixelRatio} from './adaptive';
 import {heroCaption} from '~/lib/product-content';
 import {Link} from '~/components/nav';
 import {Txt} from '~/components/Txt';
@@ -110,7 +111,9 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     };
 
     const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
+    // Up to MAX_DPR; steps down for the session if frames stay slow.
+    const res = adaptiveResolution({max: MAX_DPR, min: 1});
+    renderer.setPixelRatio(res.ratio);
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.opacity = '0';
     el.append(renderer.domElement);
@@ -128,7 +131,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     const resize = () => {
       W = Math.max(1, el.clientWidth);
       H = Math.max(1, el.clientHeight);
-      renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_DPR));
+      renderer.setPixelRatio(res.ratio);
       renderer.setSize(W, H, false);
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
@@ -1061,6 +1064,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     const tmpB = new THREE.Vector3();
     const qTilt = new THREE.Quaternion();
     const qFull = new THREE.Quaternion();
+    const vSide = new THREE.Vector3();
     const arms: Body[] = [];
     let armsSorted = false;
 
@@ -1181,12 +1185,12 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
                 const lat = tmpB.copy(b.seat).sub(droneCentreP);
                 if (front.dot(lat) < 0) front.negate();
                 lat.addScaledVector(front, -lat.dot(front)).addScaledVector(upP, -lat.dot(upP));
-                const sgn = new THREE.Vector3().crossVectors(upP, front).dot(lat) > 0 ? 1 : -1;
+                const sgn = vSide.crossVectors(upP, front).dot(lat) > 0 ? 1 : -1;
                 const ang = sgn * A * 0.45 * smooth01((T - 0.3) / 1.4);
                 // About the hinge at the plate's back edge: a turn about the
                 // centre plus the swing of the centre around the hinge.
                 const arm = front.multiplyScalar(b.halfLen);
-                tgt.add(arm).sub(arm.clone().applyAxisAngle(upP, ang));
+                tgt.add(arm).sub(vSide.copy(arm).applyAxisAngle(upP, ang));
                 rvT.addScaledVector(upP, ang);
               }
             }
@@ -1297,6 +1301,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
         fog.near = THREE.MathUtils.lerp(subjectDist * 1.05, subjectDist + reach + droneRadius * 0.1, fk);
         fog.far = THREE.MathUtils.lerp(subjectDist * 2.8, subjectDist + reach + droneRadius * 0.8, fk);
         renderer.render(scene, camera);
+        if (res.tick(dt)) applyPixelRatio(renderer, res.ratio, W, H);
         updateCaptions(pos);
         if (Math.abs(pos - lastP) > 1e-5) {
           lastP = pos;
@@ -1333,6 +1338,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
       if (running || failed || !onScreen || document.hidden || disposed) return;
       running = true;
       last = performance.now();
+      res.reset();
       renderer.setAnimationLoop(frame);
     };
     const stop = () => {

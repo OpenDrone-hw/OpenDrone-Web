@@ -15,6 +15,7 @@ import type {FilmPart} from './HeroFilm';
 import {formatPrice} from '~/lib/catalog';
 import {Socials} from '~/components/Socials';
 import {isKeyboardFocus} from './refocus';
+import {preloadAssembly, whenIdle} from './preload';
 import {CommunitySection} from '~/components/Discord';
 import {OpenHardwareLedger} from '~/components/MobileHome';
 import type {DiscordCounts} from '~/lib/discord-community';
@@ -90,6 +91,42 @@ export function HomeFilm({
     const asked = buildSizeFromSearch(location.search);
     if (asked) setSize(asked);
   }, []);
+
+  // The drone's first chunk downloads with the scene's JavaScript, not after
+  // it: the bytes land in the shared cache the loader reads. The other sizes wait
+  // for a sign of interest: hovering or focusing the picker fetches that size
+  // at once; otherwise they follow quietly after the visitor's first scroll,
+  // key or tap, once the page is idle (not on a data saver or a slow link).
+  useEffect(() => {
+    if (can3D !== true) return;
+    let live = true;
+    let cancel = () => {};
+    const net = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
+    const frugal = Boolean(net?.saveData) || /(^|-)(2g|3g)$/.test(net?.effectiveType ?? '');
+    const events = ['wheel', 'keydown', 'pointerdown', 'touchstart'] as const;
+    const onFirst = () => {
+      for (const e of events) removeEventListener(e, onFirst);
+      cancel = whenIdle(() => {
+        for (const a of HERO_AIRFRAMES) if (a.key !== size) void preloadAssembly(`od${a.key}`, 'idle').catch(() => {});
+      }, 8000);
+    };
+    // The JSON and the first chunk only: the rest would compete with the
+    // scene's JavaScript for the link; the loader fetches them once it runs.
+    void preloadAssembly(`od${size}`, 'high', {chunks: 1})
+      .then(() => {
+        if (!live || frugal) return;
+        for (const e of events) addEventListener(e, onFirst, {passive: true});
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      cancel();
+      for (const e of events) removeEventListener(e, onFirst);
+    };
+  }, [can3D, size]);
+  const warmSize = (key: string) => {
+    if (can3D === true && key !== size) void preloadAssembly(`od${key}`, 'low').catch(() => {});
+  };
 
   // Deep links from product pages (/#fc, /#motors, /#build) land on that shot:
   // only when the film runs, and not on Back/Forward, where the browser's own
@@ -183,6 +220,8 @@ export function HomeFilm({
           className={`film-size${a.key === size ? ' is-active' : ''}`}
           aria-pressed={a.key === size}
           onClick={() => setSize(a.key)}
+          onPointerEnter={() => warmSize(a.key)}
+          onFocus={() => warmSize(a.key)}
         >
           {a.label}
         </button>

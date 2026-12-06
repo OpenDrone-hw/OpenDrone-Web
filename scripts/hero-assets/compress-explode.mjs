@@ -9,6 +9,7 @@
 import {makeIO} from './io.mjs';
 import {mergePrimitives} from './merge-primitives.mjs';
 import {rigMotors} from './spin-rig.mjs';
+import {dropHiddenBoardFaces} from './board-faces.mjs';
 import {dedup, weld, prune, meshopt, simplifyPrimitive, quantize, reorder, cloneDocument} from '@gltf-transform/functions';
 import {MeshoptEncoder, MeshoptSimplifier} from 'meshoptimizer';
 import {readFileSync, writeFileSync, mkdirSync, statSync} from 'node:fs';
@@ -55,6 +56,8 @@ for (const cid of chunkIds) {
   const isBoard = cid.startsWith('board-');
   const hiRes = isBoard || cid === 'frame';
   await clone.transform(weld(), dedup());
+  // Pad and ink slabs: only the face away from the board is ever seen.
+  if (isBoard) dropHiddenBoardFaces(clone);
   await clone.transform(async (d) => {
     for (const mesh of d.getRoot().listMeshes()) {
       for (const p of mesh.listPrimitives()) {
