@@ -71,7 +71,7 @@ html.hf-snap footer {
   position: absolute;
   inset: 0;
   background: var(--color-gold);
-  opacity: 0.018;
+  opacity: 0.04;
   -webkit-mask-size: contain;
   mask-size: contain;
   -webkit-mask-repeat: no-repeat;
@@ -85,7 +85,11 @@ html.hf-snap footer {
 }
 .hf-copper__layer[data-layer='f'],
 .hf-copper__layer[data-layer='b'] {
-  opacity: 0.045;
+  opacity: 0.1;
+}
+/* The top copper, nearest the chips the pulse lights, a step brighter. */
+.hf-copper__layer[data-layer='f'] {
+  opacity: 0.16;
 }
 
 /* ---------------------------------------------------------------- cover */
@@ -308,6 +312,17 @@ html.hf-snap footer {
   line-height: 1.45;
   color: color-mix(in srgb, var(--color-text) 66%, transparent);
 }
+.hf-inset__slow {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+.hf-inset__slow[hidden] {
+  display: none;
+}
 .hf-imu__cells {
   display: flex;
   gap: 0.6rem;
@@ -388,7 +403,6 @@ html.hf-snap footer {
   fill: none;
   stroke: color-mix(in srgb, var(--color-text) 22%, transparent);
   stroke-width: 1;
-  transition: stroke 0.08s linear;
 }
 .hf-comm__gate {
   stroke-dasharray: 2 2;
@@ -396,7 +410,6 @@ html.hf-snap footer {
 .hf-comm__fet {
   fill: rgba(11, 10, 9, 0.6);
   stroke: color-mix(in srgb, var(--color-text) 35%, transparent);
-  transition: fill 0.06s linear, stroke 0.06s linear;
 }
 .hf-comm__node,
 .hf-comm__star {
@@ -432,16 +445,6 @@ html.hf-snap footer {
 .hf-comm [data-state='lo'].hf-comm__ph {
   fill: var(--color-gold);
 }
-.hf-comm [data-state='avg'].hf-comm__fet {
-  fill: color-mix(in srgb, var(--color-gold) 38%, rgba(11, 10, 9, 0.6));
-  stroke: color-mix(in srgb, var(--color-gold) 70%, transparent);
-}
-.hf-comm [data-state='avg'].hf-comm__phase,
-.hf-comm [data-state='avg'].hf-comm__coil,
-.hf-comm [data-state='avg'].hf-comm__wire {
-  stroke: color-mix(in srgb, var(--color-gold) 60%, transparent);
-}
-
 /* ------------------------------------------------------------------ rail */
 .hf-rail {
   position: absolute;
@@ -573,6 +576,19 @@ html.hf-snap footer {
 .hf-fly.is-on {
   pointer-events: auto;
 }
+.hf-fly-bg {
+  /* The still's own quad sits low right: scaled from the top left, only its field and sky show. */
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 160%;
+  height: 160%;
+  object-fit: cover;
+  object-position: 0 0;
+  opacity: var(--hf-fly);
+  pointer-events: none;
+}
 .hf-fly__sim {
   position: absolute;
   inset: 0;
@@ -583,7 +599,7 @@ html.hf-snap footer {
   inset: calc(var(--header-height, 72px) + 2rem) clamp(1.5rem, 5vw, 5rem) 3rem;
   display: grid;
   justify-items: center;
-  align-content: center;
+  align-content: start;
   gap: 0.9rem;
   text-align: center;
   font-family: var(--font-mono);

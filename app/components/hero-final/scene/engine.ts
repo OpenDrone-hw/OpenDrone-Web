@@ -5,7 +5,7 @@ import {LAST, LEG_STOP, STOPS, isStory, stopIndex, type Leg, type SceneClass, ty
 import {boardData, droneOf, type BoardRole} from '../content';
 import {ChipLayer} from './chips';
 import {HeadPoints, SignalLines, type Track} from './glow';
-import {bellPerStep, commutationRate, COMMUTATION, manoeuvre, MANOEUVRE_END, MAX_RATE, phaseState} from './motion';
+import {bellPerStep, commutationRate, manoeuvre, MANOEUVRE_END, MAX_RATE, phaseState} from './motion';
 import {clamp01, damp, easeInOut, lerpAngle, smooth} from './util';
 import {createXray} from './xray';
 
@@ -26,6 +26,8 @@ import {createXray} from './xray';
 
 const MAX_DPR = 1.75;
 const KIT = stopIndex('kit');
+/** Fastest step rate the inset and the followed channel's MOSFETs show (steps per second). */
+const SHOWN_MAX = 6;
 const UP = new THREE.Vector3(0, 1, 0);
 const GOLD = new THREE.Color('#fbb600');
 /** Extra prop clocking per drone (rad): keeps the cover's near blade off the picker. */
@@ -52,8 +54,8 @@ export type EngineHooks = {
   onReady?: () => void;
   /** Each rendered frame: the IMU inset (rates -1..1) while the gyro stop plays. */
   imu?: (t: number, roll: number, pitch: number, yaw: number, on: boolean) => void;
-  /** Each rendered frame at the ESC stop: step of the focus channel and how blurred the steps are. */
-  commutation?: (step: number, blur: number, on: boolean) => void;
+  /** Each rendered frame at the ESC stop: the step shown and whether the display is slowed below the real rate. */
+  commutation?: (step: number, slowed: boolean, on: boolean) => void;
   /** Parallax for the backdrop, pixels. */
   parallax?: (x: number, y: number) => void;
   /** Screen positions of the stop's chip labels (null hides them). */
@@ -63,7 +65,8 @@ export type EngineHooks = {
 type Spin = {rotor: Rotor; ch: number; dir: number};
 
 export class Engine {
-  private renderer: THREE.WebGLRenderer;
+  readonly renderer: THREE.WebGLRenderer;
+  private paused = false;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(24, 1, 0.001, 50);
   /** The quad tilts about its centre for the gyro: everything that belongs to it hangs here. */
@@ -665,12 +668,17 @@ export class Engine {
   private select(sel: string, s: StopDef): THREE.Object3D[] {
     const [type, name] = sel.split(':');
     if (type === 'kind') return this.byKind(name).map((u) => u.node);
-    if (type === 'motor' && name === 'near') {
-      const camDir = this.tmp.set(Math.cos(s.yaw), 0, Math.sin(s.yaw));
+    if (type === 'motor' && name === 'side') {
+      // The motor the ESC stop follows: behind the ESC and to the screen's
+      // right, so its phase wires run up and away from the lit MOSFETs
+      // instead of a bell filling the foreground.
+      const camDir = new THREE.Vector3(Math.cos(s.yaw), 0, Math.sin(s.yaw));
+      const right = new THREE.Vector3(Math.sin(s.yaw), 0, -Math.cos(s.yaw));
       let best: Unit | null = null;
       let bd = -Infinity;
       for (const m of this.byKind('motor')) {
-        const d = this.boxOf([m.node]).getCenter(this.tmp2).sub(this.droneCentre).dot(camDir);
+        const v = this.boxOf([m.node]).getCenter(this.tmp2).sub(this.droneCentre).setY(0);
+        const d = v.dot(right) - v.dot(camDir) * 1.5;
         if (d > bd) {
           bd = d;
           best = m;
@@ -782,7 +790,15 @@ export class Engine {
     const first = LEG_STOP[leg];
     if (STOPS[near].legs.includes(leg)) return LEVEL.active;
     // The loop runs again at the thrust stop: between, it stays lit as past.
+    // At the ESC stop only the active path stays: the rest of the signal steps far back.
+    if (STOPS[near].action === 'commutate') return first < near ? 0.07 : LEVEL.ahead;
     return first < near ? LEVEL.past : LEVEL.ahead;
+  }
+
+  /** The step the inset and the focus channel's MOSFETs show: the real one, capped at a readable rate. */
+  private shownElec = 0;
+  private shownStep() {
+    return Math.floor(this.shownElec + 1e-6);
   }
 
   private frame = () => {
@@ -824,6 +840,8 @@ export class Engine {
     if (settled && this.arrived !== near) {
       this.arrived = near;
       this.arrivedAt = this.clock;
+      // The inset starts on the step the followed motor is on, so bell and steps agree.
+      if (STOPS[near].action === 'commutate') this.shownElec = Math.floor(this.elec[this.focusCh]);
     }
     if (!settled && Math.abs(pos - this.arrived) > 0.25) this.arrived = -1;
     const since = this.arrived >= 0 ? this.clock - this.arrivedAt : -1;
@@ -899,15 +917,15 @@ export class Engine {
     this.rate = goal >= this.rate ? goal : this.rate + (goal - this.rate) * (1 - Math.exp(-dt / 0.5));
     if (this.rate < 0.05 && goal === 0) this.rate = 0;
     if (this.rate > 0) {
-      for (let c = 0; c < 4; c++) this.elec[c] += this.rate * dt * (1 + c * 0.013);
+      for (let c = 0; c < 4; c++) this.elec[c] += this.rate * dt * (c === this.focusCh ? 1 : 1 + (c + 1) * 0.013);
+      // The steps on screen never run faster than the eye follows; the motor does.
+      this.shownElec += Math.min(this.rate, SHOWN_MAX) * dt;
     }
     // Once the motors are a blur, a frozen frame reads the same: stop rendering.
-    const long = (stop.action === 'commutate' && since > 9) || (stop.action === 'spin' && since > 6);
+    const long = (stop.action === 'commutate' && since > 12) || (stop.action === 'spin' && since > 6);
     if (this.rate > 0 && !long) moving = true;
 
-    const blur = clamp01((this.rate - COMMUTATION.blur) / COMMUTATION.blur);
-    const step = Math.floor(this.elec[this.focusCh] + 1e-6);
-    this.hooks.commutation?.(step, blur, stop.action === 'commutate');
+    this.hooks.commutation?.(this.shownStep(), this.rate > SHOWN_MAX + 0.5, stop.action === 'commutate');
 
     // Bells, props and nuts turn together, one angle per rotor.
     const per = bellPerStep(droneOf(this.model).polePairs);
@@ -934,7 +952,6 @@ export class Engine {
     const lines = this.lines;
     this.heads.begin();
     const commutating = stop.action === 'commutate';
-    const blur = clamp01((this.rate - COMMUTATION.blur) / COMMUTATION.blur);
     // Chip targets start at zero; tracks raise them.
     const layers = [this.chips.rx, this.chips.fc, this.chips.esc];
     for (const tr of lines.tracks) {
@@ -978,23 +995,24 @@ export class Engine {
       }
       // Phase currents follow the commutation.
       if (leg === 'phase' && info.ch !== undefined && info.phase !== undefined) {
-        if (commutating || this.rate > 0.5) {
-          const st = phaseState(Math.floor(this.elec[info.ch - 1] + 1e-6), info.phase);
-          // The channel in the inset leads; the other three run quieter.
-          const base = (commutating ? 1 : 0.6) * (info.ch - 1 === this.focusCh ? 1 : 0.45);
-          if (blur > 0.5) {
-            level = base * 0.7;
-            flowAmp = 0.35;
-          } else {
-            level = st === 0 ? 0.08 : base * (st > 0 ? 1 : 0.75);
-            flowAmp = st === 0 ? 0 : 0.9;
-            heat = st > 0 ? 0.35 : 0;
-          }
-          flow = (this.clock * 1.6 + info.k * 0.13) * (blur > 0.5 ? 0 : st >= 0 ? 1 : -1);
+        const focus = info.ch - 1 === this.focusCh;
+        if (commutating && focus) {
+          // The followed motor: two phases carry current (in on the high side, out on the low), one floats.
+          const st = phaseState(this.shownStep(), info.phase);
+          level = st === 0 ? 0.04 : st > 0 ? 0.6 : 0.45;
+          flowAmp = st === 0 ? 0 : 0.8;
+          heat = st > 0 ? 0.25 : 0;
+          flow = this.clock * 1.6 * (st >= 0 ? 1 : -1);
+        } else if (commutating) {
+          level = 0.05;
+        } else if (this.rate > 0.5) {
+          // Spinning (the thrust stop): all four motors fed, steady and quiet.
+          level = 0.3;
+          flowAmp = 0.25;
         }
       }
-      // Smoothly approach the level (stored in A.x).
-      const lv = A.x + (level - A.x) * (1 - Math.exp(-dt / 0.12));
+      // Smoothly approach the level (stored in A.x); phase currents switch hard.
+      const lv = leg === 'phase' && commutating ? level : A.x + (level - A.x) * (1 - Math.exp(-dt / 0.12));
       if (Math.abs(lv - level) > 2e-3) moving = true;
       A.set(Math.abs(lv - level) < 2e-3 ? level : lv, reveal, head, amp);
       Bv.set(flow, flowAmp, tr.opts.closed ? 1 : 0, heat);
@@ -1018,7 +1036,7 @@ export class Engine {
         const past = isStory(near) && LEG_STOP[info.leg] < near;
         for (const h of info.hits) {
           if (h.layer !== layer) continue;
-          let g = past ? 0.35 : 0;
+          let g = past ? (commutating ? 0.06 : 0.35) : 0;
           if (active && since >= 0) {
             // Lit once the pulse has drawn the leg past it, brighter while the head is on it.
             if (A.y >= h.u - 0.01) g = 0.75;
@@ -1028,23 +1046,26 @@ export class Engine {
         }
       }
       // ESC power stage: gate drivers and MOSFETs follow the commutation.
-      if (layer === this.chips.esc && (commutating || this.rate > 0.5)) {
+      // ESC power stage: only the followed channel lights. Exactly one high
+      // and one low MOSFET of different phases are on; the third phase floats.
+      if (layer === this.chips.esc && commutating) {
+        const step = this.shownStep();
         layer.chips.forEach((c, i) => {
           const ch = (c.channel ?? 0) - 1;
           if (ch < 0) return;
-          const dim = (commutating ? 1 : 0.5) * (ch === this.focusCh ? 1 : 0.5);
+          if (ch !== this.focusCh) {
+            this.chipTarget[i] = c.group === 'mcu' || c.group === 'gate-driver' ? 0.06 : 0;
+            return;
+          }
           if (c.group === 'fet' && c.phase) {
-            const st = phaseState(Math.floor(this.elec[ch] + 1e-6), 'ABC'.indexOf(c.phase));
-            const on = (st > 0 && c.highSide) || (st < 0 && !c.highSide);
-            this.chipTarget[i] = (blur > 0.5 ? 0.42 : on ? 1.05 : 0.1) * dim;
+            const st = phaseState(step, 'ABC'.indexOf(c.phase));
+            this.chipTarget[i] = (st > 0 && c.highSide) || (st < 0 && !c.highSide) ? 0.6 : 0;
           } else if (c.group === 'gate-driver') {
-            const frac = this.elec[ch] % 1;
-            this.chipTarget[i] = (0.65 + (blur > 0.5 ? 0.2 : 0.5 * Math.exp(-frac * 8))) * dim;
+            this.chipTarget[i] = 0.45;
           } else if (c.group === 'mcu') {
-            this.chipTarget[i] = 0.7 * dim;
+            this.chipTarget[i] = 0.35;
           } else if (c.group === 'motor-pad') {
-            const st = phaseState(Math.floor(this.elec[ch] + 1e-6), 'ABC'.indexOf(c.phase ?? 'A'));
-            this.chipTarget[i] = (blur > 0.5 ? 0.5 : st === 0 ? 0.08 : 0.8) * dim;
+            this.chipTarget[i] = phaseState(step, 'ABC'.indexOf(c.phase ?? 'A')) === 0 ? 0 : 0.4;
           }
         });
       }
@@ -1054,13 +1075,17 @@ export class Engine {
           if (c.group === 'imu') this.chipTarget[i] = Math.max(this.chipTarget[i], 1.1);
         });
       }
-      const fast = commutating && blur < 0.5;
+      const hard = commutating && layer === this.chips.esc;
       for (let i = 0; i < layer.glow.length; i++) {
         const g0 = layer.glow[i];
         const tg = this.chipTarget[i];
-        // MOSFETs switch hard: near-instant when stepping; everything else eases.
-        const tc = fast && layer === this.chips.esc ? 0.05 : 0.18;
-        const g = g0 + (tg - g0) * (1 - Math.exp(-dt / tc));
+        // MOSFETs and pads switch hard, from one frame to the next; everything else eases.
+        const grp = layer.chips[i]?.group;
+        if (hard && (grp === 'fet' || grp === 'motor-pad')) {
+          layer.glow[i] = tg;
+          continue;
+        }
+        const g = g0 + (tg - g0) * (1 - Math.exp(-dt / 0.18));
         layer.glow[i] = Math.abs(g - tg) < 1e-3 ? tg : g;
         if (layer.glow[i] !== tg) moving = true;
       }
@@ -1123,9 +1148,20 @@ export class Engine {
 
   /* ------------------------------------------------------------ lifecycle */
 
+  /** The loaded assembly once every chunk is in (the simulator clones it). */
+  get assembly(): Assembly | null {
+    return this.ready ? this.asm : null;
+  }
+  /** The simulator borrows the renderer: the film stops drawing until it is handed back. */
+  pause(on: boolean) {
+    this.paused = on;
+    if (on) this.sleep();
+    else this.wake();
+  }
+
   wake() {
     this.dirtyFrame = true;
-    if (this.running || this.failed || this.disposed || document.hidden) return;
+    if (this.running || this.failed || this.disposed || this.paused || document.hidden) return;
     this.running = true;
     this.last = performance.now();
     this.renderer.setAnimationLoop(this.frame);

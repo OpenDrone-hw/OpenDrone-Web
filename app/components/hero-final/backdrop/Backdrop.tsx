@@ -24,7 +24,7 @@ export type BackdropHandle = {
   prefetch(model: string): void;
 };
 
-const SHEET_ALPHA = 0.1;
+const SHEET_ALPHA = 0.15;
 const DRAW_MS = 1500;
 const MAX_DPR = 1.5;
 

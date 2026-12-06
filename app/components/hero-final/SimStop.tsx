@@ -1,4 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
+import type * as THREE from 'three';
+import type {Assembly} from '~/components/hero/assets';
 import {SIM_COPY} from './data/copy';
 
 /*
@@ -13,17 +15,25 @@ type SimModule = typeof import('./sim');
 let simModule: Promise<SimModule> | null = null;
 const loadSim = () => (simModule ??= import('./sim'));
 
-/** Idle-time warm-up: the chunk, then the build's model and shaders. */
-export function warmSim(buildId: string) {
+/** What the sim borrows from the film: its WebGL renderer and the loaded drone. */
+export type SimHost = {renderer: THREE.WebGLRenderer; assembly: Assembly | null; pause(on: boolean): void};
+
+/** Idle-time warm-up: the chunk, then the sim's world and shaders on the film's own renderer and model. */
+export function warmSim(buildId: string, host: SimHost | null) {
   const go = () =>
     void loadSim()
-      .then((m) => m.preloadSim(buildId))
+      .then((m) => m.preloadSim(buildId, host ? {renderer: host.renderer, assets: host.assembly ?? undefined} : {}))
       .catch(() => {});
   if ('requestIdleCallback' in window) requestIdleCallback(go, {timeout: 6000});
   else setTimeout(go, 1500);
 }
 
-export function SimStop({model, label, active, reduced, onExit}: {model: string; label: string; active: boolean; reduced: boolean; onExit: () => void}) {
+/** The film's renderer is going away: let the sim drop what it built on it. */
+export function releaseSimIfLoaded() {
+  void simModule?.then((m) => m.releaseSim()).catch(() => {});
+}
+
+export function SimStop({model, label, active, reduced, onExit, host}: {model: string; label: string; active: boolean; reduced: boolean; onExit: () => void; host: () => SimHost | null}) {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'flying' | 'failed'>('idle');
   const handle = useRef<{dispose(): void} | null>(null);
@@ -43,11 +53,16 @@ export function SimStop({model, label, active, reduced, onExit}: {model: string;
     setState('loading');
     loadSim()
       .then(async (m) => {
-        await m.preloadSim(model);
+        const h = host();
+        const share = h ? {renderer: h.renderer, assets: h.assembly ?? undefined} : {};
+        await m.preloadSim(model, share);
         handle.current?.dispose();
-        handle.current = m.mountSim(el, {
+        // The film stops drawing while the sim has its renderer; it resumes on hand-back.
+        h?.pause(true);
+        const sim = m.mountSim(el, {
           buildId: model,
           reducedMotion: reduced,
+          ...share,
           onExit: () => {
             handle.current?.dispose();
             handle.current = null;
@@ -55,6 +70,12 @@ export function SimStop({model, label, active, reduced, onExit}: {model: string;
             onExit();
           },
         });
+        handle.current = {
+          dispose() {
+            sim.dispose();
+            h?.pause(false);
+          },
+        };
         setState('flying');
       })
       .catch(() => setState('failed'));

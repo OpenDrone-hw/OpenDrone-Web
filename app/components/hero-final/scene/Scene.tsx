@@ -7,7 +7,7 @@ import {Engine, type EngineHooks} from './engine';
  * no-GPU visitors). Hooks are read through a ref so a re-render never
  * rebuilds the scene; a new drone does.
  */
-export function Scene({model, section, hooks, test}: {model: string; section: RefObject<HTMLElement | null>; hooks: EngineHooks; test?: boolean}) {
+export function Scene({model, section, hooks, test}: {model: string; section: RefObject<HTMLElement | null>; hooks: EngineHooks & {onEngine?: (e: Engine | null) => void}; test?: boolean}) {
   const host = useRef<HTMLDivElement>(null);
   const hooksRef = useRef(hooks);
   hooksRef.current = hooks;
@@ -26,8 +26,12 @@ export function Scene({model, section, hooks, test}: {model: string; section: Re
       labels: (a) => hooksRef.current.labels?.(a),
     };
     const engine = new Engine(el, sec, model, proxy);
+    hooksRef.current.onEngine?.(engine);
     if (test) (window as unknown as {__hf: Engine}).__hf = engine;
-    return () => engine.dispose();
+    return () => {
+      hooksRef.current.onEngine?.(null);
+      engine.dispose();
+    };
   }, [model, section, test]);
 
   return <div ref={host} aria-hidden="true" className="hf-canvas" />;

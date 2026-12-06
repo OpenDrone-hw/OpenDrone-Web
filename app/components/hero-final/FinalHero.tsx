@@ -19,9 +19,10 @@ import {BuyRow, Kit, Picker, kitTotal, partFor} from './parts';
 import {Backdrop, type BackdropHandle} from './backdrop/Backdrop';
 import {ImuInset, type ImuHandle} from './overlay/ImuInset';
 import {CommutationInset, type CommutationHandle} from './overlay/CommutationInset';
-import {SimStop, warmSim} from './SimStop';
+import {SimStop, releaseSimIfLoaded, warmSim, type SimHost} from './SimStop';
 import {Column} from './Column';
 import type {EngineHooks} from './scene/engine';
+import simStill from './sim/still.webp';
 import './final.css';
 
 /*
@@ -54,6 +55,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
   const imu = useRef<ImuHandle>(null);
   const comm = useRef<CommutationHandle>(null);
   const labels = useRef<HTMLDivElement>(null);
+  const engine = useRef<SimHost | null>(null);
   const endHeading = useRef<HTMLHeadingElement>(null);
   const [size, setSize] = useState<string>(DEFAULT_HERO_SIZE);
   const [can3D, setCan3D] = useState<boolean | null>(null);
@@ -101,14 +103,18 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
     backdrop.current?.show(STOPS[active]?.backdrop, `${model}:${active}`);
   }, [active, model]);
 
-  const hooks: EngineHooks = useMemo(
+  const hooks: EngineHooks & {onEngine: (e: SimHost | null) => void} = useMemo(
     () => ({
       onStop: setActive,
+      onEngine: (e) => {
+        if (!e) releaseSimIfLoaded();
+        engine.current = e;
+      },
       onFailed: () => setCan3D(false),
       onReady: () => {
         backdrop.current?.prefetch(model);
         // The simulator loads while the story plays, from idle time.
-        warmSim(model);
+        warmSim(model, engine.current);
       },
       parallax: (x, y) => backdrop.current?.parallax(x, y),
       labels: (items) => {
@@ -131,9 +137,9 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
         imu.current?.setOn(on);
         if (on) imu.current?.update(t, r, p, y);
       },
-      commutation: (step, blur, on) => {
+      commutation: (step, slowed, on) => {
         comm.current?.setOn(on);
-        if (on) comm.current?.update(step, blur);
+        if (on) comm.current?.update(step, slowed);
       },
     }),
     [model],
@@ -190,6 +196,8 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
         </a>
         <div className="film-stage hf-stage">
           <Backdrop ref={backdrop} model={model} reduced={reduced} />
+          {/* The sim's field at sunset behind the drone at the last stop: "Fly it" hands over in place. */}
+          {active >= KIT ? <img className="hf-fly-bg" src={simStill} alt="" aria-hidden="true" decoding="async" /> : null}
           <div className="film-vignette" aria-hidden="true" />
           <div className={`hf-scrim${isStory(active) ? ' is-on' : ''}`} aria-hidden="true" />
           {can3D ? (
@@ -313,7 +321,7 @@ export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; disco
             </button>
           </div>
 
-          <SimStop model={model} label={`OPENDRONE ${sizeLabel.replace(/[^0-9]/g, '')}"`} active={active === FLY} reduced={reduced} onExit={() => toStop(KIT)} />
+          <SimStop model={model} label={`OPENDRONE ${sizeLabel.replace(/[^0-9]/g, '')}"`} active={active === FLY} reduced={reduced} onExit={() => toStop(KIT)} host={() => engine.current} />
         </div>
       </div>
       {after}

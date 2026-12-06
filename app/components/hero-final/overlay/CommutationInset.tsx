@@ -14,7 +14,7 @@ import {STEPS} from '../scene/motion';
  */
 
 export type CommutationHandle = {
-  update(step: number, blur: number): void;
+  update(step: number, slowed: boolean): void;
   setOn(on: boolean): void;
 };
 
@@ -26,27 +26,28 @@ const ANG = [-90, 30, 150].map((d) => (d * Math.PI) / 180);
 
 export const CommutationInset = forwardRef<CommutationHandle, {title: string; driver: string; mcu: string}>(function CommutationInset({title, driver, mcu}, ref) {
   const root = useRef<HTMLDivElement>(null);
-  const last = useRef({step: -1, blurred: false});
+  const last = useRef({step: -1, slowed: false});
 
   useImperativeHandle(ref, () => ({
     setOn(on: boolean) {
       root.current?.toggleAttribute('data-on', on);
     },
-    update(step: number, blur: number) {
+    update(step: number, slowed: boolean) {
       const el = root.current;
       if (!el) return;
       const s = ((step % 6) + 6) % 6;
-      const blurred = blur > 0.5;
-      if (s === last.current.step && blurred === last.current.blurred) return;
-      last.current = {step: s, blurred};
-      el.toggleAttribute('data-blur', blurred);
+      if (s === last.current.step && slowed === last.current.slowed) return;
+      last.current = {step: s, slowed};
+      // One step at a time, never a blend: every state flips in the same frame.
       const [hi, lo] = STEPS[s];
       for (let p = 0; p < 3; p++) {
         const st = p === hi ? 'hi' : p === lo ? 'lo' : 'float';
-        el.querySelectorAll(`[data-ph="${p}"]`).forEach((n) => n.setAttribute('data-state', blurred ? 'avg' : st));
+        el.querySelectorAll(`[data-ph="${p}"]`).forEach((n) => n.setAttribute('data-state', st));
       }
       const label = el.querySelector('[data-step]');
-      if (label) label.textContent = blurred ? 'spooling up: steps faster than the eye' : `step ${s + 1} of 6 · ${PH[hi]} high, ${PH[lo]} low, ${PH[3 - hi - lo]} floats`;
+      if (label) label.textContent = `step ${s + 1} of 6 · ${PH[hi]} high, ${PH[lo]} low, ${PH[3 - hi - lo]} floats`;
+      const slow = el.querySelector('[data-slow]');
+      if (slow) slow.toggleAttribute('hidden', !slowed);
     },
   }));
 
@@ -105,6 +106,9 @@ export const CommutationInset = forwardRef<CommutationHandle, {title: string; dr
       </svg>
       <p className="hf-inset__note" data-step="">
         step 1 of 6
+      </p>
+      <p className="hf-inset__slow" data-slow="" hidden>
+        Slowed down: the motor steps faster
       </p>
     </div>
   );
