@@ -26,6 +26,8 @@ const MAX_DPR = 1.75;
 const UP = new THREE.Vector3(0, 1, 0);
 const GOLD = new THREE.Color('#fbb600');
 const LAST = STOPS.length - 1;
+/** Extra prop clocking per drone, radians: keeps the cover's near blade off the picker. */
+const PROP_CLOCK: Record<string, number> = {od3: 1.15};
 
 /** Critically damped smoothing; velocity carries across retargets. */
 function damp(cur: number, goal: number, vel: {v: number}, time: number, dt: number) {
@@ -296,14 +298,14 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
     };
     const CLASSES: SceneClass[] = ['shell', 'motor', 'prop', 'fc', 'esc', 'rx'];
     type ClassState = {uSolid: {value: number}; uLit: {value: number}; solidMats: THREE.Material[]; ghost: THREE.ShaderMaterial | null; depthMat?: THREE.ShaderMaterial; solid: number; lit: number; sVel: {v: number}; lVel: {v: number}};
-    const shared = {uAxis: {value: new THREE.Vector3(0, 0, -1)}, uMin: {value: 0}, uLen: {value: 1}, uGold: {value: new THREE.Color().copy(GOLD)}};
+    const shared = {uGlass: {value: 1}, uAxis: {value: new THREE.Vector3(0, 0, -1)}, uMin: {value: 0}, uLen: {value: 1}, uGold: {value: new THREE.Color().copy(GOLD)}};
     const cls = Object.fromEntries(
       CLASSES.map((c) => [c, {uSolid: {value: 1}, uLit: {value: 1}, solidMats: [], ghost: null, solid: 1, lit: 1, sVel: {v: 0}, lVel: {v: 0}} as ClassState]),
     ) as Record<SceneClass, ClassState>;
 
     const SWEEP_GLSL = /* glsl */ `
       uniform vec3 uAxis; uniform float uMin; uniform float uLen; uniform vec3 uGold;
-      uniform float uSolid; uniform float uLit;
+      uniform float uSolid; uniform float uLit; uniform float uGlass;
       varying vec3 vSigW;
       float sigEdge = 0.035;
       float sigCoord() { return (dot(vSigW, uAxis) - uMin) / uLen; }
@@ -361,7 +363,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
             float rim = pow(f, 2.6);
             float edge = pow(f, 4.0);
-            vec3 col = uTint * edge * 0.3 * uGain * (0.35 + 0.65 * uLit);
+            vec3 col = uTint * edge * 0.3 * uGlass * uGain * (0.35 + 0.65 * uLit);
             col += uGold * sigBand(c, th) * 0.9;
             gl_FragColor = vec4(col, 1.0);
           }`,
@@ -835,7 +837,9 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
     let arrivedAt = 0;
     let turnAng = 0;
     let turnFrom = 0;
-    let spinAng = 0;
+    // Props clocked a sixth of a turn (half the blade spacing): on the cover
+    // the near blade then lies sideways instead of hanging over the buy row.
+    let spinAng = Math.PI / 3 - 0.45 + (PROP_CLOCK[model] ?? 0);
     let spinVel = 0;
     let discAmt = 0;
     const discVel = {v: 0};
@@ -926,6 +930,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             if (st.ghost) st.ghost.visible = showGhost;
             if (st.depthMat) st.depthMat.visible = showGhost;
           }
+          shared.uGlass.value = THREE.MathUtils.lerp(A.glass ?? 1, B.glass ?? 1, smooth(f));
           const liftGoal = THREE.MathUtils.lerp(A.lift, B.lift, smooth(f));
           liftK = damp(liftK, liftGoal, liftVel, 0.25, dt);
           if (Math.abs(liftK - liftGoal) > 1e-4) moving = true;
@@ -1020,7 +1025,7 @@ export function SignalScene({model, section, onStop, onFailed, test}: SignalScen
             d.mesh.visible = discAmt > 0.01;
           }
           for (const m of propMeshes) m.visible = !blurred;
-          for (const s of spinners) setTurn(s, turnAng + (s.prop ? spinAng : spinAng * 0.0));
+          for (const s of spinners) setTurn(s, turnAng + (s.prop ? spinAng : 0));
         }
 
         if (asm) {

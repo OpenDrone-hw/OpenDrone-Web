@@ -37,6 +37,8 @@ export type StopDef = {
   solid: Record<'shell' | 'motor' | 'prop', number>;
   /** Classes at full brightness; the others step back. Omitted: all lit. */
   lit?: SceneClass[];
+  /** Glass edge brightness, 1 by default (the wide x-ray view needs more to keep the drone's shape). */
+  glass?: number;
   /** The flight controller lifts off the ESC so the stack can be seen into. */
   lift: number;
   /** 'map' draws the whole path faintly; a list runs the pulse on those legs. */
@@ -52,8 +54,8 @@ export type StopDef = {
 const SHELL_GLASS = {shell: 0, motor: 0, prop: 0};
 
 export const STOPS: StopDef[] = [
-  {id: 'open', frame: [], yaw: 2.58, pitch: 0.66, fov: 24, fill: 1.12, shift: [0.02, -0.11], solid: {shell: 1, motor: 1, prop: 1}, lift: 0, traces: 'none'},
-  {id: 'xray', frame: [], yaw: 2.2, pitch: 0.72, fov: 24, fill: 1.35, shift: [0.3, -0.04], solid: SHELL_GLASS, lit: ['fc', 'esc', 'rx'], lift: 0, traces: 'map'},
+  {id: 'open', frame: [], yaw: 2.58, pitch: 0.66, fov: 24, fill: 1.1, shift: [0.02, 0.15], solid: {shell: 1, motor: 1, prop: 1}, lift: 0, traces: 'none'},
+  {id: 'xray', frame: ['group:frame'], yaw: 2.2, pitch: 0.72, fov: 24, fill: 1.35, shift: [0.32, -0.02], solid: SHELL_GLASS, glass: 5, lit: ['fc', 'esc', 'rx'], lift: 0, traces: 'map'},
   {id: 'link', frame: ['kind:rx'], yaw: 2.3, pitch: 1.0, fov: 16, fill: 0.34, shift: [0.32, -0.02], solid: SHELL_GLASS, lit: ['rx'], lift: 0, traces: ['air', 'ant'], role: 'receiver', rail: 'Radio'},
   {id: 'crsf', frame: ['kind:rx', 'kind:fc'], yaw: -2.75, pitch: 0.85, fov: 18, fill: 0.78, shift: [0.32, -0.02], solid: SHELL_GLASS, lit: ['rx', 'fc'], lift: 0, traces: ['crsf'], rail: 'Receiver'},
   {id: 'gyro', frame: ['kind:fc'], yaw: 2.3, pitch: 1.02, fov: 16, fill: 0.4, shift: [0.32, 0], solid: SHELL_GLASS, lit: ['fc'], lift: 0, traces: ['loop'], role: 'flight-controller', rail: 'Flight controller'},
