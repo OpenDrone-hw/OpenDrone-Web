@@ -22,7 +22,43 @@ export type ExplodeDef = {
   axis?: number[] | null;
   anchor?: string | null;
 };
-export type Unit = ExplodeDef & {node: THREE.Object3D; base: THREE.Vector3};
+export type Unit = ExplodeDef & {
+  node: THREE.Object3D;
+  base: THREE.Vector3;
+  /** Seated rotation, as the node landed. */
+  q0?: THREE.Quaternion;
+  /** Motors only: the bodies that turn with the prop (bell, magnets, shaft),
+   *  one group under the motor node, spinning about its local +Y (the shaft). */
+  bell?: THREE.Group;
+};
+
+/**
+ * One node that turns about a motor shaft. `axis` (unit) and `pivot` are in
+ * the node's own space, unscaled, so any pose code can spin it in place:
+ * quaternion = q0 * R(axis, angle), position corrected so `pivot` stays put
+ * (see `spinPart`).
+ */
+export type SpinPart = {
+  node: THREE.Object3D;
+  /** The unit this node is (prop, nut, screw), or null for the motor's bell group. */
+  unit: Unit | null;
+  axis: THREE.Vector3;
+  pivot: THREE.Vector3;
+  q0: THREE.Quaternion;
+  /** Position correction last applied by `spinPart`. */
+  shift: THREE.Vector3;
+};
+/** Everything that turns on one motor: bell, prop, prop nut or prop screws. */
+export type Rotor = {
+  motor: Unit;
+  prop: Unit | null;
+  /** +1 turns counterclockwise seen from above the drone, -1 clockwise (from the prop's hand). */
+  dir: 1 | -1;
+  /** Shaft axis and a point on it, in the assembly's part space (seated). */
+  axis: THREE.Vector3;
+  origin: THREE.Vector3;
+  parts: SpinPart[];
+};
 
 export type BeatCopy = {
   id: string;
@@ -49,6 +85,9 @@ export type Assembly = {
   groups: Record<string, string[]>;
   beats: BeatCopy[];
   shots: ShotOverrides;
+  /** One per motor, rebuilt as chunks land (complete once the drive and frame
+   *  chunks are in). Spin them with `spinRotors`. */
+  rotors: Rotor[];
   dispose(): void;
 };
 
@@ -71,6 +110,105 @@ export function offsetAt(moves: readonly ExplodeMove[], p: number, out: THREE.Ve
 const tmp = new THREE.Vector3();
 export function applyExplode(units: Iterable<Unit>, p: number) {
   for (const u of units) u.node.position.copy(u.base).add(offsetAt(u.moves, p, tmp));
+}
+
+const qTmp = new THREE.Quaternion();
+const vTmp = new THREE.Vector3();
+const vTmp2 = new THREE.Vector3();
+/**
+ * Turn one part to `angle` about its shaft: its seated rotation, then the
+ * spin; its position is corrected by the change in where the pivot lands, so
+ * it is safe to call every frame after the caller has set the node's position
+ * (explode, springs) or without touching it at all.
+ */
+export function spinPart(p: SpinPart, angle: number) {
+  qTmp.setFromAxisAngle(p.axis, angle);
+  p.node.quaternion.copy(p.q0).multiply(qTmp);
+  if (!p.unit) return;
+  const s = p.node.scale;
+  vTmp.copy(p.pivot).multiply(s).applyQuaternion(p.q0);
+  vTmp2.copy(p.pivot).multiply(s).applyQuaternion(p.node.quaternion);
+  vTmp.sub(vTmp2);
+  p.node.position.sub(p.shift).add(vTmp);
+  p.shift.copy(vTmp);
+}
+/** Spin every rotor: `angle` in radians, each rotor turning its own hand. */
+export function spinRotors(rotors: readonly Rotor[], angle: number) {
+  for (const r of rotors) for (const p of r.parts) spinPart(p, angle * r.dir);
+}
+
+/**
+ * Rotors from the seated units: each motor's shaft (its node's +Y through its
+ * origin, build_explode.py), the prop nearest that shaft, prop nuts on it and
+ * the screws anchored to the motor above its middle (prop screws, not the
+ * mount screws under the arm).
+ */
+export function buildRotors(units: ReadonlyMap<string, Unit>): Rotor[] {
+  const all = [...units.values()];
+  const motors = all.filter((u) => u.kind === 'motor' && u.bell);
+  const shafts = motors.map((m) => ({
+    m,
+    axis: new THREE.Vector3(0, 1, 0).applyQuaternion(m.q0 ?? m.node.quaternion).normalize(),
+    origin: m.base.clone(),
+  }));
+  const centre = (u: Unit) => (u.c && u.c.length === 3 ? new THREE.Vector3(u.c[0], u.c[1], u.c[2]) : u.base.clone());
+  const lineDist = (p: THREE.Vector3, s: (typeof shafts)[number]) => {
+    const d = p.clone().sub(s.origin);
+    return d.addScaledVector(s.axis, -d.dot(s.axis)).length();
+  };
+  const nearestShaft = (u: Unit) => shafts.reduce<(typeof shafts)[number] | null>((b, s) => (!b || lineDist(centre(u), s) < lineDist(centre(u), b) ? s : b), null);
+  const on = new Map(shafts.map((s) => [s, [] as Unit[]]));
+  for (const u of all) {
+    if (u.kind === 'prop' || u.kind === 'propnut') {
+      const s = nearestShaft(u);
+      if (s) on.get(s)!.push(u);
+    } else if (u.kind === 'screw' && u.anchor) {
+      const s = shafts.find((x) => x.m.id === u.anchor);
+      if (s && centre(u).sub(centre(s.m)).dot(s.axis) > 0) on.get(s)!.push(u);
+    }
+  }
+  const part = (u: Unit, s: (typeof shafts)[number]): SpinPart => {
+    const q0 = (u.q0 ?? u.node.quaternion).clone();
+    const inv = new THREE.Matrix4().compose(u.base, q0, u.node.scale).invert();
+    // The pivot: the point of the shaft level with the part's centre.
+    const c = centre(u);
+    const onShaft = s.origin.clone().addScaledVector(s.axis, c.clone().sub(s.origin).dot(s.axis));
+    return {
+      node: u.node,
+      unit: u,
+      axis: s.axis.clone().applyQuaternion(q0.clone().invert()).normalize(),
+      pivot: onShaft.applyMatrix4(inv),
+      q0,
+      shift: new THREE.Vector3(),
+    };
+  };
+  return shafts.map((s) => {
+    const members = on.get(s)!;
+    const prop = members.find((u) => u.kind === 'prop') ?? null;
+    return {
+      motor: s.m,
+      prop,
+      dir: prop && /ccw/i.test(prop.label) ? 1 : -1,
+      axis: s.axis,
+      origin: s.origin,
+      parts: [
+        {node: s.m.bell!, unit: null, axis: new THREE.Vector3(0, 1, 0), pivot: new THREE.Vector3(), q0: new THREE.Quaternion(), shift: new THREE.Vector3()},
+        ...members.map((u) => part(u, s)),
+      ],
+    };
+  });
+}
+
+/** Group a motor's rotor bodies (extras.rotor, scripts/hero-assets/spin-rig.mjs) under one bell node. */
+function rigBell(u: Unit) {
+  const names = u.node.userData?.rotor as string[] | undefined;
+  if (u.kind !== 'motor' || !names?.length || u.bell) return;
+  const bell = new THREE.Group();
+  bell.name = `${u.id}-bell`;
+  bell.userData.bell = true;
+  for (const c of [...u.node.children]) if (names.includes(c.name)) bell.add(c);
+  u.node.add(bell);
+  u.bell = bell;
 }
 
 /** Build order: a drone is put together frame first. */
@@ -154,6 +292,7 @@ export async function loadAssembly(
     groups: ex.groups,
     beats: studio.beats,
     shots: studio.shots ?? {},
+    rotors: [],
     dispose() {
       world.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose();
@@ -244,10 +383,12 @@ export async function loadAssembly(
       const def = defs.get(node.name) ?? defs.get(node.userData?.unit as string);
       if (!def) continue;
       node.userData.unitId = def.id;
-      const u: Unit = {...def, node, base: node.position.clone()};
+      const u: Unit = {...def, node, base: node.position.clone(), q0: node.quaternion.clone()};
+      rigBell(u);
       units.set(def.id, u);
       landed.push(u);
     }
+    if (landed.some((u) => u.kind === 'motor' || u.kind === 'prop' || u.kind === 'propnut' || u.kind === 'screw')) assembly.rotors = buildRotors(units);
     dress(asm);
     opts.onChunk?.(landed);
     // Hand the main thread back so the part that just landed paints. Raced with

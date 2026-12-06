@@ -7,7 +7,7 @@ import {Txt} from '~/components/Txt';
 import {copyText} from '~/lib/copy';
 import {AddToCartButton} from '~/components/AddToCartButton';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
-import {applyExplode, loadAssembly, moveEase, offsetAt, type Assembly, type BeatCopy, type ExplodeMove, type Unit} from './assets';
+import {applyExplode, loadAssembly, moveEase, offsetAt, spinPart, type Assembly, type BeatCopy, type ExplodeMove, type Rotor, type Unit} from './assets';
 import {dressStudio} from './studio';
 import {isKeyboardFocus} from './refocus';
 import {
@@ -840,9 +840,11 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
     const tmpOff = new THREE.Vector3();
     const prevPos = new THREE.Vector3();
     const movingNodes = new Set<THREE.Object3D>();
-    // Props spin about their own hub axis (CAD z), around their own centre.
+    // Props spin about their motor's shaft; each carries the soft disc it blurs into.
     type Spinner = {u: Unit; q0: THREE.Quaternion; axis: THREE.Vector3; centre: THREE.Vector3; dir: number; disc: THREE.Mesh; discQ: THREE.Quaternion};
     let spinners: Spinner[] = [];
+    // Everything that turns on a shaft (bell, prop, prop nut or prop screws), from the loader.
+    let rotors: Rotor[] = [];
     // A spinning prop reads as a soft disc, the way an eye or a camera sees it.
     const discTex = (() => {
       const c = document.createElement('canvas');
@@ -872,8 +874,8 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
       discMat.dispose();
       discGeo.dispose();
     });
-    // The motor in its close-up turns slowly on its shaft (local y) over the hold.
-    let motorTurn: {u: Unit; q0: THREE.Quaternion; centre: THREE.Vector3} | null = null;
+    // The motor in its close-up turns its rotor (bell and prop) slowly over the hold.
+    let motorTurn: Rotor | null = null;
     let alive = 0;
     // Props clocked 60 degrees (half their 120 degree blade spacing) on the
     // shaft: from the wide shots' angles no blade points at the lens, where it
@@ -893,10 +895,19 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
       }
       applyExplode(units, 0);
       asm?.world.updateMatrixWorld(true);
-      const motors = units.filter((u) => u.kind === 'motor').map((u) => ({u, c: new THREE.Box3().setFromObject(u.node).getCenter(new THREE.Vector3())}));
-      spinners = units
-        .filter((u) => u.kind === 'prop')
-        .map((u) => {
+      rotors = asm?.rotors ?? [];
+      // Turning parts pivot on the shaft, so a spring tilt never swings them off it.
+      for (const r of rotors) {
+        for (const part of r.parts) {
+          const body = part.unit && bodies.get(part.unit);
+          if (body) body.pivot.copy(part.pivot);
+        }
+      }
+      spinners = rotors
+        .filter((r) => r.prop)
+        .map((r) => {
+          const u = r.prop!;
+          const sp = r.parts.find((x) => x.unit === u)!;
           const q0 = u.node.quaternion.clone();
           const box = new THREE.Box3();
           const inv = u.node.matrixWorld.clone().invert();
@@ -908,23 +919,9 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
               box.union(o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv));
             }
           });
-          // A prop is flat: its hub axis is its thinnest direction, pointed up.
           const size = box.getSize(new THREE.Vector3());
-          const axis =
-            size.x <= size.y && size.x <= size.z
-              ? new THREE.Vector3(1, 0, 0)
-              : size.y <= size.z
-                ? new THREE.Vector3(0, 1, 0)
-                : new THREE.Vector3(0, 0, 1);
-          if (axis.clone().transformDirection(u.node.matrixWorld).y < 0) axis.negate();
-          // The hub is on its motor's shaft, not at the box centre: a tri-blade's
-          // box centre sits well off the hub. The motor is round, so its box
-          // centre is on the shaft.
-          const boxCentre = box.getCenter(new THREE.Vector3());
-          const worldCentre = boxCentre.clone().applyMatrix4(u.node.matrixWorld);
-          const near = motors.reduce<{c: THREE.Vector3} | null>((m, x) => (!m || x.c.distanceTo(worldCentre) < m.c.distanceTo(worldCentre) ? x : m), null);
-          const centre = near ? u.node.worldToLocal(near.c.clone()) : boxCentre.clone();
-          centre.addScaledVector(axis, boxCentre.dot(axis) - centre.dot(axis));
+          const axis = sp.axis.clone();
+          const centre = sp.pivot.clone();
           // Sweep radius: the farthest vertex from the hub axis.
           let sweep = 0;
           const v = new THREE.Vector3();
@@ -947,12 +944,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           disc.renderOrder = 2;
           u.node.parent?.add(disc);
           movingNodes.add(disc);
-          // The body turns about the hub too, so a spring tilt never swings the
-          // prop off its shaft.
-          const body = bodies.get(u);
-          if (body) body.pivot.copy(centre);
-          // CW seen from above is a negative turn about the up-pointing axis.
-          return {u, q0, axis, centre, dir: /ccw/i.test(u.label) ? 1 : -1, disc, discQ};
+          return {u, q0, axis, centre, dir: r.dir, disc, discQ};
         });
       // Seated centres in parent space, for the frame's choreography.
       const parent = units[0]?.node.parent;
@@ -973,20 +965,8 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
       asm?.world.updateMatrixWorld(true);
       const shotMotor = SHOTS.find((x) => x.id === 'motor');
       const mu = shotMotor ? groupUnits(shotMotor).find((u) => u.kind === 'motor') : undefined;
-      if (mu) {
-        const box = new THREE.Box3();
-        mu.node.updateWorldMatrix(true, true);
-        const inv = mu.node.matrixWorld.clone().invert();
-        mu.node.traverse((o) => {
-          if (o instanceof THREE.Mesh) {
-            o.geometry.computeBoundingBox();
-            box.union(o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv));
-          }
-        });
-        motorTurn = {u: mu, q0: mu.node.quaternion.clone(), centre: box.getCenter(new THREE.Vector3())};
-      }
+      motorTurn = rotors.find((r) => r.motor === mu) ?? null;
     };
-    const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
     /* -------------------------------------------------------------- bodies
      * Every part is a mass on a critically damped spring. Its target is where
@@ -1150,14 +1130,15 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           const Rp = droneRadius / parentScale;
           toCamP.copy(camera.position).sub(droneCentre).normalize();
           toParentDir(toCamP);
-          // The motor in its close-up turns on its shaft while it is held; away
-          // from it, it eases to the nearest half turn (the bell's markings
-          // repeat every 180 degrees), so it lands matching the other three.
-          // One slow half turn on arrival, then still.
+          // The motor in its close-up turns its rotor (bell, prop, nut) once on
+          // the shaft while it is held; away from it, it eases to the nearest
+          // full turn (bell markings repeat every 180 degrees, prop blades every
+          // 120), so it lands clocked like the other three. Then still.
+          const TURN = Math.PI * 2;
           if (lifeShot === MOTOR_I && A > 0.05) {
-            if (T < dt * 1.5) motorFrom = Math.round(motorAng / Math.PI) * Math.PI;
-            motorAng = motorFrom + Math.PI * smooth01(T / 2.6);
-          } else motorAng += (Math.round(motorAng / Math.PI) * Math.PI - motorAng) * (1 - Math.exp(-dt * 2.5));
+            if (T < dt * 1.5) motorFrom = Math.round(motorAng / TURN) * TURN;
+            motorAng = motorFrom + TURN * smooth01(T / 3.4);
+          } else motorAng += (Math.round(motorAng / TURN) * TURN - motorAng) * (1 - Math.exp(-dt * 2.5));
           if (!armsSorted && ready && arms.length) {
             arms.sort((a, b) => Math.atan2(a.seat.y - droneCentreP.y, a.seat.x - droneCentreP.x) - Math.atan2(b.seat.y - droneCentreP.y, b.seat.x - droneCentreP.x));
             armsSorted = true;
@@ -1260,10 +1241,19 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
           spin += dt * alive * alive * Math.PI * 2 * 40;
           const blur = Math.min(1, Math.max(0, (alive - 0.15) / 0.3));
           discMat.opacity = blur * 0.85;
+          // Bell, prop and its nut or screws turn as one rotor; the motor in its
+          // close-up adds its slow turn to its own rotor.
+          for (const r of rotors) {
+            const a = (spin + (r === motorTurn ? motorAng : 0)) * r.dir;
+            for (const part of r.parts) {
+              const b = part.unit && bodies.get(part.unit);
+              if (b) b.local.setFromAxisAngle(part.axis, a);
+              else if (!part.unit) spinPart(part, a);
+            }
+          }
           for (const sp of spinners) {
             const b = bodies.get(sp.u);
             if (!b) continue;
-            b.local.setFromAxisAngle(sp.axis, spin * sp.dir);
             sp.disc.visible = blur > 0.01;
             // On the hub, wherever the explode, the spring and the spin put it.
             const ta = b.tilt.length();
@@ -1275,10 +1265,6 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
             sp.u.node.traverse((o) => {
               if (o !== sp.disc && o instanceof THREE.Mesh) o.visible = blur < 0.75;
             });
-          }
-          if (motorTurn) {
-            const b = bodies.get(motorTurn.u);
-            if (b) b.local.setFromAxisAngle(Y_AXIS, motorAng);
           }
           // Lift follows thrust: nothing below about half throttle, and it lands
           // before the props stop.
@@ -1407,6 +1393,11 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
         },
         get states() {
           return states;
+        },
+        /** Clock every rotor (bell, prop, nut) to an angle, for stills of the spin rig. */
+        spin(a: number) {
+          spin = a;
+          wake();
         },
         scene,
         camera,
