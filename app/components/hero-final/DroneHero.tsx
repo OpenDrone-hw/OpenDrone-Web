@@ -149,8 +149,23 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   }, [film, fixed, model]);
   useEffect(() => {
     if (!film) return;
-    document.documentElement.classList.add('hf-snap');
-    return () => document.documentElement.classList.remove('hf-snap');
+    // Snapping holds only inside the film. From the fly stop on it lets go, so
+    // the page carries on into the blocks below with normal scrolling, no snap.
+    const root = document.documentElement;
+    const sync = () => {
+      const sec = section.current;
+      if (!sec) return;
+      const flyTop = sec.getBoundingClientRect().top + scrollY + FLY * innerHeight;
+      root.classList.toggle('hf-snap', scrollY < flyTop - 2);
+    };
+    sync();
+    addEventListener('scroll', sync, {passive: true});
+    addEventListener('resize', sync);
+    return () => {
+      removeEventListener('scroll', sync);
+      removeEventListener('resize', sync);
+      root.classList.remove('hf-snap');
+    };
   }, [film]);
 
   const toStop = useCallback((i: number) => {
@@ -166,6 +181,39 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
     toStop(KIT);
   };
   const focusKit = useRef(false);
+  // Keyboard users keep their place: when the stop changes while focus was in
+  // the film (or fell out of it because its stop went inert), focus moves to the
+  // new stop's heading, and the stop is announced.
+  const focusInFilm = useRef(false);
+  const [announce, setAnnounce] = useState('');
+  useEffect(() => {
+    const sec = section.current;
+    if (!sec) return;
+    const onIn = () => (focusInFilm.current = true);
+    const onOut = (e: FocusEvent) => {
+      // Focus lost to nothing (its stop went inert) still counts as in the film;
+      // focus moved somewhere outside does not.
+      focusInFilm.current = !e.relatedTarget || sec.contains(e.relatedTarget as Node);
+    };
+    sec.addEventListener('focusin', onIn);
+    sec.addEventListener('focusout', onOut);
+    return () => {
+      sec.removeEventListener('focusin', onIn);
+      sec.removeEventListener('focusout', onOut);
+    };
+  }, [film]);
+  useEffect(() => {
+    const sec = section.current;
+    if (!sec || !film) return;
+    const heading =
+      active === KIT ? endHeading.current : active === FLY ? sec.querySelector<HTMLElement>('.hf-osd__title') : sec.querySelector<HTMLElement>('.hf-caption.is-on .hf-caption__title');
+    const label = heading?.textContent?.trim() ?? (active === 0 ? coverCopy(model).title : '');
+    setAnnounce(label);
+    const ae = document.activeElement;
+    const inside = ae && ae !== document.body ? sec.contains(ae) : focusInFilm.current;
+    if (inside && heading && !focusKit.current) heading.focus({preventScroll: true});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
   useEffect(() => {
     if (active !== KIT || !focusKit.current) return;
     focusKit.current = false;
@@ -337,7 +385,9 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
             return (
               <section key={s.id} className={`hf-caption${on ? ' is-on' : ''}`} aria-hidden={!on} inert={!on} aria-label={c.headline}>
                 <p className="film-caption__eyebrow">{c.eyebrow}</p>
-                <h2 className="hf-caption__title">{c.headline}</h2>
+                <h2 className="hf-caption__title" tabIndex={-1}>
+                  {c.headline}
+                </h2>
                 <p className="hf-caption__line">{c.line}</p>
                 {c.chips?.length ? (
                   <ul className="hf-chips">
@@ -408,6 +458,9 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
             </button>
           </div>
 
+          <p className="hf-live" aria-live="polite">
+            {announce}
+          </p>
           <SimStop model={model} label={m.craft} active={active === FLY} reduced={reduced} onExit={() => toStop(KIT)} host={() => engine.current} />
         </div>
       </div>

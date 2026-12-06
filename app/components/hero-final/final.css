@@ -13,12 +13,6 @@ html.hf-snap {
   scroll-snap-stop: always;
   pointer-events: none;
 }
-html.hf-snap .film-after {
-  scroll-snap-align: start;
-}
-html.hf-snap footer {
-  scroll-snap-align: end;
-}
 .hf-film {
   --hf-fly: 0;
 }
@@ -634,10 +628,25 @@ html.hf-snap footer {
   font-size: 0.95rem;
   letter-spacing: 0.12em;
 }
-.hf-osd__warn {
+.hf-osd__title {
   margin: 0;
-  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
-  letter-spacing: 0.2em;
+  font-family: var(--font-sans, inherit);
+  text-shadow: none;
+  color: var(--color-text);
+}
+.hf-osd__title:focus:not(:focus-visible),
+.hf-caption__title:focus:not(:focus-visible),
+.film-end__title:focus:not(:focus-visible) {
+  outline: none;
+}
+/* Announcements for screen readers only. */
+.hf-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .hf-osd__arm {
   padding: 0.75rem 1.8rem;

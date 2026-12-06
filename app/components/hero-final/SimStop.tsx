@@ -122,11 +122,14 @@ export function SimStop({model, label, active, reduced, onExit, host}: {model: s
       {state !== 'flying' ? (
         <div className="hf-osd">
           <p className="hf-osd__craft">{label}</p>
-          <p className="hf-osd__warn">DISARMED</p>
+          {/* The action first: the simulator's own DISARMED state shows small once it runs. */}
+          <h2 className="hf-caption__title hf-osd__title" tabIndex={-1}>
+            Fly it
+          </h2>
           <button type="button" className="hf-osd__arm" onClick={fly} disabled={state === 'loading'}>
             {state === 'loading' ? SIM_COPY.loading : state === 'failed' ? 'The simulator did not load. Try again' : SIM_COPY.start}
           </button>
-          <p className="hf-osd__line">{SIM_COPY.intro}</p>
+          <p className="hf-osd__line">Space or a gamepad button arms it, Esc leaves. The flight physics are an approximation, not a measurement of these parts.</p>
         </div>
       ) : null}
     </div>
