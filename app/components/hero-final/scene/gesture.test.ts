@@ -23,6 +23,8 @@ describe('wheel gestures: one gesture, one stop', () => {
   });
   it('a 400 ms gap in event time mid-tail does not start a second step', () => {
     for (let k = 0; k < 10; k++) assert.equal(burst(new WheelGestures(), 0, {stallAt: 50 + k, stall: 400}).steps, 1);
+    // Early in the burst too, with the events after the stall at their own pace.
+    for (let k = 0; k < 10; k++) assert.equal(burst(new WheelGestures(), 0, {stallAt: 6 + k, stall: 400, dt: () => 55}).steps, 1);
   });
   it('a 400 ms stall whose queued tail arrives as one coalesced event does not step again', () => {
     for (let k = 0; k < 10; k++) {

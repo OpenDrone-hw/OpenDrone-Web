@@ -49,8 +49,13 @@ export class WheelGestures {
     const rising = !quiet && abs >= 8 && rate > this.lastRate * 1.8 && rate > this.tailMinRate * 2.5;
     this.lastT = t;
     this.lastAbs = abs;
-    this.lastRate = rate;
-    this.tailMinRate = quiet || rising ? rate : Math.min(this.tailMinRate, rate);
+    // An event that ends a stall inside a gesture has no trustworthy rate (its
+    // delta is spread over the stall): the tail keeps its last rates, or the
+    // next ordinary event would read as a rise.
+    if (!(gap > this.quietMs && !quiet)) {
+      this.lastRate = rate;
+      this.tailMinRate = quiet || rising ? rate : Math.min(this.tailMinRate, rate);
+    }
     if (t < this.lockUntil) return false;
     if (quiet || rising) this.armed = true;
     if (!this.armed || abs < 1) return false;
