@@ -42,13 +42,19 @@ export const COMMUTATION = {
   rise: 0.42,
   /** Top rate for the film (illustrative, not a motor figure). */
   top: 220,
-  /** Above this, steps change faster than frames: the scene shows the average. */
-  blur: 26,
+  /** When the motor eases back to the readable rate, and how fast (s). */
+  downAt: 8.4,
+  fall: 0.55,
+  /** From here on the rate is the readable one for good. */
+  settled: 10.8,
 };
+/** Readable steps, a spool-up to speed, a hold, then back to readable steps for as long as the stop lasts. */
 export function commutationRate(t: number) {
+  const C = COMMUTATION;
   if (t < 0) return 0;
-  if (t < COMMUTATION.hold) return COMMUTATION.slow;
-  return Math.min(COMMUTATION.top, COMMUTATION.slow * Math.exp((t - COMMUTATION.hold) / COMMUTATION.rise));
+  if (t < C.hold) return C.slow;
+  if (t < C.downAt) return Math.min(C.top, C.slow * Math.exp((t - C.hold) / C.rise));
+  return C.slow + (C.top - C.slow) * Math.exp(-(t - C.downAt) / C.fall);
 }
 
 /** Mechanical radians the bell turns per commutation step. */

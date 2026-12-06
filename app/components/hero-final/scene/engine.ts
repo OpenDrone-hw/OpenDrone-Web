@@ -6,7 +6,8 @@ import {boardData, type BoardRole} from '../content';
 import {manifest, stopFor, type DroneManifest} from '../drones';
 import {ChipLayer} from './chips';
 import {HeadPoints, SignalLines, type Track} from './glow';
-import {bellPerStep, commutationRate, manoeuvre, MANOEUVRE_END, MAX_RATE, phaseState} from './motion';
+import {bellPerStep, commutationRate, COMMUTATION, manoeuvre, MANOEUVRE_END, MAX_RATE, phaseState} from './motion';
+import {WheelGestures} from './gesture';
 import {clamp01, damp, easeInOut, lerpAngle, smooth} from './util';
 import {createXray} from './xray';
 
@@ -29,6 +30,7 @@ const MAX_DPR = 1.75;
 const KIT = stopIndex('kit');
 /** Fastest step rate the inset and the followed channel's MOSFETs show (steps per second). */
 const SHOWN_MAX = 6;
+/** Pulse runs per leg when a stop is reached (then the leg rests lit). */
 const UP = new THREE.Vector3(0, 1, 0);
 const GOLD = new THREE.Color('#fbb600');
 /** Extra prop clocking per drone (rad): keeps the cover's near blade off the picker. */
@@ -42,7 +44,7 @@ const SCHED: Partial<Record<Leg, Sched>> = {
   ant: {at: 0.35, dur: 1.1},
   rx: {at: 1.35, dur: 0.8},
   crsf: {at: 0.25, dur: 1.5},
-  loop: {at: 0.2, dur: 1.4, laps: 1, runs: 5},
+  loop: {at: 0.2, dur: 1.4, laps: 1, runs: 3},
   dshot: {at: 0.25, dur: 1.1, stagger: 0.07},
   drive: {at: 0.1, dur: 0.5},
 };
@@ -119,10 +121,7 @@ export class Engine {
   private posVel = {v: 0};
   private seeded = false;
   private stepTo: number | null = null;
-  private lastWheel = 0;
-  private lastAbs = 0;
-  private spent = false;
-  private spentAt = 0;
+  private gestures = new WheelGestures();
 
   // loop
   private running = false;
@@ -234,32 +233,20 @@ export class Engine {
     }
     return false;
   }
-  /*
-   * One wheel gesture, one stop. A gesture is a run of wheel events; a new one
-   * starts after a pause, at a mouse notch, or when a fresh flick rises out of
-   * a trackpad's momentum tail. Inertia after the step is swallowed, so a
-   * flick never double-steps.
-   */
+  /* One wheel gesture, one stop: gesture.ts tells gestures apart by the shape of their deltas. */
   private onWheel(e: WheelEvent) {
     if (e.ctrlKey || this.failed || !this.active) return;
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
     if (!dy || !this.inFilm() || this.scrollsItself(e.target, dy)) return;
-    const now = performance.now();
-    const gap = now - this.lastWheel;
-    const abs = Math.abs(dy);
-    const fresh = gap > 200 || (gap > 80 && abs >= 40) || (this.spent && now - this.spentAt > 350 && abs >= 40 && this.lastAbs < 20 && abs > this.lastAbs * 2);
-    this.lastWheel = now;
-    this.lastAbs = abs;
-    if (fresh) this.spent = false;
     const dir = dy > 0 ? 1 : -1;
     const cur = this.stepTo ?? Math.round(this.scrollPos());
     const atEnd = (dir > 0 && cur >= LAST) || (dir < 0 && cur <= 0);
+    // Past either end, at rest there: the page scrolls on as usual.
     if (atEnd && this.stepTo === null && Math.abs(scrollY - (this.secTop + cur * this.vh)) < 3) return;
     e.preventDefault();
-    if (this.spent || abs < 2) return;
-    this.spent = true;
-    this.spentAt = now;
-    const next = Math.max(0, Math.min(LAST, cur + (atEnd ? 0 : dir)));
+    // The event's own time: when the input happened, not when a busy frame let us see it.
+    if (!this.gestures.feed(dy, e.timeStamp || performance.now()) || atEnd) return;
+    const next = Math.max(0, Math.min(LAST, cur + dir));
     this.stepTo = next;
     scrollTo({top: this.secTop + next * this.vh, behavior: 'smooth'});
   }
@@ -828,7 +815,8 @@ export class Engine {
 
   private step() {
     const now = performance.now();
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const dtRaw = Math.min(1, (now - this.last) / 1000);
+    const dt = Math.min(0.05, dtRaw);
     this.last = now;
     this.clock += dt;
     let moving = false;
@@ -900,7 +888,7 @@ export class Engine {
       this.lines.lift.copy(UP).multiplyScalar(this.liftDist * this.liftK);
 
       if (this.updateAttitude(stop, since, dt)) moving = true;
-      if (this.updateMotors(stop, since, dt)) moving = true;
+      if (this.updateMotors(stop, since, dt, dtRaw)) moving = true;
       this.content.updateMatrixWorld(true);
       if (this.updateSignal(stop, near, since, dt)) moving = true;
       if (this.updateRings(stop, since)) moving = true;
@@ -911,8 +899,18 @@ export class Engine {
       this.renderer.render(this.scene, this.camera);
       this.dirtyFrame = false;
     }
-    if (!moving && !this.dirtyFrame) this.sleep();
+    if (!moving && !this.dirtyFrame) {
+      this.sleep();
+      // Readable steps at rest: wake for the next step only (about two frames a second).
+      if (this.stepping && this.rate > 0) {
+        const r = Math.min(this.rate, SHOWN_MAX);
+        const wait = ((Math.floor(this.shownElec) + 1 - this.shownElec) / r) * 1000 + 4;
+        this.stepTimer = setTimeout(() => this.wake(), wait);
+      }
+    }
   }
+  private stepping = false;
+  private stepTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** The gyro stop's roll and pitch, and the inset's rates. */
   private updateAttitude(stop: StopDef, since: number, dt: number) {
@@ -931,7 +929,7 @@ export class Engine {
   }
 
   /** Commutation, bells and props. */
-  private updateMotors(stop: StopDef, since: number, dt: number) {
+  private updateMotors(stop: StopDef, since: number, dt: number, dtRaw: number) {
     let goal = 0;
     let moving = false;
     if (stop.action === 'commutate' && since >= 0) goal = commutationRate(since - 0.5);
@@ -940,13 +938,17 @@ export class Engine {
     this.rate = goal >= this.rate ? goal : this.rate + (goal - this.rate) * (1 - Math.exp(-dt / 0.5));
     if (this.rate < 0.05 && goal === 0) this.rate = 0;
     if (this.rate > 0) {
-      for (let c = 0; c < 4; c++) this.elec[c] += this.rate * dt * (c === this.focusCh ? 1 : 1 + (c + 1) * 0.013);
+      // Real elapsed time: at the readable rate the film draws only when a step is due.
+      for (let c = 0; c < 4; c++) this.elec[c] += this.rate * dtRaw * (c === this.focusCh ? 1 : 1 + (c + 1) * 0.013);
       // The steps on screen never run faster than the eye follows; the motor does.
-      this.shownElec += Math.min(this.rate, SHOWN_MAX) * dt;
+      this.shownElec += Math.min(this.rate, SHOWN_MAX) * dtRaw;
     }
     // Once the motors are a blur, a frozen frame reads the same: stop rendering.
-    const long = (stop.action === 'commutate' && since > 12) || (stop.action === 'spin' && since > 6);
+    // Once the motor is back at readable steps (or the props are a blur), nothing
+    // needs continuous frames: the ESC stop draws one frame per step from here.
+    const long = (stop.action === 'commutate' && since > COMMUTATION.settled) || (stop.action === 'spin' && since > 6);
     if (this.rate > 0 && !long) moving = true;
+    this.stepping = stop.action === 'commutate' && long;
 
     this.hooks.commutation?.(this.shownStep(), this.rate > SHOWN_MAX + 0.5, stop.action === 'commutate');
 
@@ -1201,6 +1203,7 @@ export class Engine {
   }
 
   wake() {
+    clearTimeout(this.stepTimer);
     this.dirtyFrame = true;
     if (this.running || this.failed || this.disposed || this.paused || document.hidden) return;
     this.running = true;
@@ -1208,6 +1211,7 @@ export class Engine {
     this.renderer.setAnimationLoop(this.frame);
   }
   private sleep() {
+    clearTimeout(this.stepTimer);
     this.running = false;
     this.renderer.setAnimationLoop(null);
   }

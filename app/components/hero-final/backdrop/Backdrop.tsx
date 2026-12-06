@@ -31,7 +31,8 @@ const MAX_DPR = 1.5;
 const idle = (fn: () => void) =>
   'requestIdleCallback' in window ? requestIdleCallback(fn, {timeout: 4000}) : (setTimeout(fn, 400) as unknown as number);
 
-const sheetUrl = (path: string) => `/schematics/${path.split('/').map(encodeURIComponent).join('/')}.svg`;
+// encodeURI keeps the '+' in sheet names literal: an encoded %2B is not found by the static server.
+const sheetUrl = (path: string) => encodeURI(`/schematics/${path}.svg`);
 
 export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boolean}>(function Backdrop({model, reduced}, ref) {
   const root = useRef<HTMLDivElement>(null);
