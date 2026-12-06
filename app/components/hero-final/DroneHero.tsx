@@ -24,7 +24,6 @@ import {SimStop, releaseSimIfLoaded, warmSim, type SimHost} from './SimStop';
 import {preloadAssembly} from '~/components/hero/preload';
 import {Column} from './Column';
 import type {EngineHooks} from './scene/engine';
-import simStill from './sim/still.webp';
 import './final.css';
 
 /*
@@ -118,7 +117,8 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   }, [film]);
   useEffect(() => {
     if (!flyMount) return;
-    const src = poster ?? simStill;
+    // Until the simulator has rendered its own first frame, a static one made the same way.
+    const src = poster ?? `/hero-final/${model}-fly.webp`;
     let live = true;
     const img = new Image();
     img.src = src;
@@ -129,7 +129,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
     return () => {
       live = false;
     };
-  }, [flyMount, poster]);
+  }, [flyMount, poster, model]);
 
   // Loading schedule (docs/hero-performance.md): the drone on screen right
   // after hydration, alongside the scene's JavaScript; the other drones'
@@ -340,7 +340,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
         <div className="film-stage hf-stage">
           <Backdrop ref={backdrop} model={model} reduced={reduced} />
           {/* The sim's field at sunset behind the drone at the last stop: "Fly it" hands over in place. */}
-          {flySrc ? <img className={`hf-fly-bg${flySrc !== simStill ? ' is-poster' : ''}`} src={flySrc} alt="" aria-hidden="true" decoding="async" /> : null}
+          {flySrc ? <img className="hf-fly-bg is-poster" src={flySrc} alt="" aria-hidden="true" decoding="async" /> : null}
           {/* The cover frame as a still, in the server HTML: the canvas fades in over it once the drone is complete. */}
           {posterOn ? <img className="hf-poster" src={`/hero-final/${model}-poster.webp`} alt="" aria-hidden="true" width={1512} height={945} fetchPriority="high" decoding="async" /> : null}
           <div className="film-vignette" aria-hidden="true" />
