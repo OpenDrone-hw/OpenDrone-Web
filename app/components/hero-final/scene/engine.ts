@@ -405,7 +405,7 @@ export class Engine {
     this.pivot.position.copy(sphere.center);
     this.content.position.copy(sphere.center).negate();
     this.xray.setSweep(whole);
-    this.xray.setNear(sphere.radius * 0.25, sphere.radius * 0.9);
+    this.xray.setNear(sphere.radius * 0.35, sphere.radius * 1.3);
 
     // Materials: each mesh to its class's x-ray variant; glass twins for shell, motor, prop.
     // The motor the ESC stop follows, chosen before the materials are dressed.
@@ -963,7 +963,7 @@ export class Engine {
       this.applyLift(this.liftK);
       // The signal follows the FC up to the DShot stack height only: the ESC stop
       // sends the FC away, and the lines must not stretch after it.
-      this.lines.lift.copy(UP).multiplyScalar(this.liftDist * Math.min(this.liftK, 1.9));
+      this.lines.lift.copy(UP).multiplyScalar(this.liftDist * Math.min(this.liftK, 1));
 
       if (this.updateAttitude(stop, since, dt)) moving = true;
       if (this.updateMotors(stop, since, dt, dtRaw)) moving = true;
@@ -1070,7 +1070,9 @@ export class Engine {
       const A = lines.A[tr.index];
       const Bv = lines.B[tr.index];
       const leg = info.leg;
-      let level = this.legLevel(leg, near);
+      // A path belongs to its stop: it fades out as the camera leaves, so no line
+      // is left stretched across the move (the DShot lines while the FC lifts away).
+      let level = this.legLevel(leg, near) * clamp01(1 - (Math.abs(this.pos - near) - 0.02) / 0.12);
       let reveal = 1;
       let head = -1;
       let amp = 0;
@@ -1136,8 +1138,8 @@ export class Engine {
     // Off the cover the path fades in as the camera arrives, and nothing near the lens blooms.
     const gain = smooth((this.pos - 0.35) / 0.6);
     const R = this.droneRadius;
-    lines.setGain(gain, R * 0.05, R * 0.2);
-    this.heads.setGain(gain, R * 0.05, R * 0.2);
+    lines.setGain(gain, R * 0.2, R * 0.7);
+    this.heads.setGain(gain, R * 0.2, R * 0.7);
     lines.visible = isStory(near) || isStory(Math.round(this.pos + 0.49)) || isStory(Math.round(this.pos - 0.49));
 
     // Chips: lit as the head passes, held while the stop lasts, dim once passed.
