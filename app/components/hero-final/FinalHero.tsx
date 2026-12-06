@@ -1,0 +1,301 @@
+import {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
+import {useRouteLoaderData} from 'react-router';
+import type {loader as RootLoader} from '~/root';
+import {Link} from '~/components/nav';
+import {Txt} from '~/components/Txt';
+import {HeroWordmark} from '~/components/HeroWordmark';
+import {SceneErrorBoundary} from '~/components/SceneErrorBoundary';
+import {Socials} from '~/components/Socials';
+import {CommunitySection} from '~/components/Discord';
+import {OpenHardwareLedger} from '~/components/MobileHome';
+import {hasHardwareWebGL} from '~/components/hero/HomeFilm';
+import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
+import {formatPrice} from '~/lib/catalog';
+import type {HeroBuild} from '~/lib/hero-build';
+import type {DiscordCounts} from '~/lib/discord-community';
+import {RAIL, STOPS, isStory, stopIndex} from './story';
+import {buyCopy, copyFor, coverCopy, buildOf} from './content';
+import {BuyRow, Kit, Picker, kitTotal, partFor} from './parts';
+import {Backdrop, type BackdropHandle} from './backdrop/Backdrop';
+import {ImuInset, type ImuHandle} from './overlay/ImuInset';
+import {CommutationInset, type CommutationHandle} from './overlay/CommutationInset';
+import {SimStop, warmSim} from './SimStop';
+import {Column} from './Column';
+import type {EngineHooks} from './scene/engine';
+import './final.css';
+
+/*
+ * The homepage hero, final version. One tall section holds a sticky stage;
+ * one wheel gesture moves one stop. The stops (story.ts): the brand cover,
+ * six stops that follow one stick command through the drone at chip level,
+ * the kit, and the simulator. Overlay budget per stop: one caption (what
+ * happens, the parts doing it, a buy action for that part), at the gyro and
+ * the ESC one small inset, the signal rail and the kit pill. Phones, reduced
+ * motion and no-GPU desktops get the same story as a still column.
+ */
+
+const Scene = lazy(() => import('./scene/Scene').then((m) => ({default: m.Scene})));
+const GITHUB_ORG = 'https://github.com/OpenDrone-hw';
+const PHONE_QUERY = '(max-width: 768px), (max-height: 500px) and (orientation: landscape)';
+const KIT = stopIndex('kit');
+const FLY = stopIndex('fly');
+
+const subscribeMq = (q: string) => (cb: () => void) => {
+  const mq = matchMedia(q);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+const subReduced = subscribeMq('(prefers-reduced-motion: reduce)');
+const subPhone = subscribeMq(PHONE_QUERY);
+
+export function FinalHero({heroBuilds, discord}: {heroBuilds: HeroBuild[]; discord: Promise<DiscordCounts | null>}) {
+  const section = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<BackdropHandle>(null);
+  const imu = useRef<ImuHandle>(null);
+  const comm = useRef<CommutationHandle>(null);
+  const endHeading = useRef<HTMLHeadingElement>(null);
+  const [size, setSize] = useState<string>(DEFAULT_HERO_SIZE);
+  const [can3D, setCan3D] = useState<boolean | null>(null);
+  const [forceStatic, setForceStatic] = useState(false);
+  const [testHook, setTestHook] = useState(false);
+  const [active, setActive] = useState(0);
+  const reduced = useSyncExternalStore(subReduced, () => matchMedia('(prefers-reduced-motion: reduce)').matches, () => false);
+  const phone = useSyncExternalStore(subPhone, () => matchMedia(PHONE_QUERY).matches, () => false);
+  const comingSoon = useRouteLoaderData<typeof RootLoader>('root')?.comingSoon ?? true;
+  const kit = useMemo(() => heroBuilds.find((b) => b.size === size) ?? null, [heroBuilds, size]);
+  const model = `od${size}`;
+  const cover = coverCopy(model);
+  const buy = buyCopy(model);
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    setCan3D(q.has('forcegl') || hasHardwareWebGL());
+    setForceStatic(q.has('static'));
+    setTestHook(q.has('herotest'));
+    const asked = buildSizeFromSearch(location.search);
+    if (asked) setSize(asked);
+  }, []);
+
+  const film = can3D === true && !reduced && !phone && !forceStatic;
+  useEffect(() => {
+    if (!film) return;
+    document.documentElement.classList.add('hf-snap');
+    return () => document.documentElement.classList.remove('hf-snap');
+  }, [film]);
+
+  const toStop = useCallback((i: number) => {
+    const sec = section.current;
+    if (!sec) return;
+    scrollTo({top: sec.getBoundingClientRect().top + scrollY + i * innerHeight, behavior: 'smooth'});
+  }, []);
+  const goToKit = (e: React.MouseEvent) => {
+    if (!film) return;
+    e.preventDefault();
+    endHeading.current?.focus({preventScroll: true});
+    toStop(KIT);
+  };
+
+  // The backdrop follows the stop; the next drawings parse in idle time.
+  useEffect(() => {
+    backdrop.current?.show(STOPS[active]?.backdrop, `${model}:${active}`);
+  }, [active, model]);
+
+  const hooks: EngineHooks = useMemo(
+    () => ({
+      onStop: setActive,
+      onFailed: () => setCan3D(false),
+      onReady: () => {
+        backdrop.current?.prefetch(model);
+        // The simulator loads while the story plays, from idle time.
+        warmSim(model);
+      },
+      parallax: (x, y) => backdrop.current?.parallax(x, y),
+      imu: (t, r, p, y, on) => {
+        imu.current?.setOn(on);
+        if (on) imu.current?.update(t, r, p, y);
+      },
+      commutation: (step, blur, on) => {
+        comm.current?.setOn(on);
+        if (on) comm.current?.update(step, blur);
+      },
+    }),
+    [model],
+  );
+
+  const total = kitTotal(kit, comingSoon);
+  const sizeLabel = HERO_AIRFRAMES.find((a) => a.key === size)?.label ?? size;
+  const esc = buildOf(model) === 'od3' ? 'OpenESC 20x20' : 'OpenESC 30x30';
+
+  const actions = (
+    <div className="film-open__actions">
+      {comingSoon ? (
+        <Link prefetch="intent" to="/newsletter" className="film-btn">
+          <Txt id="home.build_notify" fallback="Get launch news" />
+        </Link>
+      ) : null}
+      <a href="#build" className={comingSoon ? 'film-link' : 'film-btn'} onClick={goToKit}>
+        <Txt id="home.film_to_list" fallback="See the parts list" />
+        {comingSoon ? <span aria-hidden="true"> ↓</span> : null}
+      </a>
+    </div>
+  );
+
+  const after = (
+    <div className="film-after">
+      <OpenHardwareLedger />
+      <Link prefetch="intent" to="/products" className="film-btn film-after__browse">
+        <Txt id="home.m_browse" fallback="Browse the full catalog" />
+      </Link>
+      <CommunitySection counts={discord} />
+      <Socials />
+    </div>
+  );
+
+  if (can3D !== null && !film) {
+    return (
+      <>
+        <Column model={model} kit={kit} comingSoon={comingSoon} size={size} onSize={setSize} actions={actions} />
+        {after}
+      </>
+    );
+  }
+
+  const railOn = isStory(active) || active === KIT;
+
+  return (
+    <>
+      <div className="film hf-film" ref={section} style={{height: `${STOPS.length * 100}vh`}} data-stop={STOPS[active]?.id} data-open="">
+        {STOPS.map((s, i) => (
+          <div key={s.id} className="hf-snap-pt" style={{top: `${i * 100}vh`}} aria-hidden="true" />
+        ))}
+        <a href="#build" className="film-skip" onClick={goToKit}>
+          <Txt id="home.film_skip" fallback="Skip to the parts list" />
+        </a>
+        <div className="film-stage hf-stage">
+          <Backdrop ref={backdrop} model={model} reduced={reduced} />
+          <div className="film-vignette" aria-hidden="true" />
+          <div className={`hf-scrim${isStory(active) ? ' is-on' : ''}`} aria-hidden="true" />
+          {can3D ? (
+            <SceneErrorBoundary onError={() => setCan3D(false)} fallback={null}>
+              <Suspense fallback={null}>
+                <Scene key={model} model={model} section={section} hooks={hooks} test={testHook} />
+              </Suspense>
+            </SceneErrorBoundary>
+          ) : null}
+
+          {/* The brand cover. */}
+          <div className="film-open hf-open" inert={active !== 0}>
+            <h1 className="film-open__mark" aria-label="OpenDrone">
+              <HeroWordmark progress={1} className="is-filled" />
+            </h1>
+            <div className="hf-sub">
+              <p className="film-open__line">{cover.line}</p>
+              <button type="button" className="hf-cue" onClick={() => toStop(1)}>
+                <span className="hf-cue__dot" aria-hidden="true" />
+                Follow one stick command to the props
+                <span aria-hidden="true"> ↓</span>
+              </button>
+            </div>
+            <Picker size={size} onSize={setSize} className="film-open__sizes" />
+            {actions}
+            <p className="film-open__note">{buy.partsNotRtf}</p>
+            <p className="film-open__proof">
+              <Txt id="home.m_ledger_licence_value" />
+              <span aria-hidden="true">·</span>
+              <Txt id="home.m_ledger_source_format_value" />
+              <span aria-hidden="true">·</span>
+              <a href={GITHUB_ORG} target="_blank" rel="noopener noreferrer">
+                <Txt id="home.film_source" fallback="Source on GitHub" />
+                <span aria-hidden="true"> ↗</span>
+              </a>
+            </p>
+          </div>
+
+          {/* One caption per story stop. */}
+          {STOPS.map((s, i) => {
+            const c = copyFor(model, s.id);
+            if (!c) return null;
+            const on = i === active;
+            return (
+              <section key={s.id} className={`hf-caption${on ? ' is-on' : ''}`} aria-hidden={!on} inert={!on} aria-label={c.headline}>
+                <p className="film-caption__eyebrow">{c.eyebrow}</p>
+                <h2 className="hf-caption__title">{c.headline}</h2>
+                <p className="hf-caption__line">{c.line}</p>
+                {c.chips?.length ? (
+                  <ul className="hf-chips">
+                    {c.chips.map((chip, j) => (
+                      <li key={chip} style={{'--i': j} as React.CSSProperties}>
+                        {chip}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {c.note ? <p className="film-caption__note">{c.note}</p> : null}
+                <BuyRow part={partFor(kit, s.role)} kit={kit} comingSoon={comingSoon} />
+              </section>
+            );
+          })}
+
+          <ImuInset ref={imu} label="BMI270 gyro: one MEMS cell per axis" />
+          <CommutationInset ref={comm} title={`${esc}, one channel`} mcu="AT32" driver="NSG2065" />
+
+          <nav className={`hf-rail${railOn ? ' is-on' : ''}`} aria-label="Signal path">
+            <ol>
+              {RAIL.map(({i, s}) => {
+                const state = i === active ? 'is-here' : i < active ? 'is-past' : '';
+                return (
+                  <li key={s.id} className={state}>
+                    <button type="button" onClick={() => toStop(i)} aria-current={i === active ? 'step' : undefined}>
+                      <span className="hf-rail__dot" aria-hidden="true" />
+                      <span className="hf-rail__label">{s.rail}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <a href="#build" className="film-kit hf-kitpill" onClick={goToKit}>
+            <span className="film-kit__name">
+              {sizeLabel} <Txt id="home.film_kit" fallback="kit" />
+            </span>
+            {kit ? (
+              <span className="film-kit__meta">
+                {kit.parts.length} <Txt id="home.film_kit_parts" fallback="parts" />
+                {total !== null && kit.parts[0] ? <> · {formatPrice(total.toFixed(2), kit.parts[0].currency)}</> : null}
+              </span>
+            ) : null}
+            <span className="film-kit__go">
+              <Txt id="home.film_to_list" fallback="See the parts list" />
+              <span aria-hidden="true"> ↓</span>
+            </span>
+          </a>
+
+          {/* The kit: the whole path in one box of parts. */}
+          <div className="film-end hf-end" id="build" inert={active !== KIT}>
+            <p className="film-caption__eyebrow">{buy.kit}</p>
+            <h2 className="film-end__title" ref={endHeading} tabIndex={-1}>
+              Build the {sizeLabel}.
+            </h2>
+            <Picker size={size} onSize={setSize} className="film-end__sizes" />
+            <div className={`film-end__kit hero-buy--guide${comingSoon ? ' hf-soon' : ''}`} data-own-wheel="">
+              <Kit build={kit} />
+            </div>
+            <ul className="hf-end__notes">
+              <li>{buy.partsNotRtf}</li>
+              <li>{buy.motorOem}</li>
+              <li>{buy.video}</li>
+            </ul>
+            <button type="button" className="hf-end__fly" onClick={() => toStop(FLY)}>
+              Fly it in the simulator <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+
+          <SimStop model={model} label={`OPENDRONE ${sizeLabel.replace(/[^0-9]/g, '')}"`} active={active === FLY} reduced={reduced} onExit={() => toStop(KIT)} />
+        </div>
+      </div>
+      {after}
+    </>
+  );
+}
+

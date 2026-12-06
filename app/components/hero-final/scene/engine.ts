@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {loadAssembly, spinPart, type Assembly, type Rotor, type Unit} from '~/components/hero/assets';
 import {dressStudio} from '~/components/hero/studio';
-import {LAST, LEG_STOP, STOPS, isStory, type Leg, type SceneClass, type StopDef} from '../story';
+import {LAST, LEG_STOP, STOPS, isStory, stopIndex, type Leg, type SceneClass, type StopDef} from '../story';
 import {boardData, droneOf, type BoardRole} from '../content';
 import {ChipLayer} from './chips';
 import {HeadPoints, SignalLines, type Track} from './glow';
@@ -25,6 +25,7 @@ import {createXray} from './xray';
  */
 
 const MAX_DPR = 1.75;
+const KIT = stopIndex('kit');
 const UP = new THREE.Vector3(0, 1, 0);
 const GOLD = new THREE.Color('#fbb600');
 /** Extra prop clocking per drone (rad): keeps the cover's near blade off the picker. */
@@ -827,8 +828,14 @@ export class Engine {
 
     // Overlay state for the page's CSS.
     const sec = this.section.style;
-    sec.setProperty('--hf-open', (1 - smooth(pos / 0.55)).toFixed(3));
-    sec.setProperty('--hf-fly', smooth(pos - (LAST - 1)).toFixed(3));
+    const open = 1 - smooth(pos / 0.55);
+    const end = 1 - smooth(Math.abs(pos - KIT) / 0.6);
+    const fly = smooth((pos - (LAST - 1)) / 0.8);
+    sec.setProperty('--film-open', open.toFixed(3));
+    sec.setProperty('--film-end', end.toFixed(3));
+    sec.setProperty('--hf-fly', fly.toFixed(3));
+    this.section.toggleAttribute('data-open', open > 0.4);
+    this.section.toggleAttribute('data-end', end > 0.5);
     this.hooks.parallax?.(-(pos - near) * 60 - L.x * 10, -L.y * 6);
 
     if (this.asm && this.units.length) {

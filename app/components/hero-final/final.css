@@ -1,0 +1,680 @@
+/* The final hero. Builds on home.css's .film rules. */
+
+html.hf-snap {
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: 0;
+}
+.hf-snap-pt {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 100vh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  pointer-events: none;
+}
+html.hf-snap .film-after {
+  scroll-snap-align: start;
+}
+html.hf-snap footer {
+  scroll-snap-align: end;
+}
+.hf-film {
+  --hf-fly: 0;
+}
+.hf-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: calc(1 - var(--hf-fly));
+}
+.hf-film .film-vignette {
+  z-index: 1;
+}
+
+/* ------------------------------------------------------------- backdrop */
+.hf-backdrop {
+  position: absolute;
+  inset: -4%;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform;
+  opacity: calc(1 - var(--film-open) * 0.9);
+}
+.hf-backdrop__sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  /* The drawing fades out where the subject sits and under the words. */
+  -webkit-mask-image: radial-gradient(ellipse 34% 40% at 64% 50%, rgba(0, 0, 0, 0.25) 30%, #000 75%), linear-gradient(90deg, transparent 22%, #000 46%);
+  mask-image: radial-gradient(ellipse 34% 40% at 64% 50%, rgba(0, 0, 0, 0.25) 30%, #000 75%), linear-gradient(90deg, transparent 22%, #000 46%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.hf-copper {
+  position: absolute;
+  left: 64%;
+  top: 52%;
+  width: min(30vw, 46vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  perspective: 1600px;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.hf-copper[data-on] {
+  opacity: 1;
+}
+.hf-copper__layer {
+  position: absolute;
+  inset: 0;
+  background: var(--color-gold);
+  opacity: 0.055;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transform: rotateX(62deg) rotateZ(-34deg) translateZ(calc((var(--i) - 2.5) * 0px));
+  transition: transform 1.6s cubic-bezier(0.6, 0, 0.25, 1);
+}
+.hf-copper[data-on] .hf-copper__layer {
+  transform: rotateX(62deg) rotateZ(-34deg) translateZ(calc((var(--i) - 2.5) * min(3.4vw, 5vh)));
+  transition-delay: calc(0.3s + var(--i) * 0.05s);
+}
+.hf-copper__layer[data-layer='f'],
+.hf-copper__layer[data-layer='b'] {
+  opacity: 0.12;
+}
+
+/* ---------------------------------------------------------------- cover */
+.hf-sub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 1.5rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(11, 10, 9, 0.88);
+  box-shadow: 0 0 36px 26px rgba(11, 10, 9, 0.88);
+}
+.hf-sub .film-open__line {
+  margin-top: 0;
+}
+.hf-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.55rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text) 78%, transparent);
+  cursor: pointer;
+}
+.hf-cue:hover {
+  color: var(--color-text);
+}
+.hf-cue__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--color-gold) 50%, transparent);
+}
+.hf-cue:focus-visible,
+.hf-rail button:focus-visible,
+.hf-end__fly:focus-visible,
+.hf-osd__arm:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+}
+.hf-soon .hero-build-price {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------- captions */
+.hf-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(11, 10, 9, 0.86) 0%, rgba(11, 10, 9, 0.6) 27%, rgba(11, 10, 9, 0) 46%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.hf-scrim.is-on {
+  opacity: 1;
+}
+.hf-caption {
+  position: absolute;
+  z-index: 3;
+  left: clamp(1.5rem, 6vw, 6rem);
+  top: 50%;
+  width: min(26rem, 32vw);
+  translate: 0 -50%;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+.hf-caption.is-on {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.6s ease 0.3s, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+  pointer-events: auto;
+}
+.hf-caption__title {
+  margin: 0;
+  font-size: clamp(1.9rem, 2.7vw, 2.7rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.hf-caption__line {
+  margin: 0.9rem 0 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  text-wrap: pretty;
+}
+.hf-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1.05rem 0 0;
+  padding: 0;
+}
+.hf-chips li {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  color: color-mix(in srgb, var(--color-text) 88%, transparent);
+  white-space: nowrap;
+}
+.hf-caption .hf-chips li {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.hf-caption.is-on .hf-chips li {
+  opacity: 1;
+  transition: opacity 0.5s ease calc(0.7s + var(--i, 0) * 0.07s);
+}
+.hf-caption .film-caption__note {
+  margin-top: 0.9rem;
+}
+.hf-buy {
+  margin-top: 1.3rem;
+}
+
+/* --------------------------------------------------------------- insets */
+.hf-inset {
+  position: absolute;
+  z-index: 3;
+  right: clamp(1.25rem, 3vw, 3rem);
+  bottom: calc(clamp(1.25rem, 4vh, 2.5rem) + 4.2rem);
+  padding: 0.85rem 1rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 22%, transparent);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, #0b0a09 78%, transparent);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+.hf-inset[data-on] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.6s ease 0.9s, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.9s;
+}
+.hf-inset__title {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+.hf-inset__note {
+  margin: 0.5rem 0 0;
+  max-width: 19rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--color-text) 66%, transparent);
+}
+.hf-imu__cells {
+  display: flex;
+  gap: 0.6rem;
+}
+.hf-imu__cell {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+}
+.hf-imu__cell figcaption {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+}
+.hf-imu svg {
+  overflow: visible;
+}
+.hf-imu__frame {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text) 30%, transparent);
+  stroke-width: 1;
+}
+.hf-imu__anchor {
+  fill: color-mix(in srgb, var(--color-text) 40%, transparent);
+}
+.hf-imu__comb {
+  stroke: color-mix(in srgb, var(--color-text) 30%, transparent);
+  stroke-width: 1;
+}
+.hf-imu__spring {
+  stroke: color-mix(in srgb, var(--color-gold) 60%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2 1.5;
+}
+.hf-imu__mass {
+  fill: color-mix(in srgb, var(--color-gold) 26%, transparent);
+  stroke: var(--color-gold);
+  stroke-width: 1.2;
+}
+.hf-imu__zero {
+  stroke: color-mix(in srgb, var(--color-text) 35%, transparent);
+}
+.hf-imu__bar {
+  fill: var(--color-gold);
+}
+
+.hf-comm svg {
+  display: block;
+  overflow: visible;
+}
+.hf-comm__rail {
+  stroke: color-mix(in srgb, var(--color-text) 45%, transparent);
+  stroke-width: 1.2;
+}
+.hf-comm__t {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  fill: color-mix(in srgb, var(--color-text) 60%, transparent);
+}
+.hf-comm__t--c {
+  text-anchor: middle;
+}
+.hf-comm__box {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text) 40%, transparent);
+}
+.hf-comm__drv {
+  stroke: color-mix(in srgb, var(--color-gold) 70%, transparent);
+}
+.hf-comm__wire,
+.hf-comm__phase,
+.hf-comm__coil,
+.hf-comm__gate {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text) 22%, transparent);
+  stroke-width: 1;
+  transition: stroke 0.08s linear;
+}
+.hf-comm__gate {
+  stroke-dasharray: 2 2;
+}
+.hf-comm__fet {
+  fill: rgba(11, 10, 9, 0.6);
+  stroke: color-mix(in srgb, var(--color-text) 35%, transparent);
+  transition: fill 0.06s linear, stroke 0.06s linear;
+}
+.hf-comm__node,
+.hf-comm__star {
+  fill: color-mix(in srgb, var(--color-text) 50%, transparent);
+}
+.hf-comm__stator {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+/* Driven high: the high MOSFET conducts, its phase carries current in. */
+.hf-comm [data-state='hi'].hf-comm__fet[data-side='hi'],
+.hf-comm [data-state='lo'].hf-comm__fet[data-side='lo'] {
+  fill: var(--color-gold);
+  stroke: var(--color-gold);
+}
+.hf-comm [data-state='hi'].hf-comm__wire:not([data-leg='lo']),
+.hf-comm [data-state='lo'].hf-comm__wire:not([data-leg='hi']),
+.hf-comm [data-state='hi'].hf-comm__phase,
+.hf-comm [data-state='lo'].hf-comm__phase,
+.hf-comm [data-state='hi'].hf-comm__coil,
+.hf-comm [data-state='lo'].hf-comm__coil {
+  stroke: var(--color-gold);
+  stroke-width: 1.6;
+}
+.hf-comm [data-state='hi'].hf-comm__gate:not(.hf-comm__gate--lo),
+.hf-comm [data-state='lo'].hf-comm__gate--lo {
+  stroke: color-mix(in srgb, var(--color-gold) 80%, transparent);
+}
+.hf-comm [data-state='float'].hf-comm__ph {
+  fill: color-mix(in srgb, var(--color-text) 35%, transparent);
+}
+.hf-comm [data-state='hi'].hf-comm__ph,
+.hf-comm [data-state='lo'].hf-comm__ph {
+  fill: var(--color-gold);
+}
+.hf-comm [data-state='avg'].hf-comm__fet {
+  fill: color-mix(in srgb, var(--color-gold) 38%, rgba(11, 10, 9, 0.6));
+  stroke: color-mix(in srgb, var(--color-gold) 70%, transparent);
+}
+.hf-comm [data-state='avg'].hf-comm__phase,
+.hf-comm [data-state='avg'].hf-comm__coil,
+.hf-comm [data-state='avg'].hf-comm__wire {
+  stroke: color-mix(in srgb, var(--color-gold) 60%, transparent);
+}
+
+/* ------------------------------------------------------------------ rail */
+.hf-rail {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: clamp(1.4rem, 4.2vh, 2.6rem);
+  translate: -50% 0;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none;
+}
+.hf-rail.is-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.hf-rail ol {
+  list-style: none;
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+.hf-rail li {
+  position: relative;
+}
+.hf-rail li + li::before {
+  content: '';
+  position: absolute;
+  top: 0.6rem;
+  right: 50%;
+  width: 100%;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-text) 18%, transparent);
+  transition: background 0.5s ease, box-shadow 0.5s ease;
+}
+.hf-rail li.is-past + li::before {
+  background: var(--color-gold);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-gold) 60%, transparent);
+}
+.hf-rail button {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  width: clamp(5rem, 7.6vw, 7.5rem);
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.hf-rail__dot {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-text) 40%, transparent);
+  background: #0b0a09;
+  transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+.hf-rail li.is-past .hf-rail__dot {
+  border-color: var(--color-gold);
+  background: color-mix(in srgb, var(--color-gold) 60%, #0b0a09);
+}
+.hf-rail li.is-here .hf-rail__dot {
+  border-color: #fff4d6;
+  background: var(--color-gold);
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--color-gold) 60%, transparent);
+}
+.hf-rail__label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-text) 50%, transparent);
+}
+.hf-rail li.is-here .hf-rail__label,
+.hf-rail button:hover .hf-rail__label {
+  color: var(--color-text);
+}
+/* The ESC stop keeps the bottom right for its inset: the kit pill steps up. */
+.hf-film[data-stop='gyro'] .hf-kitpill,
+.hf-film[data-stop='phase'] .hf-kitpill {
+  bottom: clamp(1.25rem, 4vh, 2.5rem);
+}
+.hf-film[data-stop='fly'] .hf-kitpill,
+.hf-film[data-stop='fly'] .hf-rail {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------- kit */
+.hf-end {
+  gap: 0.9rem;
+}
+.hf-end .film-caption__eyebrow {
+  margin: 0;
+}
+.hf-end__notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--color-text) 66%, transparent);
+}
+.hf-end__fly {
+  justify-self: start;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------- the sim */
+.hf-fly {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  opacity: var(--hf-fly);
+  pointer-events: none;
+  background: #0b0a09;
+}
+.hf-fly.is-on {
+  pointer-events: auto;
+}
+.hf-fly__sim {
+  position: absolute;
+  inset: 0;
+}
+/* The OSD bridge: white glyphs with a hard outline, as through goggles. */
+.hf-osd {
+  position: absolute;
+  inset: calc(var(--header-height, 72px) + 2rem) clamp(1.5rem, 5vw, 5rem) 3rem;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.9rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 1px 1px 0 #000, -1px -1px 0 #000;
+}
+.hf-osd__craft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+}
+.hf-osd__warn {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+  letter-spacing: 0.2em;
+}
+.hf-osd__arm {
+  padding: 0.75rem 1.8rem;
+  border: 1px solid var(--color-gold);
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: #0b0a09;
+  text-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.hf-osd__arm:disabled {
+  background: transparent;
+  color: var(--color-gold);
+  cursor: progress;
+}
+.hf-osd__line {
+  margin: 0;
+  max-width: 34rem;
+  font-family: var(--font-sans, inherit);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, #fff 80%, transparent);
+}
+.hf-osd__keys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 1.4rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, #fff 70%, transparent);
+}
+.hf-osd__keys span {
+  color: #fff;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------- column */
+.hf-col {
+  background: #0b0a09;
+  padding: calc(var(--header-height, 72px) + 1.5rem) clamp(1.25rem, 5vw, 3rem) 3rem;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+.hf-col__head {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.4rem;
+  padding-bottom: 2.5rem;
+}
+.hf-col__mark {
+  margin: 0;
+  line-height: 0;
+}
+.hf-col__mark .hero-wordmark-svg {
+  width: min(100%, 26rem);
+  height: auto;
+}
+.hf-col__sizes {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+.hf-col__hero {
+  display: block;
+  width: calc(100% + 2.5rem);
+  max-width: none;
+  height: auto;
+  margin: 0.5rem -1.25rem 0;
+}
+.hf-col__path {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.6rem;
+  border-left: 1px solid var(--color-gold);
+  box-shadow: -1px 0 8px -2px color-mix(in srgb, var(--color-gold) 60%, transparent);
+  display: grid;
+  gap: 2.75rem;
+}
+.hf-col__stop {
+  position: relative;
+}
+.hf-col__node {
+  position: absolute;
+  left: calc(-1.6rem - 5px);
+  top: 0.1rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--color-gold) 55%, transparent);
+}
+.hf-col__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 1.2rem;
+  border-radius: 0.6rem;
+}
+.hf-col__kit {
+  margin-top: 3rem;
+  width: auto;
+  max-width: none;
+  pointer-events: auto;
+  display: grid;
+  gap: 1rem;
+}
+.hf-col .film-btn {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hf-caption,
+  .hf-caption.is-on,
+  .hf-chips li,
+  .hf-rail,
+  .hf-inset,
+  .hf-copper__layer {
+    transition: none !important;
+  }
+}
