@@ -756,8 +756,21 @@ html.hf-snap footer {
   display: grid;
   gap: 1rem;
 }
-.hf-col .film-btn,
-.hf-col .film-link {
+/* Nothing in the column may be wider than the phone: the actions wrap. */
+.hf-col__head > *,
+.hf-col__stop,
+.hf-col__fig {
+  min-width: 0;
+  max-width: 100%;
+}
+.hf-col .film-caption__add {
+  white-space: normal;
+}
+.hf-col .film-open__actions {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.hf-col .film-btn {
   white-space: nowrap;
 }
 /* A jump to the kit (or any stop title) lands below the sticky nav. */

@@ -20,7 +20,11 @@ export function kitTotal(kit: HeroBuild | null, comingSoon: boolean) {
 
 /** The buy action for one part: launch news while the shop is closed. */
 /** "OpenMotor 5\" 6S (2306, 1950 KV)" -> "OpenMotor 5\" 6S": the name without its spec list. */
-const shortName = (title: string) => title.replace(/\s*[(,].*$/, '').trim();
+const shortName = (title: string) => {
+  const words = title.replace(/\s*[(,].*$/, '').trim().split(/\s+/);
+  // "HQProp 5x4.3x3 V2S propeller set" -> "HQProp 5x4.3x3": the button stays short.
+  return (words.length > 3 ? words.slice(0, 2) : words).join(' ');
+};
 
 export function BuyRow({part, kit, comingSoon}: {part: HeroBuildPart | null; kit: HeroBuild | null; comingSoon: boolean}) {
   if (!part) return null;
