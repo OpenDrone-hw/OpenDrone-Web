@@ -1401,6 +1401,7 @@ export function HeroFilm({model, section, partLinks = {}, parts = NO_PARTS, addU
         },
         scene,
         camera,
+        renderer,
         THREE,
       };
     }
