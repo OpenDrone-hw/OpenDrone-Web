@@ -2,7 +2,7 @@ import {Link} from 'react-router';
 import type {Route} from './+types/lab.hero._index';
 
 /*
- * Hero lab index: the five homepage hero concepts side by side, for the founder
+ * Hero lab index: the five new homepage hero concepts and the current film side by side, for the founder
  * to compare. Noindex, never linked from the shop.
  */
 export const meta: Route.MetaFunction = () => [
@@ -41,6 +41,13 @@ const CONCEPTS = [
     idea: 'Follows one command through the drone: radio to receiver, flight controller, ESC, motor, thrust, with an x-ray of the inside.',
     sells: 'Explains what each part does and why it matters, each stop with its buy action.',
   },
+  {
+    id: 'film',
+    href: '/',
+    title: 'The teardown film (current)',
+    idea: 'The film from before the lab: brand cover, the drone comes apart, the camera steps into each part, then it rebuilds beside the parts list.',
+    sells: 'The baseline the five are measured against.',
+  },
 ] as const;
 
 export default function HeroLabIndex() {
@@ -50,7 +57,7 @@ export default function HeroLabIndex() {
       <header>
         <p className="lab-index__eyebrow">Hero lab</p>
         <h1>
-          Five homepage heroes, <span>one per direction</span>
+          Six homepage heroes, <span>one per direction</span>
         </h1>
         <p className="lab-index__lede">
           Each is a full, working hero with real data, the drone picker and the shop gate. Open one, scroll or click
@@ -60,13 +67,13 @@ export default function HeroLabIndex() {
       <ol className="lab-index__grid">
         {CONCEPTS.map((c, i) => (
           <li key={c.id}>
-            <Link to={`/lab/hero/${c.id}`} prefetch="none">
+            <Link to={'href' in c ? c.href : `/lab/hero/${c.id}`} prefetch="none">
               <img src={`/lab/index/${c.id}.jpg`} alt="" loading={i < 2 ? 'eager' : 'lazy'} />
               <span className="lab-index__num">{String(i + 1).padStart(2, '0')}</span>
               <h2>{c.title}</h2>
               <p>{c.idea}</p>
               <p className="lab-index__sells">{c.sells}</p>
-              <span className="lab-index__url">/lab/hero/{c.id}</span>
+              <span className="lab-index__url">{'href' in c ? c.href : `/lab/hero/${c.id}`}</span>
             </Link>
           </li>
         ))}
