@@ -41,6 +41,8 @@ export type SimTuning = {
   dragLin: [number, number, number];
   /** Quadratic drag per axis in body space, 1/m. */
   dragQuad: [number, number, number];
+  /** Prop wash shake when sinking into the props' own downwash, 0 off to 1. */
+  propWash: number;
   /** Collision sphere radius, metres. */
   radius: number;
   /** Camera uptilt, degrees. */
@@ -63,11 +65,12 @@ export const SIM_TUNING: Record<BuildId, SimTuning> = {
     thrustToWeight: 9,
     thrustCurve: 1.6,
     idle: 0.045,
-    propPitchSpeed: 58,
+    propPitchSpeed: 72,
     motorTau: 0.035,
     rateTau: 0.03,
-    dragLin: [0.06, 0.22, 0.05],
-    dragQuad: [0.02, 0.05, 0.016],
+    dragLin: [0.05, 0.1, 0.04],
+    dragQuad: [0.016, 0.026, 0.013],
+    propWash: 1,
     radius: 0.13,
     uptiltDeg: 25,
     hfovDeg: 118,
@@ -78,14 +81,15 @@ export const SIM_TUNING: Record<BuildId, SimTuning> = {
     folder: 'od3',
     label: '3"',
     cells: 4,
-    thrustToWeight: 7,
+    thrustToWeight: 8,
     thrustCurve: 1.6,
     idle: 0.05,
-    propPitchSpeed: 42,
+    propPitchSpeed: 60,
     motorTau: 0.025,
     rateTau: 0.025,
-    dragLin: [0.08, 0.26, 0.07],
-    dragQuad: [0.028, 0.06, 0.022],
+    dragLin: [0.07, 0.12, 0.06],
+    dragQuad: [0.022, 0.034, 0.018],
+    propWash: 1.2,
     radius: 0.09,
     uptiltDeg: 20,
     hfovDeg: 118,
