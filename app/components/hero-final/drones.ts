@@ -35,7 +35,7 @@ export type DroneManifest = {
   /** Extra prop clocking (rad) so no blade crosses the cover's buy row. */
   propClock?: number;
   /** Per-stop framing changes, only where the shared framing does not suit this drone's shape. */
-  framing?: Partial<Record<StopId, Partial<Pick<StopDef, 'yaw' | 'pitch' | 'fov' | 'fill' | 'shift' | 'lift'>>>>;
+  framing?: Partial<Record<StopId, Partial<Pick<StopDef, 'frame' | 'yaw' | 'pitch' | 'fov' | 'fill' | 'shift' | 'lift'>>>>;
   /** Height of the cover still at 900 px wide (public/hero-final/<id>-open.webp). */
   coverStillH: number;
 };
@@ -72,8 +72,10 @@ export const DRONES: DroneManifest[] = [
     motor: {polePairs: 7, source: 'content/products/openmotor.json, 1604: Configuration 12N14P'},
     propClock: 1.15,
     // The 20x20 ESC is small next to its motor: frame a step closer so its MOSFETs read.
-    // The 3" antenna stands tall and its motor sits high: a steeper look at the receiver, a smaller ESC frame.
-    framing: {link: {pitch: 1.25, fill: 0.44}, phase: {fill: 0.74, shift: [0.22, 0.02]}, kit: {fill: 1.0}},
+    // The 3" antenna stands tall: the radio stop frames it with the receiver, seen
+    // from above so the wire runs short and its tip sits below the nav. Its motor
+    // sits high: a smaller ESC frame.
+    framing: {link: {frame: ['kind:rx', 'kind:rxant'], pitch: 1.42, fill: 0.78, shift: [0.32, 0.12]}, phase: {fill: 0.74, shift: [0.22, 0.02]}, kit: {fill: 1.0}},
     coverStillH: 687,
   },
 ];

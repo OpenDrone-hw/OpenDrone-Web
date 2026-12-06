@@ -9,8 +9,8 @@ import {manifest} from '../drones';
  * layers fanning apart. Both sit behind the transparent WebGL canvas.
  *
  * Cheap by construction: a sheet is parsed in idle time before it is needed,
- * drawn once with a pen front (about a second and a half of canvas work) and
- * then left as a bitmap; parallax is a CSS transform the scene writes, so the
+ * drawn complete into its own bitmap in idle time too, and on a stop copied in
+ * while hidden and faded up with CSS; parallax is a CSS transform the scene writes, so the
  * drawing never repaints while the camera moves. The copper is six masked
  * divs in CSS 3D: compositor work only.
  */
@@ -25,7 +25,6 @@ export type BackdropHandle = {
 };
 
 const SHEET_ALPHA = 0.15;
-const DRAW_MS = 1500;
 const MAX_DPR = 1.5;
 const SETTLE_MS = 1000;
 
@@ -35,17 +34,25 @@ const idle = (fn: () => void) =>
 // encodeURI keeps the '+' in sheet names literal: an encoded %2B is not found by the static server.
 const sheetUrl = (path: string) => encodeURI(`/schematics/${path}.svg`);
 
-export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boolean}>(function Backdrop({model, reduced}, ref) {
+export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boolean}>(function Backdrop({model}, ref) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const copper = useRef<HTMLDivElement>(null);
-  const state = useRef({key: '', raf: 0, token: 0});
+  const state = useRef({key: '', token: 0});
+  const cache = useRef(new Map<string, {size: string; bmp: HTMLCanvasElement}>());
 
   useImperativeHandle(
     ref,
     () => ({
       prefetch(m: string) {
-        for (const path of Object.values(manifest(m).sheets)) idle(() => void loadSheet(sheetUrl(path)).catch(() => {}));
+        // Each sheet is parsed, then drawn complete into its own bitmap, each in
+        // its own idle callback: showing a stop is then one copy and a fade.
+        for (const path of Object.values(manifest(m).sheets))
+          idle(() =>
+            void loadSheet(sheetUrl(path))
+              .then((sheet) => idle(() => bitmapFor(path, sheet)))
+              .catch(() => {}),
+          );
         // The copper masks decode ahead and are set while the layers are at
         // opacity 0, so their raster never lands in a step's frames.
         idle(() => setMasks(m));
@@ -66,14 +73,23 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
         if (k === st.key) return;
         st.key = k;
         const token = ++st.token;
-        cancelAnimationFrame(st.raf);
         cv.style.opacity = '0';
         if (!path) return;
         void loadSheet(sheetUrl(path))
           .then((sheet) => {
             if (token !== st.token) return;
-            // Drawn once the camera has settled: canvas work never overlaps a move.
-            setTimeout(() => token === st.token && draw(cv, sheet, token), SETTLE_MS);
+            const ready = cache.current.get(path);
+            if (ready && ready.size === sizeKey()) {
+              // Pre-drawn: copy it in while hidden, after the old one has faded.
+              setTimeout(() => token === st.token && reveal(cv, ready.bmp), 260);
+              return;
+            }
+            // Not drawn yet: draw once the camera has settled, never during a move.
+            setTimeout(() => {
+              if (token !== st.token) return;
+              const b = bitmapFor(path, sheet);
+              if (b) reveal(cv, b);
+            }, SETTLE_MS);
           })
           .catch(() => {});
         void key;
@@ -101,42 +117,57 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
     });
   }
 
-  function draw(cv: HTMLCanvasElement, sheet: LineSheet, token: number) {
-    const st = state.current;
+  /** Viewport size and pixel ratio the bitmaps were drawn for. */
+  function sizeKey() {
+    const cv = canvas.current;
+    const dpr = Math.min(devicePixelRatio || 1, MAX_DPR);
+    return cv ? `${cv.clientWidth}x${cv.clientHeight}@${dpr}` : '';
+  }
+
+  /** The complete drawing of a sheet at the current size, drawn once and kept. */
+  function bitmapFor(path: string, sheet: LineSheet): HTMLCanvasElement | null {
+    const key = sizeKey();
+    const hit = cache.current.get(path);
+    if (hit && hit.size === key) return hit.bmp;
+    const cv = canvas.current;
+    if (!cv) return null;
     const W = cv.clientWidth;
     const H = cv.clientHeight;
-    if (!W || !H) return;
+    if (!W || !H) return null;
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR);
-    // A new 2D buffer only when the size changed (resize), not per stop.
-    const cw = Math.round(W * dpr);
-    const ch = Math.round(H * dpr);
-    if (cv.width !== cw) cv.width = cw;
-    if (cv.height !== ch) cv.height = ch;
-    const ctx = cv.getContext('2d');
-    if (!ctx) return;
+    const bmp = hit?.bmp ?? document.createElement('canvas');
+    bmp.width = Math.round(W * dpr);
+    bmp.height = Math.round(H * dpr);
+    const ctx = bmp.getContext('2d');
+    if (!ctx) return null;
     // The drawing fills the right of the screen, behind the subject, a little
     // larger than the viewport so parallax never shows an edge.
     const cell = {x: W * 0.3, y: H * 0.02, w: W * 0.78, h: H * 0.96};
     const scale = Math.min(cell.w / sheet.box.w, cell.h / sheet.box.h);
-    const place = {sheet, cx: cell.x + cell.w / 2, cy: cell.y + cell.h / 2, scale, alpha: 1, width: 0.8};
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    drawPlacements(ctx, [{sheet, cx: cell.x + cell.w / 2, cy: cell.y + cell.h / 2, scale, alpha: 1, width: 0.8, progress: 1.2}]);
+    cache.current.set(path, {size: key, bmp});
+    return bmp;
+  }
+
+  /** Copies a finished drawing in (the canvas is hidden) and fades it up. */
+  function reveal(cv: HTMLCanvasElement, bmp: HTMLCanvasElement) {
+    // A new 2D buffer only when the size changed (resize), not per stop.
+    if (cv.width !== bmp.width) cv.width = bmp.width;
+    if (cv.height !== bmp.height) cv.height = bmp.height;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(bmp, 0, 0);
     cv.style.opacity = String(SHEET_ALPHA);
-    const t0 = performance.now();
-    const step = () => {
-      if (token !== st.token) return;
-      const k = reduced ? 1.2 : Math.min(1.2, (performance.now() - t0) / DRAW_MS);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      drawPlacements(ctx, [{...place, progress: k}]);
-      if (k < 1.2) st.raf = requestAnimationFrame(step);
-    };
-    step();
   }
 
   useEffect(() => {
     const st = state.current;
     return () => {
       st.token++;
-      cancelAnimationFrame(st.raf);
     };
   }, []);
 

@@ -47,6 +47,13 @@ export function createXray() {
     // KiCad's placeholder colour for some 3D parts is pure yellow: it reads as a
     // floating gold cube. Shown as plain ceramic, the part's real look.
     if (/\|1\.000,1\.000,0\.000$/.test(src.name) && 'color' in m) (m as THREE.MeshStandardMaterial).color.setRGB(0.62, 0.6, 0.55);
+    // The XT30/XT60 battery connector is yellow nylon, but its CAD material is
+    // tagged steel: polished metal read as a gold block. Matte nylon yellow instead.
+    if (/^steel\|1\.000,0\.86\d,0\.0\d\d$/.test(src.name) && m instanceof THREE.MeshStandardMaterial) {
+      m.color.setRGB(0.78, 0.6, 0.12);
+      m.metalness = 0;
+      m.roughness = 0.62;
+    }
     const u = cls[c];
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, shared, {uSolid: u.uSolid, uLit: u.uLit});
