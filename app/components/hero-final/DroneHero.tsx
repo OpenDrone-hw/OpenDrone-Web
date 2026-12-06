@@ -125,9 +125,16 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   const goToKit = (e: React.MouseEvent) => {
     if (!film) return;
     e.preventDefault();
-    endHeading.current?.focus({preventScroll: true});
+    // The kit is inert until it is reached: focus moves to its heading on arrival.
+    focusKit.current = true;
     toStop(KIT);
   };
+  const focusKit = useRef(false);
+  useEffect(() => {
+    if (active !== KIT || !focusKit.current) return;
+    focusKit.current = false;
+    endHeading.current?.focus({preventScroll: true});
+  }, [active]);
 
   // The simulator costs the story nothing: it loads only once the visitor reaches the kit.
   const warmed = useRef('');
@@ -345,7 +352,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
           <div className="film-end hf-end" id="build" inert={active !== KIT}>
             <p className="film-caption__eyebrow">{buy.kit}</p>
             <h2 className="film-end__title" ref={endHeading} tabIndex={-1}>
-              Build the {sizeLabel}.
+              Parts list for the {m.size}&quot; build
             </h2>
             {picker ? <Picker size={size} onSize={setSize} className="film-end__sizes" /> : null}
             <div className={`film-end__kit hero-buy--guide${comingSoon ? ' hf-soon' : ''}`} data-own-wheel="">

@@ -49,24 +49,24 @@ export function copyFor(model: string, id: StopId): StopCopy | undefined {
       const link = f('link');
       const rx = f('rx');
       if (!link || !rx) return undefined;
-      return {eyebrow: `01 · ${link.title}`, headline: rx.title, line: `${link.body} ${rx.body}`, chips: rx.specs, note: 'The radio transmitter is not sold here.', board: art.rx};
+      return {eyebrow: '01 · Radio', headline: rx.title, line: `${link.body} ${rx.body}`, chips: rx.specs, note: 'The radio transmitter is not sold here.', board: art.rx};
     }
     case 'crsf': {
       const c = f('rx-fc');
-      return c && {eyebrow: '02 · Receiver to flight controller', headline: c.title, line: c.body, chips: c.specs, board: art.rx};
+      return c && {eyebrow: '02 · CRSF', headline: c.title, line: c.body, chips: c.specs, board: art.rx};
     }
     case 'gyro': {
       const c = f('fc');
-      return c && {eyebrow: '03 · Flight controller', headline: c.title, line: c.body, chips: c.specs, board: art.fc};
+      return c && {eyebrow: '03 · FC', headline: c.title, line: c.body, chips: c.specs, board: art.fc};
     }
     case 'dshot': {
       const c = f('fc-esc');
-      return c && {eyebrow: '04 · Motor commands', headline: c.title, line: c.body, chips: c.specs, board: art.esc};
+      return c && {eyebrow: '04 · DShot', headline: c.title, line: c.body, chips: c.specs, board: art.esc};
     }
     case 'phase': {
       const c = f('esc');
       const m = f('motor');
-      return c && {eyebrow: `05 · ${c.title}`, headline: 'Six-step commutation', line: c.body, chips: c.specs, note: m?.body, board: art.esc};
+      return c && {eyebrow: '05 · ESC', headline: 'Six-step commutation', line: c.body, chips: c.specs, note: m?.body, board: art.esc};
     }
     case 'thrust': {
       const c = f('thrust');

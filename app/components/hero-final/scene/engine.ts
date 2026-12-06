@@ -858,9 +858,11 @@ export class Engine {
     const sec = this.section.style;
     const write = this.active;
     const open = 1 - smooth(pos / 0.55);
-    const end = 1 - smooth(Math.abs(pos - KIT) / 0.6);
-    // The field dissolves in over the last part of the move, as the camera settles.
-    const fly = smooth((pos - (LAST - 0.75)) / 0.75);
+    // The kit fades in only once the stop has changed (|pos - KIT| < 0.5), so the
+    // last caption is already fading out: two text blocks never overlap.
+    const end = 1 - smooth(Math.abs(pos - KIT) / 0.4);
+    // The field dissolves in after the kit has gone, as the camera settles.
+    const fly = smooth((pos - (LAST - 0.6)) / 0.6);
     if (write) {
       sec.setProperty('--film-open', open.toFixed(3));
       sec.setProperty('--film-end', end.toFixed(3));
@@ -963,7 +965,8 @@ export class Engine {
     if (Math.abs(this.discAmt - discGoal) < 1e-3) this.discAmt = discGoal;
     else moving = true;
     for (const d of this.discs) {
-      d.mat.opacity = this.discAmt * 0.95;
+      // Faint: the gold legs to the motors stay the brightest thing at thrust.
+      d.mat.opacity = this.discAmt * 0.42;
       d.mesh.visible = this.discAmt > 0.01;
     }
     const blurred = this.discAmt > 0.985;
@@ -1148,7 +1151,7 @@ export class Engine {
       const c = layer.chips[i];
       const p = layer.worldOf(i, this.tmp).project(this.camera);
       const it = this.labelItems[k];
-      it.text = d.text ?? c.part.replace(/(IMLTRT|G8U7|DRVR)$/, '').replace(/_C\d+$/, '');
+      it.text = (d.text ?? c.part.replace(/(IMLTRT|G8U7|DRVR)$/, '').replace(/_C\d+$/, '')) + (c.side === 'bottom' ? ' (underside)' : '');
       it.x = ((p.x + 1) / 2) * this.W;
       it.y = ((1 - p.y) / 2) * this.H;
       this.labelOut.push(it);

@@ -218,6 +218,8 @@ export function parseSvgLines(svg: string): Raw {
     // Clip paths and invisible helpers are not drawing.
     if (/opacity="0"/.test(tag)) continue;
     const text = inText(m.index);
+    // Text is left out: in the backdrop it would read as words, not texture.
+    if (text) continue;
     if (kind === 'path') {
       const d = tag.match(/\sd="([^"]*)"/);
       if (d) flattenPath(d[1], text, out);

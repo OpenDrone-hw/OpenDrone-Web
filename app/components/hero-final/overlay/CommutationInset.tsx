@@ -6,9 +6,9 @@ import {STEPS} from '../scene/motion';
  * and a low MOSFET per phase) and the motor's three windings in star. The
  * current step is lit: battery + through the high MOSFET of one phase, through
  * two windings, out through the low MOSFET of another; the third phase floats
- * (AM32 reads the back-EMF there to time the next step). Above the readable
- * rate the steps change faster than frames and all six MOSFETs show their
- * average share.
+ * (AM32 reads the back-EMF there to time the next step). The steps shown
+ * never run faster than 6 per second; when the motor runs faster, the
+ * "Slowed down" note says so.
  *
  * Driven by the scene: update() touches the DOM only when the step changes.
  */

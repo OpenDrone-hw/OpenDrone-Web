@@ -5,9 +5,9 @@
  *
  * - times are the events' own timestamps (when the input happened, not when
  *   the page got to handle it);
- * - a gesture starts after a quiet spell between two events, or when |dy|
- *   rises clearly above the decaying tail it follows (a fresh flick out of
- *   trackpad inertia);
+ * - a gesture starts after a quiet spell between two events (unless what
+ *   follows is still the decaying tail), or when |dy| rises clearly above the
+ *   tail it follows (a fresh flick out of trackpad inertia);
  * - a step locks input for its duration plus a tail; inside the lock nothing
  *   steps or queues, and after it only a fresh gesture can step again, so a
  *   burst of inertia moves exactly one stop.
@@ -26,6 +26,8 @@ export class WheelGestures {
   private lockMs: number;
   /** Spell without events that ends a gesture (ms, event time). */
   private quietMs: number;
+  /** Spell after which any event starts a gesture (ms). */
+  private longQuietMs = 700;
 
   constructor(lockMs = 900, quietMs = 260) {
     this.lockMs = lockMs;
@@ -35,7 +37,10 @@ export class WheelGestures {
   /** Feeds one wheel event; true when it starts a step. */
   feed(dy: number, t: number): boolean {
     const abs = Math.abs(dy);
-    const quiet = t - this.lastT > this.quietMs;
+    const gap = t - this.lastT;
+    // A pause only starts a gesture if what follows is not the same tail still
+    // decaying (input delayed by a stall arrives smaller than before it).
+    const quiet = gap > this.longQuietMs || (gap > this.quietMs && abs >= 4 && abs >= this.lastAbs * 0.8);
     const rising = !quiet && abs >= 8 && abs > this.lastAbs * 1.8 && abs > this.tailMin * 2.5;
     this.lastT = t;
     this.lastAbs = abs;

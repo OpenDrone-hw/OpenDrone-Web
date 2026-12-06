@@ -145,6 +145,27 @@ html.hf-snap footer {
 .hf-soon .hero-build-price {
   visibility: hidden;
 }
+/* Coming soon: nothing to buy, so no ticks; the price column collapses too. */
+.hf-soon .hero-build-check,
+.hf-soon .hero-build-price {
+  display: none;
+}
+.hf-soon .hero-build-part,
+.hf-soon.home-mobile-build .hero-build-part,
+.hf-soon .home-mobile-build .hero-build-part {
+  grid-template-columns: minmax(0, 1fr) 24px;
+}
+/* Kit names wrap instead of truncating. */
+.hf-end .hero-build-name strong,
+.hf-col__kit .hero-build-name strong {
+  white-space: normal;
+  text-wrap: pretty;
+}
+/* One kit heading: the stop's own; the card's title is dropped. */
+.hf-end .hero-build-heading h2,
+.hf-col__kit .hero-build-heading h2 {
+  display: none;
+}
 
 /* The cover's buy group: always at the bottom, on a soft shade so the drone
    never runs under the buttons or the small print. */
@@ -177,18 +198,18 @@ html.hf-snap footer {
   position: absolute;
   z-index: 3;
   left: clamp(1.5rem, 6vw, 6rem);
-  top: 50%;
+  /* One top line on every stop, whatever the caption's height. */
+  top: clamp(6rem, 27vh, 16rem);
   width: min(26rem, 32vw);
-  translate: 0 -50%;
   opacity: 0;
   transform: translateY(12px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease;
   pointer-events: none;
 }
 .hf-caption.is-on {
   opacity: 1;
   transform: none;
-  transition: opacity 0.6s ease 0.3s, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+  transition: opacity 0.6s ease 0.25s, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s;
   pointer-events: auto;
 }
 .hf-caption__title {
@@ -782,8 +803,14 @@ html.hf-snap footer {
   display: grid;
   gap: 1rem;
 }
-.hf-col .film-btn {
+.hf-col .film-btn,
+.hf-col .film-link {
   white-space: nowrap;
+}
+/* A jump to the kit (or any stop title) lands below the sticky nav. */
+.hf-col__kit,
+.hf-col h2 {
+  scroll-margin-top: calc(var(--header-height, 72px) + 1rem);
 }
 
 @media (prefers-reduced-motion: reduce) {

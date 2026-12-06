@@ -21,6 +21,9 @@ describe('wheel gestures: one gesture, one stop', () => {
   it('a 150 ms main-thread stall mid-burst does not start a second step', () => {
     for (let k = 0; k < 10; k++) assert.equal(burst(new WheelGestures(), 0, {stallAt: 8 + k, stall: 150}).steps, 1);
   });
+  it('a 400 ms gap in event time mid-tail does not start a second step', () => {
+    for (let k = 0; k < 10; k++) assert.equal(burst(new WheelGestures(), 0, {stallAt: 50 + k, stall: 400}).steps, 1);
+  });
   it('trackpad timing (8-16 ms apart, exponential decay) steps once', () => {
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

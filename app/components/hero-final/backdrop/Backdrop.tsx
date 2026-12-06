@@ -27,6 +27,7 @@ export type BackdropHandle = {
 const SHEET_ALPHA = 0.15;
 const DRAW_MS = 1500;
 const MAX_DPR = 1.5;
+const SETTLE_MS = 1000;
 
 const idle = (fn: () => void) =>
   'requestIdleCallback' in window ? requestIdleCallback(fn, {timeout: 4000}) : (setTimeout(fn, 400) as unknown as number);
@@ -77,8 +78,8 @@ export const Backdrop = forwardRef<BackdropHandle, {model: string; reduced?: boo
         void loadSheet(sheetUrl(path))
           .then((sheet) => {
             if (token !== st.token) return;
-            // Let the old drawing fade first.
-            setTimeout(() => token === st.token && draw(cv, sheet, token), 260);
+            // Drawn once the camera has settled: canvas work never overlaps a move.
+            setTimeout(() => token === st.token && draw(cv, sheet, token), SETTLE_MS);
           })
           .catch(() => {});
         void key;

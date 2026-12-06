@@ -19,6 +19,9 @@ export function kitTotal(kit: HeroBuild | null, comingSoon: boolean) {
 }
 
 /** The buy action for one part: launch news while the shop is closed. */
+/** "OpenMotor 5\" 6S (2306, 1950 KV)" -> "OpenMotor 5\" 6S": the name without its spec list. */
+const shortName = (title: string) => title.replace(/\s*\(.*$/, '').trim();
+
 export function BuyRow({part, kit, comingSoon}: {part: HeroBuildPart | null; kit: HeroBuild | null; comingSoon: boolean}) {
   if (!part) return null;
   const qty = part.quantity;
@@ -27,7 +30,7 @@ export function BuyRow({part, kit, comingSoon}: {part: HeroBuildPart | null; kit
     <div className="film-caption__buy hf-buy">
       {comingSoon ? (
         <Link prefetch="intent" to="/newsletter" className="film-caption__add">
-          <Txt id="home.build_notify" fallback="Get launch news" />
+          {shortName(part.title)}: get launch news
         </Link>
       ) : part.available && total !== null && kit?.addUrl ? (
         <AddToCartButton
@@ -47,7 +50,7 @@ export function BuyRow({part, kit, comingSoon}: {part: HeroBuildPart | null; kit
         </span>
       )}
       <Link prefetch="intent" className="film-caption__link" to={part.url} aria-label={`View ${part.title}`}>
-        {part.title}
+        {comingSoon ? 'Part page' : part.title}
         <span aria-hidden="true"> →</span>
       </Link>
     </div>
