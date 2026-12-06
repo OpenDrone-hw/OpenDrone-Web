@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type {Assembly} from '~/components/hero/assets';
 import {FULL_CELL_V, hoverThrottle, motorCommand, tuningFor, type SimTuning} from './config';
 import {buildDrone, loadOwnAssembly, type Drone} from './drone';
+import {slicer, type Slicer} from './slice';
 import {Input, CAL_STEPS, defaultPadMap, isRadio, type PadMap, type AxisMap} from './input';
 import {MODES, Quad, type Mode, type Sticks} from './physics';
 import stillUrl from './still.webp';
@@ -96,7 +97,6 @@ function makeCore(shared?: THREE.WebGLRenderer): Core {
   const camera = new THREE.PerspectiveCamera(80, 16 / 9, 0.01, 1300);
   const world = buildWorld(renderer);
   scene.add(world.group);
-  scene.environment = world.env;
   scene.environmentIntensity = 0.75;
   // The model is the only lit thing: the low sun as a warm rim, a cool fill.
   const sunLight = new THREE.DirectionalLight(0xffa860, 3);
@@ -170,7 +170,7 @@ function getCore(renderer?: THREE.WebGLRenderer): Core {
 }
 let pagehideBound = false;
 
-function entryFor(c: Core, buildId: string, assets?: Assembly): DroneEntry {
+function entryFor(c: Core, buildId: string, assets?: Assembly, sl?: Slicer): DroneEntry {
   let e = c.drones.get(buildId);
   if (e && assets && e.src !== assets) {
     // The hero has a newer assembly for this build: rebuild from it.
@@ -179,8 +179,8 @@ function entryFor(c: Core, buildId: string, assets?: Assembly): DroneEntry {
   }
   if (!e) {
     const drone = assets
-      ? Promise.resolve(buildDrone(assets, true))
-      : loadOwnAssembly(tuningFor(buildId).folder, c.renderer, c.abort.signal).then((a) => buildDrone(a, false));
+      ? buildDrone(assets, true, sl)
+      : loadOwnAssembly(tuningFor(buildId).folder, c.renderer, c.abort.signal).then((a) => buildDrone(a, false, sl));
     const entry: DroneEntry = {src: assets ?? null, drone, compiled: null};
     c.drones.set(buildId, entry);
     drone.catch(() => {
@@ -191,22 +191,100 @@ function entryFor(c: Core, buildId: string, assets?: Assembly): DroneEntry {
   return e;
 }
 
-/** Loads (or takes), builds and compiles everything the sim needs for this build. Idempotent. */
+/** Bakes the sky environment once per core (the model's reflections). */
+function ensureEnv(c: Core) {
+  if (!c.scene.environment) c.scene.environment = c.world.bakeEnv();
+}
+
+/* Compiles every program the sim draws with, one object (or one material) per
+ * slice: compileAsync on the whole scene links everything in one long task. */
+async function compileSliced(c: Core, drone: Drone, s: Slicer) {
+  if (drone.pose.parent !== c.scene) c.scene.add(drone.pose);
+  const was = drone.pose.visible;
+  drone.pose.visible = true;
+  const units: THREE.Object3D[] = [];
+  const seen = new Set<THREE.Material>();
+  c.scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const m = o.material as THREE.Material;
+    if (seen.has(m)) return;
+    seen.add(m);
+    units.push(o);
+  });
+  for (const o of units) {
+    await s.next();
+    await c.renderer.compileAsync(o, c.camera, c.scene);
+  }
+  await s.next();
+  await c.renderer.compileAsync(c.postScene, c.postCam);
+  // Upload every vertex buffer now, a few meshes per slice, into a 1x1
+  // target: the first real frame would otherwise upload them all at once.
+  const tiny = new THREE.WebGLRenderTarget(1, 1);
+  const r = c.renderer;
+  const saved = r.getRenderTarget();
+  const all: THREE.Mesh[] = [];
+  c.scene.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.visible) all.push(o);
+  });
+  const culled = all.map((m) => m.frustumCulled);
+  for (const m of all) {
+    m.visible = false;
+    m.frustumCulled = false;
+  }
+  try {
+    for (let i = 0; i < all.length; ) {
+      await s.next();
+      const t0 = performance.now();
+      while (i < all.length && performance.now() - t0 < 4) {
+        all[i].visible = true;
+        r.setRenderTarget(tiny);
+        r.render(c.scene, c.camera);
+        all[i].visible = false;
+        i++;
+      }
+    }
+  } finally {
+    all.forEach((m, j) => {
+      m.visible = true;
+      m.frustumCulled = culled[j];
+    });
+    r.setRenderTarget(saved);
+    tiny.dispose();
+  }
+  drone.pose.visible = was && mounted > 0;
+}
+
+const pending = new Map<string, Promise<void>>();
+let lastSlice = 0;
+
+/** Loads (or takes), builds and compiles everything the sim needs for this build. Idempotent, time-sliced. */
 export function preloadSim(buildId: string, opts: PreloadOptions = {}): Promise<void> {
   if (typeof window === 'undefined' || !hasGpu()) return Promise.resolve();
-  const c = getCore(opts.renderer);
-  const e = entryFor(c, buildId, opts.assets);
-  e.compiled ??= (async () => {
-    const drone = await e.drone;
-    if (c !== core) return;
-    if (drone.pose.parent !== c.scene) c.scene.add(drone.pose);
-    const was = drone.pose.visible;
-    drone.pose.visible = true;
-    await c.renderer.compileAsync(c.scene, c.camera);
-    await c.renderer.compileAsync(c.postScene, c.postCam);
-    drone.pose.visible = was && mounted > 0;
-  })();
-  return e.compiled;
+  const ready = core && (!opts.renderer || core.renderer === opts.renderer) ? core.drones.get(buildId) : undefined;
+  if (ready?.compiled && (!opts.assets || ready.src === opts.assets)) return ready.compiled;
+  let p = pending.get(buildId);
+  if (p) return p;
+  p = (async () => {
+    const s = slicer();
+    await s.next();
+    const c = getCore(opts.renderer);
+    if (!c.scene.environment) {
+      // The sky's program first (the bake renders it), then the generator, then the bake.
+      await s.next();
+      await c.renderer.compileAsync(c.world.sky, c.camera, c.scene);
+      await s.next();
+      c.world.prepareEnv();
+      await s.next();
+      ensureEnv(c);
+    }
+    await s.next();
+    const e = entryFor(c, buildId, opts.assets, s);
+    e.compiled ??= e.drone.then((d) => (c === core ? compileSliced(c, d, s) : undefined));
+    await e.compiled;
+    lastSlice = s.longest;
+  })().finally(() => pending.delete(buildId));
+  pending.set(buildId, p);
+  return p;
 }
 
 /** Frees everything the sim made. A borrowed renderer and the hero's assembly are left alone. */
@@ -271,7 +349,7 @@ function idleView(quadPos: THREE.Vector3, radius: number, aspect: number, outPos
 const UP = new THREE.Vector3(0, 1, 0);
 
 /**
- * The arm view as a still (a data: URL, WebP where supported), for
+ * The arm view as a still (a data: URL, WebP where supported, 1280x800 by default), for
  * the hero's "Fly it" stop. Uses the same renderer and assets rules as mountSim.
  * Resolves null without hardware WebGL.
  */
@@ -281,52 +359,91 @@ export async function simPoster(buildId: string, opts: PreloadOptions & {width?:
   const c = core;
   if (!c) return null;
   const drone = await entryFor(c, buildId, opts.assets).drone;
-  const w = opts.width ?? 1600;
-  const h = opts.height ?? 1000;
+  const w = opts.width ?? 1280;
+  const h = opts.height ?? 800;
   const r = c.renderer;
-  const saved = {ratio: r.getPixelRatio(), size: r.getSize(new THREE.Vector2()), target: r.getRenderTarget(), tm: r.toneMapping};
-  const pos = new THREE.Vector3(START.x, drone.groundClear, START.z);
-  drone.pose.position.copy(pos);
-  drone.pose.quaternion.setFromAxisAngle(UP, IDLE_YAW);
-  drone.spin(Math.PI / 3, 0);
-  drone.pose.visible = true;
-  c.shadow.visible = true;
-  c.shadow.scale.set(drone.radius * 3.6, 1, drone.radius * 3.6);
-  c.shadow.position.set(pos.x, 0.004, pos.z);
-  (c.shadow.material as THREE.MeshBasicMaterial).opacity = 1;
-  c.camera.aspect = w / h;
-  c.camera.fov = IDLE_FOV;
-  c.camera.updateProjectionMatrix();
-  idleView(pos, drone.radius, w / h, c.camera.position, c.camera.quaternion);
-  c.camera.updateMatrixWorld();
-  c.world.sky.position.copy(c.camera.position);
+  const s = slicer();
+  await s.next();
+  // Its own small targets: the shared canvas is never resized or drawn to.
+  const sceneRT = new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType, samples: 4});
+  const outRT = new THREE.WebGLRenderTarget(w, h);
+  const savedTarget = r.getRenderTarget();
+  const savedTm = r.toneMapping;
   const pu = c.post.uniforms;
-  pu.uFade.value = 1;
-  pu.uGrain.value = 0;
-  pu.uSunVis.value = 0;
-  r.setPixelRatio(1);
-  r.setSize(w, h, false);
-  c.rt.setSize(w, h);
-  pu.uRes.value.set(w, h);
-  r.toneMapping = THREE.NoToneMapping;
-  r.setRenderTarget(c.rt);
-  r.render(c.scene, c.camera);
-  r.setRenderTarget(null);
-  r.render(c.postScene, c.postCam);
-  // Read back in the same task, before the drawing buffer is presented. A
-  // data URL, not a blob URL: the site's CSP allows data: images, not blob:.
-  let url: string | null = null;
+  const savedTex = pu.tScene.value;
+  const savedRes = (pu.uRes.value as THREE.Vector2).clone();
+  const savedGrain = pu.uGrain.value;
   try {
-    url = r.domElement.toDataURL('image/webp', 0.82);
-  } catch {
-    url = null;
+    const pos = new THREE.Vector3(START.x, drone.groundClear, START.z);
+    drone.pose.position.copy(pos);
+    drone.pose.quaternion.setFromAxisAngle(UP, IDLE_YAW);
+    drone.spin(Math.PI / 3, 0);
+    drone.pose.visible = true;
+    c.shadow.visible = true;
+    c.shadow.scale.set(drone.radius * 3.6, 1, drone.radius * 3.6);
+    c.shadow.position.set(pos.x, 0.004, pos.z);
+    (c.shadow.material as THREE.MeshBasicMaterial).opacity = 1;
+    c.camera.aspect = w / h;
+    c.camera.fov = IDLE_FOV;
+    c.camera.updateProjectionMatrix();
+    idleView(pos, drone.radius, w / h, c.camera.position, c.camera.quaternion);
+    c.camera.updateMatrixWorld();
+    c.world.sky.position.copy(c.camera.position);
+    r.toneMapping = THREE.NoToneMapping;
+    r.setRenderTarget(sceneRT);
+    r.render(c.scene, c.camera);
+    r.setRenderTarget(savedTarget);
+    await s.next();
+    pu.tScene.value = sceneRT.texture;
+    pu.uRes.value.set(w, h);
+    pu.uGrain.value = 0;
+    pu.uSunVis.value = 0;
+    pu.uFade.value = 1;
+    r.setRenderTarget(outRT);
+    r.render(c.postScene, c.postCam);
+    r.setRenderTarget(savedTarget);
+    pu.tScene.value = savedTex;
+    pu.uRes.value.copy(savedRes);
+    pu.uGrain.value = savedGrain;
+    r.toneMapping = savedTm;
+    drone.pose.visible = mounted > 0;
+    const px = new Uint8Array(w * h * 4);
+    await r.readRenderTargetPixelsAsync(outRT, 0, 0, w, h, px);
+    await s.next();
+    // Rows come back bottom up; flip into an image, a band at a time.
+    const img = new ImageData(w, h);
+    const row = w * 4;
+    for (let y = 0; y < h; y++) {
+      img.data.set(px.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+      if ((y & 63) === 63) await s.check();
+    }
+    await s.next();
+    let blob: Blob | null = null;
+    if (typeof OffscreenCanvas !== 'undefined') {
+      const oc = new OffscreenCanvas(w, h);
+      oc.getContext('2d')!.putImageData(img, 0, 0);
+      await s.next();
+      blob = await oc.convertToBlob({type: 'image/webp', quality: 0.82});
+    } else {
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      cv.getContext('2d')!.putImageData(img, 0, 0);
+      await s.next();
+      blob = await new Promise<Blob | null>((res) => cv.toBlob(res, 'image/webp', 0.82));
+    }
+    if (!blob) return null;
+    // A data: URL, not a blob: URL: the site's CSP allows data: images only.
+    return await new Promise<string | null>((res) => {
+      const fr = new FileReader();
+      fr.onload = () => res(typeof fr.result === 'string' ? fr.result : null);
+      fr.onerror = () => res(null);
+      fr.readAsDataURL(blob);
+    });
+  } finally {
+    sceneRT.dispose();
+    outRT.dispose();
   }
-  drone.pose.visible = mounted > 0;
-  r.setRenderTarget(saved.target);
-  r.setPixelRatio(saved.ratio);
-  r.setSize(saved.size.x, saved.size.y, false);
-  r.toneMapping = saved.tm;
-  return url;
 }
 
 export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): void} {
@@ -437,6 +554,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
   mounted++;
   const shareOpts: PreloadOptions = {renderer: opts.renderer, assets: opts.assets};
   const k = getCore(opts.renderer);
+  ensureEnv(k);
   void preloadSim(opts.buildId, shareOpts);
   const {renderer, scene, camera, world, rt, post} = k;
   const pu = post.uniforms;
@@ -1208,6 +1326,7 @@ export function mountSim(container: HTMLElement, opts: SimOptions): {dispose(): 
         hover: hoverThrottle(t),
         spinners: drone?.spinners,
         mountMs,
+        lastSlice,
         mem: {...renderer.info.memory, programs: renderer.info.programs?.length ?? 0},
         heapMB: Math.round(((performance as unknown as {memory?: {usedJSHeapSize: number}}).memory?.usedJSHeapSize ?? 0) / 1048576),
         touch: {...input.touch},

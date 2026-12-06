@@ -93,7 +93,18 @@ export default function SimLab() {
     const go = () =>
       void import('~/components/hero-final/sim').then(async (m) => {
         mod.current = m;
-        if (new URLSearchParams(location.search).has('shared') && heroBox.current) {
+        const q = new URLSearchParams(location.search);
+        if (q.has('manual')) {
+          // Dev: the test drives preload and poster itself (long-task checks).
+          const sh = q.has('shared') && heroBox.current ? await fakeHero(buildId, heroBox.current) : null;
+          if (sh) shared.current = sh;
+          (window as unknown as {__lab?: unknown}).__lab = {
+            preload: () => m.preloadSim(buildId, sh ?? {}),
+            poster: () => m.simPoster(buildId, sh ?? {}),
+          };
+          return;
+        }
+        if (q.has('shared') && heroBox.current) {
           shared.current = await fakeHero(buildId, heroBox.current);
           await m.preloadSim(buildId, shared.current);
         } else await m.preloadSim(buildId);
