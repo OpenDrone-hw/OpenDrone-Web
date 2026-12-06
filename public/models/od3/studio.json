@@ -87,7 +87,7 @@
     {
       "id": "motor",
       "title": "OpenMotor",
-      "note": "OEM · 1604 · 2850KV",
+      "note": "OEM · 1604 · 4S · 3800KV",
       "select": {
         "group": "motor"
       },
