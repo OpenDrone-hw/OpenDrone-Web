@@ -23,10 +23,16 @@ export type SimHost = {renderer: THREE.WebGLRenderer; assembly: Assembly | null;
  * film's own renderer and model, then the poster for the last stop (the sim's
  * first frame), rendered only while the film is at rest.
  */
-export function warmSim(buildId: string, host: SimHost | null, onPoster?: (url: string) => void) {
+export function warmSim(buildId: string, host: SimHost | null, onPoster?: (url: string) => void, posterOk: () => boolean = () => true) {
   const idle = (fn: () => void, t = 6000) => ('requestIdleCallback' in window ? requestIdleCallback(fn, {timeout: t}) : setTimeout(fn, 1500));
   const share = () => (host ? {renderer: host.renderer, assets: host.assembly ?? undefined} : {});
   const poster = (m: SimModule, tries = 0) => {
+    // The sim clones the film's model as it is dressed: the poster waits for a
+    // stop where the drone is solid (the kit), and for the film to be at rest.
+    if (!posterOk()) {
+      setTimeout(() => poster(m, tries), 500);
+      return;
+    }
     if (host?.busy && tries < 40) {
       setTimeout(() => idle(() => poster(m, tries + 1), 2000), 500);
       return;

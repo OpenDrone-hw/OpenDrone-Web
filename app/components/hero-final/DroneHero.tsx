@@ -71,6 +71,8 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   const [forceStatic, setForceStatic] = useState(false);
   const [testHook, setTestHook] = useState(false);
   const [active, setActive] = useState(0);
+  const activeRef = useRef(0);
+  activeRef.current = active;
   const reduced = useSyncExternalStore(subReduced, () => matchMedia('(prefers-reduced-motion: reduce)').matches, () => false);
   const phone = useSyncExternalStore(subPhone, () => matchMedia(PHONE_QUERY).matches, () => false);
   const comingSoon = useRouteLoaderData<typeof RootLoader>('root')?.comingSoon ?? true;
@@ -193,7 +195,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
         return;
       }
       warmed.current = model;
-      const run = () => warmSim(model, e, setPoster);
+      const run = () => warmSim(model, e, setPoster, () => activeRef.current >= KIT);
       if ('requestIdleCallback' in window) requestIdleCallback(run, {timeout: 3000});
       else run();
     };
