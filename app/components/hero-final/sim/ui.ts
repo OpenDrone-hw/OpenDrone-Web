@@ -45,7 +45,7 @@ const CSS = /* css */ `
 .sim-card h3{margin:0 0 .4rem;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--color-gold,#fbb600)}
 .sim-card dl{display:grid;grid-template-columns:auto 1fr;gap:.15rem .8rem;margin:0}
 .sim-card dt{font-weight:700;white-space:nowrap}.sim-card dd{margin:0;color:rgb(246 243 236/.75)}
-.sim-card p{margin:.5rem 0 0;color:rgb(246 243 236/.6)}
+.sim-card p{margin:.5rem 0 0;font-size:.72rem;line-height:1.45;color:rgb(246 243 236/.6)}
 .sim-card .sim-btn{margin-top:.6rem;font-size:.7rem}
 .sim-pad{position:absolute;inset:0;display:grid;place-items:center;background:rgb(11 10 9/.55);pointer-events:auto}
 .sim-pad[hidden]{display:none}

@@ -217,16 +217,17 @@ export type Gate = {
   dir: 1 | -1;
 };
 
-/** Inner opening (a MultiGP-size 1.5 m gate, a little roomier) and pipe thickness. */
+/** Inner opening (a MultiGP-size 1.5 m gate, a little roomier) and pipe thickness.
+ *  A ground gate (centre 1.0) has its bottom pipe on the ground. */
 export const GATE_OPEN = 1.7;
 const PIPE = 0.14;
 
 export const GATES: Gate[] = [
-  {c: [0, 1.5, -14], axis: 'z', dir: -1},
-  {c: [0, 1.35, -57.5], axis: 'z', dir: -1},
-  {c: [33.5, 1.4, -95.5], axis: 'x', dir: 1},
-  {c: [52, 8, -58], axis: 'z', dir: 1},
-  {c: [18, 2.2, 10], axis: 'x', dir: -1},
+  {c: [0, 1.0, -14], axis: 'z', dir: -1},
+  {c: [0, 1.25, -57.5], axis: 'z', dir: -1},
+  {c: [33.5, 1.0, -95.5], axis: 'x', dir: 1},
+  {c: [52, 7, -58], axis: 'z', dir: 1},
+  {c: [18, 1.0, 10], axis: 'x', dir: -1},
 ];
 
 /** Where the quad sits before arming, and its heading (0 = facing -z). */
