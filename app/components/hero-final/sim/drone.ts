@@ -38,6 +38,8 @@ export type Drone = {
   groundClear: number;
   /** Half the model's largest horizontal extent, metres. */
   radius: number;
+  /** The model's box in body space. */
+  box: THREE.Box3;
   /** Names of the parts that turn with the props (for tests). */
   spinners: string[];
   /** Turns the rotors to angle (radians) and blends the blades into discs (0..1). */
@@ -227,6 +229,8 @@ export async function buildDrone(asm: Assembly, shared: boolean, s: Slicer = sli
   }
   const qa = new THREE.Quaternion();
   const tmp = new THREE.Vector3();
+  pose.updateMatrixWorld(true);
+  const bodyBox = new THREE.Box3().setFromObject(pose);
 
   return {
     pose,
@@ -234,6 +238,7 @@ export async function buildDrone(asm: Assembly, shared: boolean, s: Slicer = sli
     eye,
     groundClear,
     radius,
+    box: bodyBox,
     spinners: spinners.map((s) => s.node.name || '?'),
     spin(angle, blur) {
       for (const s of spinners) {
