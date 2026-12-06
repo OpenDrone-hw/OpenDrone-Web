@@ -8,6 +8,7 @@
 // bound and untouched silkscreen on boards, reorder, quantize, meshopt).
 import {makeIO} from './io.mjs';
 import {mergePrimitives} from './merge-primitives.mjs';
+import {rigMotors} from './spin-rig.mjs';
 import {dedup, weld, prune, meshopt, simplifyPrimitive, quantize, reorder, cloneDocument} from '@gltf-transform/functions';
 import {MeshoptEncoder, MeshoptSimplifier} from 'meshoptimizer';
 import {readFileSync, writeFileSync, mkdirSync, statSync} from 'node:fs';
@@ -68,6 +69,8 @@ for (const cid of chunkIds) {
   }, dedup());
   await clone.transform(reorder({encoder: MeshoptEncoder}), quantize({quantizePosition: hiRes ? 16 : 14, quantizeNormal: 10, quantizeTexcoord: 12}));
   await clone.transform(meshopt({encoder: MeshoptEncoder, level: 'high', quantizePosition: hiRes ? 16 : 14}));
+  // Which motor bodies turn with the prop (extras.rotor on each motor node).
+  if (cid === 'drive') rigMotors(clone);
   const file = `${cid}.glb`;
   await io.write(join(OUT, file), clone);
   let verts = 0;

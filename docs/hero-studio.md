@@ -11,7 +11,8 @@ assembly.pkl  (every distinct part meshed once, every occurrence placed, CAD col
       |  scripts/hero-assets/explode/build_explode.py    (units, assembly order, moves)
       v
 raw.glb + explode.json      (one named node per part; label, kind, timed moves, beat groups)
-      |  scripts/hero-assets/compress-explode.mjs        (weld, simplify, meshopt, split)
+      |  scripts/hero-assets/compress-explode.mjs        (weld, simplify, meshopt, split;
+      |                                                   spin-rig.mjs marks each motor's rotor bodies)
       v
 public/models/od3|od5/  frame.glb drive.glb video.glb board-*.glb chunks.json explode.json
                         + studio.json (beat copy)
@@ -37,8 +38,8 @@ wheel.
 
 Every part moves on a critically damped spring toward where the film wants it, so
 parts gather speed and settle with their weight, heavy plates slower than screws,
-with no bounce. Two shots play one piece of business on arrival: the motor turns
-half a turn, and the frame slides each arm out and back and opens its gold side
+with no bounce. Two shots play one piece of business on arrival: the motor's rotor
+(bell, prop, prop nut) turns once on its shaft, and the frame slides each arm out and back and opens its gold side
 plates. When nothing moves, nothing renders.
 
 Each drone has its own film: `public/models/<folder>/studio.json` holds its beat
@@ -77,6 +78,21 @@ fails (load error, lost context), the static homepage shows instead. Deep links
 
 `?herotest` exposes `window.__film` with `go(p)` (playhead 0..1) and `shot(id)`, for
 screenshots.
+
+## Rotors
+
+Each motor node carries `extras.rotor`: the names of its bodies that turn with the prop
+(bell, magnets, shaft), written by `spin-rig.mjs` from the geometry in the motor's own
+frame (every body from the gold bell's lowest point up, plus a thin body reaching above
+the bell: the shaft). The vendor models split the motor differently per size, so the
+rule is geometric, not by name. The node tree is unchanged (the product page's motor
+viewer still explodes body by body); the loader groups those bodies into `unit.bell`
+and builds `assembly.rotors`: per motor its shaft, the bell, the prop nearest the shaft,
+the prop nut, and the screws anchored to the motor above its middle (the 3" prop
+screws). `spinPart` / `spinRotors` turn them as one; `HeroFilm` spins them in the motor
+test and the motor close-up. To mark already compressed chunks without re-encoding them:
+`node spin-rig.mjs ../../public/models/od5/drive.glb` (patches only the JSON chunk; then
+update `bytes` in `chunks.json`).
 
 ## How the explode is computed
 
