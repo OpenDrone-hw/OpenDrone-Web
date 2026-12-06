@@ -1,4 +1,4 @@
-import {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
+import {Suspense, lazy, memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 import {useRouteLoaderData} from 'react-router';
 import type {loader as RootLoader} from '~/root';
 import {Link} from '~/components/nav';
@@ -80,6 +80,9 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   const setSize = useCallback((s: string) => setPicked(droneBySize(s)?.id ?? DEFAULT_DRONE.id), []);
   const picker = !fixed;
   const kit = useMemo(() => heroBuilds.find((b) => b.size === size) ?? null, [heroBuilds, size]);
+  // The kit list and the captions do not re-render on a stop change: only the
+  // two captions whose state flips do (React work stays out of the move).
+  const kitList = useMemo(() => <Kit build={kit} />, [kit]);
   useEffect(() => setPoster(null), [model]);
   const cover = coverCopy(model);
   const buy = buyCopy(model);
@@ -409,31 +412,9 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
           </div>
 
           {/* One caption per story stop. */}
-          {STOPS.map((s, i) => {
-            const c = copyFor(model, s.id);
-            if (!c) return null;
-            const on = i === active;
-            return (
-              <section key={s.id} className={`hf-caption${on ? ' is-on' : ''}`} aria-hidden={!on} inert={!on} aria-label={c.headline}>
-                <p className="film-caption__eyebrow">{c.eyebrow}</p>
-                <h2 className="hf-caption__title" tabIndex={-1}>
-                  {c.headline}
-                </h2>
-                <p className="hf-caption__line">{c.line}</p>
-                {c.chips?.length ? (
-                  <ul className="hf-chips">
-                    {c.chips.map((chip, j) => (
-                      <li key={chip} style={{'--i': j} as React.CSSProperties}>
-                        {chip}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-                {c.note ? <p className="film-caption__note">{c.note}</p> : null}
-                <BuyRow part={partFor(kit, s.role)} kit={kit} comingSoon={comingSoon} />
-              </section>
-            );
-          })}
+          {STOPS.map((s, i) => (
+            <Caption key={s.id} model={model} stop={s} on={i === active} kit={kit} comingSoon={comingSoon} />
+          ))}
 
           <ImuInset ref={imu} label="BMI270 gyro: one MEMS cell per axis" />
           <CommutationInset ref={comm} title={`${esc}, one channel`} mcu="AT32" driver="NSG2065" />
@@ -477,7 +458,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
             </h2>
             {picker ? <Picker size={size} onSize={setSize} className="film-end__sizes" /> : null}
             <div className={`film-end__kit hero-buy--guide${comingSoon ? ' hf-soon' : ''}`} data-own-wheel="">
-              <Kit build={kit} />
+              {kitList}
             </div>
             <ul className="hf-end__notes">
               <li>{buy.motorOem}</li>
@@ -500,3 +481,29 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   );
 }
 
+
+/** One stop's caption; memoised, so a stop change re-renders only the two that flip. */
+const Caption = memo(function Caption({model, stop, on, kit, comingSoon}: {model: string; stop: (typeof STOPS)[number]; on: boolean; kit: HeroBuild | null; comingSoon: boolean}) {
+  const c = copyFor(model, stop.id);
+  if (!c) return null;
+  return (
+    <section className={`hf-caption${on ? ' is-on' : ''}`} aria-hidden={!on} inert={!on} aria-label={c.headline}>
+      <p className="film-caption__eyebrow">{c.eyebrow}</p>
+      <h2 className="hf-caption__title" tabIndex={-1}>
+        {c.headline}
+      </h2>
+      <p className="hf-caption__line">{c.line}</p>
+      {c.chips?.length ? (
+        <ul className="hf-chips">
+          {c.chips.map((chip, j) => (
+            <li key={chip} style={{'--i': j} as React.CSSProperties}>
+              {chip}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {c.note ? <p className="film-caption__note">{c.note}</p> : null}
+      <BuyRow part={partFor(kit, stop.role)} kit={kit} comingSoon={comingSoon} />
+    </section>
+  );
+});
