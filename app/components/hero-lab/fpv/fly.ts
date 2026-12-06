@@ -1,7 +1,10 @@
 import * as THREE from 'three';
+import {loadAssembly, type Assembly} from '~/components/hero/assets';
 
 /*
- * The flight. A procedural dusk: shader sky, a field, a treeline, an abandoned
+ * The flight, and the drone in it. A buddy's OpenDrone (the real model, from
+ * public/models) sits on a concrete block in front of the goggles; arming
+ * lifts it off and the camera chases it through the bando. A procedural dusk: shader sky, a field, a treeline, an abandoned
  * concrete skeleton (the "bando") built from boxes, and grass at the quad's feet.
  * No downloaded assets. One post pass is the FPV lens: barrel distortion,
  * vignette, a little chroma at the edges and sensor grain.
@@ -37,31 +40,42 @@ type Key = {t: number; p: [number, number, number]; still?: boolean};
  * facing -z. The bando's first floor is flown at y 5, between column lines
  * x -4 and 4 (see buildBando). */
 const PATH: Key[] = [
-  {t: 0, p: [0, 0.16, 0], still: true},
-  {t: 1.15, p: [0, 0.16, 0], still: true},
-  {t: 1.7, p: [0, 2.6, -1.2]},
-  {t: 2.55, p: [0, 17, -8]},
-  {t: 3.45, p: [0, 13, -27]},
-  {t: 4.25, p: [0, 5.3, -46]},
-  {t: 4.75, p: [0, 5.0, -56]},
-  {t: 5.25, p: [0, 5.0, -66]},
-  {t: 5.75, p: [0.8, 5.3, -76]},
-  {t: 6.55, p: [6, 7.5, -90]},
-  {t: 7.3, p: [13, 3.2, -104]},
-  {t: 8.0, p: [18, 2.0, -123]},
-  {t: 8.7, p: [20.5, 2.3, -146]},
+  {t: 0, p: [0, 0.22, 0], still: true},
+  {t: 1.15, p: [0, 0.22, 0], still: true},
+  {t: 1.7, p: [0, 2.4, -1.4]},
+  {t: 2.45, p: [0, 9, -7.5]},
+  {t: 3.25, p: [0, 8.6, -24]},
+  {t: 4.0, p: [0, 5.3, -44]},
+  {t: 4.5, p: [0, 5.0, -55]},
+  {t: 5.0, p: [0, 5.0, -66]},
+  {t: 5.5, p: [0.8, 5.3, -76]},
+  {t: 6.3, p: [5, 7.2, -89]},
+  {t: 7.0, p: [10, 6, -101]},
 ];
-export const FLIGHT_SECONDS = PATH[PATH.length - 1].t;
+/* The buddy drone: parked on the block, it lifts first and yaws away, then
+ * holds a chase distance ahead of the camera along the same line. */
+const REST: [number, number, number] = [0.02, 0, -0.56];
+const BUDDY: Key[] = [
+  {t: 0, p: REST, still: true},
+  {t: 0.55, p: REST, still: true},
+  {t: 1.0, p: [0.05, 0.55, -1.6]},
+  {t: 1.5, p: [0, 1.7, -3.4]},
+  {t: 2.0, p: [0, 4.6, -6.4]},
+];
+const CHASE = new THREE.Vector3(0, 0.8, -2.3);
+const CHASE_LEAD = 0.05;
+/** The hard cut, just after the quads clear the bando. */
+export const FLIGHT_SECONDS = 5.6;
 const ARM_SECONDS = PATH[1].t;
 const UPTILT = THREE.MathUtils.degToRad(30);
-const REST_NOSE_DOWN = THREE.MathUtils.degToRad(8);
+/** Parked, the camera looks down at the quad on the slab; it tilts up as it lifts. */
+const REST_NOSE_DOWN = THREE.MathUtils.degToRad(37);
 const DRAG = 0.18;
 const G = 9.81;
 const HZ = 120;
 
 /** Cubic Hermite through the keys, tangents Catmull-Rom in time. */
-function pathAt(t: number, out: THREE.Vector3) {
-  const k = PATH;
+function hermite(k: Key[], t: number, out: THREE.Vector3) {
   let i = 0;
   while (i < k.length - 2 && t > k[i + 1].t) i++;
   const a = k[i];
@@ -92,14 +106,35 @@ function pathAt(t: number, out: THREE.Vector3) {
   const v = [0, 1, 2].map((d) => h00 * a.p[d] + h10 * h * ma[d] + h01 * b.p[d] + h11 * h * mb[d]);
   return out.set(v[0], v[1], v[2]);
 }
+const pathAt = (t: number, out: THREE.Vector3) => hermite(PATH, t, out);
+const chaseTmp = new THREE.Vector3();
+function buddyAt(t: number, out: THREE.Vector3) {
+  hermite(BUDDY, t, out);
+  const k = THREE.MathUtils.smoothstep(t, 1.3, 1.9);
+  if (k > 0) out.lerp(pathAt(t + CHASE_LEAD, chaseTmp).add(CHASE), k);
+  return out;
+}
 
 type Sample = {pos: THREE.Vector3; quat: THREE.Quaternion; speed: number; thr: number; roll: number; pitch: number};
 
-/** The flight sampled at HZ: position and camera orientation per sample. */
-export function solveFlight(): Sample[] {
+type SolveOpts = {
+  /** Camera uptilt over time; 0 gives the craft's own attitude. */
+  uptilt: (t: number) => number;
+  heading0: THREE.Vector3;
+  /** A heading the craft yaws to regardless of travel (the buddy turning away). */
+  yawTo?: (t: number) => THREE.Vector3 | null;
+};
+
+/** A craft flying a path, sampled at HZ: position and orientation per sample. */
+export function solveFlight(posAt: (t: number, out: THREE.Vector3) => THREE.Vector3 = pathAt, opts?: SolveOpts): Sample[] {
+  const o: SolveOpts = opts ?? {
+    // Parked, the quad sits nose-down in the grass; it levels as it lifts.
+    uptilt: (t) => UPTILT - REST_NOSE_DOWN * (1 - THREE.MathUtils.smoothstep(t, 1.0, 1.7)),
+    heading0: new THREE.Vector3(0, 0, -1),
+  };
   const n = Math.ceil(FLIGHT_SECONDS * HZ) + 1;
   const dt = 1 / HZ;
-  const pos = Array.from({length: n}, (_, i) => pathAt(i * dt, new THREE.Vector3()));
+  const pos = Array.from({length: n}, (_, i) => posAt(i * dt, new THREE.Vector3()));
   const vel = pos.map((_, i) => {
     const a = pos[Math.max(0, i - 1)];
     const b = pos[Math.min(n - 1, i + 1)];
@@ -129,7 +164,7 @@ export function solveFlight(): Sample[] {
   });
 
   const out: Sample[] = [];
-  const heading = new THREE.Vector3(0, 0, -1);
+  const heading = o.heading0.clone().normalize();
   const T = new THREE.Vector3();
   const f = new THREE.Vector3();
   const r = new THREE.Vector3();
@@ -159,12 +194,12 @@ export function solveFlight(): Sample[] {
     T.normalize();
     // Yaw follows where it travels, with a bias forward so a hover holds heading.
     hv.set(vel[i].x, 0, vel[i].z);
-    const want = hv.addScaledVector(heading, 1.5).normalize();
-    heading.lerp(want, 1 - Math.exp(-dt * 8)).normalize();
+    const forced = o.yawTo?.(t) ?? null;
+    const want = forced ? forced.clone() : hv.addScaledVector(heading, 1.5).normalize();
+    heading.lerp(want, 1 - Math.exp(-dt * (forced ? 3.2 : 8))).normalize();
     f.copy(heading).addScaledVector(T, -heading.dot(T)).normalize();
     r.crossVectors(f, T).normalize();
-    // Parked, the quad sits nose-down in the grass; it levels as it lifts.
-    const up = UPTILT - REST_NOSE_DOWN * (1 - THREE.MathUtils.smoothstep(t, 1.0, 1.7));
+    const up = o.uptilt(t);
     cf.copy(f).multiplyScalar(Math.cos(up)).addScaledVector(T, Math.sin(up));
     cu.copy(T).multiplyScalar(Math.cos(up)).addScaledVector(f, -Math.sin(up));
     m.makeBasis(r, cu, cf.clone().negate());
@@ -204,8 +239,8 @@ vec3 skyCol(vec3 d){
   // The sky is brighter all round the sun, and the horizon band warmer there.
   float az = max(dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(uSun.x, 0., uSun.z))), 0.);
   c *= .55 + .45 * pow(az, 2.);
-  c += vec3(1., .55, .22) * pow(s, 5.) * .55;
-  c += vec3(1., .78, .5) * pow(s, 60.) * .8;
+  c += vec3(1., .55, .22) * pow(s, 4.) * .6;
+  c += vec3(1., .78, .5) * pow(s, 40.) * 1.1;
   return c;
 }
 vec3 hazeCol(vec3 d){
@@ -269,15 +304,20 @@ void main(){
   vec3 c = mix(grass, dry, smoothstep(.45, .75, big) * .8);
   // Mown rows across the field, faint.
   c *= .9 + .1 * smoothstep(-.4, .4, sin(p.x * .55 + big * 3.));
-  c *= .85 + .3 * fine * (1. - smoothstep(10., 40., length(vW - cameraPosition)));
+  float dc = length(vW - cameraPosition);
+  c *= .92 + .14 * fine * (1. - smoothstep(10., 40., dc));
+  // Close to the lens: mottled grass, fading out before it can alias.
+  float near = 1. - smoothstep(1.5, 7., dc);
+  float tuft = vnoise(p * 9.) * .6 + vnoise(p * 31.) * .4;
+  c *= mix(1., .62 + .7 * tuft, near);
   // A track worn toward the bando.
   float track = 1. - smoothstep(.6, 1.6, abs(p.x - sin(p.y * .05) * 2.));
   c = mix(c, vec3(.3, .25, .19), track * smoothstep(-2., -10., p.y) * (1. - smoothstep(-48., -54., p.y)) * .7);
   vec3 V = normalize(vW - cameraPosition);
   float back = pow(max(dot(normalize(vec3(V.x, 0., V.z)), normalize(vec3(uSun.x, 0., uSun.z))), 0.), 4.);
-  vec3 light = vec3(.42, .36, .42) + vec3(1., .62, .3) * (.32 + .9 * back * (.4 + .6 * mid));
+  vec3 light = vec3(.34, .29, .36) + vec3(1., .62, .3) * (.24 + .8 * back * (.5 + .5 * mid));
   c *= light;
-  gl_FragColor = vec4(fogIt(c, vW, .0055), 1.);
+  gl_FragColor = vec4(fogIt(c, vW, .0068), 1.);
 }`;
 
 const concreteFrag = /* glsl */ `
@@ -299,7 +339,7 @@ void main(){
   vec3 V = normalize(cameraPosition - vW);
   float rim = pow(1. - max(dot(n, V), 0.), 3.) * max(dot(-V, uSun), 0.);
   c += vec3(1., .55, .25) * rim * .35;
-  gl_FragColor = vec4(fogIt(c, vW, .0055), 1.);
+  gl_FragColor = vec4(fogIt(c, vW, .0062), 1.);
 }`;
 
 /* Silhouettes: trees and the far treeline, nearly black, lifted by haze. */
@@ -309,11 +349,11 @@ ${NOISE}
 ${ATMOS}
 void main(){
   vec3 n = normalize(vN);
-  vec3 c = vec3(.03, .04, .03) * (1. + .6 * max(n.y, 0.));
+  vec3 c = vec3(.018, .02, .02);
   vec3 V = normalize(cameraPosition - vW);
-  float rim = pow(1. - max(dot(n, V), 0.), 2.) * max(dot(-V, uSun), 0.);
-  c += vec3(.9, .45, .18) * rim * .25;
-  gl_FragColor = vec4(fogIt(c, vW, .006), 1.);
+  float rim = pow(1. - max(dot(n, V), 0.), 3.) * max(dot(-V, uSun), 0.);
+  c += vec3(.9, .45, .18) * rim * .18;
+  gl_FragColor = vec4(fogIt(c, vW, .0065), 1.);
 }`;
 
 const treelineFrag = /* glsl */ `
@@ -322,31 +362,12 @@ uniform float uLayer;
 ${NOISE}
 ${ATMOS}
 void main(){
-  float ang = atan(vW.z, vW.x);
-  float h = 6. + 22. * fbm(vec2(ang * (18. + uLayer * 9.), uLayer * 7.)) + 9. * vnoise(vec2(ang * 160., uLayer));
+  // Seamless round the ring: noise read on a circle, not on the angle.
+  vec2 dir = normalize(vW.xz);
+  float h = 4. + 16. * fbm(dir * (5. + uLayer * 3.) + uLayer * 7.);
   if (vW.y > h) discard;
-  vec3 c = vec3(.025, .03, .03);
-  gl_FragColor = vec4(fogIt(c, vW, .0042 + uLayer * .0012), 1.);
-}`;
-
-const grassVert = /* glsl */ `
-varying vec3 vW; varying float vH;
-void main(){
-  vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.);
-  vW = wp.xyz;
-  vH = position.y;
-  gl_Position = projectionMatrix * viewMatrix * wp;
-}`;
-const grassFrag = /* glsl */ `
-varying vec3 vW; varying float vH;
-${NOISE}
-${ATMOS}
-void main(){
-  vec3 V = normalize(vW - cameraPosition);
-  float back = pow(max(dot(V, uSun), 0.), 3.);
-  vec3 c = mix(vec3(.05, .06, .02), vec3(.16, .14, .05), vH);
-  c += vec3(1., .6, .25) * back * vH * .9;
-  gl_FragColor = vec4(fogIt(c, vW, .0055), 1.);
+  vec3 c = vec3(.02, .022, .025);
+  gl_FragColor = vec4(fogIt(c, vW, .0036 + uLayer * .0011), 1.);
 }`;
 
 const postVert = /* glsl */ `
@@ -354,6 +375,7 @@ varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 const postFrag = /* glsl */ `
 uniform sampler2D tScene; uniform vec2 uRes; uniform float uTime; uniform float uGrain; uniform float uK;
+uniform vec2 uSunUv; uniform float uSunVis;
 varying vec2 vUv;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
@@ -371,11 +393,16 @@ void main(){
   c.r = texture2D(tScene, .5 + dd + ca).r;
   c.g = texture2D(tScene, .5 + dd).g;
   c.b = texture2D(tScene, .5 + dd - ca).b;
+  // The low sun blooms on the small sensor: a soft glare and a faint streak.
+  vec2 sd = (vUv - uSunUv) * vec2(aspect, 1.);
+  float sr = length(sd);
+  c += vec3(1., .62, .3) * uSunVis * (.32 * exp(-sr * 5.) + .5 * exp(-sr * 22.));
+  c += vec3(1., .7, .4) * uSunVis * .06 * exp(-abs(sd.y) * 90.) * exp(-abs(sd.x) * 2.5);
   // Lens falloff and a touch of contrast, the way small FPV sensors render dusk.
   float vig = 1. - .55 * pow(r2 / R2, 1.4);
   c *= vig;
   c = clamp(c, 0., 1.);
-  c = mix(c, c * c * (3. - 2. * c), .25);
+  c = mix(c, c * c * (3. - 2. * c), .2);
   c += (h(vUv * uRes + uTime) - .5) * uGrain;
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -439,9 +466,26 @@ function buildBando(): Box[] {
 
 export type Fly = {
   renderStill(): void;
+  /** Loads a drone's model as the buddy quad (od5, od3); the previous one goes. */
+  setModel(folder: string): void;
   play(onTick: (t: Telemetry) => void, onEnd: () => void): void;
   dispose(): void;
 };
+
+/* The model's PBR materials render into the linear target with no tone
+ * mapping; the rest of the scene is authored in display space. This brings
+ * the drone into the same space: a soft shoulder, then gamma. */
+function toDisplay(m: THREE.Material): THREE.Material {
+  const c = m.clone();
+  c.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      '#include <dithering_fragment>\n  { vec3 x = gl_FragColor.rgb * 1.25; x = x / (1. + .42 * x); gl_FragColor.rgb = pow(clamp(x, 0., 1.), vec3(1. / 2.2)); }',
+    );
+  };
+  c.customProgramCacheKey = () => 'fpv-display';
+  return c;
+}
 
 export function createFly(host: HTMLElement): Fly {
   const renderer = new THREE.WebGLRenderer({antialias: false, alpha: false, powerPreference: 'high-performance'});
@@ -451,8 +495,8 @@ export function createFly(host: HTMLElement): Fly {
   host.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(74, 1, 0.03, 1200);
-  const sun = new THREE.Vector3(0.28, 0.035, -1).normalize();
+  const camera = new THREE.PerspectiveCamera(74, 1, 0.02, 1200);
+  const sun = new THREE.Vector3(0.22, 0.04, -1).normalize();
   const uSun = {value: sun};
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
@@ -463,24 +507,39 @@ export function createFly(host: HTMLElement): Fly {
   };
 
   const skyGeo = new THREE.SphereGeometry(1000, 48, 24);
-  const sky = new THREE.Mesh(skyGeo, mat(skyFrag));
-  (sky.material as THREE.ShaderMaterial).side = THREE.BackSide;
-  (sky.material as THREE.ShaderMaterial).depthWrite = false;
+  const skyMat = mat(skyFrag);
+  skyMat.side = THREE.BackSide;
+  skyMat.depthWrite = false;
+  const sky = new THREE.Mesh(skyGeo, skyMat);
   sky.renderOrder = -10;
   scene.add(sky);
+
+  // The drone is lit by this same dusk: an environment made from the sky.
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(skyGeo, skyMat));
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(envScene, 0.02);
+  pmrem.dispose();
+  scene.environment = env.texture;
+  scene.environmentIntensity = 0.7;
+  // The sun as a warm rim from ahead, and a soft fill from the dark sky behind.
+  const sunLight = new THREE.DirectionalLight(0xffa860, 3.2);
+  sunLight.position.copy(sun).multiplyScalar(10);
+  const fill = new THREE.DirectionalLight(0xd8d2e0, 2.6);
+  fill.position.set(-0.4, 0.8, 1);
+  scene.add(sunLight, fill);
 
   const groundGeo = new THREE.PlaneGeometry(2400, 2400, 1, 1);
   const ground = new THREE.Mesh(groundGeo, mat(groundFrag));
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
-  for (const [i, r] of [380, 560].entries()) {
+  for (const [i, r] of [300, 430, 620].entries()) {
     const g = new THREE.CylinderGeometry(r, r, 60, 256, 1, true);
     g.translate(0, 30, 0);
     const m = mat(treelineFrag, {uLayer: {value: i}});
     m.side = THREE.BackSide;
-    const line = new THREE.Mesh(g, m);
-    scene.add(line);
+    scene.add(new THREE.Mesh(g, m));
     geos.push(g);
   }
 
@@ -488,64 +547,113 @@ export function createFly(host: HTMLElement): Fly {
   const bando = boxes(buildBando(), concrete);
   scene.add(bando);
 
-  // Trees: clumps of low-poly spheres on trunks, scattered off the flight line.
+  // Poplars: a few tall, smooth silhouettes, kept off the flight line.
   const treeMat = mat(treeFrag);
-  const crown = new THREE.IcosahedronGeometry(1, 1);
+  const crown = new THREE.SphereGeometry(1, 24, 16);
   const rnd = (() => {
-    let s = 7;
+    let s = 11;
     return () => ((s = (s * 16807) % 2147483647) / 2147483647);
   })();
-  const spots: Array<[number, number, number]> = [];
-  for (let i = 0; i < 46; i++) {
-    const a = rnd() * Math.PI * 2;
-    const d = 70 + rnd() * 190;
-    const x = Math.cos(a) * d;
-    const z = Math.sin(a) * d - 60;
-    // Keep the flight corridor and the view of the bando clear.
-    if (Math.abs(x - z * -0.2) < 30 && z < 20 && z > -170) continue;
-    spots.push([x, z, 6 + rnd() * 9]);
-  }
-  const crowns = new THREE.InstancedMesh(crown, treeMat, spots.length * 3);
+  const spots: Array<[number, number, number]> = [
+    [-34, -88, 17], [-26, -96, 14], [-40, -110, 19], [26, -64, 15], [33, -70, 18],
+    [52, -120, 16], [-62, -70, 13], [-70, -140, 18], [70, -60, 14], [12, -170, 20],
+    [-18, -180, 17], [44, -160, 15],
+  ];
+  const crowns = new THREE.InstancedMesh(crown, treeMat, spots.length);
   const mm = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  let ci = 0;
-  for (const [x, z, h] of spots) {
-    for (let k = 0; k < 3; k++) {
-      const r = h * (0.32 + rnd() * 0.18);
-      mm.compose(
-        new THREE.Vector3(x + (rnd() - 0.5) * h * 0.5, h * (0.55 + k * 0.17), z + (rnd() - 0.5) * h * 0.5),
-        q,
-        new THREE.Vector3(r, r * (1.1 + rnd() * 0.4), r),
-      );
-      crowns.setMatrixAt(ci++, mm);
-    }
-  }
+  spots.forEach(([x, z, h], i) => {
+    const r = h * (0.16 + rnd() * 0.06);
+    mm.compose(new THREE.Vector3(x, h * 0.55, z), q, new THREE.Vector3(r, h * 0.55, r));
+    crowns.setMatrixAt(i, mm);
+  });
   crowns.frustumCulled = false;
   scene.add(crowns);
 
-  // Grass around the take-off spot: a few thousand blades, silhouettes in the
-  // lower frame of the still and a blur under the punch-out.
-  const blade = new THREE.BufferGeometry();
-  blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.006, 0, 0, 0.006, 0, 0, 0, 1, 0], 3));
-  const grass = new THREE.InstancedMesh(blade, mat(grassFrag, {}, grassVert), 5200);
-  (grass.material as THREE.ShaderMaterial).side = THREE.DoubleSide;
-  for (let i = 0; i < 5200; i++) {
-    const a = rnd() * Math.PI * 2;
-    const d = 0.35 + Math.pow(rnd(), 0.6) * 9;
-    const h = 0.05 + rnd() * 0.11;
-    const lean = new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.7, rnd() * Math.PI, (rnd() - 0.5) * 0.7));
-    mm.compose(new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), lean, new THREE.Vector3(1 + rnd(), h, 1));
-    grass.setMatrixAt(i, mm);
-  }
-  grass.frustumCulled = false;
-  scene.add(grass);
-  geos.push(skyGeo, groundGeo, crown, blade, bando.geometry);
+
+  geos.push(skyGeo, groundGeo, crown, bando.geometry);
+
+  /* ------------------------------------------------------- the buddy quad */
+  // pose (flight position and attitude) > yaw (model nose to -z) > centre
+  // (model bottom-centre to the origin) > the assembly.
+  const pose = new THREE.Group();
+  const yawFix = new THREE.Group();
+  const centre = new THREE.Group();
+  pose.add(yawFix);
+  yawFix.add(centre);
+  scene.add(pose);
+  let asm: Assembly | null = null;
+  let modelCtl: AbortController | null = null;
+  const displayMats = new Map<THREE.Material, THREE.Material>();
+  const discs: THREE.Mesh[] = [];
+  const props: THREE.Object3D[] = [];
+  const discMat = new THREE.MeshBasicMaterial({color: 0xd8d4cc, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide});
+  mats.push(discMat);
+  const discGeo = new THREE.CircleGeometry(1, 48);
+  geos.push(discGeo);
+  const clearModel = () => {
+    modelCtl?.abort();
+    if (asm) {
+      centre.remove(asm.world);
+      asm.dispose();
+      asm = null;
+    }
+    for (const d of discs) d.removeFromParent();
+    discs.length = 0;
+    props.length = 0;
+    for (const m of displayMats.values()) m.dispose();
+    displayMats.clear();
+  };
+  const fitModel = () => {
+    if (!asm) return;
+    centre.position.set(0, 0, 0);
+    yawFix.rotation.set(0, 0, 0);
+    pose.position.set(0, 0, 0);
+    pose.quaternion.identity();
+    pose.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(asm.world);
+    const c = box.getCenter(new THREE.Vector3());
+    centre.position.set(-c.x, -box.min.y, -c.z);
+    // The camera side of the model is its nose.
+    const cam = asm.units.get('camera')?.node;
+    if (cam) {
+      const nose = new THREE.Box3().setFromObject(cam).getCenter(new THREE.Vector3()).sub(c);
+      yawFix.rotation.y = Math.PI - Math.atan2(nose.x, nose.z);
+    }
+    pose.updateMatrixWorld(true);
+    // Spinning props read as discs: one per prop, in the props' plane.
+    const inv = new THREE.Matrix4().copy(asm.parts.matrixWorld).invert();
+    for (const u of asm.units.values()) {
+      if (u.kind !== 'prop') continue;
+      const b = new THREE.Box3().setFromObject(u.node).applyMatrix4(inv);
+      const size = b.getSize(new THREE.Vector3());
+      const d = new THREE.Mesh(discGeo, discMat);
+      d.position.copy(b.getCenter(new THREE.Vector3()));
+      d.scale.setScalar(Math.max(size.x, size.y) / 2);
+      d.visible = false;
+      asm.parts.add(d);
+      discs.push(d);
+      props.push(u.node);
+    }
+  };
+  const setSpin = (on: boolean) => {
+    for (const d of discs) d.visible = on;
+    for (const p of props) p.visible = !on;
+  };
 
   // Post: render small, then the lens.
-  const rt = new THREE.WebGLRenderTarget(2, 2, {type: THREE.HalfFloatType, depthBuffer: true});
+  const rt = new THREE.WebGLRenderTarget(2, 2, {type: THREE.HalfFloatType, depthBuffer: true, samples: 4});
   rt.texture.minFilter = THREE.LinearFilter;
   rt.texture.magFilter = THREE.LinearFilter;
-  const postU = {tScene: {value: rt.texture}, uRes: {value: new THREE.Vector2(1, 1)}, uTime: {value: 0}, uGrain: {value: 0.02}, uK: {value: 0.32}};
+  const postU = {
+    tScene: {value: rt.texture},
+    uRes: {value: new THREE.Vector2(1, 1)},
+    uTime: {value: 0},
+    uGrain: {value: 0.018},
+    uK: {value: 0.32},
+    uSunUv: {value: new THREE.Vector2(0.5, 0.5)},
+    uSunVis: {value: 0},
+  };
   const post = new THREE.ShaderMaterial({vertexShader: postVert, fragmentShader: postFrag, uniforms: postU, depthTest: false, depthWrite: false});
   const quadGeo = new THREE.PlaneGeometry(2, 2);
   const quad = new THREE.Mesh(quadGeo, post);
@@ -556,28 +664,32 @@ export function createFly(host: HTMLElement): Fly {
   mats.push(post);
 
   const samples = solveFlight();
-  const sampleAt = (t: number) => {
-    const f = THREE.MathUtils.clamp(t * HZ, 0, samples.length - 1);
+  // The buddy rests nose toward the camera's right, the brand-cover corner,
+  // then yaws away down the flight line as it lifts.
+  const away = new THREE.Vector3(0, 0, -1);
+  const buddy = solveFlight(buddyAt, {
+    uptilt: () => 0,
+    heading0: new THREE.Vector3(0.82, 0, 0.57),
+    yawTo: (t) => (t > 0.62 && t < 1.9 ? away : null),
+  });
+  const lerpSample = (arr: Sample[], t: number) => {
+    const f = THREE.MathUtils.clamp(t * HZ, 0, arr.length - 1);
     const i = Math.floor(f);
-    const j = Math.min(samples.length - 1, i + 1);
-    return {a: samples[i], b: samples[j], k: f - i};
+    return {a: arr[i], b: arr[Math.min(arr.length - 1, i + 1)], k: f - i};
   };
-  const shakeQ = new THREE.Quaternion();
-  const shakeE = new THREE.Euler();
-  let shake = 0;
+  const sunP = new THREE.Vector3();
   const place = (t: number) => {
-    const {a, b, k} = sampleAt(t);
+    const {a, b, k} = lerpSample(samples, t);
     camera.position.lerpVectors(a.pos, b.pos, k);
     camera.quaternion.slerpQuaternions(a.quat, b.quat, k);
-    if (shake > 0) {
-      // Motor hum: a small, fast, decorrelated tremor, only with props spinning.
-      shakeE.set(
-        Math.sin(t * 91) * Math.sin(t * 37) * shake,
-        Math.sin(t * 73 + 1) * Math.sin(t * 29) * shake * 0.6,
-        Math.sin(t * 83 + 2) * shake * 0.5,
-      );
-      camera.quaternion.multiply(shakeQ.setFromEuler(shakeE));
-    }
+    const bs = lerpSample(buddy, t);
+    pose.position.lerpVectors(bs.a.pos, bs.b.pos, bs.k);
+    pose.quaternion.slerpQuaternions(bs.a.quat, bs.b.quat, bs.k);
+    setSpin(t > 0.42);
+    camera.updateMatrixWorld();
+    sunP.copy(sun).multiplyScalar(800).add(camera.position).project(camera);
+    postU.uSunUv.value.set(sunP.x * 0.5 + 0.5, sunP.y * 0.5 + 0.5);
+    postU.uSunVis.value = sunP.z < 1 ? 1 - THREE.MathUtils.smoothstep(Math.hypot(sunP.x, sunP.y), 0.9, 1.6) : 0;
     return {s: a, k, b};
   };
 
@@ -587,11 +699,11 @@ export function createFly(host: HTMLElement): Fly {
     W = Math.max(1, host.clientWidth);
     H = Math.max(1, host.clientHeight);
     renderer.setSize(Math.round(W * pr), Math.round(H * pr), false);
-    rt.setSize(Math.round(W * pr * 0.8), Math.round(H * pr * 0.8));
+    rt.setSize(Math.round(W * pr), Math.round(H * pr));
     postU.uRes.value.set(W * pr, H * pr);
     camera.aspect = W / H;
     // Wide on a landscape screen; a phone held upright keeps the horizontal view.
-    camera.fov = W / H < 1 ? 92 : 74;
+    camera.fov = W / H < 1 ? 88 : 66;
     camera.updateProjectionMatrix();
   };
   const draw = () => {
@@ -606,16 +718,13 @@ export function createFly(host: HTMLElement): Fly {
   const renderStill = () => {
     resize();
     if (playing) return;
-    shake = 0;
     place(0);
-    postU.uGrain.value = 0.018;
     draw();
   };
   const ro = new ResizeObserver(() => renderStill());
   if (import.meta.env.DEV) {
     // Dev only: freeze the flight at a time, for screenshots (?forcegl and __fpvAt(4.8)).
     (window as unknown as {__fpvAt?: (t: number) => void}).__fpvAt = (t: number) => {
-      shake = 0;
       place(t);
       draw();
     };
@@ -624,6 +733,37 @@ export function createFly(host: HTMLElement): Fly {
 
   return {
     renderStill,
+    setModel(folder) {
+      clearModel();
+      const ctl = new AbortController();
+      modelCtl = ctl;
+      void loadAssembly(folder, {
+        signal: ctl.signal,
+        renderer,
+        onStart: (a) => {
+          asm = a;
+          centre.add(a.world);
+        },
+      })
+        .then((a) => {
+          if (ctl.signal.aborted) return;
+          a.world.traverse((o) => {
+            if (!(o instanceof THREE.Mesh)) return;
+            const src = o.material as THREE.Material;
+            let d = displayMats.get(src);
+            if (!d) {
+              d = toDisplay(src);
+              displayMats.set(src, d);
+            }
+            o.material = d;
+          });
+          fitModel();
+          if (!playing) renderStill();
+        })
+        .catch(() => {
+          // No buddy quad: the flight still flies, the bench still loads.
+        });
+    },
     play(onTick, onEnd) {
       if (playing) return;
       playing = true;
@@ -635,8 +775,6 @@ export function createFly(host: HTMLElement): Fly {
           onEnd();
           return;
         }
-        // Spool up after the arm beep, ease off the hum once flying fast.
-        shake = t < 0.3 ? 0 : t < ARM_SECONDS ? 0.0016 : 0.0011;
         const {s, b, k} = place(t);
         postU.uTime.value = t;
         draw();
@@ -644,7 +782,7 @@ export function createFly(host: HTMLElement): Fly {
         onTick({
           t,
           speedKmh: speed * 3.6,
-          altM: Math.max(0, camera.position.y - 0.16),
+          altM: Math.max(0, camera.position.y - 0.22),
           throttle: THREE.MathUtils.lerp(s.thr, b.thr, k),
           roll: THREE.MathUtils.lerp(s.roll, b.roll, k),
           pitch: THREE.MathUtils.lerp(s.pitch, b.pitch, k),
@@ -659,8 +797,10 @@ export function createFly(host: HTMLElement): Fly {
       playing = false;
       cancelAnimationFrame(raf);
       ro.disconnect();
+      clearModel();
       for (const g of geos) g.dispose();
       for (const m of mats) m.dispose();
+      env.dispose();
       rt.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

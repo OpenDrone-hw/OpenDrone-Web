@@ -69,9 +69,11 @@ export function createBench(
   const shotFor = (b: string | null): ShotDef => {
     const s = SHOTS.find((x) => (b ? x.beat === b : x.id === 'open')) ?? SHOTS[0];
     const portrait = W / H < 0.9;
+    // The whole drone fills the bench: bigger than the film's opening, under the wordmark.
+    if (!portrait && !b) return {...s, fill: 1.32, shift: [0.02, -0.2]};
     if (!portrait) return s;
     // On a phone the copy sits below the drone, not beside it: centre the subject.
-    return {...s, shift: [0, b ? 0.08 : 0.02], fill: b ? s.fill * 1.15 : 1.3};
+    return {...s, shift: [0, b ? 0.08 : 0.02], fill: b ? s.fill * 1.15 : 1.25};
   };
   const tmpBox = new THREE.Box3();
   const boxAt = (e: number, shot: ShotDef) => {

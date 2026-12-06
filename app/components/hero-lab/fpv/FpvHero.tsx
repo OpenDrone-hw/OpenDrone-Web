@@ -89,6 +89,7 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
   const [run, setRun] = useState(0);
 
   const flyHost = useRef<HTMLDivElement>(null);
+  const sizeRef = useRef(DEFAULT_HERO_SIZE);
   const benchHost = useRef<HTMLDivElement>(null);
   const fly = useRef<Fly | null>(null);
   const bench = useRef<Bench | null>(null);
@@ -103,6 +104,12 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
     const q = new URLSearchParams(location.search);
     setCan3D(q.has('nogl') ? false : q.has('forcegl') || hasHardwareWebGL());
   }, []);
+
+  // The buddy quad in the goggles is the drone being picked.
+  useEffect(() => {
+    sizeRef.current = size;
+    fly.current?.setModel(`od${size}`);
+  }, [size]);
 
   const osd = osdFor(size);
   const fullV = osd.cells * FULL_CELL_V;
@@ -126,6 +133,7 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
         made = createFly(el);
         fly.current = made;
         made.renderStill();
+        made.setModel(`od${sizeRef.current}`);
         el.dataset.ready = '';
       })
       .catch(() => setCan3D(false));
@@ -218,9 +226,12 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
   }, [phase, beat, endFlight]);
 
   /* -------------------------------------------------------- the bench */
+  // Built at ARM, hidden under the flight: the model parses while the quad
+  // spools up, so the cut lands on a finished drone.
+  const benchLive = phase !== 'osd';
   useEffect(() => {
     const el = benchHost.current;
-    if (phase !== 'bench' || !can3D || !el) return;
+    if (!benchLive || !can3D || !el) return;
     let live = true;
     let made: Bench | null = null;
     setBeats([]);
@@ -241,7 +252,7 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
       made?.dispose();
       bench.current = null;
     };
-  }, [phase, can3D, size, reduced]);
+  }, [benchLive, can3D, size, reduced]);
 
   useEffect(() => {
     bench.current?.focus(beat);
@@ -403,7 +414,6 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
               <p>
                 <span className="fpv-osd__dim">RQLY </span>
                 <span ref={reg('rq')}>100</span>
-                <sup className="fpv-osd__sim">SIM</sup>
               </p>
               <p className="fpv-osd__fly">
                 <span className="fpv-osd__dim">HOME </span>
@@ -436,40 +446,40 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
               ) : (
                 <>
                   <p className="fpv-osd__state">DISARMED</p>
-                  <button
-                    type="button"
-                    className="fpv-arm"
-                    onClick={arm}
-                    onPointerEnter={() => prefetchModel(`od${size}`)}
-                    onFocus={() => prefetchModel(`od${size}`)}
-                    aria-describedby="fpv-arm-hint"
-                  >
-                    ARM
-                  </button>
+                  <div className="fpv-osd__ctas">
+                    <button
+                      type="button"
+                      className="fpv-cta fpv-cta--arm"
+                      onClick={arm}
+                      onPointerEnter={() => prefetchModel(`od${size}`)}
+                      onFocus={() => prefetchModel(`od${size}`)}
+                      aria-describedby="fpv-arm-hint"
+                    >
+                      ARM
+                    </button>
+                    <a href="#kit" className="fpv-cta" onClick={toKit}>
+                      {size}″ PARTS LIST{kitPrice ? ` · ${kitPrice}` : ''} <span aria-hidden="true">▾</span>
+                    </a>
+                  </div>
                   <p className="fpv-osd__hint" id="fpv-arm-hint">
-                    {can3D && !reduced ? 'Fly it, then meet it on the bench' : 'See it on the bench'}
+                    {can3D && !reduced ? '6 s flight, then the drone · Esc skips' : 'Opens the bench view'}
                   </p>
                 </>
               )}
             </div>
 
             <div className="fpv-osd__bl">
+              <p className="fpv-osd__timer">
+                <span className="fpv-osd__dim">ON </span>
+                <span ref={reg('timer')}>00:00</span>
+                <span className="fpv-osd__dim"> THR </span>
+                <span ref={reg('thr')}>0%</span>
+              </p>
               <p>
                 <span className="fpv-osd__mode">ACRO</span>
                 <span className="fpv-osd__dim"> BTFL</span>
               </p>
               {flying ? null : picker('fpv-osd__picker', true)}
-            </div>
-
-            <div className="fpv-osd__bc">
-              <p className="fpv-osd__timer">
-                <span className="fpv-osd__dim">ON </span>
-                <span ref={reg('timer')}>00:00</span>
-              </p>
-              <p>
-                <span className="fpv-osd__dim">THR </span>
-                <span ref={reg('thr')}>0%</span>
-              </p>
             </div>
 
             <div className="fpv-osd__br">
@@ -479,17 +489,10 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
                 </button>
               ) : (
                 <>
-                  <a href="#kit" className="fpv-osd__btn" onClick={toKit}>
-                    {sizeLabel.toUpperCase()} PARTS LIST <span aria-hidden="true">▾</span>
-                  </a>
                   {comingSoon ? (
                     <Link prefetch="intent" to="/newsletter" className="fpv-osd__btn">
                       GET LAUNCH NEWS <span aria-hidden="true">▸</span>
                     </Link>
-                  ) : kitPrice ? (
-                    <a href="#kit" className="fpv-osd__btn" onClick={toKit}>
-                      KIT {kitPrice}
-                    </a>
                   ) : null}
                   <p className="fpv-osd__dim">PARTS, NOT A READY-TO-FLY DRONE</p>
                 </>
@@ -497,14 +500,14 @@ export function FpvHero({heroBuilds, stackOffer}: {heroBuilds: HeroBuild[]; stac
             </div>
 
             <p className="fpv-osd__legend">
-              SIMULATED OSD · SPECS ARE THE BUILD&apos;S · <b>SIM</b> VALUES AND THE FLIGHT ARE A DEMO
+              SIMULATED OSD · SPECS ARE THE BUILD&apos;S · <b>LIVE VALUES AND THE FLIGHT ARE A DEMO</b>
             </p>
           </div>
         </div>
 
         {/* ------------------------------------------------------ bench */}
-        {onBench ? (
-          <div className={`fpv-bench${beat ? ' has-part' : ''}${staticBench ? ' is-static' : ''}`}>
+        {flying || onBench ? (
+          <div className={`fpv-bench${beat ? ' has-part' : ''}${staticBench ? ' is-static' : ''}`} hidden={flying}>
             <div className="fpv-bench__traces" aria-hidden="true" />
             {can3D && !benchFailed ? <div className="fpv-bench__canvas" ref={benchHost} aria-hidden="true" /> : null}
 
