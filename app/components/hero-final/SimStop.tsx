@@ -23,6 +23,12 @@ export type SimHost = {renderer: THREE.WebGLRenderer; assembly: Assembly | null;
  * film's own renderer and model, then the poster for the last stop (the sim's
  * first frame), rendered only while the film is at rest.
  */
+const posterSize = () => {
+  const k = Math.min(2, devicePixelRatio || 1);
+  const w = Math.min(2560, Math.round(innerWidth * k));
+  return {width: w, height: Math.round((w * innerHeight) / innerWidth)};
+};
+
 export function warmSim(buildId: string, host: SimHost | null, onPoster?: (url: string) => void, posterOk: () => boolean = () => true) {
   const idle = (fn: () => void, t = 6000) => ('requestIdleCallback' in window ? requestIdleCallback(fn, {timeout: t}) : setTimeout(fn, 1500));
   const share = () => (host ? {renderer: host.renderer, assets: host.assembly ?? undefined} : {});
@@ -38,7 +44,8 @@ export function warmSim(buildId: string, host: SimHost | null, onPoster?: (url: 
       return;
     }
     void m
-      .simPoster(buildId, {...share(), width: Math.min(1920, innerWidth), height: Math.min(1200, innerHeight)})
+      // At the display's real pixel size (up to 2x), so the backdrop is never upscaled.
+      .simPoster(buildId, {...share(), ...posterSize()})
       .then((url) => {
         // The poster drew on the film's canvas: the film draws its own frame back.
         host?.wake();
@@ -127,7 +134,7 @@ export function SimStop({model, label, active, reduced, onExit, host}: {model: s
             Fly it
           </h2>
           <button type="button" className="hf-osd__arm" onClick={fly} disabled={state === 'loading'}>
-            {state === 'loading' ? SIM_COPY.loading : state === 'failed' ? 'The simulator did not load. Try again' : SIM_COPY.start}
+            {state === 'loading' ? SIM_COPY.loading : state === 'failed' ? 'The simulator did not load. Try again' : 'Start the simulator'}
           </button>
           <p className="hf-osd__line">Space or a gamepad button arms it, Esc leaves. The flight physics are an approximation, not a measurement of these parts.</p>
         </div>

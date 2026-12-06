@@ -206,8 +206,14 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
     const sec = section.current;
     if (!sec || !film) return;
     const heading =
-      active === KIT ? endHeading.current : active === FLY ? sec.querySelector<HTMLElement>('.hf-osd__title') : sec.querySelector<HTMLElement>('.hf-caption.is-on .hf-caption__title');
-    const label = heading?.textContent?.trim() ?? (active === 0 ? coverCopy(model).title : '');
+      active === 0
+        ? sec.querySelector<HTMLElement>('.film-open__mark')
+        : active === KIT
+          ? endHeading.current
+          : active === FLY
+            ? sec.querySelector<HTMLElement>('.hf-osd__title, .hf-osd__arm')
+            : sec.querySelector<HTMLElement>('.hf-caption.is-on .hf-caption__title');
+    const label = active === 0 ? coverCopy(model).title : (heading?.textContent?.trim() ?? '');
     setAnnounce(label);
     const ae = document.activeElement;
     const inside = ae && ae !== document.body ? sec.contains(ae) : focusInFilm.current;
@@ -349,7 +355,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
 
           {/* The brand cover. */}
           <div className="film-open hf-open" inert={active !== 0}>
-            <h1 className="film-open__mark" aria-label="OpenDrone">
+            <h1 className="film-open__mark" aria-label="OpenDrone" tabIndex={-1}>
               <HeroWordmark progress={1} className="is-filled" />
             </h1>
             <div className="hf-sub">

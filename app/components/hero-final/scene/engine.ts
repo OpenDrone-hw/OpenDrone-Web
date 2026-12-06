@@ -185,6 +185,7 @@ export class Engine {
       this.cleanup.push(() => removeEventListener(type, fn as EventListener));
     };
     on('scroll', () => {
+      if (scrollY > this.secTop + LAST * this.vh + 10) this.fromBelow = true;
       if (this.stepTo !== null && Math.abs(scrollY - (this.secTop + this.stepTo * this.vh)) < 2) this.stepTo = null;
       this.wake();
     }, {passive: true});
@@ -243,10 +244,30 @@ export class Engine {
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
     if (!dy || !this.inFilm() || this.scrollsItself(e.target, dy)) return;
     const dir = dy > 0 ? 1 : -1;
+    // Coming back up from the page below: the first step lands on the fly stop
+    // itself (the page under the hero scrolled freely), not on the stop before it.
+    if (this.fromBelow && dir < 0) {
+      const flyTop = this.secTop + LAST * this.vh;
+      if (scrollY > flyTop + 2) return;
+      e.preventDefault();
+      this.fromBelow = false;
+      this.gestures.lock(e.timeStamp || performance.now());
+      if (Math.abs(scrollY - flyTop) > 2) {
+        this.stepTo = LAST;
+        scrollTo({top: flyTop, behavior: 'smooth'});
+      }
+      return;
+    }
+    if (dir > 0 || scrollY < this.secTop + LAST * this.vh - 2) this.fromBelow = false;
     const cur = this.stepTo ?? Math.round(this.scrollPos());
     const atEnd = (dir > 0 && cur >= LAST) || (dir < 0 && cur <= 0);
-    // Past either end, at rest there: the page scrolls on as usual.
-    if (atEnd && this.stepTo === null && Math.abs(scrollY - (this.secTop + cur * this.vh)) < 3) return;
+    // Past either end, at (or all but at) that stop: the page scrolls on as usual.
+    // Judged on the film position, not on a pending step or an exact pixel:
+    // WebKit can leave both a hair off, and the wheel must never be held here.
+    if (atEnd && Math.abs(this.scrollPos() - (dir > 0 ? LAST : 0)) < 0.05) {
+      this.stepTo = null;
+      return;
+    }
     e.preventDefault();
     this.gestures.lineMode = e.deltaMode !== 0;
     // The event's own time: when the input happened, not when a busy frame let us see it.
@@ -893,6 +914,7 @@ export class Engine {
   private parX = NaN;
   private lastDraw = 0;
   private easeIn = false;
+  private fromBelow = false;
   private parY = NaN;
   private frame = () => {
     try {

@@ -558,7 +558,8 @@ html.hf-snap {
   inset: 0;
   z-index: 5;
   /* The last frame eases into the page below: no hard edge where the hero ends. */
-  background: linear-gradient(to bottom, transparent 62%, var(--color-bg, #0b0a09) 100%);
+  /* Into the exact colour of the block that follows (.film-after, home.css). */
+  background: linear-gradient(to bottom, rgba(11, 10, 9, 0) 62%, #0b0a09 100%);
   opacity: var(--hf-fly);
   transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
@@ -637,6 +638,7 @@ html.hf-snap {
   color: var(--color-text);
 }
 .hf-osd__title:focus:not(:focus-visible),
+.film-open__mark:focus:not(:focus-visible),
 .hf-caption__title:focus:not(:focus-visible),
 .film-end__title:focus:not(:focus-visible) {
   outline: none;
