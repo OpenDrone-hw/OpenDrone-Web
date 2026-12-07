@@ -228,10 +228,15 @@ const invoiceLogin = (number: string, clear: string | null) =>
     },
   });
 
-const INVOICE_HEADERS = {
-  ...NO_STORE,
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
+const INVOICE_HEADERS = {...NO_STORE, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer'};
+/** The PDF: no CSP, because a browser's built-in viewer (pdf.js in Firefox, the viewer in Chrome) runs under the
+ * document's CSP and a sandbox or default-src 'none' can leave it blank. nosniff keeps it a PDF; CORP keeps other
+ * sites from embedding it. */
+const PDF_HEADERS = {...INVOICE_HEADERS, 'Content-Type': 'application/pdf', 'Cross-Origin-Resource-Policy': 'same-origin'};
+/** The stored HTML page of an older app invoice: locked down, it is rendered as a page. */
+const HTML_HEADERS = {
+  ...INVOICE_HEADERS,
+  'Content-Type': 'text/html; charset=utf-8',
   'Content-Security-Policy': "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; sandbox",
 };
 
@@ -275,12 +280,12 @@ export async function invoiceRoute(request: Request, env: AccountEnv, number: st
     const pdf = pdfBytes(out.data.pdf_base64);
     if (pdf) {
       return new Response(pdf, {
-        headers: {...INVOICE_HEADERS, 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${name}"`},
+        headers: {...PDF_HEADERS, 'Content-Disposition': `inline; filename="${name}"`},
       });
     }
     if (typeof out.data.html === 'string' && out.data.html) {
       return new Response(out.data.html, {
-        headers: {...INVOICE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': `inline; filename="${name}"`},
+        headers: {...HTML_HEADERS, 'Content-Disposition': `inline; filename="${name}"`},
       });
     }
     return new Response('Not found', {status: 404, headers: NO_STORE});
