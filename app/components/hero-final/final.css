@@ -28,10 +28,29 @@ html.hf-snap {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* The inline preview until the poster arrives (posterLqip.ts). */
-  background-size: cover;
-  background-position: center;
   pointer-events: none;
+  animation: hf-from-dark 1.6s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+/* A still only ever comes up out of the dark, never pops in. */
+@keyframes hf-from-dark {
+  from {
+    opacity: 0;
+    filter: brightness(0.15);
+  }
+}
+@keyframes hf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.hf-col__hero {
+  animation: hf-from-dark 1.6s cubic-bezier(0.3, 0, 0.2, 1) 0.2s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hf-poster,
+  .hf-col__hero {
+    animation: hf-fade-in 0.8s ease both;
+  }
 }
 .hf-canvas__layer {
   position: absolute;
@@ -106,19 +125,79 @@ html.hf-snap {
 }
 
 /* ---------------------------------------------------------------- cover */
-.hf-sub {
+/* The words in a column on the left, on the captions' margin; the drone owns
+   the right (its framing in story.ts, shift 0.36). Nothing sits over the drone. */
+.hf-film .film-open.hf-open {
+  inset: 0;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+  padding: calc(var(--header-height, 72px) + 1rem) 0 3.5rem clamp(1.5rem, 6vw, 10rem);
+}
+.hf-open__col {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 0.35rem 1.5rem 0.5rem;
-  border-radius: 999px;
-  /* Painted once: a soft-edged shade, no blurred shadow over the canvas. */
-  margin: -1.6rem -2.6rem;
-  padding: 1.95rem 4.1rem 2.1rem;
-  background: radial-gradient(closest-side, rgba(11, 10, 9, 0.88) 62%, rgba(11, 10, 9, 0));
+  align-items: flex-start;
+  width: min(40vw, 46rem);
 }
-.hf-sub .film-open__line {
-  margin-top: 0;
+.hf-open__eyebrow {
+  margin: 0 0 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-gold) 85%, transparent);
+}
+.hf-open .film-open__mark .hero-wordmark-svg {
+  height: clamp(2.8rem, 5vw, 7.5rem);
+}
+.hf-open .film-open__line {
+  margin-top: 1.2rem;
+  max-width: 30em;
+  font-size: clamp(1.05rem, 1.25vw, 1.7rem);
+  text-wrap: pretty;
+}
+.hf-open .film-open__sizes {
+  margin-top: clamp(1.6rem, 4vh, 2.6rem);
+}
+.hf-open .film-open__actions {
+  justify-content: flex-start;
+  margin-top: 1.1rem;
+}
+.hf-open .film-open__note {
+  margin-top: 0.9rem;
+}
+.hf-open .hf-cue {
+  margin-top: clamp(2rem, 6vh, 3.6rem);
+}
+.hf-open .film-open__proof {
+  bottom: 1.4rem;
+}
+/* The words come up first, one after the other; the drone follows. */
+@keyframes hf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.hf-open__col > * {
+  animation: hf-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hf-open__col > :nth-child(1) { animation-delay: 0.05s; }
+.hf-open__col > :nth-child(2) { animation-delay: 0.12s; }
+.hf-open__col > :nth-child(3) { animation-delay: 0.2s; }
+.hf-open__col > :nth-child(4) { animation-delay: 0.28s; }
+.hf-open__col > :nth-child(5) { animation-delay: 0.34s; }
+.hf-open__col > :nth-child(6) { animation-delay: 0.4s; }
+.hf-open__col > :nth-child(7) { animation-delay: 0.46s; }
+.film-open__proof {
+  animation: hf-rise 0.7s ease 0.5s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hf-open__col > *,
+  .film-open__proof {
+    animation: none;
+  }
 }
 .hf-cue {
   display: inline-flex;
@@ -176,20 +255,6 @@ html.hf-snap {
 .hf-end .hero-build-heading,
 .hf-col__kit .hero-build-heading {
   display: none;
-}
-
-/* The cover's buy group: always at the bottom, on a soft shade so the drone
-   never runs under the buttons or the small print. */
-.hf-open__buy {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 1rem 2.5rem 0.2rem;
-  background: radial-gradient(ellipse 50% 60% at 50% 60%, rgba(11, 10, 9, 0.82), rgba(11, 10, 9, 0) 100%);
-}
-.hf-open__buy .film-open__sizes {
-  margin-top: 0;
 }
 
 /* ------------------------------------------------------------- captions */

@@ -80,6 +80,8 @@ export function Scene({model, section, hooks, test}: {model: string; section: Re
       labels: (a) => on() && hooksRef.current.labels?.(a),
     };
     const engine = new Engine(host, sec, model, proxy);
+    // Only the page's first drone makes an entrance; a picked one crossfades in.
+    engine.intro = first;
     pool.current.set(model, {engine, host, ready: false});
     if (first) {
       // The first drone renders as it streams in, faded in over the poster once complete.

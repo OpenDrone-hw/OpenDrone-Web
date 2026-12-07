@@ -26,10 +26,10 @@ export function Column({model, kit, comingSoon, size, onSize, actions, pre = fal
           <HeroWordmark progress={1} className="is-filled" />
         </h1>
         <p className="film-open__line">{cover.line}</p>
-        <img className="hf-col__hero" src={still(model, 'open')!} alt="The assembled drone, seen from above at the front corner" width={900} height={manifest(model).coverStillH} fetchPriority="high" />
         {onSize ? <Picker size={size} onSize={onSize} className="hf-col__sizes" /> : null}
         {actions}
         <p className="film-open__note">{buy.partsNotRtf}</p>
+        <img className="hf-col__hero" src={still(model, 'open')!} alt="The assembled drone, seen from above at the front corner" width={900} height={manifest(model).coverStillH} fetchPriority="high" />
       </header>
       <ol className="hf-col__path">
         {stops.map(({s, c}) => {

@@ -18,13 +18,12 @@ import {buyCopy, copyFor, coverCopy} from './content';
 import {DEFAULT_DRONE, DRONES, droneById, droneBySize, manifest} from './drones';
 import {BuyRow, Kit, Picker, kitTotal, partFor} from './parts';
 import {Backdrop, type BackdropHandle} from './backdrop/Backdrop';
-import {POSTER_LQIP} from './posterLqip';
 import {ImuInset, type ImuHandle} from './overlay/ImuInset';
 import {CommutationInset, type CommutationHandle} from './overlay/CommutationInset';
 import {SimStop, releaseSimIfLoaded, warmSim, type SimHost} from './SimStop';
 import {preloadAssembly} from '~/components/hero/preload';
 import {Column} from './Column';
-import type {EngineHooks} from './scene/engine';
+import type {Engine, EngineHooks} from './scene/engine';
 import './final.css';
 
 /*
@@ -48,10 +47,6 @@ const subscribeMq = (q: string) => (cb: () => void) => {
   mq.addEventListener('change', cb);
   return () => mq.removeEventListener('change', cb);
 };
-/** The poster is in: its inline preview goes (it would show through the poster's transparent pixels). */
-const dropPreview = (img: HTMLImageElement | null) => {
-  if (img?.complete && img.naturalWidth) img.style.backgroundImage = 'none';
-};
 const subReduced = subscribeMq('(prefers-reduced-motion: reduce)');
 const subPhone = subscribeMq(PHONE_QUERY);
 
@@ -66,6 +61,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   const imu = useRef<ImuHandle>(null);
   const comm = useRef<CommutationHandle>(null);
   const engine = useRef<SimHost | null>(null);
+  const filmEngine = useRef<Engine | null>(null);
   const [poster, setPoster] = useState<string | null>(null);
   const endHeading = useRef<HTMLHeadingElement>(null);
   const fixed = droneById(drone);
@@ -102,12 +98,24 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
   }, [setSize]);
 
   const film = can3D === true && !reduced && !phone && !forceStatic;
-  // Only when the page opens on the cover: a deep link or restored scroll skips it.
-  const [posterOn, setPosterOn] = useState(true);
+  // The cover opens on the dark stage and the words; the drone makes its
+  // entrance once the 3D is ready. Only if that takes longer than 2.5 s does
+  // the still come up instead (from dark, never a pop), and the canvas then
+  // fades in over it without an entrance.
+  const [posterOn, setPosterOn] = useState(false);
+  const filmReady = useRef(false);
+  const posterUp = useRef(false);
   useEffect(() => {
-    const sec = section.current;
-    if (sec && scrollY > sec.getBoundingClientRect().top + scrollY + 10) setPosterOn(false);
-  }, []);
+    if (!film) return;
+    const t = window.setTimeout(() => {
+      const sec = section.current;
+      if (filmReady.current || !sec || scrollY > sec.getBoundingClientRect().top + scrollY + 10) return;
+      posterUp.current = true;
+      setPosterOn(true);
+      filmEngine.current?.skipIntro();
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [film]);
   // The fly backdrop mounts in the first idle moment and shows only once decoded,
   // so the move into the fly stop composites a ready layer instead of rastering it.
   const [flyMount, setFlyMount] = useState(false);
@@ -296,16 +304,19 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
     backdrop.current?.show(STOPS[active]?.backdrop, `${model}:${active}`);
   }, [active, model]);
 
-  const hooks: EngineHooks & {onEngine: (e: SimHost | null) => void} = useMemo(
+  const hooks: EngineHooks & {onEngine: (e: Engine | null) => void} = useMemo(
     () => ({
       onStop: setActive,
       onEngine: (e) => {
         if (!e) releaseSimIfLoaded();
         engine.current = e;
+        filmEngine.current = e;
+        if (e && posterUp.current) e.skipIntro();
       },
       onFailed: () => setCan3D(false),
       onReady: () => {
-        setTimeout(() => setPosterOn(false), 900);
+        filmReady.current = true;
+        if (posterUp.current) setTimeout(() => setPosterOn(false), 900);
         backdrop.current?.prefetch(model);
       },
       parallax: (x, y) => backdrop.current?.parallax(x, y),
@@ -382,8 +393,8 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
           <Backdrop ref={backdrop} model={model} reduced={reduced} />
           {/* The sim's field at sunset behind the drone at the last stop: "Fly it" hands over in place. */}
           {flySrc ? <img className="hf-fly-bg is-poster" src={flySrc} alt="" aria-hidden="true" decoding="async" /> : null}
-          {/* The cover frame as a still, in the server HTML: the canvas fades in over it once the drone is complete. */}
-          {posterOn ? <img className="hf-poster" src={`/hero-final/${model}-poster.webp`} alt="" aria-hidden="true" width={1512} height={945} fetchPriority="high" decoding="async" style={POSTER_LQIP[model] ? {backgroundImage: `url(${POSTER_LQIP[model]})`} : undefined} ref={dropPreview} onLoad={(e) => dropPreview(e.currentTarget)} /> : null}
+          {/* The cover frame as a still, only when the 3D is late (see posterOn). */}
+          {posterOn ? <img className="hf-poster" src={`/hero-final/${model}-poster.webp`} alt="" aria-hidden="true" width={1512} height={945} decoding="async" /> : null}
           <div className="film-vignette" aria-hidden="true" />
           <div className={`hf-scrim${isStory(active) ? ' is-on' : ''}`} aria-hidden="true" />
           {can3D ? (
@@ -394,23 +405,22 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
             </SceneErrorBoundary>
           ) : null}
 
-          {/* The brand cover. */}
+          {/* The cover: the words in a column on the left, the drone on the right. */}
           <div className="film-open hf-open" inert={active !== 0} data-on="">
-            <h1 className="film-open__mark" aria-label="OpenDrone" tabIndex={-1}>
-              <HeroWordmark progress={1} className="is-filled" />
-            </h1>
-            <div className="hf-sub">
+            <div className="hf-open__col">
+              <p className="hf-open__eyebrow">Open-source hardware · {size}&quot;</p>
+              <h1 className="film-open__mark" aria-label="OpenDrone" tabIndex={-1}>
+                <HeroWordmark progress={1} className="is-filled" />
+              </h1>
               <p className="film-open__line">{cover.line}</p>
+              {picker ? <Picker size={size} onSize={setSize} className="film-open__sizes" /> : null}
+              {actions}
+              <p className="film-open__note">{buy.partsNotRtf}</p>
               <button type="button" className="hf-cue" onClick={() => toStop(1)}>
                 <span className="hf-cue__dot" aria-hidden="true" />
                 Follow one stick command to the props
                 <span aria-hidden="true"> ↓</span>
               </button>
-            </div>
-            <div className="hf-open__buy">
-              {picker ? <Picker size={size} onSize={setSize} className="film-open__sizes" /> : null}
-              {actions}
-              <p className="film-open__note">{buy.partsNotRtf}</p>
             </div>
             <p className="film-open__proof">
               <Txt id="home.m_ledger_licence_value" />

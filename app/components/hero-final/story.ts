@@ -62,7 +62,7 @@ const GLASS = {shell: 0, motor: 0, prop: 0};
 const SOLID = {shell: 1, motor: 1, prop: 1};
 
 export const STOPS: StopDef[] = [
-  {id: 'open', frame: [], yaw: 2.58, pitch: 0.66, fov: 24, fill: 1.1, shift: [0.02, 0.15], solid: SOLID, lift: 0, legs: []},
+  {id: 'open', frame: [], yaw: 2.58, pitch: 0.66, fov: 24, fill: 1.14, shift: [0.37, 0.03], solid: SOLID, lift: 0, legs: []},
   {id: 'link', frame: ['kind:rx'], yaw: 2.3, pitch: 1.0, fov: 16, fill: 0.68, shift: [0.34, -0.02], solid: GLASS, lit: ['rx'], lift: 0, legs: ['ant', 'rx'], labels: [{board: 'rx', group: 'radio'}, {board: 'rx', group: 'mcu'}], role: 'receiver', rail: 'Radio'},
   {id: 'crsf', frame: ['kind:rx', 'kind:fc'], yaw: -2.75, pitch: 0.85, fov: 18, fill: 0.78, shift: [0.34, -0.02], solid: GLASS, lit: ['rx', 'fc'], lift: 0, legs: ['crsf'], labels: [{board: 'rx', path: 'rxTx', text: 'RX TX pad'}, {board: 'fc', path: 'fcRx', text: 'FC UART RX'}], role: 'receiver', rail: 'CRSF'},
   {id: 'gyro', frame: ['kind:fc'], yaw: 2.3, pitch: 1.02, fov: 16, fill: 0.6, shift: [0.34, 0], solid: GLASS, lit: ['fc'], lift: 0, legs: ['loop'], labels: [{board: 'fc', group: 'mcu'}, {board: 'fc', group: 'imu'}], action: 'imu', backdrop: {copper: true}, role: 'flight-controller', rail: 'FC'},

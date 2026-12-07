@@ -30,6 +30,8 @@ const MAX_DPR = 1.75;
 const KIT = stopIndex('kit');
 /** Fastest step rate the inset and the followed channel's MOSFETs show (steps per second). */
 const SHOWN_MAX = 6;
+/** The entrance: seconds, the start exposure, how much farther back and lower (rad) it starts, the moving key's peak. */
+const INTRO = {duration: 2.0, exposure0: 0.16, back: 0.1, low: 0.07, key: 3.2};
 /** Pixels around the end of the film still read as "at the fly stop" (WebKit leaves scroll a few px off). */
 const END_BAND = 12;
 /** The elements whose styles read the film's progress variables. */
@@ -180,6 +182,10 @@ export class Engine {
     this.cleanup.push(() => r.domElement.removeEventListener('webglcontextlost', lost));
     const studio = dressStudio(r, this.scene);
     this.cleanup.push(() => studio.dispose());
+    // The entrance's moving key: in the scene from the start at zero, so
+    // lighting it never changes the light count (no program relinks).
+    this.sweep.intensity = 0;
+    this.scene.add(this.sweep, this.sweep.target);
     this.scene.add(this.pivot);
     this.pivot.add(this.content);
     this.content.add(this.lines.group, this.heads.points);
@@ -423,6 +429,9 @@ export class Engine {
         // damps out from a closer one.
         this.camSeeded = false;
         for (const x of this.camVel) x.v = 0;
+        // After the words have come up (about 0.5 s after navigation).
+        this.live = true;
+        if (this.intro && !this.introDone && this.scrollPos() < 0.3) this.introT0 = Math.max(performance.now(), 550);
         this.hooks.onReady?.();
         this.wake();
       });
@@ -931,6 +940,12 @@ export class Engine {
     pitch += 0.08 * arc * sep;
     yaw += this.lean.x * 0.02;
     pitch = THREE.MathUtils.clamp(pitch + this.lean.y * 0.012, 0.04, 1.45);
+    // The entrance: from a little farther back and lower, dollying in.
+    if (this.introCam < 1) {
+      const k = 1 - this.introCam;
+      dist *= 1 + INTRO.back * k;
+      pitch -= INTRO.low * k;
+    }
     const cp = Math.cos(pitch);
     w.pos.set(w.target.x + cp * Math.cos(yaw) * dist, w.target.y + Math.sin(pitch) * dist, w.target.z + cp * Math.sin(yaw) * dist);
     w.fov = THREE.MathUtils.lerp(A.fov, B.fov, t);
@@ -951,7 +966,8 @@ export class Engine {
       c.sy = w.sy;
       for (const x of this.camVel) x.v = 0;
     }
-    const k = this.camSeeded ? 0.18 : 0;
+    // The entrance drives the camera itself: no damping lag behind its ease.
+    const k = this.camSeeded && this.introCam >= 1 ? 0.18 : 0;
     const v = this.camVel;
     if (k) {
       c.target.set(damp(c.target.x, w.target.x, v[0], k, dt), damp(c.target.y, w.target.y, v[1], k, dt), damp(c.target.z, w.target.z, v[2], k, dt));
@@ -997,6 +1013,66 @@ export class Engine {
   private parX = NaN;
   private lastDraw = 0;
   private easeIn = false;
+  /** Compiled, uploaded and rehearsed: frames are drawn from here on. */
+  private live = false;
+  private introCam = 1;
+  private introSpin = 0;
+  private sF = new THREE.Vector3();
+  private sR = new THREE.Vector3();
+  /**
+   * One frame of the entrance; false once it is over. Exposure and the studio
+   * light rise out of near darkness while a key light crosses the carbon and
+   * gold, the camera dollies in on a long ease-out and the props turn up from
+   * still and settle back on their clocking. Finite: nothing draws after it.
+   */
+  private applyIntro(now: number) {
+    if (this.introDone || this.introT0 < 0) return false;
+    const t = Math.max(0, (now - this.introT0) / 1000);
+    if (t >= INTRO.duration) {
+      this.introDone = true;
+      this.endIntro();
+      return true;
+    }
+    const light = easeInOut(clamp01((t - 0.1) / 1.5));
+    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(INTRO.exposure0, 1, light);
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.02, 1, light * light);
+    const c = clamp01(t / INTRO.duration);
+    this.introCam = 1 - (1 - c) ** 4;
+    // Two full turns: the props end on the clocking they started from.
+    this.introSpin = 4 * Math.PI * smooth((t - 0.25) / 1.6);
+    // The key crosses from behind on the left to the front right.
+    const sw = clamp01(t / 1.9);
+    const phi = THREE.MathUtils.lerp(-0.7, 2.3, easeInOut(sw));
+    const cam = this.camera.position;
+    const tg = this.want.target;
+    this.sF.subVectors(tg, cam).setY(0).normalize();
+    this.sR.crossVectors(this.sF, UP).normalize();
+    const R = this.droneRadius * 6;
+    this.sweep.position.copy(tg).addScaledVector(this.sF, Math.cos(phi) * R).addScaledVector(this.sR, Math.sin(phi) * R).addScaledVector(UP, R * 0.7);
+    this.sweep.target.position.copy(tg);
+    this.sweep.target.updateMatrixWorld();
+    this.sweep.intensity = INTRO.key * Math.sin(Math.PI * sw);
+    return true;
+  }
+  private endIntro() {
+    this.renderer.toneMappingExposure = 1;
+    this.scene.environmentIntensity = 1;
+    this.sweep.intensity = 0;
+    this.introCam = 1;
+    this.introSpin = 0;
+  }
+  /** The first drone on the page enters: out of the dark, a key light across it, a dolly in (Scene sets it). */
+  intro = false;
+  private introT0 = -1;
+  private introDone = false;
+  private sweep = new THREE.DirectionalLight(0xfff1dc, 0);
+  /** A poster is already up (3D was late): no entrance, the canvas just fades in over it. */
+  skipIntro() {
+    this.introDone = true;
+    this.introT0 = -1;
+    this.endIntro();
+    this.wake();
+  }
   private fromBelow = false;
   private parY = NaN;
   private frame = () => {
@@ -1103,6 +1179,7 @@ export class Engine {
       this.hooks.parallax?.(px, py);
     }
 
+    if (this.ready && this.applyIntro(now)) moving = true;
     if (this.asm && this.units.length) {
       this.solveCamera(pos);
       if (this.applyCamera(dt)) moving = true;
@@ -1132,10 +1209,18 @@ export class Engine {
     // While the ESC motor spins up and down after the camera has settled, the
     // steps shown are capped at 6 a second anyway: 15 frames a second is enough.
     const capped = stop.action === 'commutate' && since > 1.5 && this.rate > SHOWN_MAX && Math.abs(this.pos - Math.round(this.pos)) < 0.002 && now - this.lastDraw < 66;
-    if (this.asm && !capped) {
+    // Nothing is drawn while the drone streams in: its layer is hidden until
+    // ready, and an early frame left in the canvas's other buffer showed up in
+    // captures of the entrance as a stray, closer framing.
+    if (this.asm && this.live && !capped) {
       this.renderer.render(this.scene, this.camera);
       this.dirtyFrame = false;
       this.lastDraw = now;
+    }
+    // Until it is live nothing is drawn, so nothing needs a next frame (ready wakes it).
+    if (!this.live) {
+      moving = false;
+      this.dirtyFrame = false;
     }
     // Readable steps at rest: exactly one frame per step (1.7 a second), no loop,
     // even if a glow is still easing (it lands on the next step's frame).
@@ -1198,7 +1283,7 @@ export class Engine {
     // Bells, props and nuts turn together, one angle per rotor.
     const per = bellPerStep(this.m.motor.polePairs);
     for (const s of this.spins) {
-      const ang = this.propClock + this.elec[s.ch] * per;
+      const ang = this.propClock + this.introSpin + this.elec[s.ch] * per;
       for (const p of s.rotor.parts) spinPart(p, ang * s.dir);
     }
     const discGoal = smooth((this.rate - 180) / 200);
