@@ -62,6 +62,8 @@ const HELP_LINKS: Array<{to: string; key: string}> = [
   {to: '/shipping', key: 'topic_shipping'},
   {to: '/herroepingsrecht', key: 'topic_returns'},
   {to: '/warranty', key: 'topic_warranty'},
+  // Every paid order's invoice, and the company details form, are in the account.
+  {to: '/account', key: 'topic_invoices'},
   {to: '/algemene-voorwaarden', key: 'topic_terms'},
 ];
 

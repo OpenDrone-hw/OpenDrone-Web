@@ -237,3 +237,25 @@ export function matchShippingVatInfo(message: string): FixedInfo | null {
     citations: [{n: 1, title: 'Shipping and delivery', url: '/shipping', source: 'OpenDrone storefront', kind: 'doc'}],
   };
 }
+
+/**
+ * A request for an invoice, or for company details on one ("Can I get an
+ * invoice for my order?", "Where do I download my invoice?", "Can you put
+ * my VAT number on the invoice?"). Every paid order has its invoice in the
+ * account under My orders, and the customer adds a company name, EU VAT
+ * number or billing address there (`account.billing`), so this is
+ * published self-service, not a ticket. Checked after `matchFixedHandoff`:
+ * a VAT or customs problem on a named order still goes to a ticket.
+ */
+const INVOICE_WORD = /\binvoices?\b|\bfactu(?:ur|ren|re|res)\b|\brechnung\b/i;
+const INVOICE_ASK =
+  /\b(?:get|need|want|send|receive|download|find|where|request|issue|copy|change|correct|add|put|missing)\b|\bvat[- ]?(?:number|id)\b|\bbtw[- ]?nummer\b|num[eé]ro de tva|\bkrijgen\b|\bavoir\b/i;
+
+export function matchInvoiceInfo(message: string): FixedInfo | null {
+  if (!INVOICE_WORD.test(message) || !INVOICE_ASK.test(message)) return null;
+  return {
+    text:
+      'Your invoice is in your account: sign in, open My orders and download it from the order. It is there once your order is paid, or once it ships when no VAT was charged. To put a company name, EU VAT number or billing address on it, use Company details for the invoice on that order. If the invoice was already made, we check your request and send a corrected one.',
+    citations: [{n: 1, title: 'My orders', url: '/account', source: 'OpenDrone storefront', kind: 'doc'}],
+  };
+}

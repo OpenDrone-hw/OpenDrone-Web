@@ -53,6 +53,12 @@ export type AccountOrder = {
   invoice: {number: string; issued_at: string} | null;
   /** Credit notes on this order, oldest first; [] when none (an older app may leave it out). */
   credit_notes?: Array<{number: string; issued_at: string}>;
+  /** When the invoice comes: once paid (a sale with VAT) or once shipped (a sale without VAT); null when unknown. */
+  invoice_expected?: 'paid' | 'shipped' | null;
+  /** The customer's latest change of the billing details of an invoiced order, decided by a person. */
+  billing_request?: {status: 'requested' | 'approved' | 'rejected'; at: string; invoice_number: string; reason?: string} | null;
+  /** The company and VAT number the customer gave for the invoice. */
+  billing_details?: {company: string; vat_number: string} | null;
   reorder: {country: string; lines: Array<{variant: string; qty: number; title: string; variant_title: string; available: boolean; unit_minor: number | null}>};
 };
 export type Marketing = {granted: boolean; at: string | null; source: string | null};
@@ -353,6 +359,47 @@ export async function addressRoute(request: Request, env: AccountEnv): Promise<{
     const out = await appOp(env, 'storefront.account_address', {session: token, id: f('id'), remove, ...(remove ? {} : {address})});
     if (out.ok) return {problem: null};
     return {problem: out.error?.code === 'bad_args' ? 'Check the address and phone number, then try again.' : out.error?.detail || 'We could not save the address.'};
+  } catch (err) {
+    if (err instanceof AppUnavailable) return {problem: 'Your account cannot be reached right now. Try again in a minute.'};
+    throw err;
+  }
+}
+
+export type BillingResult = {problem: string | null; field?: string; status?: 'saved' | 'requested'};
+
+const BILLING_PROBLEMS: Record<string, string> = {
+  not_found: 'We cannot find that order on your account.',
+  conflict: 'This order was cancelled, so it gets no invoice.',
+  bad_args: 'Check the details and try again.',
+};
+
+/**
+ * POST /account/billing: the company, VAT number or billing address for the invoice of one of the customer's orders.
+ * Before the invoice they go on it; after, they become a change request the shop checks. The app checks the VAT number
+ * in the EU VAT register (VIES) and owns every refusal; this only says it in words.
+ */
+export async function billingRoute(request: Request, env: AccountEnv, fetcher: typeof fetch = fetch): Promise<BillingResult> {
+  if (!postOk(request)) return {problem: 'Something went wrong. Reload the page and try again.'};
+  const token = await readSessionToken(request, env);
+  if (!token) return {problem: 'You are signed out. Sign in again.'};
+  const form = await request.formData();
+  const f = (k: string) => String(form.get(k) ?? '').trim();
+  const number = f('number').replace(/^#/, '');
+  if (!/^\d{3,10}$/.test(number)) return {problem: BILLING_PROBLEMS.not_found};
+  const args: Record<string, unknown> = {session: token, number, company: f('company'), vat_number: f('vat_number')};
+  if (f('address1')) {
+    args.address = {name: f('name'), address1: f('address1'), address2: f('address2'), zip: f('zip'), city: f('city'), country: f('country').toUpperCase()};
+  }
+  try {
+    const out = await appOp<{status: 'saved' | 'requested'}>(env, 'storefront.account_billing_request', args, fetcher);
+    if (out.ok && out.data) return {problem: null, status: out.data.status};
+    const code = out.error?.code ?? '';
+    if (code === 'unauthenticated') return {problem: 'You are signed out. Sign in again.'};
+    const field = typeof (out.error as {field?: unknown} | undefined)?.field === 'string' ? String((out.error as {field?: string}).field) : undefined;
+    if (code === 'invalid' || code === 'rate_limited' || code === 'upstream_unreachable') {
+      return {problem: out.error?.detail || BILLING_PROBLEMS.bad_args, field};
+    }
+    return {problem: BILLING_PROBLEMS[code] ?? 'We could not save the details. Try again in a minute.'};
   } catch (err) {
     if (err instanceof AppUnavailable) return {problem: 'Your account cannot be reached right now. Try again in a minute.'};
     throw err;

@@ -71,6 +71,7 @@ function OrderCard({o}: {o: AccountOrder}) {
         ) : null}
         <ReorderButton o={o} />
       </div>
+      <InvoiceNote o={o} />
       {o.credit_notes?.length ? (
         <div className="acct-actions acct-order-actions">
           {o.credit_notes.map((c) => (
@@ -80,7 +81,82 @@ function OrderCard({o}: {o: AccountOrder}) {
           ))}
         </div>
       ) : null}
+      {o.canceled ? null : <BillingDetails o={o} />}
     </article>
+  );
+}
+
+/** One line on when the invoice comes, while the order has none. */
+function InvoiceNote({o}: {o: AccountOrder}) {
+  if (o.invoice || o.canceled || !o.invoice_expected) return null;
+  return (
+    <p className="co-dim acct-invoice-note">
+      {o.invoice_expected === 'shipped' ? 'Your invoice will be in your account once your order ships.' : 'Your invoice will be in your account once your order is paid.'}
+    </p>
+  );
+}
+
+const REQUEST_WORDS: Record<string, string> = {
+  requested: 'We are checking your change. A corrected invoice follows once it is approved.',
+  approved: 'Your change is approved. A credit note and a corrected invoice follow here.',
+};
+
+/** The company, VAT number and billing address for this order's invoice: before the invoice they go on it, after it a change the shop checks. */
+function BillingDetails({o}: {o: AccountOrder}) {
+  const [open, setOpen] = useState(false);
+  const f = useFetcher<{problem: string | null; field?: string; status?: 'saved' | 'requested'}>();
+  const busy = f.state !== 'idle';
+  const done = f.state === 'idle' && f.data && f.data.problem === null;
+  const [address, setAddress] = useState(false);
+  useEffect(() => {
+    if (done) setOpen(false);
+  }, [done]);
+  const given = o.billing_details;
+  const r = o.billing_request;
+  return (
+    <div className="acct-billing">
+      {given && (given.company || given.vat_number) && !o.invoice ? (
+        <p className="co-quiet">On your invoice: {[given.company, given.vat_number ? `VAT ${given.vat_number}` : ''].filter(Boolean).join(', ')}</p>
+      ) : null}
+      {r ? (
+        <p className={r.status === 'rejected' ? 'app-shop-problem' : 'co-quiet'} role="status">
+          {r.status === 'rejected' ? `Your change was not made: ${r.reason ?? ''}` : REQUEST_WORDS[r.status]}
+        </p>
+      ) : null}
+      {done ? <p className="co-quiet" role="status">{f.data?.status === 'requested' ? REQUEST_WORDS.requested : 'Saved. We will put these on your invoice.'}</p> : null}
+      {open ? (
+        <f.Form method="post" action="/account/billing" className="acct-form">
+          <input type="hidden" name="number" value={o.number} />
+          <p className="co-quiet">{o.invoice ? 'We will check your request and send a corrected invoice.' : 'We will put these on your invoice.'}</p>
+          {f.data?.problem ? <p role="alert" className="app-shop-problem">{f.data.problem}</p> : null}
+          <label className="co-field"><span>Company<em> (optional)</em></span><input name="company" maxLength={120} autoComplete="organization" defaultValue={given?.company ?? ''} /></label>
+          <label className="co-field">
+            <span>VAT number<em> (optional)</em></span>
+            <input name="vat_number" maxLength={20} autoComplete="off" placeholder="BE0123456789" defaultValue={given?.vat_number ?? ''}
+              aria-invalid={f.data?.field === 'vat_number' ? true : undefined} />
+          </label>
+          <label className="acct-check"><input type="checkbox" checked={address} onChange={(e) => setAddress(e.target.checked)} /> <span>Different billing address</span></label>
+          {address ? (
+            <>
+              <label className="co-field"><span>Name</span><input name="name" autoComplete="name" /></label>
+              <label className="co-field"><span>Address</span><input name="address1" required autoComplete="address-line1" /></label>
+              <label className="co-field"><span>Apartment, suite, etc.<em> (optional)</em></span><input name="address2" autoComplete="address-line2" /></label>
+              <div className="co-row">
+                <label className="co-field"><span>Postal code</span><input name="zip" required autoComplete="postal-code" /></label>
+                <label className="co-field"><span>City</span><input name="city" required autoComplete="address-level2" /></label>
+              </div>
+              <label className="co-field"><span>Country code</span><input name="country" required maxLength={2} placeholder="BE" autoComplete="country" /></label>
+            </>
+          ) : null}
+          <div className="acct-actions">
+            <button type="submit" className="acct-btn is-primary" disabled={busy}>{busy ? 'Checking...' : o.invoice ? 'Send request' : 'Save'}</button>
+            <button type="button" className="acct-btn" onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+        </f.Form>
+      ) : r?.status === 'requested' ? null : (
+        <button type="button" className="acct-link-btn" onClick={() => setOpen(true)}>Company details for the invoice</button>
+      )}
+    </div>
   );
 }
 

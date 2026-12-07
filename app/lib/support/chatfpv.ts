@@ -19,7 +19,7 @@
  * same account (error 1042), so the public URL only works from outside it.
  */
 import type {ChatAnswer, ChatRequest, Citation, DraftOutcomeRequest, DraftRequest, DraftResponse, ProductBlock} from './chatfpv-contract.ts';
-import {matchFixedHandoff, matchPreorderInfo, matchShippingVatInfo} from './ask-rules.ts';
+import {matchFixedHandoff, matchInvoiceInfo, matchPreorderInfo, matchShippingVatInfo} from './ask-rules.ts';
 import {checkRateLimit, clientIp} from '../rate-limit.ts';
 import {ipBucket} from './limits.ts';
 import {scrubForPublic} from './scrubber.ts';
@@ -734,7 +734,7 @@ async function parseAskRequest(request: Request, env: ChatFpvEnv): Promise<Respo
   return {message, product, clientId};
 }
 
-/** `fixed`/`matchPreorderInfo`/`matchShippingVatInfo` results shared by both handlers, already customer text. */
+/** `fixed`/`matchInvoiceInfo`/`matchPreorderInfo`/`matchShippingVatInfo` results shared by both handlers, already customer text. */
 function fixedAskAnswer(message: string): AskResult | undefined {
   // Order status, refunds, warranty, damage and bulk pricing route on fixed
   // keywords before ChatFPV ever sees the question: a model can misjudge
@@ -749,7 +749,7 @@ function fixedAskAnswer(message: string): AskResult | undefined {
   // above (a real refund or cancellation on a preorder still needs a
   // ticket) and before ChatFPV, whose own store-handoff routing treats any
   // "preorder" mention as an order question (ask-rules.ts).
-  const info = matchPreorderInfo(message) ?? matchShippingVatInfo(message);
+  const info = matchInvoiceInfo(message) ?? matchPreorderInfo(message) ?? matchShippingVatInfo(message);
   if (info) return {ok: true, answer: {text: info.text, citations: info.citations, outcome: 'answered', handoff: false}};
   return undefined;
 }

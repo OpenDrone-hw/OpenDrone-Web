@@ -452,7 +452,7 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
  * ticket's detail. Returns whether the provider accepted it.
  */
 export async function sendConfirmation(deps: Deps, ticket: Ticket, actor = 'system'): Promise<boolean> {
-  const sent = await sendTicketReceived(deps.env, ticket.email, ticket.ref, await freshResumeUrl(deps, ticket), deps.fetcher ?? fetch);
+  const sent = await sendTicketReceived(deps.env, ticket.email, ticket.ref, await freshResumeUrl(deps, ticket), deps.fetcher ?? fetch, ticket.topic);
   await deps.store.audit(actor, sent ? 'confirmation_sent' : 'confirmation_failed', ticket.ref, '', (deps.now ?? Date.now)()).catch(() => {});
   return sent;
 }
