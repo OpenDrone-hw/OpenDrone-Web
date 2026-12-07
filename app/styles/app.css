@@ -634,6 +634,9 @@ html[data-cart-preview] .site-header {
 .site-header-main > .site-header-logo,
 .site-header-main > .site-header-incutec-slot {
   grid-area: logo;
+  /* The slot is as wide as the OpenDrone wordmark (5.35 logo heights), so
+     the pill keeps one width whichever logo a page shows. */
+  min-width: calc(var(--header-logo-height) * 5.35);
 }
 
 .site-header-logo {
@@ -3585,31 +3588,6 @@ button.reset {
   letter-spacing: 0.04em;
 }
 
-/* Quantity stepper beside the buy button. */
-.product-buy .product-form:has(> .product-qty) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--sp-2);
-}
-.product-buy .product-form:has(> .product-qty) > * {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-.product-buy .product-form:has(> .product-qty) > .product-qty {
-  flex: 0 0 auto;
-}
-.product-buy .product-form:has(> .product-qty) > .product-qty ~ *,
-.product-buy .product-form:has(> .product-qty) > .product-qty ~ .add-to-cart-form > button {
-  /* The add-to-cart form is display: contents, so its button is the flex
-     item that shares the row with the stepper. */
-  flex: 1 1 0;
-  min-width: 0;
-}
-/* The per-order cap under the buy row, once the stepper reaches it. */
-.product-buy .product-form:has(> .product-qty) > .product-qty-note {
-  flex: 1 1 100%;
-}
 .product-qty-note {
   margin: 0;
   font-size: var(--fs-xs);
@@ -3643,8 +3621,8 @@ button.reset {
 }
 .product-qty-value {
   width: 2.75rem;
+  /* No dividers inside the stepper: one outline, minus, number, plus. */
   border: 0;
-  border-inline: 1px solid var(--color-border);
   background: transparent;
   color: var(--color-text);
   font-family: var(--font-mono);
@@ -3894,64 +3872,7 @@ button.reset {
   text-align: center;
 }
 
-.product-buy-stock {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: var(--fs-xs);
-  color: var(--color-stock);
-}
-
-.product-buy-stock::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-stock);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-stock) 18%, transparent);
-}
-
-.product-buy-stock.is-out {
-  color: var(--color-text-dim);
-}
-
-.product-buy-stock.is-out::before {
-  background: var(--color-text-dim);
-  box-shadow: none;
-}
-
-/* Coming-soon buy module: the price slot carries a hairline COMING SOON
-   plate instead of a figure; the stock dot goes gold ("in development"),
-   and the notify signup drops its section chrome to sit inside the card. */
-.product-buy-soon {
-  display: inline-flex;
-  align-items: center;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: var(--fs-sm);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  padding: 0.35rem 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
-  border-radius: var(--r-sm);
-  background: var(--color-gold-soft);
-  line-height: 1;
-}
-
-.product-buy.is-comingsoon .product-buy-stock {
-  color: var(--color-text-muted);
-}
-.product-buy.is-comingsoon .product-buy-stock::before {
-  background: var(--color-gold-fill);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold) 18%, transparent);
-}
-
 .product-buy-notify {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--sp-3);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -4214,15 +4135,6 @@ button.reset {
   color: #fff;
 }
 
-/* Idea-stage buy module: the concept pitch + repo CTA that replace the
-   price. Same mono/dim idiom as the SKU line. */
-.product-buy-idea-pitch {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  line-height: 1.6;
-  color: var(--color-text-dim);
-}
 .product-buy-idea-repo {
   display: inline-flex;
   align-items: center;
@@ -4904,23 +4816,56 @@ button.reset {
 th.is-active .spec-sheet-pick {
   cursor: default;
 }
-/* The Specs chapter: the table spans the chapter, heading and table on the
-   same left edge as every other chapter (founder 2026-10-30), the value
-   columns centred under their variant names. */
+/* The phone's version switch above the table; hidden where the table head
+   carries the names. */
+.spec-sheet-switch {
+  display: none;
+}
+@media (max-width: 639px) {
+  .spec-sheet-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+  }
+  .spec-sheet-switch .spec-sheet-pick {
+    min-height: var(--btn-h, 44px);
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--r-pill);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--color-text-muted);
+  }
+  .spec-sheet-switch .spec-sheet-pick[aria-pressed='true'] {
+    border-color: var(--color-gold);
+    color: var(--color-text);
+  }
+}
+/* The Specs chapter: heading and table one centred block, so the board art
+   behind it (centred on this column) sits in the middle of the page; the
+   value columns centred under their variant names (founder 2026-12-05). */
 section.chapter[data-centered] .chapter-body-col {
   grid-column: 1 / -1;
   width: 100%;
   max-width: 60rem;
+  margin-inline: auto;
+}
+.chapter[data-centered] .chapter-title {
+  text-align: center;
 }
 .chapter[data-centered] .spec-sheet {
   max-width: none;
+  margin-inline: auto;
 }
 .chapter[data-centered] .spec-sheet td,
 .chapter[data-centered] .spec-sheet thead th:not(:first-child) {
   padding-inline: 12px;
   text-align: center;
 }
-.chapter[data-centered] .spec-sheet:not(.spec-sheet--multi) {
+/* One width for the whole block: a single-version sheet narrows the column
+   itself, so the heading, table, footnote and Discord line share its edges. */
+section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter-body-col {
   max-width: 40rem;
 }
 .chapter[data-centered] .spec-sheet:not(.spec-sheet--multi) td {
@@ -4934,8 +4879,9 @@ section.chapter[data-centered] .chapter-body-col {
   .chapter[data-centered] .spec-sheet thead th:not(:first-child) {
     padding-inline: 6px;
   }
-  .spec-sheet--many thead th:not(.is-active):not(:first-child),
-  .spec-sheet--many td:not(.is-active) {
+  /* One version's column at a time, chosen with the switch above. */
+  .spec-sheet--multi thead,
+  .spec-sheet--multi td:not(.is-active) {
     display: none;
   }
 }
@@ -5157,7 +5103,8 @@ section.chapter[data-centered] .chapter-body-col {
     border: 2px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
     border-radius: var(--r-lg);
     padding: var(--sp-7) var(--sp-6) var(--sp-6);
-    margin-inline: calc(-1 * var(--sp-6));
+    /* The box sits on the rail's edges like every other chapter. */
+    margin-inline: 0;
   }
   .chapter[data-repo-scope] .board-art {
     margin-left: calc(100% - var(--board-w));
@@ -6419,22 +6366,14 @@ a.what-chain-chip:hover {
   border: 1px solid var(--color-border);
   border-radius: var(--r-md);
   padding: 1.25rem 1.4rem;
-  /* Hug the content instead of spanning the full body column; the card
-     otherwise trails ~450px of empty gradient past the copy. The links row
-     below is one horizontal line by design and sets the width when it is
-     wider than the 52ch body. */
-  width: fit-content;
-  max-width: 100%;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-accent) 10%, var(--color-bg-card)),
-      var(--color-bg-card) 75%
-    );
+  /* The full body column, the same width as the "Flash what you want"
+     card above it, so the two read as one stack. */
+  width: 100%;
+  background: var(--color-bg-card);
 }
 
 .firmware-support .chapter-body {
-  margin: 0 0 0.9rem;
+  margin: 0;
   max-width: 52ch;
 }
 
@@ -6448,11 +6387,6 @@ a.what-chain-chip:hover {
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-/* Three links on one line need a little more room than the 52ch body: let
-   the card take the whole body column and keep the row inside it. */
-.firmware-support {
-  min-width: min(100%, 36rem);
 }
 
 /* Buy-area aggregate line: stars + average + count, links to #reviews. */
@@ -7157,6 +7091,13 @@ a.what-chain-chip:hover {
 
 .cart-register-row.is-discount dd {
   color: var(--color-gold);
+}
+/* The build discount hint under the totals: one quiet line, gold only on the figure's word. */
+.cart-build-hint {
+  margin: var(--sp-2) 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
 }
 
 .cart-sheet-total .product-price {
@@ -8251,7 +8192,6 @@ a.what-chain-chip:hover {
 
 @media (max-width: 767px) {
   .page-shell {
-    width: calc(100% - 1.5rem);
     padding: 0.75rem 0 2.5rem;
   }
 
@@ -12012,13 +11952,8 @@ button[data-waiting] {
   font-weight: 500;
 }
 
-/* Cart: the site gutter on phones, a stepper that stays visible when
-   disabled, and no newsletter between the order and its checkout. */
-@media (max-width: 767px) {
-  .cart.page-shell {
-    width: calc(100% - 2rem);
-  }
-}
+/* Cart: a stepper that stays visible when disabled, and no newsletter
+   between the order and its checkout. */
 body:has(main.cart) footer .footer-note--newsletter {
   display: none;
 }
@@ -12306,7 +12241,7 @@ html:root .trust-chip-oshwa-mark {
 .buy-rail.is-pinned .product-buy-reviews,
 .buy-rail.is-pinned .product-buy-notify,
 .buy-rail.is-pinned .product-qty-note,
-.buy-rail.is-pinned .product-form > div,
+.buy-rail.is-pinned .product-form > div:not(.product-form-actions),
 .buy-rail.is-pinned .variant-tier-price {
   display: none;
 }
@@ -12661,8 +12596,9 @@ html.perf-lite .home-mobile-board-float--rear {
 
 .home-mobile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 1rem;
+  /* Two tiles per row on a phone, the same grid as the catalog. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 0.75rem;
 }
 .home-mobile-ledger {
   display: flex;
@@ -13228,12 +13164,16 @@ html.perf-lite .home-mobile-board-float--rear {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.6rem;
-  margin: 2rem auto 0;
+  /* The width of the block it closes (the Specs column), its rule too. */
+  margin: 2rem 0 0;
   padding-top: 1rem;
   border-top: 1px solid var(--color-border);
-  max-width: 48rem;
   font-size: 0.9rem;
   color: var(--color-text-muted);
+}
+/* Not held to the chapter's reading measure for paragraphs. */
+.chapter p.pdp-discord-row {
+  max-width: none;
 }
 .pdp-discord-mark {
   color: var(--color-text-muted);

@@ -177,11 +177,8 @@ export function Header({
 
         {/* Three zones on a grid (logo | product pills | links and utilities),
             so the column gap is a guaranteed minimum between them. */}
-        {/* Category families in segmented bubbles: FC and ESC share one
-            (their rows sell the stack), while RX, Motors and Frame are standalone
-            families so each gets its own bubble; All Products follows in its
-            own accented bubble as the route into the full catalogue. No
-            dividers - the bubbles do the grouping. */}
+        {/* Category families, one bubble each; All Products follows in its
+            own accented bubble as the route into the full catalogue. */}
         <FamilyNav familyProducts={familyProducts} commerceHandoff={commerceHandoff} />
 
         {/* Right: actions */}
@@ -496,12 +493,8 @@ function FamilyNav({
       className="site-header-categories"
       aria-label={copyText('chrome.categories_aria') ?? 'Product categories'}
     >
-      {/* FC and ESC share one bubble (a stack is bought from their rows);
-          RX, Motors and Frame are standalone families with their own bubbles. */}
-      <span className="site-header-cat-group">
-        {CATEGORY_LINKS.slice(0, 2).map(chip)}
-      </span>
-      {CATEGORY_LINKS.slice(2).map((cat) => (
+      {/* One bubble per family, all alike. */}
+      {CATEGORY_LINKS.map((cat) => (
         <span className="site-header-cat-group" key={cat.label}>
           {chip(cat)}
         </span>
@@ -1004,7 +997,6 @@ function menuTitle(item: {id: string; title: string}): string {
 
 const HEADER_MENU = {
   items: [
-    {id: 'menu-products', title: 'Catalog', url: '/products'},
     {id: 'menu-preorder', title: 'Preorders', url: '/preorder'},
     {id: 'menu-wholesale', title: 'Wholesale', url: '/wholesale'},
     {id: 'menu-newsletter', title: 'Newsletter', url: '/newsletter'},

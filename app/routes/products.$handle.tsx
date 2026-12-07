@@ -37,6 +37,7 @@ import {
 import {AddonRow} from '~/components/OfferChoice';
 import {BuyStatus} from '~/components/BuyStatus';
 import {buyState, buyStateWords} from '~/lib/buy-state';
+import {BUILD_DISCOUNT_OFF} from '~/lib/build-discount';
 import {buyUrl, commerceHandoff} from '~/lib/shop-links';
 import {Txt} from '~/components/Txt';
 import {ConceptPlate} from '~/components/ConceptPlate';
@@ -2149,7 +2150,9 @@ function ProductPage() {
           ) : null}
           {!later && build ? (
             <Link prefetch="intent" to={fullBuildHref(build.size)} className="product-buy-terms-link" data-full-build-link>
-              {say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
+              {rootData?.buildDiscount
+                ? say('product-chrome.full_build_link_discount', 'Full {size}-inch build, {percent}% off', {size: build.size, percent: Math.round(BUILD_DISCOUNT_OFF * 100)})
+                : say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
             </Link>
           ) : null}
         </span>
@@ -2218,8 +2221,9 @@ function ProductPage() {
         return Boolean(content.teardown) && frameViewerSrcs.length === 0;
       case 'specs':
         return content.specs.length > 0;
+      // Only with data for the chosen version: an empty chapter is noise.
       case 'testing':
-        return testingCards.length > 0;
+        return testingFigure !== null;
       case 'inTheBox':
         return content.inTheBox.length > 0 || Boolean(content.bundle);
       case 'downloads':
@@ -2819,15 +2823,7 @@ function ProductPage() {
         title={title}
         titleId="testing.chapter_title"
         noMedia
-        wide={
-          testingFigure ? (
-            <ProductCard card={testingFigure} />
-          ) : (
-            <p className="testing-card-none">
-              No bench data for this variant yet. <a href="/testing">All measurements</a>
-            </p>
-          )
-        }
+        wide={testingFigure ? <ProductCard card={testingFigure} /> : null}
       >
         {null}
       </Chapter>
@@ -2845,11 +2841,6 @@ function ProductPage() {
           noMedia
           centered
         >
-          {content.specsNote ? (
-            <p className="specs-note" {...prodEdit('specsNote')}>
-              {content.specsNote}
-            </p>
-          ) : null}
           <div
             className={`product-specs${frameViewer ? ' product-specs--drawing' : ''}`}
             ref={specsRef}
@@ -2876,6 +2867,23 @@ function ProductPage() {
                 target={specsRef}
               />
             )}
+            {/* Phone: one version's column at a time, picked here (the table
+                head that does this on a wide screen is hidden there). */}
+            {multi ? (
+              <div className="spec-sheet-switch" role="group" aria-label={say('product-chrome.compare_spec', 'Spec')}>
+                {sheet.columns.map((col) => (
+                  <button
+                    key={col}
+                    type="button"
+                    className="spec-sheet-pick"
+                    aria-pressed={col === activeTier}
+                    onClick={() => pickTier(col)}
+                  >
+                    {variantDisplayName(product.handle, col)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {/* Final values only, never a count-up: a buyer who reads or
                 screenshots a spec must never see a wrong current or voltage. */}
             <table
@@ -2932,6 +2940,11 @@ function ProductPage() {
                 ))}
               </tbody>
             </table>
+            {content.specsNote ? (
+              <p className="specs-note" {...prodEdit('specsNote')}>
+                {content.specsNote}
+              </p>
+            ) : null}
             {frameViewer ? (
               <div className="specs-parts">
                 <Txt
@@ -3107,11 +3120,13 @@ function ProductPage() {
                 'product-chrome.firmware_freedom_body',
                 'Ships with {project}. No activation, no locked bootloader. Reflashing keeps the 2-year warranty.',
                 {project: content.firmware.project},
-              )}{' '}
+              )}
+            </p>
+            {/* One link row, the same as the support card under it. */}
+            <p className="firmware-support-links">
               <Link prefetch="intent" to="/warranty">
                 {say('product-chrome.firmware_freedom_link', 'Warranty')}
               </Link>
-            </p>
             {/* Flasher links: FC and ESC only. "Flash firmware" only for a
                 tier whose firmware is published in the manifest
                 (tierFirmwarePublished); the OpenESC links to its settings steps
@@ -3120,7 +3135,6 @@ function ProductPage() {
                 /guides/flash has its own Permissions-Policy, so this is a
                 full document load. */}
             {product.handle === 'openfc-lite' || product.handle === 'openesc' ? (
-              <p>
                 <Link
                   prefetch="none"
                   reloadDocument
@@ -3138,8 +3152,8 @@ function ProductPage() {
                     />
                   )}
                 </Link>
-              </p>
             ) : null}
+            </p>
           </div>
           <FirmwareSupport
             firmwareProject={content.firmware.project}

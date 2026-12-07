@@ -40,7 +40,6 @@
   "split_link": "Want the {month} items sooner? Order them separately.",
   "split_link_plain": "Want the earlier items sooner? Order them separately.",
   "split_stock": "Want the in-stock boards in a few days? Order them separately.",
-  "in_stock_all": "Everything in this cart is in stock and ships within a week.",
   "split_dialog_link": "Want the {month} items sooner? Order them separately in your cart.",
   "split_title": "Second order:",
   "split_add_back": "Add to cart",
@@ -93,5 +92,12 @@
   "international_note_near": "No EU VAT charged. Shipping is confirmed at checkout.",
   "check_non_eu_only": "An item in your cart ships to {{stock_scope}} addresses only. Remove it or choose an {{stock_scope}} delivery country.",
   "bundle_total_one": "1 part, {price}",
-  "bundle_add_one": "Add {name}"
+  "bundle_add_one": "Add {name}",
+  "register_build_discount": "Build discount ({percent}%)",
+  "build_discount_hint": "Add {parts} for {percent}% off the build.",
+  "build_part_fc": "the flight controller",
+  "build_part_esc": "the ESC",
+  "build_part_frame": "the frame",
+  "build_part_motors": "4 motors",
+  "build_part_and": "and"
 }

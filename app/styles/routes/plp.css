@@ -115,9 +115,6 @@
     min-width: 0;
     max-width: 100%
   }
-  .catalog-layout {
-    grid-template-columns: minmax(0, 1fr)
-  }
   .catalog-sidebar,
   .catalog-filter-group,
   .catalog-filter-list,

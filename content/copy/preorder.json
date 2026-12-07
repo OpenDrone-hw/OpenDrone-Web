@@ -40,7 +40,7 @@
   "updates": [],
   "ship_ships": "Ships {date}",
   "ship_eta": "Ships by {date}",
-  "ship_stock": "In stock, ships within a week",
+  "ship_stock": "In stock, ships in days",
   "ship_deadline": "Target deadline {date}",
   "ship_eta_if_funded": "Ships by {date} if the target is reached",
   "target_missed": "Target not reached? We email you with your options.",
@@ -94,5 +94,6 @@
   "early_price": "Early bird price.",
   "early_retail_short": "Retail {price}",
   "early_note_stock": "Early bird prices.",
-  "why_meta_title": "Why pre-order"
+  "why_meta_title": "Why pre-order",
+  "lane_preorder_line_rest_retail": "Motors, frames, receivers and props. One order ships together by {date}, so an FC or ESC in it waits too."
 }

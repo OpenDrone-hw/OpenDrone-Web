@@ -401,14 +401,20 @@
 /* "Your tickets": compact, content-height, only rendered when present. */
 .sp-mytickets {margin-top: 1.5rem
 }
-/* Three equal tiles: whole tile clickable (Link / a / a <details>
-   summary for the optional ChatFPV tile), icon + title + one line. */
-.sp-tiles {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem
+/* Equal tiles, the whole tile clickable (Link / a / a <details> summary for
+   the optional ChatFPV tile), icon + title + one line.
+   Four tiles in one row (three without ChatFPV); two by two on a tablet,
+   three stay one row; one column on a phone. Base, then narrower, in order. */
+.sp-tiles {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem
 }
-.sp-tiles-2 {grid-template-columns: repeat(2, minmax(0, 1fr))
+.sp-tiles.sp-tiles-2 {grid-template-columns: repeat(3, minmax(0, 1fr))
+}
+@media (max-width: 1023px) {
+  .sp-tiles:not(.sp-tiles-2) {grid-template-columns: repeat(2, minmax(0, 1fr))
+  }
 }
 @media (max-width: 640px) {
-  .sp-tiles, .sp-tiles-2 {grid-template-columns: 1fr
+  .sp-tiles, .sp-tiles.sp-tiles-2 {grid-template-columns: 1fr
   }
 }
 .sp-tile {

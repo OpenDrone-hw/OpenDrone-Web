@@ -263,6 +263,8 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
     // Buy now or pre-order on and nothing is pre-order any more (a batch has
     // landed): an ordinary shop, so the bar and /preorder name no batch. An
     // empty catalog (a failed read) is never read as "everything in stock".
+    // The build discount is on while its hidden Shopify code is set (app/lib/build-discount.ts).
+    buildDiscount: Boolean(context.env.BUILD_DISCOUNT_CODE),
     ordinaryShop: batchChoiceOn(context.env) && catalog.products.length > 0 && !catalogHasPreorders(catalog),
     // A retailer (applied wholesale code in the session) outside the EU and
     // the US: offered batch 1 stock by courier (founder 2026-11-11).

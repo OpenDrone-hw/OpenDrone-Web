@@ -75,5 +75,6 @@
   "film_to_list": "See the parts list",
   "film_kit": "kit",
   "film_kit_parts": "parts",
-  "socials_title": "Follow the build"
+  "socials_title": "Follow the build",
+  "build_discount_included": "{percent}% build discount included"
 }

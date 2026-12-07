@@ -691,6 +691,44 @@ export default function ProductsIndex() {
                 )}
               </ul>
             </div>
+            {/* Wide screens: the build, stack and shipping filters live in the
+                rail too, so no Filters button repeats it (the phone keeps the
+                button and its chip panel). */}
+            <div className="catalog-filter-group catalog-filter-group--wide">
+              <Txt id="collections-all.build_filter" as="h2" className="catalog-filter-head" />
+              <ul className="catalog-filter-list">
+                {BUILDS.builds.map((b) =>
+                  filterLink(`build-${b.id}`, b.label, activeBuild === b.id, () =>
+                    setParam('build', activeBuild === b.id ? null : b.id),
+                  ),
+                )}
+              </ul>
+            </div>
+            <div className="catalog-filter-group catalog-filter-group--wide">
+              <Txt id="collections-all.mount_filter" as="h2" className="catalog-filter-head" />
+              <ul className="catalog-filter-list">
+                {STACK_SIZES.map((size) =>
+                  filterLink(`stack-${size}`, (copyText('collections-all.chip_stack') ?? '{size} stack').replace('{size}', size), activeStack === size, () =>
+                    setParam('stack', activeStack === size ? null : size),
+                  ),
+                )}
+              </ul>
+            </div>
+            {stackShips ? (
+              <div className="catalog-filter-group catalog-filter-group--wide">
+                <Txt id="collections-all.shipping_filter" as="h2" className="catalog-filter-head" />
+                <ul className="catalog-filter-list">
+                  {filterLink(
+                    'ships-paid',
+                    geoChip(stackShips) ??
+                      datedShipText(stackShips) ??
+                      (copyText('collections-all.chip_paid') ?? 'Ships {ships}').replace('{ships}', stackShips.replace(/^ships\s+/i, '')),
+                    activeShips === 'paid',
+                    () => setParam('ships', activeShips === 'paid' ? null : 'paid'),
+                  )}
+                </ul>
+              </div>
+            ) : null}
           </aside>
 
           {/* Main column - toolbar (count + sort) above the product grid. */}

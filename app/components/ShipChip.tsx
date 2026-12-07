@@ -213,16 +213,23 @@ export function ShipChip({
   promise,
   className = 'cart-line-preorder',
   ifFunded = false,
+  short = false,
 }: {
   promise: string | null | undefined;
   className?: string;
   ifFunded?: boolean;
+  /** The bar's short line ("In stock, ships in days"), for product cards. */
+  short?: boolean;
 }) {
   const chip = shipChipText(promise, ifFunded);
-  const geoText = useGeoShipText(promise);
+  const longText = useGeoShipText(promise);
+  const shortText = useGeoShipLine(true)(promise);
+  const geoText = short ? (shortText ?? longText) : longText;
+  // Batch 1 stock in a stock region: the line takes the in-stock (green) dot.
+  const inStock = useGeoInStock(null, promise);
   if (!chip) return null;
   return (
-    <small className={`ship-chip ${className}`} data-kind={chip.kind}>
+    <small className={`ship-chip ${className}`} data-kind={chip.kind} data-in-stock={inStock ? '' : undefined}>
       {(chip.kind === 'date' && geoText) || chip.text}
     </small>
   );

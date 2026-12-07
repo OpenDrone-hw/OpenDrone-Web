@@ -28,7 +28,7 @@ test('everything that cannot be ordered now is later, most specific reason first
 
 test('words: one short label per state, a detail only where it adds something', () => {
   assert.equal(buyStateWords({kind: 'order'}).label, 'In stock');
-  assert.match(buyStateWords({kind: 'preorder', date: '31 March 2027'}).detail ?? '', /31 March 2027/);
+  assert.equal(buyStateWords({kind: 'preorder', date: '31 March 2027'}).detail, 'Ships by 31 Mar 2027');
   assert.equal(buyStateWords({kind: 'later', reason: 'paused'}).label, 'Not in production');
   assert.equal(buyStateWords({kind: 'later', reason: 'paused'}).detail, null);
   assert.equal(buyStateWords({kind: 'later', reason: 'not_direct'}, 'Not available in Russia').label, 'Not available in Russia');
