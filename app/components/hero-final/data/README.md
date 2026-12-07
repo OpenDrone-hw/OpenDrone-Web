@@ -8,6 +8,7 @@ Chip positions, signal-path facts and on-screen copy for the final homepage hero
 | `signal.ts` | `SIGNAL`: per stop (link, rx, rx-fc, fc, fc-esc, esc, motor), the chip refs that light up and the facts, each with its source. `SIX_STEP`: the 6-step order for the FET animation. |
 | `copy.ts` | `COPY`: cover line, per-stop title, body and spec chips, buy lines (parts not ready-to-fly, video not sold, motor not open). `EXPLAINERS`: IMU, 6-step and gate-driver labels. `SIM_COPY`: simulator intro and controls. |
 | `gen/` | `run.sh` regenerates `chips.ts`: `parse_pcb.py` (sexpdata parse of the `.kicad_pcb`), `decode.mjs` (meshopt decode of the board GLBs), `orient.py` (picks the board-to-GLB transform), `gen.py` (selects chips, traces nets through series resistors), `emit_chips.py`. |
+| `traces/` | `<build>-<role>.json`: real copper (segments, arcs, vias, pads, KiCad board mm) of the signal-path nets per board, each net tagged with the hero group it lights (`rx-uart`, `rx-rf`, `fc-crsf`, `fc-imu-spi`, `fc-imu-int`, `fc-dshot`, `esc-dshot`, `esc-pwm`, `esc-gate`, `esc-phase`) and a `pathMm` polyline from source pad to sink pad. Regenerate with `scripts/hero-assets/extract-traces.py` (KiCad's Python, pcbnew); its header has the schema and the net choice. |
 
 ## Boards per build
 
