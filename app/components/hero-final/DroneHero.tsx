@@ -18,6 +18,7 @@ import {buyCopy, copyFor, coverCopy} from './content';
 import {DEFAULT_DRONE, DRONES, droneById, droneBySize, manifest} from './drones';
 import {BuyRow, Kit, Picker, kitTotal, partFor} from './parts';
 import {Backdrop, type BackdropHandle} from './backdrop/Backdrop';
+import {POSTER_LQIP} from './posterLqip';
 import {ImuInset, type ImuHandle} from './overlay/ImuInset';
 import {CommutationInset, type CommutationHandle} from './overlay/CommutationInset';
 import {SimStop, releaseSimIfLoaded, warmSim, type SimHost} from './SimStop';
@@ -46,6 +47,10 @@ const subscribeMq = (q: string) => (cb: () => void) => {
   const mq = matchMedia(q);
   mq.addEventListener('change', cb);
   return () => mq.removeEventListener('change', cb);
+};
+/** The poster is in: its inline preview goes (it would show through the poster's transparent pixels). */
+const dropPreview = (img: HTMLImageElement | null) => {
+  if (img?.complete && img.naturalWidth) img.style.backgroundImage = 'none';
 };
 const subReduced = subscribeMq('(prefers-reduced-motion: reduce)');
 const subPhone = subscribeMq(PHONE_QUERY);
@@ -378,7 +383,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
           {/* The sim's field at sunset behind the drone at the last stop: "Fly it" hands over in place. */}
           {flySrc ? <img className="hf-fly-bg is-poster" src={flySrc} alt="" aria-hidden="true" decoding="async" /> : null}
           {/* The cover frame as a still, in the server HTML: the canvas fades in over it once the drone is complete. */}
-          {posterOn ? <img className="hf-poster" src={`/hero-final/${model}-poster.webp`} alt="" aria-hidden="true" width={1512} height={945} fetchPriority="high" decoding="async" /> : null}
+          {posterOn ? <img className="hf-poster" src={`/hero-final/${model}-poster.webp`} alt="" aria-hidden="true" width={1512} height={945} fetchPriority="high" decoding="async" style={POSTER_LQIP[model] ? {backgroundImage: `url(${POSTER_LQIP[model]})`} : undefined} ref={dropPreview} onLoad={(e) => dropPreview(e.currentTarget)} /> : null}
           <div className="film-vignette" aria-hidden="true" />
           <div className={`hf-scrim${isStory(active) ? ' is-on' : ''}`} aria-hidden="true" />
           {can3D ? (

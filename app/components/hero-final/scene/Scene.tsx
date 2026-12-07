@@ -57,6 +57,9 @@ export function Scene({model, section, hooks, test}: {model: string; section: Re
     }
     const host = document.createElement('div');
     host.className = 'hf-canvas__layer';
+    // Hidden from its first style: appended visible, the layer's opacity
+    // transition faded the half-streamed drone out over the poster.
+    host.style.opacity = '0';
     el.append(host);
     const first = shown.current === null;
     const on = () => shown.current === model;

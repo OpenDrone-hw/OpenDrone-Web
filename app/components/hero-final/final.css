@@ -28,6 +28,9 @@ html.hf-snap {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* The inline preview until the poster arrives (posterLqip.ts). */
+  background-size: cover;
+  background-position: center;
   pointer-events: none;
 }
 .hf-canvas__layer {
@@ -873,4 +876,13 @@ html:has(.hf-film) body {
       }
     }
   }
+}
+/* Nothing transitions before hydration: WebKit resolves styles once before
+   every stylesheet is in and then ran each overlay's fade-out on load (the
+   captions, the kit and the fly stop showed through for half a second). */
+.hf-film.is-pre,
+.hf-film.is-pre *,
+.hf-film.is-pre *::before,
+.hf-film.is-pre *::after {
+  transition: none !important;
 }
