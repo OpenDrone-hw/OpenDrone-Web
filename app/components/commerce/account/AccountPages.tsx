@@ -65,7 +65,7 @@ function OrderCard({o}: {o: AccountOrder}) {
       </div>
       <div className="acct-actions acct-order-actions">
         {o.invoice ? (
-          <a className="acct-btn" href={`/account/invoices/${encodeURIComponent(o.number)}`} target="_blank" rel="noreferrer">
+          <a className="acct-btn acct-btn-link" href={`/account/invoices/${encodeURIComponent(o.number.replace(/^#/, ''))}`} target="_blank" rel="noreferrer">
             Invoice {o.invoice.number}
           </a>
         ) : null}

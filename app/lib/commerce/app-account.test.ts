@@ -89,8 +89,49 @@ describe('app account sign-in by code', () => {
     assert.ok(!(foreign instanceof Response) && foreign.problem);
   });
 
+  it('invoiceRoute sends a signed-out visitor to sign-in and back, serves the PDF only through the app, never a probe', async () => {
+    const out = await invoiceRoute(new Request('https://shop.example/account/invoices/1595'), ENV, '1595');
+    assert.equal(out.status, 303);
+    assert.equal(out.headers.get('Location'), '/account/login?return_to=%2Faccount%2Finvoices%2F1595');
+    const hash = await invoiceRoute(new Request('https://shop.example/x'), ENV, '#1595');
+    assert.equal(hash.headers.get('Location'), '/account/login?return_to=%2Faccount%2Finvoices%2F1595');
+    for (const bad of ['../x', '.hidden', 'a/b', '1'.repeat(21), '']) {
+      assert.equal((await invoiceRoute(new Request('https://shop.example/x'), ENV, bad)).status, 404, bad);
+    }
+    const cookie = await cookieOf('s'.repeat(43));
+    const signed = () => new Request('https://shop.example/account/invoices/1595', {headers: {Cookie: cookie}});
+    const calls: Array<{url: string; body: Record<string, unknown>}> = [];
+    const reply = (body: unknown) => (async (url: string, init: RequestInit) => {
+      calls.push({url, body: JSON.parse(String(init.body)) as Record<string, unknown>});
+      return json(body);
+    }) as unknown as typeof fetch;
+    const pdf = btoa('%PDF-1.4\n% test\n%%EOF\n');
+    const ok = await invoiceRoute(signed(), ENV, '1595', reply({ok: true, data: {number: 'OD2026-00001', filename: 'invoice-OD2026-00001.pdf', pdf_base64: pdf, html: null}}));
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers.get('Content-Type'), 'application/pdf');
+    assert.equal(ok.headers.get('Content-Disposition'), 'inline; filename="invoice-OD2026-00001.pdf"');
+    assert.equal(ok.headers.get('Cache-Control'), 'no-store');
+    assert.equal(ok.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.equal(new TextDecoder().decode(await ok.arrayBuffer()).slice(0, 5), '%PDF-');
+    assert.equal(calls[0].url, 'https://app.example/api/ops/storefront.account_invoice');
+    assert.deepEqual([calls[0].body.session, calls[0].body.number], ['s'.repeat(43), '1595']);
+    // Another customer's order or a made-up number: the app refuses, the shop answers the same 404.
+    assert.equal((await invoiceRoute(signed(), ENV, '1595', reply({ok: false, error: {code: 'not_found', detail: 'no such invoice'}}))).status, 404);
+    // Not a PDF and no HTML: 404, never the raw payload.
+    assert.equal((await invoiceRoute(signed(), ENV, '1595', reply({ok: true, data: {filename: 'x.pdf', pdf_base64: btoa('<html>'), html: null}}))).status, 404);
+    // Older app invoice: the stored HTML page, sandboxed.
+    const html = await invoiceRoute(signed(), ENV, '1595', reply({ok: true, data: {filename: 'invoice-1.html', html: '<p>x</p>'}}));
+    assert.equal(html.headers.get('Content-Type'), 'text/html; charset=utf-8');
+    assert.match(html.headers.get('Content-Security-Policy') ?? '', /sandbox/);
+    // Expired session: sign in again, the cookie is cleared, and the way back is this invoice.
+    const stale = await invoiceRoute(signed(), ENV, '1595', reply({ok: false, error: {code: 'unauthenticated', detail: ''}}));
+    assert.equal(stale.status, 303);
+    assert.equal(stale.headers.get('Location'), '/account/login?return_to=%2Faccount%2Finvoices%2F1595');
+    assert.match(stale.headers.get('Set-Cookie') ?? '', /Max-Age=0/i);
+  });
+
   it('invoiceRoute and reorderRoute need a session; reorder skips lines that are gone and merges into the cart', async () => {
-    assert.equal((await invoiceRoute(new Request('https://shop.example/account/invoices/T-1'), ENV, 'T-1')).status, 404);
+    assert.equal((await invoiceRoute(new Request('https://shop.example/account/invoices/T-1'), ENV, 'T-1')).status, 303);
     assert.equal((await invoiceRoute(new Request('https://shop.example/x', {headers: {Cookie: await cookieOf('s'.repeat(43))}}), ENV, '../x')).status, 404);
     const order = {number: 'T-1', state: {payment: 'paid', fulfilment: 'x'}, canceled: false, reorder: {country: 'BE', lines: [
       {variant: 'v1', qty: 2, title: 'A', variant_title: '', available: true, unit_minor: 100},
