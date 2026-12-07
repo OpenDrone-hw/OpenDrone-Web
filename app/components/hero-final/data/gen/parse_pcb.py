@@ -31,7 +31,7 @@ def parse(path):
         for pd in find(fp,'pad'):
             net=one(pd,'net'); pa=one(pd,'at')
             sz=one(pd,'size')
-            pads.append({'num':S(pd[1]),'net':S(net[2]) if net and len(net)>2 else (S(net[1]) if net else None),'x':pa[1],'y':pa[2],'w':sz[1] if sz else 0,'h':sz[2] if sz and len(sz)>2 else 0})
+            pads.append({'num':S(pd[1]),'net':S(net[2]) if net and len(net)>2 else (S(net[1]) if net else None),'x':pa[1],'y':pa[2],'rot':pa[3] if len(pa)>3 else rot,'w':sz[1] if sz else 0,'h':sz[2] if sz and len(sz)>2 else 0})
         ec=[]
         for g in fp:
             if isinstance(g,list) and g and S(g[0]) in ('fp_line','fp_arc','fp_rect','fp_circle','fp_poly'):

@@ -35,7 +35,8 @@ def chip(n,ref,role,group,extra=None,part=None):
 def padchip(n,f,num,role,group,label,extra=None):
     p=next(p for p in f['pads'] if p['num']==num); a=math.radians(-f['rot'])
     X=f['x']+p['x']*math.cos(a)-p['y']*math.sin(a); Y=f['y']+p['x']*math.sin(a)+p['y']*math.cos(a)
-    W,Hh=worldext(p['w'],p['h'],f['rot'])
+    # A pad's angle in the board file is absolute (footprint angle included).
+    W,Hh=worldext(p['w'],p['h'],p.get('rot',f['rot']))
     c={'ref':f'{f["ref"]}.{num}','part':label,'role':role,'group':group,'board':n,'xMm':round(X,3),'yMm':round(Y,3),'side':'top' if f['layer']=='F.Cu' else 'bottom','wMm':W,'hMm':Hh,'rotDeg':f['rot'],'source':PCB[n],'net':p['net']}
     if extra: c.update(extra)
     return c
