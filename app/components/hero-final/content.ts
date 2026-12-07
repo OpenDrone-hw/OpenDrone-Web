@@ -43,7 +43,19 @@ export type StopCopy = {
 /** The first n sentences of a facts body: the hero keeps one or two. */
 const sentences = (body: string, n: number) => (body.match(/[^.]+\.(\s|$)/g) ?? [body]).slice(0, n).join('').trim();
 
+/** At most three spec chips, none repeating a word the caption line already says. */
+const tidyChips = (c: StopCopy | undefined): StopCopy | undefined => {
+  if (!c?.chips) return c;
+  const line = c.line.toLowerCase();
+  const chips = c.chips.filter((x) => !line.includes(x.toLowerCase())).slice(0, 3);
+  return {...c, chips};
+};
+
 export function copyFor(model: string, id: StopId): StopCopy | undefined {
+  return tidyChips(copyForRaw(model, id));
+}
+
+function copyForRaw(model: string, id: StopId): StopCopy | undefined {
   const m = manifest(model);
   const art = {rx: m.boards.rx.art, fc: m.boards.fc.art, esc: m.boards.esc.art};
   const f = (k: FactCopy['id']) => COPY[m.id].stops.find((s) => s.id === k);
