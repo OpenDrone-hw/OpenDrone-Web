@@ -215,24 +215,69 @@ export async function codeAction(request: Request, env: AccountEnv): Promise<Res
   return new Response(null, {status: 303, headers: {...NO_STORE, Location: to, 'Set-Cookie': await sessionCookie(env).serialize(session)}});
 }
 
-/** GET /account/invoices/<order>: the stored invoice of one of the signed-in customer's orders, as the page that was mailed. */
-export async function invoiceRoute(request: Request, env: AccountEnv, number: string): Promise<Response> {
-  const token = await readSessionToken(request, env);
-  if (!token || !/^[A-Za-z0-9._-]{1,20}$/.test(number)) return new Response('Not found', {status: 404, headers: NO_STORE});
+/** The sign-in page that comes back to this invoice: a mail or QR link opened while signed out lands here. */
+const invoiceLogin = (number: string, clear: string | null) =>
+  new Response(null, {
+    status: 303,
+    headers: {
+      ...NO_STORE,
+      Location: `/account/login?return_to=${encodeURIComponent(`/account/invoices/${encodeURIComponent(number)}`)}`,
+      ...(clear ? {'Set-Cookie': clear} : {}),
+    },
+  });
+
+const INVOICE_HEADERS = {
+  ...NO_STORE,
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; sandbox",
+};
+
+/** The PDF bytes of a base64 field, or null when it is not a PDF. */
+function pdfBytes(b64: unknown): ArrayBuffer | null {
+  if (typeof b64 !== 'string' || !b64) return null;
+  let raw: string;
   try {
-    const out = await appOp<{html: string; filename: string}>(env, 'storefront.account_invoice', {session: token, number});
-    if (!out.ok || !out.data) return new Response('Not found', {status: 404, headers: NO_STORE});
-    const name = out.data.filename.replace(/[^A-Za-z0-9._-]/g, '_');
-    return new Response(out.data.html, {
-      headers: {
-        ...NO_STORE,
-        'Content-Type': 'text/html; charset=utf-8',
-        'Content-Disposition': `inline; filename="${name}"`,
-        'Content-Security-Policy': "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; sandbox",
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer',
-      },
-    });
+    raw = atob(b64);
+  } catch {
+    return null;
+  }
+  if (!raw.startsWith('%PDF-')) return null;
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out.buffer;
+}
+
+/**
+ * GET /account/invoices/<order>: the invoice of one of the signed-in customer's own orders, as the PDF the app issued
+ * (or the stored HTML page of an older app invoice). Signed out or with an expired session: sign in, then back here.
+ * The app answers only for an order of the session's email; anything else is the same 404, so a number cannot be probed.
+ */
+export async function invoiceRoute(request: Request, env: AccountEnv, number: string, fetcher: typeof fetch = fetch): Promise<Response> {
+  const order = number.replace(/^#/, '');
+  if (!/^[A-Za-z0-9._-]{1,20}$/.test(order) || order.startsWith('.')) return new Response('Not found', {status: 404, headers: NO_STORE});
+  const token = await readSessionToken(request, env);
+  if (!token) return invoiceLogin(order, hasSessionCookie(request) ? await clearSession(env) : null);
+  try {
+    const out = await appOp<{filename: string; pdf_base64?: string | null; html?: string | null}>(
+      env, 'storefront.account_invoice', {session: token, number: order}, fetcher);
+    if (!out.ok || !out.data) {
+      if (out.error?.code === 'unauthenticated') return invoiceLogin(order, await clearSession(env));
+      return new Response('Not found', {status: 404, headers: NO_STORE});
+    }
+    const name = String(out.data.filename ?? 'invoice').replace(/[^A-Za-z0-9._-]/g, '_');
+    const pdf = pdfBytes(out.data.pdf_base64);
+    if (pdf) {
+      return new Response(pdf, {
+        headers: {...INVOICE_HEADERS, 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${name}"`},
+      });
+    }
+    if (typeof out.data.html === 'string' && out.data.html) {
+      return new Response(out.data.html, {
+        headers: {...INVOICE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': `inline; filename="${name}"`},
+      });
+    }
+    return new Response('Not found', {status: 404, headers: NO_STORE});
   } catch (err) {
     if (err instanceof AppUnavailable) return new Response('The invoice cannot be reached right now.', {status: 503, headers: NO_STORE});
     throw err;
