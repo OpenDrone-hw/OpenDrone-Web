@@ -345,10 +345,17 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
     </div>
   );
 
-  if (can3D !== null && !film) {
+  // Until the client knows (server HTML and the hydrating render) both layouts
+  // are in the page and CSS shows the one this screen gets: a phone never
+  // paints the film and then swaps to the column. The slots keep their
+  // places, so the one that stays is never remounted.
+  const pre = can3D === null;
+  const column = pre || !film ? <Column model={model} kit={kit} comingSoon={comingSoon} size={size} onSize={picker ? setSize : undefined} actions={actions} pre={pre} /> : null;
+  if (!pre && !film) {
     return (
       <>
-        <Column model={model} kit={kit} comingSoon={comingSoon} size={size} onSize={picker ? setSize : undefined} actions={actions} />
+        {column}
+        {null}
         {after}
       </>
     );
@@ -358,7 +365,8 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
 
   return (
     <>
-      <div className="film hf-film" ref={section} style={{height: `${STOPS.length * 100}vh`}} data-stop={STOPS[active]?.id}>
+      {column}
+      <div className={`film hf-film${pre ? ' is-pre' : ''}`} ref={section} style={{height: `${STOPS.length * 100}vh`}} data-stop={STOPS[active]?.id}>
         {STOPS.map((s, i) => (
           <div key={s.id} className="hf-snap-pt" style={{top: `${i * 100}vh`}} aria-hidden="true" />
         ))}

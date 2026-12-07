@@ -15,12 +15,12 @@ import {BuyRow, Kit, Picker, partFor} from './parts';
 const STILLS = new Set(['open', 'link', 'crsf', 'gyro', 'dshot', 'phase', 'thrust']);
 const still = (model: string, id: string) => (STILLS.has(id) ? `/hero-final/${model}-${id}.webp` : null);
 
-export function Column({model, kit, comingSoon, size, onSize, actions}: {model: string; kit: HeroBuild | null; comingSoon: boolean; size: string; onSize?: (s: string) => void; actions: React.ReactNode}) {
+export function Column({model, kit, comingSoon, size, onSize, actions, pre = false}: {model: string; kit: HeroBuild | null; comingSoon: boolean; size: string; onSize?: (s: string) => void; actions: React.ReactNode; pre?: boolean}) {
   const cover = coverCopy(model);
   const buy = buyCopy(model);
   const stops = STOPS.map((s) => ({s, c: copyFor(model, s.id)})).filter((x) => x.c);
   return (
-    <div className="hf-col">
+    <div className={`hf-col${pre ? ' is-pre' : ''}`}>
       <header className="hf-col__head">
         <h1 className="hf-col__mark" aria-label="OpenDrone">
           <HeroWordmark progress={1} className="is-filled" />
@@ -59,7 +59,7 @@ export function Column({model, kit, comingSoon, size, onSize, actions}: {model: 
           );
         })}
       </ol>
-      <div className={`hf-col__kit hero-buy--guide${comingSoon ? ' hf-soon' : ''}`} id="build">
+      <div className={`hf-col__kit hero-buy--guide${comingSoon ? ' hf-soon' : ''}`} id={pre ? undefined : 'build'}>
         <p className="film-caption__eyebrow">Kit</p>
         <h2 className="film-end__title">Parts list for the {size}&quot; build</h2>
         <Kit build={kit} />

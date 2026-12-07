@@ -418,6 +418,11 @@ export class Engine {
         this.uploadAll();
         vis();
         this.rehearse();
+        // The framing settled on partial bounds while chunks streamed in: the
+        // first visible frame cuts to the final framing (the poster's), never
+        // damps out from a closer one.
+        this.camSeeded = false;
+        for (const x of this.camVel) x.v = 0;
         this.hooks.onReady?.();
         this.wake();
       });

@@ -850,3 +850,27 @@ html:has(.hf-film) body {
 .hf-film .film-kit:not([data-on]) {
   pointer-events: none;
 }
+
+/* The hero owns the top of its page, as on the homepage (.homepage-layout):
+   no header padding above the film. With it, the first snap point sat 87 px
+   down, so the page loaded at scrollY 0 and then snapped: two screens. The
+   column clears the pill itself (.hf-col padding). */
+.site-main:has(.hf-film, .hf-col) {
+  padding-top: 0;
+}
+/* Before hydration both layouts are in the page: CSS shows the one this
+   screen gets (the PHONE_QUERY in DroneHero, plus reduced motion). */
+@media (max-width: 768px), (max-height: 500px) and (orientation: landscape), (prefers-reduced-motion: reduce) {
+  .hf-film.is-pre {
+    display: none;
+  }
+}
+@media not all and (max-width: 768px) {
+  @media not all and (max-height: 500px) and (orientation: landscape) {
+    @media (prefers-reduced-motion: no-preference) {
+      .hf-col.is-pre {
+        display: none;
+      }
+    }
+  }
+}
