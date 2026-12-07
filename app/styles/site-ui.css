@@ -3153,3 +3153,4 @@ select.wholesale-field option { background: var(--color-bg); color: var(--color-
    chapter's rhythm above the cards. */
 .product-page .related-products { margin-top: 0; padding-top: calc(var(--sp-8) * 1.35); }
 .related-products .related-products-title { margin-bottom: var(--sp-6); }
+.acct-billing .co-field input:disabled { opacity: 0.45; cursor: not-allowed; }

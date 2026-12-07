@@ -369,9 +369,21 @@ export type BillingResult = {problem: string | null; field?: string; status?: 's
 
 const BILLING_PROBLEMS: Record<string, string> = {
   not_found: 'We cannot find that order on your account.',
-  conflict: 'This order was cancelled, so it gets no invoice.',
+  conflict: 'This order cannot be changed right now.',
   bad_args: 'Check the details and try again.',
+  upstream_unreachable: 'The VAT check is slow right now. Try again in a minute.',
+  // An app that does not have the operation yet (it answers unknown_op): the order is there, the form is not.
+  unknown_op: 'Company details cannot be changed here yet. Reply to your order mail and we will do it.',
 };
+
+/** Invoice and credit note numbers the account can open by number; any other (a legacy number) opens by the order. */
+const DOCUMENT_NUMBER = /^ODC?\d{4}-\d{5}$/;
+
+/** The account link of an order's invoice: by its number, or by the order's number for a legacy invoice number. */
+export function invoiceHref(doc: {number: string}, order: string): string {
+  const ref = DOCUMENT_NUMBER.test(doc.number) ? doc.number : order.replace(/^#/, '');
+  return `/account/invoices/${encodeURIComponent(ref)}`;
+}
 
 /**
  * POST /account/billing: the company, VAT number or billing address for the invoice of one of the customer's orders.
@@ -386,7 +398,9 @@ export async function billingRoute(request: Request, env: AccountEnv, fetcher: t
   const f = (k: string) => String(form.get(k) ?? '').trim();
   const number = f('number').replace(/^#/, '');
   if (!/^\d{3,10}$/.test(number)) return {problem: BILLING_PROBLEMS.not_found};
-  const args: Record<string, unknown> = {session: token, number, company: f('company'), vat_number: f('vat_number')};
+  const clear = f('clear') !== '';
+  const args: Record<string, unknown> = {session: token, number, company: clear ? '' : f('company'), vat_number: clear ? '' : f('vat_number')};
+  if (clear) args.clear = true;
   if (f('address1')) {
     args.address = {name: f('name'), address1: f('address1'), address2: f('address2'), zip: f('zip'), city: f('city'), country: f('country').toUpperCase()};
   }
@@ -396,8 +410,8 @@ export async function billingRoute(request: Request, env: AccountEnv, fetcher: t
     const code = out.error?.code ?? '';
     if (code === 'unauthenticated') return {problem: 'You are signed out. Sign in again.'};
     const field = typeof (out.error as {field?: unknown} | undefined)?.field === 'string' ? String((out.error as {field?: string}).field) : undefined;
-    if (code === 'invalid' || code === 'rate_limited' || code === 'upstream_unreachable') {
-      return {problem: out.error?.detail || BILLING_PROBLEMS.bad_args, field};
+    if (code === 'invalid' || code === 'rate_limited' || code === 'upstream_unreachable' || code === 'conflict') {
+      return {problem: out.error?.detail || BILLING_PROBLEMS[code] || BILLING_PROBLEMS.bad_args, field};
     }
     return {problem: BILLING_PROBLEMS[code] ?? 'We could not save the details. Try again in a minute.'};
   } catch (err) {

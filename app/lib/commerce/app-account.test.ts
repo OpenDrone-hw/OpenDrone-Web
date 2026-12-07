@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {appAccountsEnabled, billingRoute, codeAction, invoiceRoute, orderBreakdown, orderStatus, readAccount, reorderRoute, requestLink, sessionCookie, verifyCode, verifyLink, verifyUrl, type AccountEnv} from './app-account.ts';
+import {appAccountsEnabled, billingRoute, codeAction, invoiceHref, invoiceRoute, orderBreakdown, orderStatus, readAccount, reorderRoute, requestLink, sessionCookie, verifyCode, verifyLink, verifyUrl, type AccountEnv} from './app-account.ts';
 
 const ENV: AccountEnv = {
   COMMERCE_SOURCE: 'app',
@@ -197,5 +197,38 @@ describe('app account sign-in by code', () => {
       body: new URLSearchParams({number: '1595'})}), ENV, reply({}));
     assert.equal(out.problem, 'You are signed out. Sign in again.');
     assert.equal(calls.length, n);
+  });
+
+  it('billingRoute: clearing, a slow VAT check, an app without the operation, and the app words for a conflict', async () => {
+    const cookie = await cookieOf('s'.repeat(43));
+    const post = (body: Record<string, string>) => new Request('https://shop.example/account/billing',
+      {method: 'POST', headers: {Origin: 'https://shop.example', Cookie: cookie}, body: new URLSearchParams(body)});
+    const calls: Array<Record<string, unknown>> = [];
+    const reply = (body: unknown) => (async (_url: string, init: RequestInit) => {
+      calls.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      return json(body);
+    }) as unknown as typeof fetch;
+    // "Remove the company details": clear, and the company and VAT number fields are not sent.
+    await billingRoute(post({number: '1595', clear: '1', company: 'Old BV', vat_number: 'BE0123456749'}), ENV, reply({ok: true, data: {status: 'saved'}}));
+    assert.equal(calls[0].clear, true);
+    assert.equal(calls[0].company, '');
+    assert.equal(calls[0].vat_number, '');
+    // VIES slow: the app's words, else a plain fallback.
+    assert.equal((await billingRoute(post({number: '1595', vat_number: 'BE0123456749'}), ENV,
+      reply({ok: false, error: {code: 'upstream_unreachable', detail: ''}}))).problem, 'The VAT check is slow right now. Try again in a minute.');
+    // An older app without the operation: never "cannot find that order".
+    const old = await billingRoute(post({number: '1595', company: 'X'}), ENV, reply({ok: false, error: {code: 'unknown_op', detail: 'Unknown operation.'}}));
+    assert.doesNotMatch(String(old.problem), /cannot find/);
+    assert.match(String(old.problem), /reply to your order mail/i);
+    // A conflict carries the app's own words (cancelled order, a change already on its way).
+    assert.equal((await billingRoute(post({number: '1595', company: 'X'}), ENV,
+      reply({ok: false, error: {code: 'conflict', detail: 'Your last change is approved and on its way.'}}))).problem, 'Your last change is approved and on its way.');
+  });
+
+  it('invoiceHref links an invoice by its number, and a legacy invoice number by the order', () => {
+    assert.equal(invoiceHref({number: 'OD2026-00001'}, '#1595'), '/account/invoices/OD2026-00001');
+    assert.equal(invoiceHref({number: 'ODC2026-00002'}, '#1595'), '/account/invoices/ODC2026-00002');
+    assert.equal(invoiceHref({number: 'INV-1595'}, '#1595'), '/account/invoices/1595');
+    assert.equal(invoiceHref({number: '2025/0042'}, '#1595'), '/account/invoices/1595');
   });
 });

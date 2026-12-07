@@ -1,7 +1,7 @@
 import {Form, Link, useFetcher, useNavigation} from 'react-router';
 import {useEffect, useRef, useState} from 'react';
 import {formatMoney, vatLabel} from '~/lib/commerce/app-api';
-import {orderBreakdown, orderStatus, type Account, type AccountAddress, type AccountOrder} from '~/lib/commerce/app-account';
+import {invoiceHref, orderBreakdown, orderStatus, type Account, type AccountAddress, type AccountOrder} from '~/lib/commerce/app-account';
 
 const REGION = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], {type: 'region'}) : null;
 const countryName = (c: string) => REGION?.of(c) ?? c;
@@ -65,7 +65,7 @@ function OrderCard({o}: {o: AccountOrder}) {
       </div>
       <div className="acct-actions acct-order-actions">
         {o.invoice ? (
-          <a className="acct-btn acct-btn-link" href={`/account/invoices/${encodeURIComponent(o.invoice.number)}`} target="_blank" rel="noreferrer">
+          <a className="acct-btn acct-btn-link" href={invoiceHref(o.invoice, o.number)} target="_blank" rel="noreferrer">
             Invoice {o.invoice.number}
           </a>
         ) : null}
@@ -108,6 +108,7 @@ function BillingDetails({o}: {o: AccountOrder}) {
   const busy = f.state !== 'idle';
   const done = f.state === 'idle' && f.data && f.data.problem === null;
   const [address, setAddress] = useState(false);
+  const [clear, setClear] = useState(false);
   useEffect(() => {
     if (done) setOpen(false);
   }, [done]);
@@ -129,12 +130,15 @@ function BillingDetails({o}: {o: AccountOrder}) {
           <input type="hidden" name="number" value={o.number} />
           <p className="co-quiet">{o.invoice ? 'We will check your request and send a corrected invoice.' : 'We will put these on your invoice.'}</p>
           {f.data?.problem ? <p role="alert" className="app-shop-problem">{f.data.problem}</p> : null}
-          <label className="co-field"><span>Company<em> (optional)</em></span><input name="company" maxLength={120} autoComplete="organization" defaultValue={given?.company ?? ''} /></label>
+          <label className="co-field"><span>Company<em> (optional)</em></span><input name="company" maxLength={120} autoComplete="organization" defaultValue={given?.company ?? ''} disabled={clear} /></label>
           <label className="co-field">
             <span>VAT number<em> (optional)</em></span>
-            <input name="vat_number" maxLength={20} autoComplete="off" placeholder="BE0123456789" defaultValue={given?.vat_number ?? ''}
+            <input name="vat_number" maxLength={20} autoComplete="off" placeholder="BE0123456789" defaultValue={given?.vat_number ?? ''} disabled={clear}
               aria-invalid={f.data?.field === 'vat_number' ? true : undefined} />
           </label>
+          {o.invoice || (given && (given.company || given.vat_number)) ? (
+            <label className="acct-check"><input type="checkbox" name="clear" value="1" checked={clear} onChange={(e) => setClear(e.target.checked)} /> <span>Remove the company details</span></label>
+          ) : null}
           <label className="acct-check"><input type="checkbox" checked={address} onChange={(e) => setAddress(e.target.checked)} /> <span>Different billing address</span></label>
           {address ? (
             <>
