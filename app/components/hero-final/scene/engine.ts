@@ -296,20 +296,21 @@ export class Engine {
    * new target without stopping. Never more than three stops ahead of where
    * the film is, so a held key cannot fly through it.
    */
-  private varIdle = 0;
   private openOn: boolean | null = null;
   private endOn: boolean | null = null;
+  /** The section's copy of the progress variables, written only when the film rests. */
   private syncSectionVars() {
-    if (this.varIdle) return;
-    const run = () => {
-      this.varIdle = 0;
-      const st = this.section.style;
-      st.setProperty('--film-open', this.written[0].toFixed(3));
-      st.setProperty('--film-end', this.written[1].toFixed(3));
-      st.setProperty('--hf-fly', this.written[2].toFixed(3));
-    };
-    this.varIdle = typeof requestIdleCallback === 'function' ? requestIdleCallback(run, {timeout: 3000}) : (setTimeout(run, 800) as unknown as number);
+    this.varsDirty = true;
   }
+  private writeSectionVars() {
+    if (!this.varsDirty) return;
+    this.varsDirty = false;
+    const st = this.section.style;
+    st.setProperty('--film-open', this.written[0].toFixed(3));
+    st.setProperty('--film-end', this.written[1].toFixed(3));
+    st.setProperty('--hf-fly', this.written[2].toFixed(3));
+  }
+  private varsDirty = false;
 
   /**
    * Back up from the page below: land exactly on the fly stop (no smooth
@@ -1481,6 +1482,9 @@ export class Engine {
   }
   private sleep() {
     clearTimeout(this.stepTimer);
+    // At rest: one restyle of the section is free now (mid-move it re-styled the
+    // whole film every frame, about 1,050 elements).
+    this.writeSectionVars();
     this.running = false;
     this.renderer.setAnimationLoop(null);
   }
