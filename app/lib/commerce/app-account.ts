@@ -51,6 +51,8 @@ export type AccountOrder = {
   ship_address: Omit<AccountAddress, 'id' | 'saved'> | null;
   shipment?: {carrier?: string; tracking_number?: string; tracking_url?: string; eta?: string};
   invoice: {number: string; issued_at: string} | null;
+  /** Credit notes on this order, oldest first; [] when none (an older app may leave it out). */
+  credit_notes?: Array<{number: string; issued_at: string}>;
   reorder: {country: string; lines: Array<{variant: string; qty: number; title: string; variant_title: string; available: boolean; unit_minor: number | null}>};
 };
 export type Marketing = {granted: boolean; at: string | null; source: string | null};
@@ -248,14 +250,18 @@ function pdfBytes(b64: unknown): ArrayBuffer | null {
   return out.buffer;
 }
 
+/** What /account/invoices/<doc> accepts: an order number (with or without '#'), an invoice (OD...) or a credit note (ODC...). */
+export const INVOICE_DOC = /^(#?\d{3,10}|ODC?\d{4}-\d{5})$/;
+
 /**
- * GET /account/invoices/<order>: the invoice of one of the signed-in customer's own orders, as the PDF the app issued
- * (or the stored HTML page of an older app invoice). Signed out or with an expired session: sign in, then back here.
- * The app answers only for an order of the session's email; anything else is the same 404, so a number cannot be probed.
+ * GET /account/invoices/<doc>: an invoice or credit note of one of the signed-in customer's own orders, as the PDF the
+ * app issued (or the stored HTML page of an older app invoice). <doc> is an order number (its invoice), an invoice
+ * number or a credit note number. Signed out or with an expired session: sign in, then back here. The app answers only
+ * for a document of the session's email; anything else is the same 404, so a number cannot be probed.
  */
 export async function invoiceRoute(request: Request, env: AccountEnv, number: string, fetcher: typeof fetch = fetch): Promise<Response> {
+  if (!INVOICE_DOC.test(number)) return new Response('Not found', {status: 404, headers: NO_STORE});
   const order = number.replace(/^#/, '');
-  if (!/^[A-Za-z0-9._-]{1,20}$/.test(order) || order.startsWith('.')) return new Response('Not found', {status: 404, headers: NO_STORE});
   const token = await readSessionToken(request, env);
   if (!token) return invoiceLogin(order, hasSessionCookie(request) ? await clearSession(env) : null);
   try {
