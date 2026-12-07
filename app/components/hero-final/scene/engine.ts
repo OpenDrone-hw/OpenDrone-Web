@@ -6,6 +6,8 @@ import {boardData, type BoardRole} from '../content';
 import {manifest, stopFor, type DroneManifest} from '../drones';
 import {ChipLayer} from './chips';
 import {HeadPoints, SignalLines, type Track} from './glow';
+import {TraceLayer} from './traces';
+import {TRACES, type TraceGroup} from '../data/traces';
 import {bellPerStep, commutationRate, COMMUTATION, manoeuvre, MANOEUVRE_END, MAX_RATE, phaseState} from './motion';
 import {WheelGestures} from './gesture';
 import {clamp01, damp, easeInOut, lerpAngle, smooth} from './util';
@@ -55,6 +57,21 @@ const SCHED: Partial<Record<Leg, Sched>> = {
   drive: {at: 0.1, dur: 0.5},
 };
 const RUN_GAP = 1.1;
+/** Which legs of the story light a group of copper nets (the first one the stop runs wins). */
+const LEGS_OF: Record<TraceGroup, Leg[]> = {
+  'rx-rf': ['ant'],
+  'rx-uart': ['rx', 'crsf'],
+  'fc-crsf': ['crsf'],
+  'fc-imu-spi': ['loop'],
+  'fc-imu-int': ['loop'],
+  'fc-dshot': ['dshot'],
+  'esc-dshot': ['dshot', 'drive'],
+  'esc-pwm': ['drive'],
+  'esc-gate': ['drive'],
+  'esc-phase': ['phase'],
+};
+/** At the ESC stop the channels the inset does not follow keep this much light. */
+const OTHER_CHANNELS = 0.15;
 const DEFAULT_RUNS = 2;
 
 export type EngineHooks = {
@@ -102,7 +119,10 @@ export class Engine {
   private lines = new SignalLines();
   private heads = new HeadPoints(48);
   private chips: Partial<Record<BoardRole, ChipLayer>> = {};
+  /** The boards' signal copper, lit (the hand-drawn tracks only keep the timing). */
+  private traces: Partial<Record<BoardRole, TraceLayer>> = {};
   /** Per track: its leg, order in the leg and the chips it passes (layer, index, u). */
+  private legTracks = new Map<Leg, Array<{index: number; ch?: number}>>();
   private trackInfo: Array<{leg: Leg; k: number; ch?: number; phase?: number; hits: Array<{layer: ChipLayer; i: number; u: number}>}> = [];
   private fcUnits: Unit[] = [];
   private liftDist = 0;
@@ -188,7 +208,7 @@ export class Engine {
     this.scene.add(this.sweep, this.sweep.target);
     this.scene.add(this.pivot);
     this.pivot.add(this.content);
-    this.content.add(this.lines.group, this.heads.points);
+    // The tracks are not drawn: they keep the pulse timing; the light is on the boards' copper.
 
     const on = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void, opts?: AddEventListenerOptions) => {
       addEventListener(type, fn as EventListener, opts);
@@ -579,9 +599,14 @@ export class Engine {
     for (const role of ['rx', 'fc', 'esc'] as const) {
       const u = board(role);
       if (!u) continue;
-      const layer = new ChipLayer(boardData(this.model, role), u.node);
+      const data = boardData(this.model, role);
+      const layer = new ChipLayer(data, u.node);
       this.chips[role] = layer;
       this.disposables.push(layer);
+      // The phase nets are mostly pours (not extracted): their pads and stubs light, no pulse runs across.
+      const copper = new TraceLayer(TRACES[this.m.id][role], data.place, data.chips, u.node, {noPulse: ['esc-phase']});
+      this.traces[role] = copper;
+      this.disposables.push(copper);
     }
     this.fcUnits = asm.groups.fc?.map((id) => asm.units.get(id)).filter((u): u is Unit => Boolean(u)) ?? this.byKind('fc');
     const escU = board('esc');
@@ -787,6 +812,12 @@ export class Engine {
       }
     }
     this.lines.build(R * 0.0015);
+    this.trackInfo.forEach((info, index) => {
+      if (!info) return;
+      const list = this.legTracks.get(info.leg) ?? [];
+      if (!list.some((x) => x.ch === info.ch)) list.push({index, ch: info.ch});
+      this.legTracks.set(info.leg, list);
+    });
     this.heads.setScale(R * 0.04, this.H, this.camera.fov);
 
     // Spin groups: everything on a shaft turns together (bell, prop, nut).
@@ -1300,6 +1331,43 @@ export class Engine {
     return moving;
   }
 
+  /** Each copper net takes its leg's state from the timing tracks; the ESC follows the commutation. */
+  private updateTraces(stop: StopDef, gain: number, commutating: boolean) {
+    const lines = this.lines;
+    const step = this.shownStep();
+    for (const role of ['rx', 'fc', 'esc'] as const) {
+      const layer = this.traces[role];
+      if (!layer) continue;
+      layer.setGain(gain);
+      layer.nets.forEach((info, i) => {
+        const st = layer.state[i];
+        const legs = LEGS_OF[info.group];
+        const leg = legs.find((l) => stop.legs.includes(l)) ?? legs[0];
+        const tracks = this.legTracks.get(leg);
+        const t = tracks?.find((x) => x.ch === undefined || x.ch === info.ch) ?? tracks?.[0];
+        if (t !== undefined) st.copy(lines.A[t.index]);
+        else st.set(0, 0, -1, 0);
+        if (!info.ch) return;
+        if (commutating) {
+          const focus = info.ch - 1 === this.focusCh;
+          if (!focus) {
+            st.x *= OTHER_CHANNELS;
+            st.w = 0;
+          } else if (info.phase && info.group !== 'esc-dshot') {
+            const ps = phaseState(step, 'ABC'.indexOf(info.phase));
+            // Gate and PWM nets light with their MOSFET; a phase carries current unless it floats.
+            const on = info.group === 'esc-phase' ? ps !== 0 : info.high ? ps > 0 : ps < 0;
+            st.set(on ? 1 : 0.08, 1, -1, 0);
+          }
+        } else if (info.group === 'esc-phase' && this.rate > 0.5) {
+          // Spinning (the thrust stop): every phase is fed.
+          st.set(0.45, 1, -1, 0);
+        }
+      });
+      layer.commit();
+    }
+  }
+
   /** The signal: track levels, pulse heads, chip glows, phase currents. */
   private updateSignal(stop: StopDef, near: number, since: number, dt: number) {
     let moving = false;
@@ -1384,6 +1452,7 @@ export class Engine {
     const R = this.droneRadius;
     lines.setGain(gain, R * 0.2, R * 0.7);
     this.heads.setGain(gain, R * 0.2, R * 0.7);
+    this.updateTraces(stop, gain, commutating);
     lines.visible = isStory(near) || isStory(Math.round(this.pos + 0.49)) || isStory(Math.round(this.pos - 0.49));
 
     // Chips: lit as the head passes, held while the stop lasts, dim once passed.
