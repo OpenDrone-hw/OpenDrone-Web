@@ -138,37 +138,55 @@ html.hf-snap {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  width: min(40vw, 46rem);
+  width: 40vw;
+  /* The column's type scales with the screen: 15 px at 1512 wide, about
+     1.4x that at 2576; every size and gap below is in em of this. */
+  font-size: clamp(15px, calc(0.6vw + 5.9px), 22px);
 }
 .hf-open__eyebrow {
-  margin: 0 0 1.1rem;
+  margin: 0 0 1.5em;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.72em;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--color-gold) 85%, transparent);
 }
 .hf-open .film-open__mark .hero-wordmark-svg {
-  height: clamp(2.8rem, 5vw, 7.5rem);
+  /* 76 px at 1512, 111 at 1920, 168 at 2576. */
+  height: clamp(2.8rem, calc(8.65vw - 55px), 11rem);
 }
 .hf-open .film-open__line {
-  margin-top: 1.2rem;
+  margin-top: 0.95em;
   max-width: 30em;
-  font-size: clamp(1.05rem, 1.25vw, 1.7rem);
+  font-size: 1.26em;
   text-wrap: pretty;
 }
 .hf-open .film-open__sizes {
-  margin-top: clamp(1.6rem, 4vh, 2.6rem);
+  margin-top: 2em;
+  padding: 0.3em;
+}
+.hf-open .film-open__sizes .film-size {
+  font-size: 0.74em;
+  padding: 0.6em 1.35em;
 }
 .hf-open .film-open__actions {
   justify-content: flex-start;
-  margin-top: 1.1rem;
+  margin-top: 1.1em;
+}
+.hf-open .film-btn {
+  font-size: 1em;
+  padding: 0.8em 1.6em;
+}
+.hf-open .film-link {
+  font-size: 0.8em;
 }
 .hf-open .film-open__note {
-  margin-top: 0.9rem;
+  margin-top: 1.05em;
+  font-size: 0.85em;
 }
 .hf-open .hf-cue {
-  margin-top: clamp(2rem, 6vh, 3.6rem);
+  margin-top: 3.4em;
+  font-size: 0.72em;
 }
 .hf-open .film-open__proof {
   bottom: 1.4rem;
