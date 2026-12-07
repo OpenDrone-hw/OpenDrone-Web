@@ -112,6 +112,9 @@ describe('app account sign-in by code', () => {
     assert.equal(ok.headers.get('Content-Disposition'), 'inline; filename="invoice-OD2026-00001.pdf"');
     assert.equal(ok.headers.get('Cache-Control'), 'no-store');
     assert.equal(ok.headers.get('X-Content-Type-Options'), 'nosniff');
+    // No CSP on the PDF: a sandbox or default-src 'none' can blank the browser's built-in viewer (review finding 18).
+    assert.equal(ok.headers.get('Content-Security-Policy'), null);
+    assert.equal(ok.headers.get('Cross-Origin-Resource-Policy'), 'same-origin');
     assert.equal(new TextDecoder().decode(await ok.arrayBuffer()).slice(0, 5), '%PDF-');
     assert.equal(calls[0].url, 'https://app.example/api/ops/storefront.account_invoice');
     assert.deepEqual([calls[0].body.session, calls[0].body.number], ['s'.repeat(43), '1595']);
