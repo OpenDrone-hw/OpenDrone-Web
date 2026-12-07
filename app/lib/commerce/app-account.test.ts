@@ -95,7 +95,7 @@ describe('app account sign-in by code', () => {
     assert.equal(out.headers.get('Location'), '/account/login?return_to=%2Faccount%2Finvoices%2F1595');
     const hash = await invoiceRoute(new Request('https://shop.example/x'), ENV, '#1595');
     assert.equal(hash.headers.get('Location'), '/account/login?return_to=%2Faccount%2Finvoices%2F1595');
-    for (const bad of ['../x', '.hidden', 'a/b', '1'.repeat(21), '']) {
+    for (const bad of ['../x', '.hidden', 'a/b', '1'.repeat(11), '12', '', 'T-1', 'OD2026-1', 'ODX2026-00001', 'od2026-00001', 'OD2026-00001.pdf']) {
       assert.equal((await invoiceRoute(new Request('https://shop.example/x'), ENV, bad)).status, 404, bad);
     }
     const cookie = await cookieOf('s'.repeat(43));
@@ -123,6 +123,17 @@ describe('app account sign-in by code', () => {
     const html = await invoiceRoute(signed(), ENV, '1595', reply({ok: true, data: {filename: 'invoice-1.html', html: '<p>x</p>'}}));
     assert.equal(html.headers.get('Content-Type'), 'text/html; charset=utf-8');
     assert.match(html.headers.get('Content-Security-Policy') ?? '', /sandbox/);
+    // Invoice and credit note numbers go to the app as they are; a foreign credit note is the same 404.
+    for (const doc of ['OD2026-00001', 'ODC2026-00001']) {
+      const before = calls.length;
+      const res = await invoiceRoute(signed(), ENV, doc, reply({ok: true, data: {number: doc, filename: `${doc}.pdf`, pdf_base64: pdf, html: null}}));
+      assert.equal(res.status, 200, doc);
+      assert.equal(res.headers.get('Content-Type'), 'application/pdf');
+      assert.equal(calls[before].body.number, doc);
+    }
+    assert.equal((await invoiceRoute(signed(), ENV, 'ODC2026-00009', reply({ok: false, error: {code: 'not_found', detail: 'no such invoice'}}))).status, 404);
+    const out2 = await invoiceRoute(new Request('https://shop.example/x'), ENV, 'ODC2026-00001');
+    assert.equal(out2.headers.get('Location'), '/account/login?return_to=%2Faccount%2Finvoices%2FODC2026-00001');
     // Expired session: sign in again, the cookie is cleared, and the way back is this invoice.
     const stale = await invoiceRoute(signed(), ENV, '1595', reply({ok: false, error: {code: 'unauthenticated', detail: ''}}));
     assert.equal(stale.status, 303);
@@ -131,7 +142,7 @@ describe('app account sign-in by code', () => {
   });
 
   it('invoiceRoute and reorderRoute need a session; reorder skips lines that are gone and merges into the cart', async () => {
-    assert.equal((await invoiceRoute(new Request('https://shop.example/account/invoices/T-1'), ENV, 'T-1')).status, 303);
+    assert.equal((await invoiceRoute(new Request('https://shop.example/account/invoices/1001'), ENV, '1001')).status, 303);
     assert.equal((await invoiceRoute(new Request('https://shop.example/x', {headers: {Cookie: await cookieOf('s'.repeat(43))}}), ENV, '../x')).status, 404);
     const order = {number: 'T-1', state: {payment: 'paid', fulfilment: 'x'}, canceled: false, reorder: {country: 'BE', lines: [
       {variant: 'v1', qty: 2, title: 'A', variant_title: '', available: true, unit_minor: 100},
