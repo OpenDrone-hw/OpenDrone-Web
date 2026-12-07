@@ -358,7 +358,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
 
   return (
     <>
-      <div className="film hf-film" ref={section} style={{height: `${STOPS.length * 100}vh`}} data-stop={STOPS[active]?.id} data-open="">
+      <div className="film hf-film" ref={section} style={{height: `${STOPS.length * 100}vh`}} data-stop={STOPS[active]?.id}>
         {STOPS.map((s, i) => (
           <div key={s.id} className="hf-snap-pt" style={{top: `${i * 100}vh`}} aria-hidden="true" />
         ))}
@@ -382,7 +382,7 @@ export function DroneHero({heroBuilds, discord, drone}: {heroBuilds: HeroBuild[]
           ) : null}
 
           {/* The brand cover. */}
-          <div className="film-open hf-open" inert={active !== 0}>
+          <div className="film-open hf-open" inert={active !== 0} data-on="">
             <h1 className="film-open__mark" aria-label="OpenDrone" tabIndex={-1}>
               <HeroWordmark progress={1} className="is-filled" />
             </h1>

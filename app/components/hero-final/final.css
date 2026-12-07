@@ -833,3 +833,20 @@ html:has(.hf-film) body {
 .film-open {
   will-change: opacity, transform;
 }
+/* The kit pill sits over the canvas: a blurred backdrop re-filters it on
+   every frame the canvas changes. A solid, nearly opaque fill instead. */
+.hf-film .hf-kitpill {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: color-mix(in srgb, #0b0a09 92%, transparent);
+}
+/* Pointer input follows the overlay's own flag (set by the film), not the
+   section attributes home.css keys on. */
+.hf-film .film-open[data-on],
+.hf-film .film-end[data-on],
+.hf-film .film-kit[data-on] {
+  pointer-events: auto;
+}
+.hf-film .film-kit:not([data-on]) {
+  pointer-events: none;
+}

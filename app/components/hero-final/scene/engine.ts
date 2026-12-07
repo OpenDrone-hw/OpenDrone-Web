@@ -32,6 +32,8 @@ const KIT = stopIndex('kit');
 const SHOWN_MAX = 6;
 /** Pixels around the end of the film still read as "at the fly stop" (WebKit leaves scroll a few px off). */
 const END_BAND = 12;
+/** The elements whose styles read the film's progress variables. */
+const VAR_TARGETS = '.film-open, .film-kit, .film-end, .hf-fly, .hf-fly-bg, .hf-canvas, .hf-backdrop';
 /** Pulse runs per leg when a stop is reached (then the leg rests lit). */
 const UP = new THREE.Vector3(0, 1, 0);
 const GOLD = new THREE.Color('#fbb600');
@@ -294,6 +296,21 @@ export class Engine {
    * new target without stopping. Never more than three stops ahead of where
    * the film is, so a held key cannot fly through it.
    */
+  private varIdle = 0;
+  private openOn: boolean | null = null;
+  private endOn: boolean | null = null;
+  private syncSectionVars() {
+    if (this.varIdle) return;
+    const run = () => {
+      this.varIdle = 0;
+      const st = this.section.style;
+      st.setProperty('--film-open', this.written[0].toFixed(3));
+      st.setProperty('--film-end', this.written[1].toFixed(3));
+      st.setProperty('--hf-fly', this.written[2].toFixed(3));
+    };
+    this.varIdle = typeof requestIdleCallback === 'function' ? requestIdleCallback(run, {timeout: 3000}) : (setTimeout(run, 800) as unknown as number);
+  }
+
   /**
    * Back up from the page below: land exactly on the fly stop (no smooth
    * scroll a few pixels short of it, which WebKit can leave), and let the rest
@@ -1028,7 +1045,6 @@ export class Engine {
     const stop = this.stops[near];
 
     // Overlay state for the page's CSS.
-    const sec = this.section.style;
     const write = this.active;
     const open = 1 - smooth(pos / 0.55);
     // The kit fades in only once the stop has changed (|pos - KIT| < 0.5), so the
@@ -1038,21 +1054,40 @@ export class Engine {
     const fly = smooth((pos - (LAST - 0.6)) / 0.6);
     if (write) {
       // Only on change: no strings built on frames where nothing moved.
+      // Written on the few elements that read them, not on the section: a
+      // custom property set on the section re-styles its whole subtree (the
+      // kit list, every caption) and cost a 48 ms style recalc on the first move.
       const w = this.written;
-      if (Math.abs(w[0] - open) > 5e-4) {
-        sec.setProperty('--film-open', open.toFixed(3));
-        w[0] = open;
+      const ch0 = Math.abs(w[0] - open) > 5e-4;
+      const ch1 = Math.abs(w[1] - end) > 5e-4;
+      const ch2 = Math.abs(w[2] - fly) > 5e-4;
+      if (ch0 || ch1 || ch2) {
+        const els = this.section.querySelectorAll<HTMLElement>(VAR_TARGETS);
+        for (let i = 0; i < els.length; i++) {
+          const st = els[i].style;
+          if (ch0) st.setProperty('--film-open', open.toFixed(3));
+          if (ch1) st.setProperty('--film-end', end.toFixed(3));
+          if (ch2) st.setProperty('--hf-fly', fly.toFixed(3));
+        }
+        if (ch0) w[0] = open;
+        if (ch1) w[1] = end;
+        if (ch2) w[2] = fly;
+        // The section keeps a copy for elements mounted later (the fly backdrop),
+        // synced when the page is idle, never mid-move.
+        this.syncSectionVars();
       }
-      if (Math.abs(w[1] - end) > 5e-4) {
-        sec.setProperty('--film-end', end.toFixed(3));
-        w[1] = end;
+      // Which overlay takes pointer input, flagged on the overlay itself: a
+      // section attribute matched by :not() selectors re-styled the whole page
+      // (about 1000 elements, 49 ms) the moment the cover handed over.
+      const oOn = open > 0.4;
+      const eOn = end > 0.5;
+      if (oOn !== this.openOn || eOn !== this.endOn) {
+        this.openOn = oOn;
+        this.endOn = eOn;
+        this.section.querySelector('.film-open')?.toggleAttribute('data-on', oOn);
+        this.section.querySelector('.film-end')?.toggleAttribute('data-on', eOn);
+        this.section.querySelector('.film-kit')?.toggleAttribute('data-on', !oOn && !eOn);
       }
-      if (Math.abs(w[2] - fly) > 5e-4) {
-        sec.setProperty('--hf-fly', fly.toFixed(3));
-        w[2] = fly;
-      }
-      this.section.toggleAttribute('data-open', open > 0.4);
-      this.section.toggleAttribute('data-end', end > 0.5);
     }
     const px = -(pos - near) * 60 - L.x * 10;
     const py = -L.y * 6;
@@ -1422,6 +1457,7 @@ export class Engine {
       this.easeIn = this.camSeeded;
       // Taking over the page: write every CSS variable and the parallax again.
       this.written.fill(-1);
+      this.openOn = this.endOn = null;
       this.parX = NaN;
     }
     this.active = on;
