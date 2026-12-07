@@ -11,6 +11,7 @@ export const CART_PLACEMENTS = [
   'sticky_bar',
   'build_block',
   'home_build',
+  'home_film',
   'catalog',
   'cart_dialog',
   'related',

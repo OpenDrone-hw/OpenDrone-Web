@@ -1329,7 +1329,7 @@
 .hero-stack-part { display: flex; align-items: center; gap: 8px; min-width: 0; color: inherit; text-decoration: none; }
 .hero-stack-part strong { font-size: 12px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .hero-stack-part:hover { color: var(--color-gold-text); }
-.hero-buy .hero-build-guide, .home-mobile-build .hero-build-guide { padding: 0; }
+.home-mobile-build .hero-build-guide { padding: 0; }
 .hero-build-guide { display: flex; flex-direction: column; border: 1px solid var(--pod-border); border-radius: 16px; background: var(--pod-bg-strong); box-shadow: var(--pod-shadow); color: var(--color-text); animation: hero-build-in 180ms ease-out; }
 .hero-build-heading { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; }
 .hero-build-heading h2 { margin: 0; font-size: 17px; font-weight: 600; }
@@ -1380,32 +1380,17 @@ a.hero-build-add { text-decoration: none; }
 }
 .hero-build-add:hover { background: var(--color-gold-fill-hover); }
 .hero-build-add:disabled { opacity: 0.45; cursor: not-allowed; }
-.hero-build-loading { display: block; padding: 20px; background: var(--pod-bg-strong); border-radius: 12px; pointer-events: auto; }
 .home-mobile-build { padding: 0; }
 .hero-build-sizes { display: flex; gap: 6px; margin-bottom: 12px; }
 .hero-build-sizes button { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text); font-size: 12px; cursor: pointer; }
 .hero-build-sizes button[aria-pressed="true"] { background: var(--color-gold-fill); color: var(--color-on-accent); border-color: var(--color-gold-fill); }
-/* The beat copy is the build card's width and inset, so its text starts on the card's text edge for every part. */
-.homepage:has(.hero-build-guide) .hp-copy { right: 24px; width: 370px; max-width: calc(100vw - 40px); box-sizing: border-box; padding-inline: 16px; top: 135px; }
-.homepage:has(.hero-build-guide) .hp-title { font-size: 28px; }
-.homepage:has(.hero-build-guide) .hp-explain { font-size: 13px; line-height: 1.5; }
-.hp-model-note { position: absolute; top: calc(var(--header-height) + 5rem); left: 50%; transform: translateX(-50%); margin: 0; color: var(--color-text-muted); font-size: 11px; pointer-events: none; }
+/* The right side is the buying and explaining side, one column: the beat's
+   explainer card stands directly on the build kit card, same width, so the two
+   read as one stack. --hero-buy-h is the kit card's live height (_index.tsx). */
 @keyframes hero-build-in { from { opacity: 0; } to { opacity: 1; } }
-@media (max-height: 850px) and (min-width: 769px) {
-  .homepage:has(.hero-build-guide) .hp-explain, .homepage:has(.hero-build-guide) .hp-connect { display: none; }
-}
-@media (max-height: 720px) and (min-width: 769px) {
-  .homepage:has(.hero-build-guide) .hp-copy { display: none; }
-}
 /* With the stack offer the card column is about 200 px taller and reaches the beat copy on every viewport
    under about 1040 px high: the copy then sat behind the cards and read through them. Same rule as above,
    moved up by the offer's height (column 725 px + 36 px bottom, copy ends at 264 px, 335 px with the explainer). */
-@media (max-height: 1120px) and (min-width: 769px) {
-  .homepage:has(.hero-stack-offer) .hp-explain, .homepage:has(.hero-stack-offer) .hp-connect { display: none; }
-}
-@media (max-height: 1050px) and (min-width: 769px) {
-  .homepage:has(.hero-stack-offer) .hp-copy { display: none; }
-}
 @media (max-width: 768px) {
   /* Not a scroller on phones: Chrome on Android keeps a no-overflow
      overflow:auto box with overscroll-behavior: contain in the scroll chain
@@ -2352,6 +2337,8 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .co-parcels { display: grid; gap: 0.375rem; margin-top: 0.75rem; font-size: 0.8125rem; }
 .co-parcels li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 
+/* RX -> FC -> ESC signal chain on the stack beats (HeroDroneStage). */
+
 /* Location notice (LocationNotice): the ship time for a new destination, once per change. Fixed, out of
    the flow, empty until an effect fills it, so no layout shift. Bottom right on wide screens, bottom with
    16px gutters on phones, lifted above the cart's fixed checkout bar while that bar shows. Calm: the card
@@ -2741,9 +2728,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
    switch 60, list up to 390, button and status 96) and sits 36 px above the
    bottom edge; the hero beat copy runs down to 264 px. Where the two would
    meet, the copy goes, as it does beside the stack offer. */
-@media (max-height: 905px) and (min-width: 769px) {
-  .homepage:has(.hero-build-choice) .hp-copy { display: none; }
-}
 
 /* /preorder with buy now or pre-order on: "How ordering works". Two lanes
    side by side, stacked on a phone; the type of the home build block. */

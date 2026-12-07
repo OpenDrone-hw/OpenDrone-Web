@@ -76,7 +76,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
   const doc = await io.read(srcPath);
   // Some Onshape exports (e.g. the 3-inch) ship Draco-compressed. io.read
   // decodes the geometry into plain accessors, but the KHR_draco_mesh_
-  // compression extension declaration lingers in extensionsUsed — which makes
+  // compression extension declaration lingers in extensionsUsed, which makes
   // three's GLTFLoader demand a DRACOLoader at runtime even though we re-encode
   // with meshopt. Dispose it so the output is pure EXT_meshopt_compression.
   for (const ext of doc.getRoot().listExtensionsUsed())
@@ -117,7 +117,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
     if (/OpenFC/i.test(o.name)) group = 'FC';
     else if (/4in1/i.test(o.name)) group = 'ESC';
     else if (FRAME.test(o.name)) group = 'Frame';
-    // Everything else is a footprint-named SMD component — assign to its board
+    // Everything else is a footprint-named SMD component, assign to its board
     // by which substrate z-plane it sits closest to.
     else group = Math.abs(o.cen[2] - fcPlane) <= Math.abs(o.cen[2] - escPlane) ? 'FC' : 'ESC';
     kept.push({...o, group});
@@ -134,7 +134,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
   // shared recenter T(-C). Reparent kept occurrences under them (keeping their
   // own local transforms) and let flatten() bake everything downstream.
   //
-  // NOTE: do NOT manually transformMesh per occurrence — 5 meshes here are
+  // NOTE: do NOT manually transformMesh per occurrence, 5 meshes here are
   // shared across up to 4 occurrences, so a destructive per-occurrence bake
   // double-applies the transform and flings the shared part off to ±0.9.
   // flatten() clones shared meshes per node before baking, which is correct.
@@ -147,7 +147,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
     ESC: doc.createNode('ESC'),
   };
   for (const g of Object.values(groupNodes)) {
-    // Raw assembly transform — NO recenter, NO normalisation. The geometry
+    // Raw assembly transform, NO recenter, NO normalisation. The geometry
     // stays at true Onshape world scale/position; all three groups share the
     // same origin so they reassemble exactly as exported. On-screen fit is a
     // single uniform scale applied in the runtime, never here.
@@ -161,7 +161,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
   root.setDefaultScene(newScene);
   for (const s of root.listScenes()) if (s !== newScene) s.dispose();
 
-  // NOTE: keep TEXCOORD_0 on the FRAME — the runtime carbon-fibre material
+  // NOTE: keep TEXCOORD_0 on the FRAME, the runtime carbon-fibre material
   // samples it (without UVs the weave can't map and the frame renders flat
   // grey/white). The FC/ESC boards use flat per-material colours with no
   // texture, so their UVs are dropped per-group below to save bytes.
@@ -190,7 +190,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
     // the runtime exploded-assembly viewer (FrameViewer) classifies nodes by
     // name (Arm/Base/Top/Cross) and translates each one on scroll to pull the
     // assembly apart. flatten()+join()+bake collapse the 4 instanced arms (one
-    // shared mesh placed at 4 rotations) onto a single transform — the assembly
+    // shared mesh placed at 4 rotations) onto a single transform, the assembly
     // renders as one arm and "just scrolls up as one piece" instead of flying
     // outwards. So the frame skips the whole destructive chain: prune + dedup
     // (keeps the single arm mesh instanced across its 4 nodes) + meshopt only,
@@ -198,7 +198,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
     // are static backdrops, so they still flatten/join/simplify down hard.
     let ops;
     if (g === 'Frame') {
-      // weld is per-primitive (merges coincident verts) — it shrinks the mesh
+      // weld is per-primitive (merges coincident verts), it shrinks the mesh
       // without touching the node graph, so the parts stay separate & instanced.
       ops = [prune({keepAttributes: true}), weld({tolerance: 0.0001}), dedup()];
     } else {
@@ -216,7 +216,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
     }
     await clone.transform(...ops);
     // Bake residual node transforms so accessor coords == world coords; the
-    // flip + normalise below depend on that. Skip for the frame — baking the
+    // flip + normalise below depend on that. Skip for the frame, baking the
     // shared arm mesh once would flatten its 4 placements into one.
     if (g !== 'Frame') bakeNodeTransforms(clone);
     // Flip the boards 180° in-plane so the silkscreen reads upright (they're
@@ -235,7 +235,7 @@ async function buildOne(srcPath, _unused, sizeLabel) {
       for (const m of clone.getRoot().listMeshes()) transformMesh(m, Rz);
     }
 
-    // NO normalisation here — geometry stays at raw Onshape scale.
+    // NO normalisation here, geometry stays at raw Onshape scale.
     // meshopt (EXT_meshopt_compression), not Draco: the decoder runs on the
     // main thread (no Web Worker), so it works under Hydrogen's CSP which
     // blocks worker-src blob:. Draco's worker silently hangs there.
@@ -282,14 +282,14 @@ function bakeNodeTransforms(clone) {
 }
 
 const OUT = new URL('../../public/models', import.meta.url).pathname;
-// Source .gltf paths — override on the CLI:
+// Source .gltf paths, override on the CLI:
 //   node build.mjs <5inch.gltf> <3inch.gltf>
 const SRC5 = process.argv[2] || `${process.env.HOME}/Downloads/OpenDrone5.gltf`;
 const SRC3 = process.argv[3] || `${process.env.HOME}/Downloads/OpenDrone3 (1).gltf`;
 const {existsSync} = await import('node:fs');
 const centers = {};
 for (const [src, label, key] of [[SRC5, '5in', 'c5'], [SRC3, '3in', 'c3']]) {
-  if (!existsSync(src)) { console.log(`[${label}] SKIP — source not found: ${src}`); continue; }
+  if (!existsSync(src)) { console.log(`[${label}] SKIP, source not found: ${src}`); continue; }
   centers[key] = await buildOne(src, null, label);
 }
 console.log('\nDONE  centers:', centers);
