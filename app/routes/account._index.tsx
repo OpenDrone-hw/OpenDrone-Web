@@ -6,6 +6,7 @@ import {appAccountsEnabled, clearSession, readAccount} from '~/lib/commerce/app-
 import {MyAccount} from '~/components/commerce/account/MyAccount';
 import {OrderCard} from '~/components/accounts/OrderCard';
 import {readOrderInvoices, type OrderInvoice} from '~/lib/commerce/customer-invoices';
+import {linkedOrders, selfServiceEnabled} from '~/lib/orders/self-service';
 import {shipCountries} from '~/lib/commerce/app-account-manage';
 import {chatFpvConnected} from '~/lib/commerce/app-chatfpv';
 import {HISTORY_NOTICES, type HistoryNotice} from '~/lib/accounts/rights';
@@ -162,6 +163,9 @@ export async function loader({request, context}: Route.LoaderArgs) {
   const shopify = import.meta.env.DEV ? devMockAccount(session.shopifyGid) : await readCustomerAccount(env, session.shopifyGid, CAMPAIGN);
   // The app's invoices for these orders (Shopify-account mode with the app's customer API): null hides them.
   const invoices: Record<string, OrderInvoice> | null = shopify?.email ? await readOrderInvoices(env, shopify.email) : null;
+  // Order self-service (docs/accounts.md): the "Manage order" buttons and the orders linked from another email, only
+  // while the app's customer API answers (null hides them).
+  const linked = shopify?.email && selfServiceEnabled(env) ? await linkedOrders(env, shopify.email) : null;
   // The "Pilot map" card: shown while PILOT_MAP_ENABLED is on, says whether this customer is listed (docs/accounts.md "Owners map").
   const pilot = pilotMapEnabled(env) ? {listed: Boolean(await readOwnPin(env.SUPPORT_DB!, session.shopifyGid))} : null;
   // The open panel: ?tab= when it names one, else the panel a notice belongs to, else Orders.
@@ -174,7 +178,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
         ? 'newsletter'
         : 'orders';
   return data(
-    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, invoices, pilot, tab},
+    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, invoices, linked, pilot, tab},
     {headers},
   );
 }
@@ -230,6 +234,23 @@ const NAV: {tab: AccountTab; label: string; Icon: LucideIcon}[] = [
 ];
 
 /** Thumbnails drawn per order before the rest collapse into a "+N" tile. */
+/** Orders linked from another email, and the way to link one; nothing while self-service is not available. */
+function LinkedOrders({linked}: {linked: Array<{number: string}> | null}) {
+  if (!linked) return null;
+  return (
+    <div className="order-ss-linked">
+      {linked.map((o) => (
+        <Link key={o.number} to={`/account/orders/${o.number.replace(/^#/, '')}`} className="account-dashboard-card-link">
+          Order {o.number}, paid with another email ›
+        </Link>
+      ))}
+      <Link to="/account/link-order" className="account-dashboard-card-link">
+        Paid with another email? Add that order to your account
+      </Link>
+    </div>
+  );
+}
+
 export default function AccountRoute() {
   const loaded = useLoaderData<typeof loader>();
   if ('appAccount' in loaded) {
@@ -239,7 +260,7 @@ export default function AccountRoute() {
       <div className="page-shell app-shop"><h1 className="app-shop-title">My account</h1><p className="app-shop-note">Your account cannot be reached right now. Try again in a minute.</p></div>
     );
   }
-  const {ordersUrl, since, notice, newsletterNotice, shopify, invoices, pilot} = loaded;
+  const {ordersUrl, since, notice, newsletterNotice, shopify, invoices, linked, pilot} = loaded;
   const nav = NAV.filter((item) => item.tab !== 'pilot-map' || pilot);
   const tab = nav.some((item) => item.tab === loaded.tab) ? loaded.tab : 'orders';
   const title = nav.find((item) => item.tab === tab)!.label;
@@ -295,9 +316,10 @@ export default function AccountRoute() {
               <>
                 <ul className="account-hub-orders">
                   {shopify.orders.map((order) => (
-                    <OrderCard key={order.id} order={order} invoice={invoices?.[order.name] ?? undefined} />
+                    <OrderCard key={order.id} order={order} invoice={invoices?.[order.name] ?? undefined} manage={linked !== null} />
                   ))}
                 </ul>
+                <LinkedOrders linked={linked} />
                 {ordersUrl ? (
                   <a href={ordersUrl} className="account-dashboard-card-link account-hub-more">
                     All orders and addresses ›
@@ -307,6 +329,7 @@ export default function AccountRoute() {
             ) : shopify ? (
               <>
                 <p className="account-dashboard-card-lede">No orders yet.</p>
+                <LinkedOrders linked={linked} />
                 {ordersUrl ? (
                   <a href={ordersUrl} className="account-dashboard-card-link account-hub-more">
                     All orders and addresses ›

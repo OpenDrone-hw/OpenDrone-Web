@@ -240,3 +240,21 @@ Optional part of the `/owners` card and map, off unless `PILOT_MAP_ENABLED` is `
 Environment: `DISCORD_OAUTH_CLIENT_ID` and `DISCORD_OAUTH_CLIENT_SECRET` are Worker secrets; the Discord application needs the redirect `https://opendrone.be/owners/discord/callback` (`DISCORD_OAUTH_REDIRECT` overrides). Apply migration 0010 before enabling.
 
 Local development: with `ACCOUNTS_ENABLED=1`, `ACCOUNTS_TEST_IDP=1`, `PILOT_MAP_ENABLED=1` and `npm run db:migrate:local`, sign in through the test IdP (`/account/login`); the first test customer counts as an owner (Shopify is never asked) and "Link Discord" opens a fake Discord screen (`app/lib/pilot-map-dev.ts`, imported only behind `import.meta.env.DEV`; a test scans a build for it). The privacy policy rows are drafts, not reviewed.
+
+## Order self-service
+
+A signed-in customer manages an order at `/account/orders/<order number>` (Shopify-account mode; app mode keeps `/shop/order`). The incutec app owns every check and every change (its decision OSS). The Worker asks the app's customer API with the signed-in customer's email, as it does for invoices: `customer.order_view`, `customer.order_request`, `customer.order_request_update`, `customer.order_links`, `customer.order_link_start` and `customer.order_link_finish` (`app/lib/orders/self-service.ts`). The app checks that the order belongs to that email, or is linked to it. Any other order gets the same 404.
+
+The account page shows "Manage order" and the linked orders only while the app answers. That needs the same `APP_*` settings as invoices, plus `[customer_api] enabled` in the app.
+
+| Request | Allowed when | What happens |
+| --- | --- | --- |
+| Change the shipping address | unshipped, no label booked, same country | the app writes it at once; when it cannot, it becomes a founder card |
+| Add items | paid and unshipped | the app makes a second order that ships with the first, with no shipping charge, and Shopify mails the payment link |
+| Swap a version | paid and unshipped, same price | a founder card, then the app edits the order |
+| Cancel this preorder | paid, unshipped preorder | a founder card, then the app cancels and refunds in full to the original payment method |
+| Return within 14 days | 14 days from delivery (shipment plus 10 days when there is no delivery date) | a support ticket here, then a founder card for the refund once the return is in |
+| Warranty claim | within two years | a support ticket here with the fields and up to 5 photos |
+| Paid with another email | any order | a 6-digit code goes to the order's email; entering it links the order |
+
+The app records every request with its status. It is idempotent: a double submit makes one request. Limits: 10 requests a day per customer, 3 a day per order and kind, 5 link codes a day, and each code allows 5 tries within 15 minutes. The customer can take back a request while it is still `requested`. A closed request never reopens.

@@ -398,3 +398,28 @@
     width: 100%
   }
 }
+
+/* Order self-service (account.orders.$order.tsx, account.link-order.tsx) */
+.order-ss-back { margin: 0 0 0.75rem; font-size: 14px }
+.order-ss-back a, .order-ss a:not(.account-hub-btn) { color: var(--color-text-muted); text-decoration: underline }
+.order-ss-done { padding: 0.75rem 1rem; border: 1px solid var(--color-border); border-radius: var(--r-sm); background: var(--color-bg-card); color: var(--color-text) }
+.order-ss .account-hub-block { margin-top: 1.25rem; padding: 1.25rem; border: 1px solid var(--color-border); border-radius: var(--r-sm); background: var(--color-bg-card) }
+.order-ss-lines, .order-ss-requests, .order-ss-add { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem }
+.order-ss-requests li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem }
+.order-ss-total { margin: 0.75rem 0 0; font-weight: 700 }
+.order-ss-address, .order-ss-note { color: var(--color-text-muted); font-size: 14px }
+.order-ss-action { margin-top: 0.75rem; width: 100%; box-sizing: border-box }
+.order-ss-form { display: grid; gap: 0.75rem; max-width: 34rem }
+.order-ss-form label { display: grid; gap: 0.3rem; font-size: 14px }
+.order-ss-form input:not([type='radio']):not([type='checkbox']), .order-ss-form textarea, .order-ss-form select {
+  padding: 0.55rem 0.7rem; border: 1px solid var(--color-border); border-radius: var(--r-xs); background: transparent; color: var(--color-text); font: inherit
+}
+.order-ss-form fieldset { border: 1px solid var(--color-border); border-radius: var(--r-xs); padding: 0.6rem 0.8rem }
+.order-ss-radio { display: flex !important; grid-template-columns: none; align-items: center; gap: 0.5rem }
+.order-ss-add label { display: grid; grid-template-columns: 1fr auto 4.5rem; align-items: center; gap: 0.75rem }
+.order-ss-price { color: var(--color-text-muted); font-variant-numeric: tabular-nums }
+.order-ss-error { margin: 0; color: var(--color-error); font-size: 14px }
+.order-ss-danger { border-color: var(--color-error) }
+.order-ss-inline { display: inline }
+.order-ss-linked { margin-top: 1rem; display: grid; gap: 0.5rem }
+.order-ss-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem }

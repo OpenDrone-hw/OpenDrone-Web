@@ -536,6 +536,23 @@ export default function SupportRoute() {
         ) : null}
       </div>
 
+      <section className="sp-card sp-faq" aria-labelledby="sp-faq-title">
+        <h2 id="sp-faq-title" className="sp-card-title">
+          {t('faq_title')}
+        </h2>
+        <p className="sp-faq-lede">
+          {t('faq_lede')} <Link to="/account">{t('faq_account_link')}</Link>
+        </p>
+        <div className="sp-faq-list">
+          {Array.from({length: Number(t('faq_count')) || 0}, (_, i) => i + 1).map((i) => (
+            <details key={i} className="sp-faq-item">
+              <summary>{t(`faq_${i}_q`)}</summary>
+              <p>{t(`faq_${i}_a`)}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       <div className="sp-quicklinks">
         <p className="sp-quickline">
           <span className="sp-quickline-label">{t('topics_title')}:</span>{' '}

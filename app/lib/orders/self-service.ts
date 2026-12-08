@@ -1,0 +1,211 @@
+/**
+ * Order self-service in Shopify-account mode (docs/accounts.md "Order self-service"): the customer signs in through
+ * Shopify, and every check and every change is the incutec app's. The Worker asks the app's customer API
+ * (customer.order_view, customer.order_request, customer.order_request_update, customer.order_links,
+ * customer.order_link_start, customer.order_link_finish) with the email of the signed-in customer, server side only;
+ * the app checks the order is that customer's (or linked to them) and answers not_found otherwise.
+ *
+ * Graceful by design: without the app's settings, or when the app does not answer or lacks the operations, the account
+ * shows no self-service actions. A warranty claim and a withdrawal also open a support ticket here (the photos stay
+ * with the ticket); the ticket's reference is recorded on the app's request.
+ */
+import {shopifyInvoicesEnabled, type CustomerInvoiceEnv} from '../commerce/customer-invoices.ts';
+import {appOp, AppUnavailable} from '../commerce/app-api.ts';
+import {createTicket, type Deps as SupportDeps} from '../support/tickets.ts';
+import type {OutboundFile} from '../support/discord.ts';
+
+export type OrdersEnv = CustomerInvoiceEnv;
+
+export const REQUEST_KINDS = ['address', 'add', 'swap', 'cancel', 'withdrawal', 'warranty'] as const;
+export type RequestKind = (typeof REQUEST_KINDS)[number];
+export type RequestStatus = 'requested' | 'applied' | 'rejected' | 'failed' | 'withdrawn';
+
+export type OrderLine = {id: string; variant_id: string; title: string; variant: string; sku: string; quantity: number; unit_minor: number};
+export type ShipTo = {
+  first_name: string;
+  last_name: string;
+  company: string;
+  address1: string;
+  address2: string;
+  zip: string;
+  city: string;
+  province: string;
+  country: string;
+  phone: string;
+};
+export type ViewOrder = {
+  number: string;
+  id: string;
+  created: string;
+  cancelled: boolean;
+  preorder: boolean;
+  total_minor: number;
+  currency: string;
+  payment_method: string;
+  linked: boolean;
+  lines: OrderLine[];
+  ship_to: ShipTo;
+};
+export type OrderRequest = {id: string; kind: RequestKind; status: RequestStatus; note: string; ticket: string; at: string; updated_at: string};
+export type OrderView = {
+  order: ViewOrder;
+  allowed: Record<RequestKind, boolean>;
+  requests: OrderRequest[];
+  swap: Record<string, Array<{id: string; title: string}>>;
+};
+
+export const KIND_LABEL: Record<RequestKind, string> = {
+  address: 'Change the shipping address',
+  add: 'Add items',
+  swap: 'Swap a version',
+  cancel: 'Cancel this preorder',
+  withdrawal: 'Return within 14 days',
+  warranty: 'Warranty claim',
+};
+
+export const STATUS_TEXT: Record<RequestStatus, string> = {
+  requested: 'Received, we are on it',
+  applied: 'Done',
+  rejected: 'Not possible',
+  failed: 'Did not work',
+  withdrawn: 'Taken back',
+};
+
+/** Order self-service is on: Shopify-account mode with the app's customer API configured. */
+export const selfServiceEnabled = (env: Partial<OrdersEnv>) => shopifyInvoicesEnabled(env);
+
+/** "#1432", "1432" -> "1432"; anything else null. */
+export function orderNumber(raw: string | null | undefined): string | null {
+  const n = String(raw ?? '').trim().replace(/^#/, '');
+  return /^\d{3,10}$/.test(n) ? n : null;
+}
+
+/** The answer of an app call: data, a refusal the customer may read, or unavailable (features hidden). */
+export type AppAnswer<T> = {ok: true; data: T} | {ok: false; code: string; message: string; field?: string};
+
+const CUSTOMER_CODES = new Set(['invalid', 'conflict', 'rate_limited']);
+const UNAVAILABLE = 'This cannot be done online right now. Try again in a minute, or open a support ticket.';
+
+async function call<T>(env: OrdersEnv, op: string, args: Record<string, unknown>, fetcher: typeof fetch): Promise<AppAnswer<T>> {
+  if (!selfServiceEnabled(env)) return {ok: false, code: 'unavailable', message: UNAVAILABLE};
+  try {
+    const out = await appOp<T>(env, op, args, fetcher);
+    if (out.ok && out.data !== undefined) return {ok: true, data: out.data};
+    const err = (out.error ?? {}) as {code?: string; detail?: string; field?: string};
+    const code = err.code ?? 'error';
+    if (code === 'not_found') return {ok: false, code, message: 'Not found'};
+    if (CUSTOMER_CODES.has(code)) return {ok: false, code, message: err.detail || UNAVAILABLE, field: err.field};
+    return {ok: false, code, message: UNAVAILABLE};
+  } catch (err) {
+    if (err instanceof AppUnavailable) return {ok: false, code: 'unavailable', message: UNAVAILABLE};
+    throw err;
+  }
+}
+
+export const viewOrder = (env: OrdersEnv, email: string, number: string, fetcher: typeof fetch = fetch) =>
+  call<OrderView>(env, 'customer.order_view', {email, number}, fetcher);
+
+export const sendRequest = (env: OrdersEnv, email: string, number: string, kind: RequestKind, payload: Record<string, unknown>, fetcher: typeof fetch = fetch) =>
+  call<{request: OrderRequest; repeat: boolean}>(env, 'customer.order_request', {email, number, kind, payload}, fetcher);
+
+export const updateRequest = (env: OrdersEnv, email: string, id: string, action: 'withdraw' | 'ticket', ticket = '', fetcher: typeof fetch = fetch) =>
+  call<{request: OrderRequest}>(env, 'customer.order_request_update', {email, id, action, ...(ticket ? {ticket} : {})}, fetcher);
+
+/** The orders linked from another email; null when the app is not available (the link section is hidden). */
+export async function linkedOrders(env: OrdersEnv, email: string, fetcher: typeof fetch = fetch): Promise<Array<{number: string}> | null> {
+  const out = await call<{orders: Array<{number: string}>}>(env, 'customer.order_links', {email}, fetcher);
+  return out.ok ? out.data.orders : null;
+}
+
+export const startLink = (env: OrdersEnv, email: string, number: string, fetcher: typeof fetch = fetch) =>
+  call<{sent: boolean}>(env, 'customer.order_link_start', {email, number}, fetcher);
+
+export const finishLink = (env: OrdersEnv, email: string, number: string, code: string, fetcher: typeof fetch = fetch) =>
+  call<{number: string}>(env, 'customer.order_link_finish', {email, number, code}, fetcher);
+
+// ---- the form of each kind, as the app's payload
+
+const text = (v: FormDataEntryValue | null) => (typeof v === 'string' ? v : '');
+
+/** The payload of a request kind from the order page's form; null for an unknown kind. */
+export function payloadFrom(kind: RequestKind, form: FormData, view: OrderView, offered: string[]): Record<string, unknown> | null {
+  switch (kind) {
+    case 'address': {
+      const [first, ...rest] = text(form.get('name')).trim().split(/\s+/);
+      return {
+        first_name: rest.length ? first : '',
+        last_name: rest.length ? rest.join(' ') : first ?? '',
+        company: text(form.get('company')),
+        address1: text(form.get('address1')),
+        address2: text(form.get('address2')),
+        zip: text(form.get('zip')),
+        city: text(form.get('city')),
+        province: view.order.ship_to.province,
+        country: view.order.ship_to.country,
+        phone: text(form.get('phone')),
+      };
+    }
+    case 'add':
+      return {items: offered.map((sku) => ({sku, quantity: Math.trunc(Number(text(form.get(`qty:${sku}`)) || 0)) || 0})).filter((i) => i.quantity !== 0)};
+    case 'swap': {
+      const [line = '', variant = ''] = text(form.get('swapChoice')).split('::');
+      return {line, variant};
+    }
+    case 'cancel':
+      return {reason: text(form.get('reason'))};
+    case 'withdrawal': {
+      const ids = form.getAll('lineIds').map(String);
+      return {lines: view.order.lines.filter((l) => ids.includes(l.id)).map((l) => ({line: l.id, quantity: l.quantity})), remarks: text(form.get('remarks'))};
+    }
+    case 'warranty':
+      return {line: text(form.get('lineId')), problem: text(form.get('problem')), since: text(form.get('since')), tried: text(form.get('tried'))};
+  }
+  return null;
+}
+
+const lineLabel = (o: ViewOrder, id: string) => {
+  const l = o.lines.find((x) => x.id === id);
+  return l ? `${l.title}${l.variant ? ` (${l.variant})` : ''}` : 'an item';
+};
+
+/**
+ * The support ticket of a warranty claim or a withdrawal (the team's work item and the customer's thread; the photos
+ * go with it), recorded on the app's request. A ticket that cannot be opened leaves the request as it is.
+ */
+export async function ticketFor(
+  env: OrdersEnv,
+  support: SupportDeps | undefined,
+  email: string,
+  view: OrderView,
+  request: OrderRequest,
+  payload: Record<string, unknown>,
+  files: OutboundFile[] = [],
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  if (!support || request.ticket) return;
+  const o = view.order;
+  const name = [o.ship_to.first_name, o.ship_to.last_name].filter(Boolean).join(' ') || 'OpenDrone customer';
+  let message: string;
+  let product: string | null = null;
+  if (request.kind === 'warranty') {
+    product = lineLabel(o, String(payload.line));
+    message = [
+      `Warranty claim on #${o.number.replace(/^#/, '')}: ${product}.`,
+      `Started on: ${payload.since}`,
+      '',
+      `Problem: ${payload.problem}`,
+      payload.tried ? `\nWhat was tried: ${payload.tried}` : '',
+    ].join('\n');
+  } else if (request.kind === 'withdrawal') {
+    const lines = (payload.lines as Array<{line: string; quantity: number}>).map((l) => `${l.quantity} x ${lineLabel(o, l.line)}`).join(', ');
+    message = `Withdrawal (14 days) on ${o.number}, asked in the account.\nItems: ${lines}${payload.remarks ? `\n\nRemarks: ${payload.remarks}` : ''}\n\nThe refund waits for approval in the app once the return is received.`;
+  } else {
+    return;
+  }
+  try {
+    const t = await createTicket(support, {topic: 'warranty', product, firmware: null, message, name, email, orderNumber: o.number}, files);
+    await updateRequest(env, email, request.id, 'ticket', t.ref, fetcher);
+  } catch (err) {
+    console.warn('[orders] ticket not opened', request.id, err instanceof Error ? err.message : err);
+  }
+}
