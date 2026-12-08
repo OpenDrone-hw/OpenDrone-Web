@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 import {
+  doneBanner,
   finishLink,
   linkedOrders,
   orderNumber,
@@ -141,5 +142,22 @@ describe('order self-service through the app', () => {
     assert.ok(!out.ok && out.code === 'not_ready' && out.message === detail);
     const bare = await sendRequest(ENV, 'jane@example.org', '1600', 'address', {}, app(() => ({ok: false, error: {code: 'not_ready'}})));
     assert.ok(!bare.ok && bare.code === 'not_ready' && bare.message.includes('not in our system yet'));
+  });
+
+  it('says what really happened after a form: the request status and note, not the kind alone', () => {
+    assert.equal(doneBanner('address', 'applied', false), 'Your new address is saved.');
+    assert.match(doneBanner('address', 'requested', false) ?? '', /^We have your new address/);
+    const failed = doneBanner('address', 'applied', false, {status: 'failed', note: 'Shopify did not take the address. Try again later.'});
+    assert.equal(failed, 'Your request did not go through. Shopify did not take the address. Try again later.');
+    assert.equal(doneBanner('cancel', 'rejected', false, {status: 'rejected', note: 'This order has shipped.'}), 'This is not possible. This order has shipped.');
+    assert.match(doneBanner('swap', 'failed', false) ?? '', /did not go through\. Try again/);
+    assert.equal(doneBanner('add', 'withdrawn', false), 'This request is taken back.');
+    assert.equal(doneBanner('address', 'requested', true, {status: 'applied', note: ''}), 'You already sent this request. Status: Done.');
+    assert.equal(doneBanner('cancel', 'rejected', true, {status: 'rejected', note: 'Already shipped.'}), 'You already sent this request. Status: Not possible. Already shipped.');
+    // The query only picks copy: nonsense gives the plain text or nothing.
+    assert.match(doneBanner('address', 'bogus', false) ?? '', /^We have your new address/);
+    assert.equal(doneBanner('<script>', 'applied', false), null);
+    assert.equal(doneBanner('linked', null, false), 'This order is now in your account.');
+    assert.equal(doneBanner(null, 'applied', false), null);
   });
 });

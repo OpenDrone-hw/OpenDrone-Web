@@ -9,6 +9,7 @@ import {
   KIND_LABEL,
   REQUEST_KINDS,
   STATUS_TEXT,
+  doneBanner,
   orderNumber,
   payloadFrom,
   sendRequest,
@@ -67,7 +68,10 @@ export async function loader({request, context, params}: Route.LoaderArgs) {
   const {session, loaded} = await load(request, context, params.order);
   const headers = new Headers({'Cache-Control': 'no-store'});
   if (session.refreshCookie) headers.append('Set-Cookie', session.refreshCookie);
-  return data({...loaded, done: new URL(request.url).searchParams.get('done')}, {headers});
+  const q = new URL(request.url).searchParams;
+  // Copy only: the banner reads the request's real status and note from the app's view when it has the id.
+  const done = {kind: q.get('done'), status: q.get('status'), repeat: q.get('repeat') === '1', id: q.get('req')};
+  return data({...loaded, done}, {headers});
 }
 
 type ActionResult = {intent: string; error: string};
@@ -77,7 +81,15 @@ export async function action({request, context, params}: Route.ActionArgs) {
   if (request.method !== 'POST' || !sameOrigin(request)) return new Response('Forbidden', {status: 403, headers: accountHeaders()});
   const {email, loaded} = await load(request, context, params.order);
   const {view, number, offered} = loaded;
-  const back = (done: string) => redirectTo(`/account/orders/${number}?done=${done}`, [], 303);
+  const back = (done: string, request?: {id: string; status: string}, repeat = false) => {
+    const q = new URLSearchParams({done});
+    if (request) {
+      q.set('req', request.id);
+      q.set('status', request.status);
+    }
+    if (repeat) q.set('repeat', '1');
+    return redirectTo(`/account/orders/${number}?${q}`, [], 303);
+  };
   if (!view) return data<ActionResult>({intent: 'form', error: 'This cannot be done online right now. Try again in a minute, or open a support ticket.'}, {status: 503});
   const form = await request.formData();
   const intent = String(form.get('intent') ?? '');
@@ -103,24 +115,12 @@ export async function action({request, context, params}: Route.ActionArgs) {
     const support = supportReady(env) ? supportDeps(env, new URL(request.url).origin, context.waitUntil?.bind(context)) : undefined;
     await ticketFor(env, support, email, view, out.data.request, payload, files?.ok ? files.files : []);
   }
-  return back(kind);
+  return back(kind, out.data.request, out.data.repeat);
 }
 
 export function meta() {
   return [{title: 'Your order | OpenDrone'}, {name: 'robots', content: 'noindex'}];
 }
-
-const DONE_TEXT: Record<string, string> = {
-  cancel: 'We have your cancellation. The refund goes back the way you paid once we have checked it; you get a mail.',
-  address: 'We have your new address. See the request below.',
-  swap: 'We have your swap request. We check stock and batch and let you know by mail.',
-  add: 'We have your extra items. They become a second order that ships with this one; the payment link is in your mail.',
-  withdrawal: 'We have your withdrawal. Send the items back as described below; the refund follows once the parcel is back.',
-  warranty: 'We have your warranty claim. Our team answers on the support ticket we opened for you.',
-  withdrawn: 'Your request is taken back.',
-  linked: 'This order is now in your account.',
-  'too-late': 'This request is already being handled and cannot be taken back any more.',
-};
 
 const money = (minor: number, currency: string) =>
   currency ? new Intl.NumberFormat('en-IE', {style: 'currency', currency}).format(minor / 100) : '';
@@ -157,6 +157,7 @@ export default function AccountOrder() {
   const {order, allowed, requests, swap} = view;
   const a = order.ship_to;
   const kinds = REQUEST_KINDS.filter((k) => allowed[k]);
+  const banner = doneBanner(done.kind, done.status, done.repeat, done.id ? requests.find((r) => r.id === done.id) : undefined);
   const lineText = (l: (typeof order.lines)[number]) => `${l.quantity} x ${l.title}${l.variant ? `, ${l.variant}` : ''}`;
 
   return (
@@ -165,9 +166,9 @@ export default function AccountOrder() {
         <Link to="/account">Back to my account</Link>
       </p>
       <h1 className="page-title account-hub-title">Order {order.number}</h1>
-      {done && DONE_TEXT[done] ? (
+      {banner ? (
         <p className="order-ss-done" role="status">
-          {DONE_TEXT[done]}
+          {banner}
         </p>
       ) : null}
       <FormError result={result} intent="form" />

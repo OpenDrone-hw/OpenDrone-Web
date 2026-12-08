@@ -75,6 +75,63 @@ export const STATUS_TEXT: Record<RequestStatus, string> = {
   withdrawn: 'Taken back',
 };
 
+/** What "we have it" means per kind, while the request waits on the team (status requested). */
+const REQUESTED_TEXT: Record<RequestKind, string> = {
+  cancel: 'We have your cancellation. The refund goes back the way you paid once we have checked it; you get a mail.',
+  address: 'We have your new address. See the request below.',
+  swap: 'We have your swap request. We check stock and batch and let you know by mail.',
+  add: 'We have your extra items. They become a second order that ships with this one; the payment link is in your mail.',
+  withdrawal: 'We have your withdrawal. Send the items back as described below; the refund follows once the parcel is back.',
+  warranty: 'We have your warranty claim. Our team answers on the support ticket we opened for you.',
+};
+
+const APPLIED_TEXT: Record<RequestKind, string> = {
+  cancel: 'Your preorder is cancelled. The refund goes back the way you paid; you get a mail.',
+  address: 'Your new address is saved.',
+  swap: 'Your swap is done.',
+  add: 'Your extra items are a second order that ships with this one. The payment link is in your mail.',
+  withdrawal: 'Your withdrawal is done.',
+  warranty: 'Your warranty claim is done.',
+};
+
+const OTHER_DONE: Record<string, string> = {
+  withdrawn: 'Your request is taken back.',
+  linked: 'This order is now in your account.',
+  'too-late': 'This request is already being handled and cannot be taken back any more.',
+};
+
+const isKind = (v: string): v is RequestKind => (REQUEST_KINDS as readonly string[]).includes(v);
+const isStatus = (v: string): v is RequestStatus => v in STATUS_TEXT;
+
+/**
+ * The banner after a form on the order page. `kind` and `status` come from the redirect's query and only pick the
+ * copy; the request itself (status and note, read from the app) wins when the page has it. A repeat says so and
+ * shows where the earlier request stands. Unknown values give no banner.
+ */
+export function doneBanner(done: string | null, status: string | null, repeat: boolean, request?: Pick<OrderRequest, 'status' | 'note'>): string | null {
+  if (!done) return null;
+  if (!isKind(done)) return OTHER_DONE[done] ?? null;
+  const st = request?.status ?? (status && isStatus(status) ? status : 'requested');
+  const note = request?.note?.trim() ?? '';
+  const why = (fallback: string) => (note ? note : fallback);
+  if (repeat) {
+    const tail = st === 'failed' || st === 'rejected' ? ` ${why('Open a support ticket if you need help.')}` : '';
+    return `You already sent this request. Status: ${STATUS_TEXT[st]}.${tail}`;
+  }
+  switch (st) {
+    case 'applied':
+      return APPLIED_TEXT[done];
+    case 'requested':
+      return REQUESTED_TEXT[done];
+    case 'failed':
+      return `Your request did not go through. ${why('Try again in a few minutes, or open a support ticket.')}`;
+    case 'rejected':
+      return `This is not possible. ${why('Open a support ticket if you need help.')}`;
+    case 'withdrawn':
+      return 'This request is taken back.';
+  }
+}
+
 /** Order self-service is on: Shopify-account mode with the app's customer API configured. */
 export const selfServiceEnabled = (env: Partial<OrdersEnv>) => shopifyInvoicesEnabled(env);
 
