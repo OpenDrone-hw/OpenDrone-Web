@@ -5,7 +5,8 @@ import {readSession} from '~/lib/accounts/sessions';
 import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appCommerceEnabled} from '~/lib/commerce/app-api';
 import {sessionEmail} from '~/lib/commerce/customer-invoices';
-import {finishLink, orderNumber, selfServiceEnabled, startLink} from '~/lib/orders/self-service';
+import {LINK_LIMITED, finishLink, linkAllowed, orderNumber, selfServiceEnabled, startLink} from '~/lib/orders/self-service';
+import {createStore} from '~/lib/support/store';
 import '../styles/routes/account.css';
 
 /**
@@ -37,11 +38,16 @@ export async function action({request, context}: Route.ActionArgs) {
   const form = await request.formData();
   const number = orderNumber(String(form.get('order') ?? ''));
   if (!number) return data<Result>({step: 'number', error: 'Enter the order number, for example #1234.'}, {status: 400});
+  const {env} = context;
+  const store = env.SUPPORT_DB ? createStore(env.SUPPORT_DB) : null;
+  const secret = env.SUPPORT_SESSION_SECRET || env.SESSION_SECRET;
   if (form.get('intent') === 'code') {
+    if (!(await linkAllowed(store, secret, 'finish', email, number))) return data<Result>({step: 'code', number, error: LINK_LIMITED}, {status: 429});
     const out = await finishLink(context.env, email, number, String(form.get('code') ?? '').trim());
     if (!out.ok) return data<Result>({step: 'code', number, error: out.message}, {status: 400});
     return redirectTo(`/account/orders/${number}?done=linked`, [], 303);
   }
+  if (!(await linkAllowed(store, secret, 'start', email, number))) return data<Result>({step: 'number', error: LINK_LIMITED}, {status: 429});
   const out = await startLink(context.env, email, number);
   if (!out.ok) return data<Result>({step: 'number', error: out.message}, {status: out.code === 'rate_limited' ? 429 : 400});
   return data<Result>({step: 'code', number});

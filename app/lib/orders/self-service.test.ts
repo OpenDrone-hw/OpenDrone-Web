@@ -5,6 +5,7 @@ import {fakeDiscord, testD1} from '../support/testing.ts';
 import type {Deps as SupportDeps} from '../support/tickets.ts';
 import {
   doneBanner,
+  linkAllowed,
   finishLink,
   linkedOrders,
   orderNumber,
@@ -208,5 +209,29 @@ describe('order self-service through the app', () => {
     // The mapping goes with the ticket.
     await store.deleteTicket(ref);
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM order_request_tickets WHERE ref = ?').bind(ref).first<{n: number}>())!.n, 0);
+  });
+
+  it('limits order links: 5 codes and 10 tries an hour per customer and per order number', {skip: sqlite}, async () => {
+    const store = createStore((await testD1())!);
+    const now = Date.parse('2026-12-01T10:00:00Z');
+    const starts = async (email: string, number: string, n: number) => {
+      const out: boolean[] = [];
+      for (let i = 0; i < n; i++) out.push(await linkAllowed(store, 's', 'start', email, number, now));
+      return out;
+    };
+    assert.deepEqual(await starts('limit-a@example.org', '2001', 6), [true, true, true, true, true, false]);
+    // The same customer is out for every order; another customer is not.
+    assert.deepEqual(await starts('LIMIT-A@example.org', '2002', 1), [false]);
+    // Per order across customers: five customers use up order 2003, a sixth is refused there and not elsewhere.
+    for (const who of ['b', 'c', 'd', 'e', 'f']) assert.deepEqual(await starts(`limit-${who}@example.org`, '2003', 1), [true]);
+    assert.deepEqual(await starts('limit-g@example.org', '2003', 1), [false]);
+    assert.deepEqual(await starts('limit-g@example.org', '2006', 1), [true]);
+    // A blocked customer does not use up the order's count: A was refused on 2002, which still has 5.
+    assert.deepEqual(await starts('limit-b@example.org', '2002', 4), [true, true, true, true]);
+    const tries: boolean[] = [];
+    for (let i = 0; i < 11; i++) tries.push(await linkAllowed(store, 's', 'finish', 'limit-t@example.org', '2004', now));
+    assert.deepEqual([tries.filter(Boolean).length, tries.at(-1)], [10, false]);
+    // An hour later the window is fresh (D1 counter; the isolate counter is keyed separately per test email).
+    assert.equal(await linkAllowed(store, 's', 'finish', 'limit-h@example.org', '2005', now + 3_600_001), true);
   });
 });

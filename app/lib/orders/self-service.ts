@@ -11,6 +11,8 @@
  */
 import {shopifyInvoicesEnabled, type CustomerInvoiceEnv} from '../commerce/customer-invoices.ts';
 import {appOp, AppUnavailable, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS} from '../commerce/app-api.ts';
+import {accountAllowed} from '../support/limits.ts';
+import type {SupportStore} from '../support/store.ts';
 import {createTicket, type Deps as SupportDeps} from '../support/tickets.ts';
 import type {OutboundFile} from '../support/discord.ts';
 
@@ -189,6 +191,21 @@ export const startLink = (env: OrdersEnv, email: string, number: string, fetcher
 
 export const finishLink = (env: OrdersEnv, email: string, number: string, code: string, fetcher: typeof fetch = fetch) =>
   call<{number: string}>(env, 'customer.order_link_finish', {email, number, code}, fetcher);
+
+export const LINK_LIMITED = 'Too many tries. Try again in an hour.';
+
+/**
+ * Whether this customer may start (send a code) or finish (try a code) linking this order: 5 starts and 10 tries an
+ * hour per customer and per order number, on top of the app's own limits. Per customer first, so a customer over
+ * the limit does not use up the order's count.
+ */
+export function linkAllowed(store: SupportStore | null, secret: string, step: 'start' | 'finish', email: string, number: string, now = Date.now()) {
+  const who = `email:${email.trim().toLowerCase()}`;
+  const order = `order:${number}`;
+  return step === 'start'
+    ? accountAllowed(store, secret, [['linkStartPerCustomer', who], ['linkStartPerOrder', order]], now)
+    : accountAllowed(store, secret, [['linkFinishPerCustomer', who], ['linkFinishPerOrder', order]], now);
+}
 
 // ---- the form of each kind, as the app's payload
 
