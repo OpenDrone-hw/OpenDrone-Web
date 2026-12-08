@@ -42,10 +42,21 @@ const EMAIL_QUERY = `#graphql
     customer(id: $id) { email }
   }`;
 
+/**
+ * The emails of the dev server's test customers (the test IdP's picker), the same as the account page's mock
+ * (account._index devMockAccount): a local run never reads the shared Shopify store.
+ */
+export const DEV_CUSTOMER_EMAILS: Record<string, string> = {
+  'gid://shopify/Customer/test-1': 'jane@example.com',
+  'gid://shopify/Customer/test-2': 'sam@example.com',
+};
+
 /** The email of the signed-in Shopify customer (read live from Shopify by the session's customer), or null. */
 export async function sessionEmail(request: Request, env: CustomerInvoiceEnv, fetcher: typeof fetch = fetch): Promise<string | null> {
   const session = await readSession(env.SUPPORT_DB, request);
   if (!session) return null;
+  // Dev server only (folded to false in a build): the mock customer's email, as the account page shows it.
+  if (typeof import.meta.env !== 'undefined' && import.meta.env.DEV) return DEV_CUSTOMER_EMAILS[session.shopifyGid] ?? null;
   try {
     const out = await adminGraphql<{customer: {email: string | null} | null}>(env, EMAIL_QUERY, {id: session.shopifyGid}, fetcher);
     const email = out.customer?.email?.trim();

@@ -30,8 +30,22 @@ export class AppUnavailable extends Error {}
 
 export type Envelope<T> = {ok: boolean; data?: T; error?: {code: string; detail: string}};
 
-/** One app operation: POST <APP_API_URL>/api/ops/<name> with the JSON args. Throws AppUnavailable on transport trouble. */
-export async function appOp<T>(env: AppEnv, name: string, args: Record<string, unknown>, fetcher: typeof fetch = fetch): Promise<Envelope<T>> {
+/** How long a read may take before the app counts as unreachable. */
+export const READ_TIMEOUT_MS = 10_000;
+/** A write the app passes on to Shopify; giving up earlier would show an error while the change still lands. */
+export const WRITE_TIMEOUT_MS = 30_000;
+
+/**
+ * One app operation: POST <APP_API_URL>/api/ops/<name> with the JSON args. Throws AppUnavailable on transport trouble,
+ * and when no answer comes within `timeoutMs` (READ_TIMEOUT_MS by default; writes pass WRITE_TIMEOUT_MS).
+ */
+export async function appOp<T>(
+  env: AppEnv,
+  name: string,
+  args: Record<string, unknown>,
+  fetcher: typeof fetch = fetch,
+  timeoutMs: number = READ_TIMEOUT_MS,
+): Promise<Envelope<T>> {
   const url = `${(env.APP_API_URL ?? '').replace(/\/+$/, '')}/api/ops/${encodeURIComponent(name)}`;
   let res: Response;
   try {
@@ -45,7 +59,7 @@ export async function appOp<T>(env: AppEnv, name: string, args: Record<string, u
       },
       body: JSON.stringify({project: env.APP_PROJECT ?? '', ...args}),
       // A stalled app counts as unreachable, so snapshot() serves its last copy.
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new AppUnavailable(`${name}: app unreachable`);

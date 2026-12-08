@@ -5,7 +5,7 @@ import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appAccountsEnabled, clearSession, readAccount} from '~/lib/commerce/app-account';
 import {MyAccount} from '~/components/commerce/account/MyAccount';
 import {OrderCard} from '~/components/accounts/OrderCard';
-import {readOrderInvoices, type OrderInvoice} from '~/lib/commerce/customer-invoices';
+import {DEV_CUSTOMER_EMAILS, readOrderInvoices, type OrderInvoice} from '~/lib/commerce/customer-invoices';
 import {linkedOrders, selfServiceEnabled} from '~/lib/orders/self-service';
 import {shipCountries} from '~/lib/commerce/app-account-manage';
 import {chatFpvConnected} from '~/lib/commerce/app-chatfpv';
@@ -62,7 +62,7 @@ type NewsletterNotice = (typeof NEWSLETTER_NOTICES)[number];
 function devMockAccount(shopifyGid: string): AccountShopifyData | null {
   if (shopifyGid === 'gid://shopify/Customer/test-1') {
     return {
-      email: 'jane@example.com',
+      email: DEV_CUSTOMER_EMAILS[shopifyGid],
       newsletter: 'SUBSCRIBED',
       orders: [
         {
@@ -120,7 +120,7 @@ function devMockAccount(shopifyGid: string): AccountShopifyData | null {
     };
   }
   if (shopifyGid === 'gid://shopify/Customer/test-2') {
-    return {email: 'sam@example.com', newsletter: 'UNSUBSCRIBED', orders: []};
+    return {email: DEV_CUSTOMER_EMAILS[shopifyGid], newsletter: 'UNSUBSCRIBED', orders: []};
   }
   return null;
 }

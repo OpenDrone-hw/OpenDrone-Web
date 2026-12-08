@@ -10,7 +10,7 @@
  * with the ticket); the ticket's reference is recorded on the app's request.
  */
 import {shopifyInvoicesEnabled, type CustomerInvoiceEnv} from '../commerce/customer-invoices.ts';
-import {appOp, AppUnavailable} from '../commerce/app-api.ts';
+import {appOp, AppUnavailable, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS} from '../commerce/app-api.ts';
 import {createTicket, type Deps as SupportDeps} from '../support/tickets.ts';
 import type {OutboundFile} from '../support/discord.ts';
 
@@ -45,6 +45,10 @@ export type ViewOrder = {
   linked: boolean;
   lines: OrderLine[];
   ship_to: ShipTo;
+  /** "#1595" when this is an add-on order that ships with #1595 (every `allowed` is then false); "" or absent otherwise. */
+  ships_with?: string;
+  /** Paid or open add-on orders that ship with this one. Absent from an older app. */
+  add_ons?: Array<{number: string; financial: string}>;
 };
 export type OrderRequest = {id: string; kind: RequestKind; status: RequestStatus; note: string; ticket: string; at: string; updated_at: string};
 export type OrderView = {
@@ -83,18 +87,24 @@ export function orderNumber(raw: string | null | undefined): string | null {
 /** The answer of an app call: data, a refusal the customer may read, or unavailable (features hidden). */
 export type AppAnswer<T> = {ok: true; data: T} | {ok: false; code: string; message: string; field?: string};
 
-const CUSTOMER_CODES = new Set(['invalid', 'conflict', 'rate_limited']);
+/** Refusals whose detail the customer may read. not_ready: the app has not imported the order yet. */
+const CUSTOMER_CODES = new Set(['invalid', 'conflict', 'rate_limited', 'not_ready']);
 const UNAVAILABLE = 'This cannot be done online right now. Try again in a minute, or open a support ticket.';
+export const NOT_READY = 'This order is not in our system yet. Try again in a few minutes.';
+
+/** The operations that change something: the app writes them to Shopify, which can take longer than a read. */
+export const WRITE_OPS = new Set(['customer.order_request', 'customer.order_request_update', 'customer.order_link_start', 'customer.order_link_finish']);
+export const timeoutFor = (op: string) => (WRITE_OPS.has(op) ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS);
 
 async function call<T>(env: OrdersEnv, op: string, args: Record<string, unknown>, fetcher: typeof fetch): Promise<AppAnswer<T>> {
   if (!selfServiceEnabled(env)) return {ok: false, code: 'unavailable', message: UNAVAILABLE};
   try {
-    const out = await appOp<T>(env, op, args, fetcher);
+    const out = await appOp<T>(env, op, args, fetcher, timeoutFor(op));
     if (out.ok && out.data !== undefined) return {ok: true, data: out.data};
     const err = (out.error ?? {}) as {code?: string; detail?: string; field?: string};
     const code = err.code ?? 'error';
     if (code === 'not_found') return {ok: false, code, message: 'Not found'};
-    if (CUSTOMER_CODES.has(code)) return {ok: false, code, message: err.detail || UNAVAILABLE, field: err.field};
+    if (CUSTOMER_CODES.has(code)) return {ok: false, code, message: err.detail || (code === 'not_ready' ? NOT_READY : UNAVAILABLE), field: err.field};
     return {ok: false, code, message: UNAVAILABLE};
   } catch (err) {
     if (err instanceof AppUnavailable) return {ok: false, code: 'unavailable', message: UNAVAILABLE};

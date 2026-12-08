@@ -7,6 +7,8 @@ import {
   payloadFrom,
   selfServiceEnabled,
   sendRequest,
+  startLink,
+  timeoutFor,
   updateRequest,
   viewOrder,
   type OrderView,
@@ -119,5 +121,25 @@ describe('order self-service through the app', () => {
     const out = await finishLink(ENV, 'jane@example.org', '1388', '123456', app(() => ({ok: true, data: {number: '#1388'}}), calls));
     assert.ok(out.ok);
     assert.deepEqual(calls[0].body, {project: 'opendrone', email: 'jane@example.org', number: '1388', code: '123456'});
+  });
+
+  it('waits 30 s for a write and 10 s for a read', async () => {
+    for (const op of ['customer.order_request', 'customer.order_request_update', 'customer.order_link_start', 'customer.order_link_finish']) assert.equal(timeoutFor(op), 30_000, op);
+    for (const op of ['customer.order_view', 'customer.order_links']) assert.equal(timeoutFor(op), 10_000, op);
+    const signals: Array<AbortSignal | null | undefined> = [];
+    const fetcher = (async (_url: string, init: RequestInit) => {
+      signals.push(init.signal);
+      return new Response(JSON.stringify({ok: true, data: {sent: true}}), {headers: {'content-type': 'application/json'}});
+    }) as unknown as typeof fetch;
+    assert.ok((await startLink(ENV, 'jane@example.org', '1388', fetcher)).ok);
+    assert.ok(signals[0] instanceof AbortSignal);
+  });
+
+  it('shows the app\'s not_ready detail instead of a 404 or the general error', async () => {
+    const detail = 'This order is not in our system yet. Try again in a few minutes.';
+    const out = await viewOrder(ENV, 'jane@example.org', '1600', app(() => ({ok: false, error: {code: 'not_ready', detail}})));
+    assert.ok(!out.ok && out.code === 'not_ready' && out.message === detail);
+    const bare = await sendRequest(ENV, 'jane@example.org', '1600', 'address', {}, app(() => ({ok: false, error: {code: 'not_ready'}})));
+    assert.ok(!bare.ok && bare.code === 'not_ready' && bare.message.includes('not in our system yet'));
   });
 });
