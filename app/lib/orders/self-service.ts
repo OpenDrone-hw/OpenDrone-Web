@@ -14,6 +14,7 @@ import {appOp, AppUnavailable, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS} from '../comme
 import {accountAllowed} from '../support/limits.ts';
 import type {SupportStore} from '../support/store.ts';
 import {createTicket, type Deps as SupportDeps} from '../support/tickets.ts';
+import {newTicketRef} from '../support/tokens.ts';
 import type {OutboundFile} from '../support/discord.ts';
 
 export type OrdersEnv = CustomerInvoiceEnv;
@@ -248,13 +249,18 @@ const lineLabel = (o: ViewOrder, id: string) => {
   return l ? `${l.title}${l.variant ? ` (${l.variant})` : ''}` : 'an item';
 };
 
-/** A claim on a request's ticket older than this, still without a ticket, is from a submit that died: take it over. */
+/**
+ * A submit still opening the request's ticket after this long is taken to have died, and a retry opens it. Safe even
+ * when the first is still running: both use the same ref, and only one ticket row can have it. The window only spares
+ * a spare Discord thread in the common double submit.
+ */
 const TICKET_CLAIM_STALE_MS = 2 * 60 * 1000;
 
 /**
  * The support ticket of a warranty claim or a withdrawal (the team's work item and the customer's thread; the photos
- * go with it), recorded on the app's request. One ticket per request id (order_request_tickets): a double submit, a
- * repeat before the ticket was recorded, or a failed record reuses the ticket and only records it on the app again.
+ * go with it), recorded on the app's request. One ticket per request id: order_request_tickets fixes the ticket's ref
+ * for the request, so a double submit, a repeat before the ticket was recorded, or a failed record reuses the ticket
+ * and only records it on the app again.
  * A ticket that cannot be opened leaves the request as it is.
  */
 export async function ticketFor(
@@ -289,19 +295,20 @@ export async function ticketFor(
   }
   let ref: string;
   try {
-    const claim = await support.store.claimOrderTicket(request.id, (support.now ?? Date.now)(), TICKET_CLAIM_STALE_MS);
+    const claim = await support.store.claimOrderTicket(request.id, newTicketRef(), (support.now ?? Date.now)(), TICKET_CLAIM_STALE_MS);
     // Another submit of the same request is opening the ticket and records it on the app.
     if (claim.state === 'busy') return;
-    if (claim.state === 'done') {
-      ref = claim.ref;
-    } else {
+    ref = claim.ref;
+    if (claim.state === 'mine') {
       try {
-        ref = (await createTicket(support, {topic: 'warranty', product, firmware: null, message, name, email, orderNumber: o.number}, files)).ref;
+        await createTicket(support, {topic: 'warranty', product, firmware: null, message, name, email, orderNumber: o.number}, files, ref);
       } catch (err) {
-        await support.store.releaseOrderTicket(request.id).catch(() => undefined);
-        throw err;
+        // Another submit opened the ticket with this ref first: reuse it.
+        if (!(await support.store.getTicket(ref))) {
+          await support.store.releaseOrderTicket(request.id).catch(() => undefined);
+          throw err;
+        }
       }
-      await support.store.setOrderTicket(request.id, ref);
     }
   } catch (err) {
     console.warn('[orders] ticket not opened', request.id, err instanceof Error ? err.message : err);

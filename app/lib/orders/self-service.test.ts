@@ -212,14 +212,54 @@ describe('order self-service through the app', () => {
     assert.equal(await tickets(), 1);
     const ref = (await db.prepare('SELECT ref FROM support_tickets').first<{ref: string}>())!.ref;
     assert.deepEqual(recorded, [ref]);
-    // A submit still opening the ticket blocks a parallel one; a claim that died is taken over.
-    const store = createStore(db);
-    assert.equal((await store.claimOrderTicket('osr-8', clock, 120_000)).state, 'mine');
-    assert.equal((await store.claimOrderTicket('osr-8', clock + 1_000, 120_000)).state, 'busy');
-    assert.equal((await store.claimOrderTicket('osr-8', clock + 180_000, 120_000)).state, 'mine');
     // The mapping goes with the ticket.
+    const store = createStore(db);
     await store.deleteTicket(ref);
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM order_request_tickets WHERE ref = ?').bind(ref).first<{n: number}>())!.n, 0);
+  });
+
+  it('opens one ticket when a second submit arrives while the first is still opening it', {skip: sqlite}, async () => {
+    const db = (await testD1())!;
+    const discord = fakeDiscord();
+    let clock = Date.parse('2026-12-01T10:00:00Z');
+    // The first submit's Discord thread hangs until `release`; later ones go through.
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let threads = 0;
+    const support: SupportDeps = {
+      env: {DISCORD_BOT_TOKEN: 'bot', DISCORD_SUPPORT_CHANNEL_ID: '42', DISCORD_GUILD_ID: '7', SUPPORT_MODERATION_MODE: 'off', SUPPORT_SESSION_SECRET: 's'},
+      store: createStore(db),
+      discord: {
+        ...discord.client,
+        createThread: async (t) => {
+          if (threads++ === 0) await gate;
+          return discord.client.createThread(t);
+        },
+      },
+      now: () => clock,
+      origin: 'https://opendrone.test',
+    };
+    const recorded: string[] = [];
+    const fetcher = app((op, body) => {
+      recorded.push(String(body.ticket));
+      return {ok: true, data: {request: {}}};
+    });
+    const request: OrderRequest = {id: 'osr-9', kind: 'warranty', status: 'requested', note: '', ticket: '', at: '', updated_at: ''};
+    const payload = {line: 'L1', problem: 'The receiver does not bind any more after a crash.', since: '2026-11-30', tried: ''};
+    const first = ticketFor(ENV, support, 'jane@example.org', VIEW, request, payload, [], fetcher);
+    await new Promise((r) => setTimeout(r, 10));
+    // A double submit while the first is opening the ticket: it leaves it to the first.
+    await ticketFor(ENV, support, 'jane@example.org', VIEW, request, payload, [], fetcher);
+    assert.equal(threads, 1);
+    // Past the window the first still hangs; a retry takes over and opens the ticket.
+    clock += 10 * 60_000;
+    await ticketFor(ENV, support, 'jane@example.org', VIEW, request, payload, [], fetcher);
+    // Now the first finishes: its insert meets the same ref and it reuses that ticket.
+    release();
+    await first;
+    const rows = (await db.prepare('SELECT ref FROM support_tickets').all<{ref: string}>()).results;
+    assert.equal(rows.length, 1);
+    assert.deepEqual(recorded, [rows[0]!.ref, rows[0]!.ref]);
   });
 
   it('limits order links: 5 codes and 10 tries an hour per customer and per order number', {skip: sqlite}, async () => {

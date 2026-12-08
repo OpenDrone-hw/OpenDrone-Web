@@ -416,30 +416,34 @@ export function createStore(db: D1Database) {
     },
 
     /**
-     * Claim the ticket of an order self-service request (order_request_tickets). `mine`: open the ticket and record
-     * it with setOrderTicket (or releaseOrderTicket on failure). `done`: the ticket exists, reuse `ref`. `busy`:
-     * another submit is opening it right now. A claim older than `staleMs` without a ticket is taken over.
+     * The ticket of an order self-service request (order_request_tickets). The first call fixes `ref` for the
+     * request; every later call gets that same ref back. `open`: the ticket exists. `mine`: open it now, with
+     * this ref. `busy`: another submit started opening it less than `staleMs` ago. Opening it twice is safe
+     * (the ref is support_tickets' primary key); `busy` only spares a second Discord thread.
      */
-    async claimOrderTicket(requestId: string, now: number, staleMs: number): Promise<{state: 'mine'} | {state: 'done'; ref: string} | {state: 'busy'}> {
-      const claimed = await db
-        .prepare(
-          `INSERT INTO order_request_tickets (request_id, ref, created_at) VALUES (?, '', ?)
-           ON CONFLICT (request_id) DO UPDATE SET created_at = excluded.created_at WHERE ref = '' AND created_at < ?
-           RETURNING ref`,
-        )
-        .bind(requestId, now, now - staleMs)
-        .first<{ref: string}>();
-      if (claimed) return {state: 'mine'};
-      const row = await db.prepare('SELECT ref FROM order_request_tickets WHERE request_id = ?').bind(requestId).first<{ref: string}>();
-      return row?.ref ? {state: 'done', ref: row.ref} : {state: 'busy'};
+    async claimOrderTicket(requestId: string, ref: string, now: number, staleMs: number): Promise<{state: 'open' | 'mine' | 'busy'; ref: string}> {
+      const fresh = await db
+        .prepare('INSERT OR IGNORE INTO order_request_tickets (request_id, ref, claimed_at) VALUES (?, ?, ?)')
+        .bind(requestId, ref, now)
+        .run();
+      if (Number(fresh.meta?.changes ?? 0) > 0) return {state: 'mine', ref};
+      const row = await db
+        .prepare('SELECT ref, claimed_at, EXISTS (SELECT 1 FROM support_tickets t WHERE t.ref = o.ref) AS open FROM order_request_tickets o WHERE request_id = ?')
+        .bind(requestId)
+        .first<{ref: string; claimed_at: number; open: number}>();
+      if (!row) return {state: 'busy', ref};
+      if (Number(row.open)) return {state: 'open', ref: row.ref};
+      if (Number(row.claimed_at) >= now - staleMs) return {state: 'busy', ref: row.ref};
+      const took = await db
+        .prepare('UPDATE order_request_tickets SET claimed_at = ? WHERE request_id = ? AND claimed_at = ?')
+        .bind(now, requestId, row.claimed_at)
+        .run();
+      return {state: Number(took.meta?.changes ?? 0) > 0 ? 'mine' : 'busy', ref: row.ref};
     },
 
-    async setOrderTicket(requestId: string, ref: string): Promise<void> {
-      await db.prepare('UPDATE order_request_tickets SET ref = ? WHERE request_id = ?').bind(ref, requestId).run();
-    },
-
+    /** A submit that could not open the ticket: the next one may try at once, with the same ref. */
     async releaseOrderTicket(requestId: string): Promise<void> {
-      await db.prepare("DELETE FROM order_request_tickets WHERE request_id = ? AND ref = ''").bind(requestId).run();
+      await db.prepare('UPDATE order_request_tickets SET claimed_at = 0 WHERE request_id = ?').bind(requestId).run();
     },
 
     async replyResult(keyHash: string): Promise<{requestHash: string; result: StoredReply} | null> {

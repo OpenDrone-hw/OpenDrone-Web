@@ -352,10 +352,10 @@ async function verifiedOrder(deps: Deps, orderNumber: string, email: string, fet
   return (await appOrderMatch(deps.env as AppEnv, name, email, fetcher)) ? appOrderSummary(name) : null;
 }
 
-export async function createTicket(deps: Deps, input: NewTicketInput, files: OutboundFile[] = []): Promise<Ticket> {
+/** `ref`: a reference fixed by the caller (an idempotency key: a second ticket with it fails on insert). */
+export async function createTicket(deps: Deps, input: NewTicketInput, files: OutboundFile[] = [], ref: string = newTicketRef()): Promise<Ticket> {
   const now = (deps.now ?? Date.now)();
   const fetcher = deps.fetcher ?? fetch;
-  const ref = newTicketRef();
   // The email is only a claim. An order Shopify confirms for it is the proof
   // that links the Shopify customer and shows staff the order history.
   const order = input.orderNumber ? await verifiedOrder(deps, input.orderNumber, input.email, fetcher) : null;
