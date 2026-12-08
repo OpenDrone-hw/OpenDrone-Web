@@ -250,7 +250,7 @@ The account page shows "Manage order" and the linked orders only while the app a
 | Request | Allowed when | What happens |
 | --- | --- | --- |
 | Change the shipping address | unshipped, no label booked, same country | the app writes it at once; when it cannot, it becomes a founder card |
-| Add items | paid and unshipped | the app makes a second order that ships with the first, with no shipping charge, and Shopify mails the payment link |
+| Add items | paid and unshipped, no other add open | the app adds the lines to this order; Shopify mails the edited order and a payment request for the balance. The request stays `requested` until paid (then `applied`); unpaid after 7 days the items are removed again (`failed`) |
 | Swap a version | paid and unshipped, same price | a founder card, then the app edits the order |
 | Cancel this preorder | paid, unshipped preorder | a founder card, then the app cancels and refunds in full to the original payment method |
 | Return within 14 days | 14 days from delivery (shipment plus 10 days when there is no delivery date) | a support ticket here, then a founder card for the refund once the return is in |
@@ -262,8 +262,9 @@ The app records every request with its status. It is idempotent: a double submit
 | Worker side | Behaviour |
 | --- | --- |
 | Timeouts | 10 s for reads (`customer.order_view`, `customer.order_links`), 30 s for writes (the app writes to Shopify) |
-| Banner after a form | from the request's status (`requested`, `applied`, `failed`, `rejected`, `withdrawn`) and its note, read from the app; `repeat` says the request was already sent and shows its status. The redirect's query only picks the copy |
-| Order not imported yet | the app answers `not_ready`; the page shows its detail ("try again in a few minutes"), not a 404 |
-| Add-on orders | an add-on order links to the order it ships with (`ships_with`) and allows no changes; an order lists its add-ons (`add_ons`) |
+| Banner after a form | the request's note from the app, as it is; without a note, a text per kind and status (`requested`, `applied`, `failed`, `rejected`, `withdrawn`). `repeat` says the request was already sent and shows its status. The redirect's query only picks the copy |
+| Order not imported yet | the app answers `not_ready` to the order's owner only (anyone else gets `not_found`); the page shows its detail, not a 404 |
+| App not answering | "The app cannot be reached right now. Try again in a minute." on the page and after any form, a withdrawal included; "already being handled" only for the app's `conflict` |
+| Rate limits of the app | `rate_limited` (30 calls a minute per customer) shows the app's detail |
 | Support ticket | warranty claims and withdrawals open one ticket per request id (D1 `order_request_tickets`, migration 0013); a retry reuses it and only records it on the app again |
 | Link limits | 5 code requests and 10 code tries an hour, per signed-in customer and per order number (D1 `support_rate`, as the support doors), on top of the app's limits |

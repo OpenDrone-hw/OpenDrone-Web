@@ -12,7 +12,6 @@ import {
   payloadFrom,
   selfServiceEnabled,
   sendRequest,
-  shipsTogether,
   startLink,
   ticketFor,
   timeoutFor,
@@ -100,6 +99,10 @@ describe('order self-service through the app', () => {
       throw new TypeError('network');
     }) as unknown as typeof fetch);
     assert.ok(!down.ok && down.code === 'unavailable');
+    // An app that does not answer says so, never "too late" or "already being handled".
+    assert.equal(!down.ok && down.message, 'The app cannot be reached right now. Try again in a minute.');
+    const limited = await viewOrder(ENV, 'jane@example.org', '1432', app(() => ({ok: false, error: {code: 'rate_limited', detail: 'Too many requests. Try again in a minute.'}})));
+    assert.ok(!limited.ok && limited.code === 'rate_limited' && limited.message === 'Too many requests. Try again in a minute.');
   });
 
   it('turns each form into the app payload', () => {
@@ -156,9 +159,16 @@ describe('order self-service through the app', () => {
   it('says what really happened after a form: the request status and note, not the kind alone', () => {
     assert.equal(doneBanner('address', 'applied', false), 'Your new address is saved.');
     assert.match(doneBanner('address', 'requested', false) ?? '', /^We have your new address/);
+    // The app's note is the truth: shown as it is, whatever the status.
     const failed = doneBanner('address', 'applied', false, {status: 'failed', note: 'Shopify did not take the address. Try again later.'});
-    assert.equal(failed, 'Your request did not go through. Shopify did not take the address. Try again later.');
-    assert.equal(doneBanner('cancel', 'rejected', false, {status: 'rejected', note: 'This order has shipped.'}), 'This is not possible. This order has shipped.');
+    assert.equal(failed, 'Shopify did not take the address. Try again later.');
+    assert.equal(doneBanner('cancel', 'rejected', false, {status: 'rejected', note: 'This order has shipped.'}), 'This order has shipped.');
+    const added = 'Added. Pay the balance of EUR 19.95 with the link in your mail. Unpaid after 7 days, the items are removed again.';
+    assert.equal(doneBanner('add', 'requested', false, {status: 'requested', note: added}), added);
+    // Without a note, the kind's text: an add is on this order, not a second order.
+    const addText = doneBanner('add', 'requested', false, {status: 'requested', note: ''}) ?? '';
+    assert.match(addText, /added to this order/);
+    assert.doesNotMatch(addText, /second order/);
     assert.match(doneBanner('swap', 'failed', false) ?? '', /did not go through\. Try again/);
     assert.equal(doneBanner('add', 'withdrawn', false), 'This request is taken back.');
     assert.equal(doneBanner('address', 'requested', true, {status: 'applied', note: ''}), 'You already sent this request. Status: Done.');
@@ -236,12 +246,4 @@ describe('order self-service through the app', () => {
     assert.equal(await linkAllowed(store, 's', 'finish', 'limit-h@example.org', '2005', now + 3_600_001), true);
   });
 
-  it('reads which orders ship together, and an older app without the fields gives none', async () => {
-    const addOn = {...VIEW, order: {...VIEW.order, number: '#1601', ships_with: '#1595'}, allowed: {address: false, add: false, swap: false, cancel: false, withdrawal: false, warranty: false}};
-    const out = await viewOrder(ENV, 'jane@example.org', '1601', app(() => ({ok: true, data: addOn})));
-    assert.ok(out.ok);
-    assert.deepEqual(shipsTogether(out.data.order), {shipsWith: '1595', addOns: []});
-    assert.deepEqual(shipsTogether({ships_with: '', add_ons: [{number: '#1601', financial: 'paid'}, {number: '#1602', financial: 'pending'}]}), {shipsWith: null, addOns: ['1601', '1602']});
-    assert.deepEqual(shipsTogether(VIEW.order), {shipsWith: null, addOns: []});
-  });
 });

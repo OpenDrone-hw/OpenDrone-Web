@@ -47,10 +47,6 @@ export type ViewOrder = {
   linked: boolean;
   lines: OrderLine[];
   ship_to: ShipTo;
-  /** "#1595" when this is an add-on order that ships with #1595 (every `allowed` is then false); "" or absent otherwise. */
-  ships_with?: string;
-  /** Paid or open add-on orders that ship with this one. Absent from an older app. */
-  add_ons?: Array<{number: string; financial: string}>;
 };
 export type OrderRequest = {id: string; kind: RequestKind; status: RequestStatus; note: string; ticket: string; at: string; updated_at: string};
 export type OrderView = {
@@ -82,7 +78,7 @@ const REQUESTED_TEXT: Record<RequestKind, string> = {
   cancel: 'We have your cancellation. The refund goes back the way you paid once we have checked it; you get a mail.',
   address: 'We have your new address. See the request below.',
   swap: 'We have your swap request. We check stock and batch and let you know by mail.',
-  add: 'We have your extra items. They become a second order that ships with this one; the payment link is in your mail.',
+  add: 'The items are added to this order. Pay the balance with the link in your mail; unpaid after 7 days, they are removed again.',
   withdrawal: 'We have your withdrawal. Send the items back as described below; the refund follows once the parcel is back.',
   warranty: 'We have your warranty claim. Our team answers on the support ticket we opened for you.',
 };
@@ -91,7 +87,7 @@ const APPLIED_TEXT: Record<RequestKind, string> = {
   cancel: 'Your preorder is cancelled. The refund goes back the way you paid; you get a mail.',
   address: 'Your new address is saved.',
   swap: 'Your swap is done.',
-  add: 'Your extra items are a second order that ships with this one. The payment link is in your mail.',
+  add: 'The added items are paid and ship with this order.',
   withdrawal: 'Your withdrawal is done.',
   warranty: 'Your warranty claim is done.',
 };
@@ -107,28 +103,26 @@ const isStatus = (v: string): v is RequestStatus => v in STATUS_TEXT;
 
 /**
  * The banner after a form on the order page. `kind` and `status` come from the redirect's query and only pick the
- * copy; the request itself (status and note, read from the app) wins when the page has it. A repeat says so and
- * shows where the earlier request stands. Unknown values give no banner.
+ * copy; the request itself (status and note, read from the app) wins when the page has it. The app's note is the
+ * truth and is shown as it is; the kind's text is only for a request without a note. A repeat says so and shows
+ * where the earlier request stands. Unknown values give no banner.
  */
 export function doneBanner(done: string | null, status: string | null, repeat: boolean, request?: Pick<OrderRequest, 'status' | 'note'>): string | null {
   if (!done) return null;
   if (!isKind(done)) return OTHER_DONE[done] ?? null;
   const st = request?.status ?? (status && isStatus(status) ? status : 'requested');
   const note = request?.note?.trim() ?? '';
-  const why = (fallback: string) => (note ? note : fallback);
-  if (repeat) {
-    const tail = st === 'failed' || st === 'rejected' ? ` ${why('Open a support ticket if you need help.')}` : '';
-    return `You already sent this request. Status: ${STATUS_TEXT[st]}.${tail}`;
-  }
+  if (repeat) return `You already sent this request. Status: ${STATUS_TEXT[st]}.${note ? ` ${note}` : ''}`;
+  if (note) return note;
   switch (st) {
     case 'applied':
       return APPLIED_TEXT[done];
     case 'requested':
       return REQUESTED_TEXT[done];
     case 'failed':
-      return `Your request did not go through. ${why('Try again in a few minutes, or open a support ticket.')}`;
+      return 'Your request did not go through. Try again in a few minutes, or open a support ticket.';
     case 'rejected':
-      return `This is not possible. ${why('Open a support ticket if you need help.')}`;
+      return 'This is not possible. Open a support ticket if you need help.';
     case 'withdrawn':
       return 'This request is taken back.';
   }
@@ -143,23 +137,14 @@ export function orderNumber(raw: string | null | undefined): string | null {
   return /^\d{3,10}$/.test(n) ? n : null;
 }
 
-/**
- * The orders this one ships together with, as numbers for /account/orders/<number>: the order an add-on ships with,
- * and the add-ons that ship with this order. Absent fields (an older app) give none.
- */
-export function shipsTogether(order: Pick<ViewOrder, 'ships_with' | 'add_ons'>): {shipsWith: string | null; addOns: string[]} {
-  return {
-    shipsWith: orderNumber(order.ships_with),
-    addOns: (order.add_ons ?? []).map((a) => orderNumber(a.number)).filter((n): n is string => n !== null),
-  };
-}
-
 /** The answer of an app call: data, a refusal the customer may read, or unavailable (features hidden). */
 export type AppAnswer<T> = {ok: true; data: T} | {ok: false; code: string; message: string; field?: string};
 
 /** Refusals whose detail the customer may read. not_ready: the app has not imported the order yet. */
 const CUSTOMER_CODES = new Set(['invalid', 'conflict', 'rate_limited', 'not_ready']);
 const UNAVAILABLE = 'This cannot be done online right now. Try again in a minute, or open a support ticket.';
+/** The app did not answer (network, timeout, an error page). */
+export const UNREACHABLE = 'The app cannot be reached right now. Try again in a minute.';
 export const NOT_READY = 'This order is not in our system yet. Try again in a few minutes.';
 
 /** The operations that change something: the app writes them to Shopify, which can take longer than a read. */
@@ -177,7 +162,7 @@ async function call<T>(env: OrdersEnv, op: string, args: Record<string, unknown>
     if (CUSTOMER_CODES.has(code)) return {ok: false, code, message: err.detail || (code === 'not_ready' ? NOT_READY : UNAVAILABLE), field: err.field};
     return {ok: false, code, message: UNAVAILABLE};
   } catch (err) {
-    if (err instanceof AppUnavailable) return {ok: false, code: 'unavailable', message: UNAVAILABLE};
+    if (err instanceof AppUnavailable) return {ok: false, code: 'unavailable', message: UNREACHABLE};
     throw err;
   }
 }
