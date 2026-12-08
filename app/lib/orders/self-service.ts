@@ -235,9 +235,14 @@ const lineLabel = (o: ViewOrder, id: string) => {
   return l ? `${l.title}${l.variant ? ` (${l.variant})` : ''}` : 'an item';
 };
 
+/** A claim on a request's ticket older than this, still without a ticket, is from a submit that died: take it over. */
+const TICKET_CLAIM_STALE_MS = 2 * 60 * 1000;
+
 /**
  * The support ticket of a warranty claim or a withdrawal (the team's work item and the customer's thread; the photos
- * go with it), recorded on the app's request. A ticket that cannot be opened leaves the request as it is.
+ * go with it), recorded on the app's request. One ticket per request id (order_request_tickets): a double submit, a
+ * repeat before the ticket was recorded, or a failed record reuses the ticket and only records it on the app again.
+ * A ticket that cannot be opened leaves the request as it is.
  */
 export async function ticketFor(
   env: OrdersEnv,
@@ -269,10 +274,26 @@ export async function ticketFor(
   } else {
     return;
   }
+  let ref: string;
   try {
-    const t = await createTicket(support, {topic: 'warranty', product, firmware: null, message, name, email, orderNumber: o.number}, files);
-    await updateRequest(env, email, request.id, 'ticket', t.ref, fetcher);
+    const claim = await support.store.claimOrderTicket(request.id, (support.now ?? Date.now)(), TICKET_CLAIM_STALE_MS);
+    // Another submit of the same request is opening the ticket and records it on the app.
+    if (claim.state === 'busy') return;
+    if (claim.state === 'done') {
+      ref = claim.ref;
+    } else {
+      try {
+        ref = (await createTicket(support, {topic: 'warranty', product, firmware: null, message, name, email, orderNumber: o.number}, files)).ref;
+      } catch (err) {
+        await support.store.releaseOrderTicket(request.id).catch(() => undefined);
+        throw err;
+      }
+      await support.store.setOrderTicket(request.id, ref);
+    }
   } catch (err) {
     console.warn('[orders] ticket not opened', request.id, err instanceof Error ? err.message : err);
+    return;
   }
+  const out = await updateRequest(env, email, request.id, 'ticket', ref, fetcher).catch(() => null);
+  if (!out?.ok) console.warn('[orders] ticket not recorded on the app', request.id, out?.code ?? 'error');
 }

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
+import {createStore} from '../support/store.ts';
+import {fakeDiscord, testD1} from '../support/testing.ts';
+import type {Deps as SupportDeps} from '../support/tickets.ts';
 import {
   doneBanner,
   finishLink,
@@ -9,12 +12,16 @@ import {
   selfServiceEnabled,
   sendRequest,
   startLink,
+  ticketFor,
   timeoutFor,
   updateRequest,
   viewOrder,
+  type OrderRequest,
   type OrderView,
   type OrdersEnv,
 } from './self-service.ts';
+
+const sqlite = (await testD1()) ? false : 'node:sqlite unavailable';
 
 const ENV = {
   ACCOUNTS_ENABLED: '1',
@@ -159,5 +166,47 @@ describe('order self-service through the app', () => {
     assert.equal(doneBanner('<script>', 'applied', false), null);
     assert.equal(doneBanner('linked', null, false), 'This order is now in your account.');
     assert.equal(doneBanner(null, 'applied', false), null);
+  });
+
+  it('opens one support ticket per request, however often the request comes back', {skip: sqlite}, async () => {
+    const db = (await testD1())!;
+    const discord = fakeDiscord();
+    let clock = Date.parse('2026-12-01T10:00:00Z');
+    const support: SupportDeps = {
+      env: {DISCORD_BOT_TOKEN: 'bot', DISCORD_SUPPORT_CHANNEL_ID: '42', DISCORD_GUILD_ID: '7', SUPPORT_MODERATION_MODE: 'off', SUPPORT_SESSION_SECRET: 's'},
+      store: createStore(db),
+      discord: discord.client,
+      now: () => clock,
+      origin: 'https://opendrone.test',
+    };
+    const tickets = async () => (await db.prepare('SELECT COUNT(*) AS n FROM support_tickets').first<{n: number}>())!.n;
+    const recorded: string[] = [];
+    let recordFails = true;
+    const fetcher = app((op, body) => {
+      if (op !== 'customer.order_request_update') return {ok: false, error: {code: 'internal'}};
+      if (recordFails) return {ok: false, error: {code: 'internal', detail: 'boom'}};
+      recorded.push(String(body.ticket));
+      return {ok: true, data: {request: {}}};
+    });
+    const request: OrderRequest = {id: 'osr-7', kind: 'warranty', status: 'requested', note: '', ticket: '', at: '', updated_at: ''};
+    const payload = {line: 'L1', problem: 'The receiver does not bind any more after a crash.', since: '2026-11-30', tried: ''};
+    // First submit: the ticket opens, recording it on the app fails.
+    await ticketFor(ENV, support, 'jane@example.org', VIEW, request, payload, [], fetcher);
+    assert.equal(await tickets(), 1);
+    // Retry (repeat:true, ticket still empty on the app): no second ticket, the same ref is recorded.
+    recordFails = false;
+    clock += 60_000;
+    await ticketFor(ENV, support, 'jane@example.org', VIEW, request, payload, [], fetcher);
+    assert.equal(await tickets(), 1);
+    const ref = (await db.prepare('SELECT ref FROM support_tickets').first<{ref: string}>())!.ref;
+    assert.deepEqual(recorded, [ref]);
+    // A submit still opening the ticket blocks a parallel one; a claim that died is taken over.
+    const store = createStore(db);
+    assert.equal((await store.claimOrderTicket('osr-8', clock, 120_000)).state, 'mine');
+    assert.equal((await store.claimOrderTicket('osr-8', clock + 1_000, 120_000)).state, 'busy');
+    assert.equal((await store.claimOrderTicket('osr-8', clock + 180_000, 120_000)).state, 'mine');
+    // The mapping goes with the ticket.
+    await store.deleteTicket(ref);
+    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM order_request_tickets WHERE ref = ?').bind(ref).first<{n: number}>())!.n, 0);
   });
 });

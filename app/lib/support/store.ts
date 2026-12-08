@@ -407,11 +407,39 @@ export function createStore(db: D1Database) {
     async deleteTicket(ref: string): Promise<void> {
       await db.batch([
         db.prepare('DELETE FROM support_reply_idempotency WHERE ref = ?').bind(ref),
+        db.prepare('DELETE FROM order_request_tickets WHERE ref = ?').bind(ref),
         db.prepare('DELETE FROM support_notes WHERE ref = ?').bind(ref),
         db.prepare('DELETE FROM support_audit WHERE ref = ?').bind(ref),
         db.prepare('DELETE FROM support_messages WHERE ref = ?').bind(ref),
         db.prepare('DELETE FROM support_tickets WHERE ref = ?').bind(ref),
       ]);
+    },
+
+    /**
+     * Claim the ticket of an order self-service request (order_request_tickets). `mine`: open the ticket and record
+     * it with setOrderTicket (or releaseOrderTicket on failure). `done`: the ticket exists, reuse `ref`. `busy`:
+     * another submit is opening it right now. A claim older than `staleMs` without a ticket is taken over.
+     */
+    async claimOrderTicket(requestId: string, now: number, staleMs: number): Promise<{state: 'mine'} | {state: 'done'; ref: string} | {state: 'busy'}> {
+      const claimed = await db
+        .prepare(
+          `INSERT INTO order_request_tickets (request_id, ref, created_at) VALUES (?, '', ?)
+           ON CONFLICT (request_id) DO UPDATE SET created_at = excluded.created_at WHERE ref = '' AND created_at < ?
+           RETURNING ref`,
+        )
+        .bind(requestId, now, now - staleMs)
+        .first<{ref: string}>();
+      if (claimed) return {state: 'mine'};
+      const row = await db.prepare('SELECT ref FROM order_request_tickets WHERE request_id = ?').bind(requestId).first<{ref: string}>();
+      return row?.ref ? {state: 'done', ref: row.ref} : {state: 'busy'};
+    },
+
+    async setOrderTicket(requestId: string, ref: string): Promise<void> {
+      await db.prepare('UPDATE order_request_tickets SET ref = ? WHERE request_id = ?').bind(ref, requestId).run();
+    },
+
+    async releaseOrderTicket(requestId: string): Promise<void> {
+      await db.prepare("DELETE FROM order_request_tickets WHERE request_id = ? AND ref = ''").bind(requestId).run();
     },
 
     async replyResult(keyHash: string): Promise<{requestHash: string; result: StoredReply} | null> {
