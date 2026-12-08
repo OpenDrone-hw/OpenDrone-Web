@@ -143,6 +143,17 @@ export function orderNumber(raw: string | null | undefined): string | null {
   return /^\d{3,10}$/.test(n) ? n : null;
 }
 
+/**
+ * The orders this one ships together with, as numbers for /account/orders/<number>: the order an add-on ships with,
+ * and the add-ons that ship with this order. Absent fields (an older app) give none.
+ */
+export function shipsTogether(order: Pick<ViewOrder, 'ships_with' | 'add_ons'>): {shipsWith: string | null; addOns: string[]} {
+  return {
+    shipsWith: orderNumber(order.ships_with),
+    addOns: (order.add_ons ?? []).map((a) => orderNumber(a.number)).filter((n): n is string => n !== null),
+  };
+}
+
 /** The answer of an app call: data, a refusal the customer may read, or unavailable (features hidden). */
 export type AppAnswer<T> = {ok: true; data: T} | {ok: false; code: string; message: string; field?: string};
 

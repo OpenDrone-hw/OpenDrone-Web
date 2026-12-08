@@ -12,6 +12,7 @@ import {
   payloadFrom,
   selfServiceEnabled,
   sendRequest,
+  shipsTogether,
   startLink,
   ticketFor,
   timeoutFor,
@@ -233,5 +234,14 @@ describe('order self-service through the app', () => {
     assert.deepEqual([tries.filter(Boolean).length, tries.at(-1)], [10, false]);
     // An hour later the window is fresh (D1 counter; the isolate counter is keyed separately per test email).
     assert.equal(await linkAllowed(store, 's', 'finish', 'limit-h@example.org', '2005', now + 3_600_001), true);
+  });
+
+  it('reads which orders ship together, and an older app without the fields gives none', async () => {
+    const addOn = {...VIEW, order: {...VIEW.order, number: '#1601', ships_with: '#1595'}, allowed: {address: false, add: false, swap: false, cancel: false, withdrawal: false, warranty: false}};
+    const out = await viewOrder(ENV, 'jane@example.org', '1601', app(() => ({ok: true, data: addOn})));
+    assert.ok(out.ok);
+    assert.deepEqual(shipsTogether(out.data.order), {shipsWith: '1595', addOns: []});
+    assert.deepEqual(shipsTogether({ships_with: '', add_ons: [{number: '#1601', financial: 'paid'}, {number: '#1602', financial: 'pending'}]}), {shipsWith: null, addOns: ['1601', '1602']});
+    assert.deepEqual(shipsTogether(VIEW.order), {shipsWith: null, addOns: []});
   });
 });

@@ -11,6 +11,7 @@ import {
   STATUS_TEXT,
   doneBanner,
   orderNumber,
+  shipsTogether,
   payloadFrom,
   sendRequest,
   ticketFor,
@@ -31,7 +32,8 @@ import '../styles/routes/account.css';
  */
 
 type Offered = Array<{sku: string; title: string; price: number; currency: string}>;
-type Loaded = {view: OrderView | null; number: string; offered: Offered};
+/** `notice`: why there is no view the customer may read (the app has not imported the order yet). */
+type Loaded = {view: OrderView | null; number: string; offered: Offered; notice: string | null};
 
 async function load(request: Request, context: Route.LoaderArgs['context'], param: string) {
   const {env, catalog} = context;
@@ -52,6 +54,7 @@ async function load(request: Request, context: Route.LoaderArgs['context'], para
   // Unknown and foreign orders answer the same 404; an app that cannot be reached shows the page without actions.
   if (!out.ok && out.code === 'not_found') throw notFound();
   const view = out.ok ? out.data : null;
+  const notice = !out.ok && out.code === 'not_ready' ? out.message : null;
   let offered: Offered = [];
   if (view?.allowed.add) {
     const c = await catalog.forBuyer().catch(() => null);
@@ -61,7 +64,7 @@ async function load(request: Request, context: Route.LoaderArgs['context'], para
         .map((v) => ({sku: v.sku, title: v.title && v.title !== 'Default Title' ? `${p.title}, ${v.title}` : p.title, price: v.price, currency: v.currency})),
     );
   }
-  return {session, email, loaded: {view, number, offered} satisfies Loaded};
+  return {session, email, loaded: {view, number, offered, notice} satisfies Loaded};
 }
 
 export async function loader({request, context, params}: Route.LoaderArgs) {
@@ -80,7 +83,7 @@ export async function action({request, context, params}: Route.ActionArgs) {
   const {env} = context;
   if (request.method !== 'POST' || !sameOrigin(request)) return new Response('Forbidden', {status: 403, headers: accountHeaders()});
   const {email, loaded} = await load(request, context, params.order);
-  const {view, number, offered} = loaded;
+  const {view, number, offered, notice} = loaded;
   const back = (done: string, request?: {id: string; status: string}, repeat = false) => {
     const q = new URLSearchParams({done});
     if (request) {
@@ -90,7 +93,7 @@ export async function action({request, context, params}: Route.ActionArgs) {
     if (repeat) q.set('repeat', '1');
     return redirectTo(`/account/orders/${number}?${q}`, [], 303);
   };
-  if (!view) return data<ActionResult>({intent: 'form', error: 'This cannot be done online right now. Try again in a minute, or open a support ticket.'}, {status: 503});
+  if (!view) return data<ActionResult>({intent: 'form', error: notice ?? 'This cannot be done online right now. Try again in a minute, or open a support ticket.'}, {status: 503});
   const form = await request.formData();
   const intent = String(form.get('intent') ?? '');
   if (intent === 'withdraw-request') {
@@ -134,7 +137,7 @@ function FormError({result, intent}: {result?: ActionResult; intent: string}) {
 }
 
 export default function AccountOrder() {
-  const {view, number, offered, done} = useLoaderData<typeof loader>();
+  const {view, number, offered, done, notice} = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>() as ActionResult | undefined;
   const busy = useNavigation().state !== 'idle';
   const ticketLink = `/support?topic=order&order=${encodeURIComponent(`#${number}`)}`;
@@ -147,9 +150,15 @@ export default function AccountOrder() {
         </p>
         <h1 className="page-title account-hub-title">Order #{number}</h1>
         <section className="account-hub-block">
-          <p className="account-dashboard-card-lede">
-            Changes to this order cannot be made online right now. Try again later, or <Link to={ticketLink}>open a support ticket</Link>.
-          </p>
+          {notice ? (
+            <p className="account-dashboard-card-lede" role="status">
+              {notice}
+            </p>
+          ) : (
+            <p className="account-dashboard-card-lede">
+              Changes to this order cannot be made online right now. Try again later, or <Link to={ticketLink}>open a support ticket</Link>.
+            </p>
+          )}
         </section>
       </div>
     );
@@ -157,6 +166,7 @@ export default function AccountOrder() {
   const {order, allowed, requests, swap} = view;
   const a = order.ship_to;
   const kinds = REQUEST_KINDS.filter((k) => allowed[k]);
+  const together = shipsTogether(order);
   const banner = doneBanner(done.kind, done.status, done.repeat, done.id ? requests.find((r) => r.id === done.id) : undefined);
   const lineText = (l: (typeof order.lines)[number]) => `${l.quantity} x ${l.title}${l.variant ? `, ${l.variant}` : ''}`;
 
@@ -184,6 +194,22 @@ export default function AccountOrder() {
           <p className="order-ss-address">
             Ships to {[a.first_name, a.last_name].filter(Boolean).join(' ')}, {a.address1}
             {a.address2 ? `, ${a.address2}` : ''}, {a.zip} {a.city}, {a.country}
+          </p>
+        ) : null}
+        {together.shipsWith ? (
+          <p className="order-ss-note">
+            These items ship with <Link to={`/account/orders/${together.shipsWith}`}>order #{together.shipsWith}</Link>. Make changes on that order.
+          </p>
+        ) : null}
+        {together.addOns.length ? (
+          <p className="order-ss-note">
+            Ships with this order:{' '}
+            {together.addOns.map((n, i) => (
+              <span key={n}>
+                {i ? ', ' : ''}
+                <Link to={`/account/orders/${n}`}>#{n}</Link>
+              </span>
+            ))}
           </p>
         ) : null}
       </section>
@@ -215,7 +241,7 @@ export default function AccountOrder() {
 
       <section className="account-hub-block">
         <h2 className="account-hub-panel-title">Change this order</h2>
-        {kinds.length === 0 ? (
+        {kinds.length === 0 && !together.shipsWith ? (
           <p className="account-dashboard-card-lede">
             Nothing can be changed on this order here right now. For anything else, <Link to={ticketLink}>open a support ticket</Link>.
           </p>
