@@ -4,12 +4,13 @@ import {accountHeaders, accountsEnabled, redirectTo, sameOrigin} from '~/lib/acc
 import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appAccountsEnabled, clearSession, readAccount} from '~/lib/commerce/app-account';
 import {MyAccount} from '~/components/commerce/account/MyAccount';
+import {OrderCard} from '~/components/accounts/OrderCard';
+import {readOrderInvoices, type OrderInvoice} from '~/lib/commerce/customer-invoices';
 import {shipCountries} from '~/lib/commerce/app-account-manage';
 import {chatFpvConnected} from '~/lib/commerce/app-chatfpv';
 import {HISTORY_NOTICES, type HistoryNotice} from '~/lib/accounts/rights';
 import {clearSessionCookie, hasSessionCookie, readSession} from '~/lib/accounts/sessions';
-import {readCustomerAccount, type AccountOrder, type AccountShopifyData} from '~/lib/accounts/customer-shopify';
-import {formatOrderDate, formatOrderMoney, orderItems, orderStatus} from '~/lib/accounts/order-display';
+import {readCustomerAccount, type AccountShopifyData} from '~/lib/accounts/customer-shopify';
 import {subscribeWithShopify, unsubscribeWithShopify} from '~/lib/growth/shopify-newsletter';
 import {customerAccountUrl} from '~/lib/shop-links';
 import {pilotMapEnabled, readOwnPin} from '~/lib/pilot-map-data';
@@ -159,6 +160,8 @@ export async function loader({request, context}: Route.LoaderArgs) {
     : null;
   const ordersUrl = customerAccountUrl(env);
   const shopify = import.meta.env.DEV ? devMockAccount(session.shopifyGid) : await readCustomerAccount(env, session.shopifyGid, CAMPAIGN);
+  // The app's invoices for these orders (Shopify-account mode with the app's customer API): null hides them.
+  const invoices: Record<string, OrderInvoice> | null = shopify?.email ? await readOrderInvoices(env, shopify.email) : null;
   // The "Pilot map" card: shown while PILOT_MAP_ENABLED is on, says whether this customer is listed (docs/accounts.md "Owners map").
   const pilot = pilotMapEnabled(env) ? {listed: Boolean(await readOwnPin(env.SUPPORT_DB!, session.shopifyGid))} : null;
   // The open panel: ?tab= when it names one, else the panel a notice belongs to, else Orders.
@@ -171,7 +174,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
         ? 'newsletter'
         : 'orders';
   return data(
-    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, pilot, tab},
+    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, invoices, pilot, tab},
     {headers},
   );
 }
@@ -227,73 +230,6 @@ const NAV: {tab: AccountTab; label: string; Icon: LucideIcon}[] = [
 ];
 
 /** Thumbnails drawn per order before the rest collapse into a "+N" tile. */
-const ORDER_THUMBS = 4;
-
-function OrderCard({order}: {order: AccountOrder}) {
-  const status = orderStatus(order);
-  const {shown, more} = orderItems(order.lines);
-  const total = formatOrderMoney(order.total);
-  const thumbs = order.lines.slice(0, ORDER_THUMBS);
-  const rest = order.lines.length - thumbs.length;
-  return (
-    <li className="account-hub-order">
-      <div className="account-hub-order-top">
-        <ul className="account-hub-thumbs" aria-label="Items">
-          {thumbs.map((line) => (
-            <li key={`${line.sku ?? line.name}|${line.variant ?? ''}`} className="account-hub-thumb" title={line.variant ? `${line.name}, ${line.variant}` : line.name}>
-              {line.image ? (
-                <img src={line.image} alt={line.name} loading="lazy" width={88} height={88} />
-              ) : (
-                <span className="account-hub-thumb-empty" aria-label={line.name}>
-                  <Package aria-hidden="true" size={22} strokeWidth={1.5} />
-                </span>
-              )}
-              {line.quantity > 1 ? <span className="account-hub-thumb-qty">{line.quantity}×</span> : null}
-            </li>
-          ))}
-          {rest > 0 ? (
-            <li className="account-hub-thumb account-hub-thumb-more" aria-label={`${rest} more`}>
-              +{rest}
-            </li>
-          ) : null}
-        </ul>
-        {order.statusPageUrl ? (
-          <a href={order.statusPageUrl} className="account-hub-btn">
-            View order
-          </a>
-        ) : null}
-      </div>
-      <dl className="account-hub-meta">
-        <div>
-          <dt>Order number</dt>
-          <dd>{order.name}</dd>
-        </div>
-        <div>
-          <dt>Order date</dt>
-          <dd>{formatOrderDate(order.createdAt)}</dd>
-        </div>
-        <div>
-          <dt>Total</dt>
-          <dd>{total ?? '-'}</dd>
-        </div>
-        <div>
-          <dt>Status</dt>
-          <dd className="account-hub-status" data-tone={status.tone}>
-            {status.label}
-          </dd>
-        </div>
-      </dl>
-      {shown.length > 0 ? (
-        <p className="account-hub-items">
-          {shown.map((item) => `${item.quantity}× ${item.name}${item.variant ? ` ${item.variant}` : ''}`).join(' · ')}
-          {more > 0 ? ` · +${more} more` : null}
-        </p>
-      ) : null}
-      {status.note ? <p className="account-hub-items">{status.note}</p> : null}
-    </li>
-  );
-}
-
 export default function AccountRoute() {
   const loaded = useLoaderData<typeof loader>();
   if ('appAccount' in loaded) {
@@ -303,7 +239,7 @@ export default function AccountRoute() {
       <div className="page-shell app-shop"><h1 className="app-shop-title">My account</h1><p className="app-shop-note">Your account cannot be reached right now. Try again in a minute.</p></div>
     );
   }
-  const {ordersUrl, since, notice, newsletterNotice, shopify, pilot} = loaded;
+  const {ordersUrl, since, notice, newsletterNotice, shopify, invoices, pilot} = loaded;
   const nav = NAV.filter((item) => item.tab !== 'pilot-map' || pilot);
   const tab = nav.some((item) => item.tab === loaded.tab) ? loaded.tab : 'orders';
   const title = nav.find((item) => item.tab === tab)!.label;
@@ -359,7 +295,7 @@ export default function AccountRoute() {
               <>
                 <ul className="account-hub-orders">
                   {shopify.orders.map((order) => (
-                    <OrderCard key={order.id} order={order} />
+                    <OrderCard key={order.id} order={order} invoice={invoices?.[order.name] ?? undefined} />
                   ))}
                 </ul>
                 {ordersUrl ? (

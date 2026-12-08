@@ -86,8 +86,35 @@ function OrderCard({o}: {o: AccountOrder}) {
   );
 }
 
+/** The invoice parts of an order: what the invoice block of either account mode needs. */
+export type InvoiceParts = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'>;
+
+/**
+ * The invoice block of an order in Shopify-account mode (the orders come from Shopify, the invoices from the app):
+ * the invoice and credit note links, when the invoice comes, and the company details form.
+ */
+export function OrderInvoiceBlock({o}: {o: InvoiceParts}) {
+  const docs = [
+    ...(o.invoice ? [{label: `Invoice ${o.invoice.number}`, href: invoiceHref(o.invoice, o.number), key: o.invoice.number}] : []),
+    ...(o.credit_notes ?? []).map((c) => ({label: `Credit note ${c.number}`, href: invoiceHref(c, o.number), key: c.number})),
+  ];
+  return (
+    <div className="acct-invoice-block">
+      {docs.length ? (
+        <div className="acct-actions acct-order-actions">
+          {docs.map((d) => (
+            <a key={d.key} className="acct-btn acct-btn-link" href={d.href} target="_blank" rel="noreferrer">{d.label}</a>
+          ))}
+        </div>
+      ) : null}
+      <InvoiceNote o={o} />
+      {o.canceled ? null : <BillingDetails o={o} />}
+    </div>
+  );
+}
+
 /** One line on when the invoice comes, while the order has none. */
-function InvoiceNote({o}: {o: AccountOrder}) {
+function InvoiceNote({o}: {o: InvoiceParts}) {
   if (o.invoice || o.canceled || !o.invoice_expected) return null;
   return (
     <p className="co-dim acct-invoice-note">
@@ -102,7 +129,7 @@ const REQUEST_WORDS: Record<string, string> = {
 };
 
 /** The company, VAT number and billing address for this order's invoice: before the invoice they go on it, after it a change the shop checks. */
-function BillingDetails({o}: {o: AccountOrder}) {
+function BillingDetails({o}: {o: InvoiceParts}) {
   const [open, setOpen] = useState(false);
   const f = useFetcher<{problem: string | null; field?: string; status?: 'saved' | 'requested'}>();
   const busy = f.state !== 'idle';

@@ -148,6 +148,32 @@ after a rollback:
    on chatfpv.com and silent SSO.
 6. Roll back in reverse: ChatFPV first, then the storefront.
 
+## Invoices from the incutec app
+
+With Shopify customer accounts (production), orders come from Shopify but the invoices, credit notes and the
+company details for the invoice are the incutec app's. The account page asks the app's customer API server side,
+with the email of the signed-in Shopify customer: `customer.invoices` for the order list (invoice and credit note
+links, when the invoice comes, "Company details for the invoice"), `customer.invoice_pdf` for
+`/account/invoices/<OD…, ODC… or order number>`, `customer.billing_request` for the form
+(`app/lib/commerce/customer-invoices.ts`). The app checks every order and document belongs to that email.
+
+Without the app settings below, or while the app's `[customer_api] enabled` is false, the page shows no invoice
+features and `/account/invoices/*` is a 404; nothing else changes.
+
+| Name | Where | Value |
+|---|---|---|
+| `APP_API_URL` | secret, `opendrone-web`: `npx wrangler secret put APP_API_URL --config wrangler.production.toml` | The app's base URL (the host behind Cloudflare Access) |
+| `APP_PROJECT` | secret, `opendrone-web` | The app's project name of this site |
+| `APP_STOREFRONT_TOKEN` | secret, `opendrone-web` | The token of the app's `storefront` service (`[access.services.storefront]`, its `token_file` on the app host) |
+| `APP_ACCESS_CLIENT_ID`, `APP_ACCESS_CLIENT_SECRET` | secrets, `opendrone-web` | The Cloudflare Access service token allowed on the app host |
+
+They are Worker secrets, never wrangler variables (`app-api.test.ts` refuses them in every `wrangler*.toml`).
+`COMMERCE_SOURCE` stays unset: the shop stays on Shopify. With `APP_API_URL` set, `/v/*` video links also ask the
+app (`storefront.video_links`); while the app's `[storefront_api]` is off they stay the normal 404.
+
+App side: `[customer_api] enabled = true` (organisation config of the app), and the `storefront` service grants
+`customer.invoices`, `customer.invoice_pdf` and `customer.billing_request` (incutec-app `config/config.toml`).
+
 ## Early Bird
 
 A paid preorder placed before the run closes (`endsOn` in

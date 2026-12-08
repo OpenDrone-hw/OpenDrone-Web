@@ -224,7 +224,7 @@ export async function codeAction(request: Request, env: AccountEnv): Promise<Res
 }
 
 /** The sign-in page that comes back to this invoice: a mail or QR link opened while signed out lands here. */
-const invoiceLogin = (number: string, clear: string | null) =>
+export const invoiceLogin = (number: string, clear: string | null) =>
   new Response(null, {
     status: 303,
     headers: {
@@ -261,6 +261,19 @@ function pdfBytes(b64: unknown): ArrayBuffer | null {
   return out.buffer;
 }
 
+export type InvoiceDocument = {filename?: string; pdf_base64?: string | null; html?: string | null};
+
+/** The response for a document the app sent: its PDF, or the stored HTML page of an older app invoice; else a 404. */
+export function documentResponse(doc: InvoiceDocument): Response {
+  const name = String(doc.filename ?? 'invoice').replace(/[^A-Za-z0-9._-]/g, '_');
+  const pdf = pdfBytes(doc.pdf_base64);
+  if (pdf) return new Response(pdf, {headers: {...PDF_HEADERS, 'Content-Disposition': `inline; filename="${name}"`}});
+  if (typeof doc.html === 'string' && doc.html) {
+    return new Response(doc.html, {headers: {...HTML_HEADERS, 'Content-Disposition': `inline; filename="${name}"`}});
+  }
+  return new Response('Not found', {status: 404, headers: NO_STORE});
+}
+
 /** What /account/invoices/<doc> accepts: an order number (with or without '#'), an invoice (OD...) or a credit note (ODC...). */
 export const INVOICE_DOC = /^(#?\d{3,10}|ODC?\d{4}-\d{5})$/;
 
@@ -276,25 +289,13 @@ export async function invoiceRoute(request: Request, env: AccountEnv, number: st
   const token = await readSessionToken(request, env);
   if (!token) return invoiceLogin(order, hasSessionCookie(request) ? await clearSession(env) : null);
   try {
-    const out = await appOp<{filename: string; pdf_base64?: string | null; html?: string | null}>(
+    const out = await appOp<InvoiceDocument>(
       env, 'storefront.account_invoice', {session: token, number: order}, fetcher);
     if (!out.ok || !out.data) {
       if (out.error?.code === 'unauthenticated') return invoiceLogin(order, await clearSession(env));
       return new Response('Not found', {status: 404, headers: NO_STORE});
     }
-    const name = String(out.data.filename ?? 'invoice').replace(/[^A-Za-z0-9._-]/g, '_');
-    const pdf = pdfBytes(out.data.pdf_base64);
-    if (pdf) {
-      return new Response(pdf, {
-        headers: {...PDF_HEADERS, 'Content-Disposition': `inline; filename="${name}"`},
-      });
-    }
-    if (typeof out.data.html === 'string' && out.data.html) {
-      return new Response(out.data.html, {
-        headers: {...HTML_HEADERS, 'Content-Disposition': `inline; filename="${name}"`},
-      });
-    }
-    return new Response('Not found', {status: 404, headers: NO_STORE});
+    return documentResponse(out.data);
   } catch (err) {
     if (err instanceof AppUnavailable) return new Response('The invoice cannot be reached right now.', {status: 503, headers: NO_STORE});
     throw err;
@@ -374,6 +375,8 @@ const BILLING_PROBLEMS: Record<string, string> = {
   upstream_unreachable: 'The VAT check is slow right now. Try again in a minute.',
   // An app that does not have the operation yet (it answers unknown_op): the order is there, the form is not.
   unknown_op: 'Company details cannot be changed here yet. Reply to your order mail and we will do it.',
+  not_enabled: 'Company details cannot be changed here yet. Reply to your order mail and we will do it.',
+  forbidden: 'Company details cannot be changed here yet. Reply to your order mail and we will do it.',
 };
 
 /** Invoice and credit note numbers the account can open by number; any other (a legacy number) opens by the order. */
@@ -394,18 +397,27 @@ export async function billingRoute(request: Request, env: AccountEnv, fetcher: t
   if (!postOk(request)) return {problem: 'Something went wrong. Reload the page and try again.'};
   const token = await readSessionToken(request, env);
   if (!token) return {problem: 'You are signed out. Sign in again.'};
-  const form = await request.formData();
+  return billingSend(await request.formData(), env, 'storefront.account_billing_request', {session: token}, fetcher);
+}
+
+/**
+ * The billing form sent to the app: `op` and `identity` are the account session's (storefront.account_billing_request,
+ * {session}) or the Shopify-account site's (customer.billing_request, {email}). The app owns every refusal; this
+ * says it in words.
+ */
+export async function billingSend(form: FormData, env: AppEnv, op: string, identity: Record<string, string>,
+  fetcher: typeof fetch = fetch): Promise<BillingResult> {
   const f = (k: string) => String(form.get(k) ?? '').trim();
   const number = f('number').replace(/^#/, '');
   if (!/^\d{3,10}$/.test(number)) return {problem: BILLING_PROBLEMS.not_found};
   const clear = f('clear') !== '';
-  const args: Record<string, unknown> = {session: token, number, company: clear ? '' : f('company'), vat_number: clear ? '' : f('vat_number')};
+  const args: Record<string, unknown> = {...identity, number, company: clear ? '' : f('company'), vat_number: clear ? '' : f('vat_number')};
   if (clear) args.clear = true;
   if (f('address1')) {
     args.address = {name: f('name'), address1: f('address1'), address2: f('address2'), zip: f('zip'), city: f('city'), country: f('country').toUpperCase()};
   }
   try {
-    const out = await appOp<{status: 'saved' | 'requested'}>(env, 'storefront.account_billing_request', args, fetcher);
+    const out = await appOp<{status: 'saved' | 'requested'}>(env, op, args, fetcher);
     if (out.ok && out.data) return {problem: null, status: out.data.status};
     const code = out.error?.code ?? '';
     if (code === 'unauthenticated') return {problem: 'You are signed out. Sign in again.'};
