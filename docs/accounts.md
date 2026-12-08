@@ -258,3 +258,12 @@ The account page shows "Manage order" and the linked orders only while the app a
 | Paid with another email | any order | a 6-digit code goes to the order's email; entering it links the order |
 
 The app records every request with its status. It is idempotent: a double submit makes one request. Limits: 10 requests a day per customer, 3 a day per order and kind, 5 link codes a day, and each code allows 5 tries within 15 minutes. The customer can take back a request while it is still `requested`. A closed request never reopens.
+
+| Worker side | Behaviour |
+| --- | --- |
+| Timeouts | 10 s for reads (`customer.order_view`, `customer.order_links`), 30 s for writes (the app writes to Shopify) |
+| Banner after a form | from the request's status (`requested`, `applied`, `failed`, `rejected`, `withdrawn`) and its note, read from the app; `repeat` says the request was already sent and shows its status. The redirect's query only picks the copy |
+| Order not imported yet | the app answers `not_ready`; the page shows its detail ("try again in a few minutes"), not a 404 |
+| Add-on orders | an add-on order links to the order it ships with (`ships_with`) and allows no changes; an order lists its add-ons (`add_ons`) |
+| Support ticket | warranty claims and withdrawals open one ticket per request id (D1 `order_request_tickets`, migration 0013); a retry reuses it and only records it on the app again |
+| Link limits | 5 code requests and 10 code tries an hour, per signed-in customer and per order number (D1 `support_rate`, as the support doors), on top of the app's limits |
