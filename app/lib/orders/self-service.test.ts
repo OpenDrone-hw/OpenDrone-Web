@@ -99,8 +99,8 @@ describe('order self-service through the app', () => {
       app(() => ({ok: false, error: {code: 'invalid', detail: 'The new address has to be in the same country. For another country, open a support ticket.', field: 'country'}})),
     );
     assert.ok(!refusal.ok && refusal.code === 'invalid' && refusal.field === 'country' && refusal.message.startsWith('The new address'));
-    // A second, different warranty claim on an order with an open one: the app's conflict message, as it is.
-    const open = 'You already have an open warranty claim on this order. Add to it on ticket OD-AB12-CD34.';
+    // The same warranty claim sent again while it is open: the app's conflict message, as it is.
+    const open = 'This claim is already open. Add to it on ticket OD-AB12-CD34.';
     const conflict = await sendRequest(ENV, 'jane@example.org', '1432', 'warranty', {}, app(() => ({ok: false, error: {code: 'conflict', detail: open}})));
     assert.ok(!conflict.ok && conflict.code === 'conflict' && conflict.message === open);
     const internal = await sendRequest(ENV, 'jane@example.org', '1432', 'address', {}, app(() => ({ok: false, error: {code: 'internal', detail: 'pgx: boom'}})));
@@ -467,5 +467,35 @@ describe('order self-service through the app', () => {
     assert.equal(needsTicket({kind: 'warranty', ticket: 'OD-AAAA-BBBB'}), false);
     assert.equal(needsTicket({kind: 'address', ticket: ''}), false);
     assert.equal(needsTicket({kind: 'withdrawal', ticket: ''}), true);
+  });
+
+  it('opens a ticket for each open warranty claim on one order', {skip: sqlite}, async () => {
+    const db = (await testD1())!;
+    const discord = fakeDiscord();
+    const support: SupportDeps = {
+      env: {DISCORD_BOT_TOKEN: 'bot', DISCORD_SUPPORT_CHANNEL_ID: '42', DISCORD_GUILD_ID: '7', SUPPORT_MODERATION_MODE: 'off', SUPPORT_SESSION_SECRET: 's'},
+      store: createStore(db),
+      discord: discord.client,
+      now: () => Date.parse('2026-12-09T10:00:00Z'),
+      origin: 'https://opendrone.test',
+    };
+    const recorded: Array<[string, string]> = [];
+    const fetcher = app((_op, body) => {
+      recorded.push([String(body.id), String(body.ticket)]);
+      return {ok: true, data: {request: {}}};
+    });
+    const claim = (id: string): OrderRequest => ({id, kind: 'warranty', status: 'requested', note: '', ticket: '', at: '', updated_at: ''});
+    const first = {line: 'L1', problem: 'The receiver does not bind any more after a crash.', since: '2026-12-01', tried: ''};
+    const second = {line: 'L1', problem: 'The antenna connector came loose on the second unit.', since: '2026-12-05', tried: ''};
+    assert.equal(await ticketFor(ENV, support, 'jane@example.org', VIEW, claim('osr-30'), first, [], fetcher), true);
+    assert.equal(await ticketFor(ENV, support, 'jane@example.org', VIEW, claim('osr-31'), second, [], fetcher), true);
+    const rows = (await db.prepare('SELECT ref FROM support_tickets ORDER BY created_at, ref').all<{ref: string}>()).results;
+    assert.equal(rows.length, 2);
+    assert.deepEqual(recorded.map(([id]) => id), ['osr-30', 'osr-31']);
+    assert.notEqual(recorded[0]![1], recorded[1]![1]);
+    // Both open claims are listed, and the claim form stays while the app allows it.
+    const view: OrderView = {...VIEW, allowed: {...VIEW.allowed, warranty: true}, requests: [claim('osr-30'), claim('osr-31')]};
+    assert.equal(view.requests.filter((r) => r.kind === 'warranty').length, 2);
+    assert.equal(doneBanner('warranty', 'requested', false, view.requests.find((r) => r.id === 'osr-31')), 'We have your warranty claim. We answer on the support ticket we opened for you.');
   });
 });

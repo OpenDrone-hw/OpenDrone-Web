@@ -257,12 +257,12 @@ The page offers a form only for the kinds the app's `allowed` lists as true; a k
 | Swap a version | paid and unshipped, same price | a founder card, then the app edits the order |
 | Cancel this preorder | paid, unshipped preorder | a founder card, then the app cancels and refunds in full to the original payment method |
 | Return within 14 days | 14 days from delivery (shipment plus 10 days when there is no delivery date) | a support ticket here (topic `withdrawal`), then a founder card for the refund once the return is in. The return steps stay on the banner and on the open request |
-| Warranty claim | within two years | a support ticket here (topic `warranty`) with the fields and up to 5 photos; the request closes once the ticket is recorded, its note names the ticket |
+| Warranty claim | within two years; several claims on one order, one per item and problem | a support ticket per claim here (topic `warranty`) with the fields and up to 5 photos; the request closes once the ticket is recorded, its note names the ticket. The same claim sent again is refused with the ticket to add to |
 | Paid with another email | any order | a 6-digit code goes to the order's email; entering it links the order |
 
 Order more is no request: while the order is unshipped (`allowed.address`) and the shop takes orders, the page puts the picked items in the shop's cart. It is a new order with its own payment and shipping. Under it, "Want it in one parcel with this order? Ask us through support." opens the support form with the order number.
 
-The app records every request with its status. It is idempotent: a double submit makes one request. Limits: 10 requests a day per customer, 3 a day per order and kind, 5 link codes a day, and each code allows 5 tries within 15 minutes. The customer can take back a request while it is still `requested`. Staff can close any request with a reason, which the customer reads as its note. A closed request never reopens. No text on the page promises a mail: the order page shows the outcome.
+The app records every request with its status. It is idempotent: a double submit makes one request. Limits: 10 requests a day per customer, 3 a day per order and kind, 5 link codes a day, and each code allows 5 tries within 15 minutes. The customer can take back a request while it is still `requested` and nobody works on it yet; once a person or the change is under way the app refuses (`conflict`) and the page says it is already being handled. Staff can close any request with a reason, which the customer reads as its note. A closed request never reopens. No text on the page promises a mail: the order page shows the outcome.
 
 | Worker side | Behaviour |
 | --- | --- |
