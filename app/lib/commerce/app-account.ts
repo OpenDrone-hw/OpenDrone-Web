@@ -29,6 +29,8 @@ export type AccountAddress = {
   country: string;
   phone: string;
 };
+/** A billing address the customer gave for the invoice. */
+export type BillingAddress = {name?: string; address1?: string; address2?: string; zip?: string; city?: string; country?: string};
 export type AccountOrder = {
   number: string;
   created: string;
@@ -51,14 +53,27 @@ export type AccountOrder = {
   ship_address: Omit<AccountAddress, 'id' | 'saved'> | null;
   shipment?: {carrier?: string; tracking_number?: string; tracking_url?: string; eta?: string};
   invoice: {number: string; issued_at: string} | null;
-  /** Credit notes on this order, oldest first; [] when none (an older app may leave it out). */
-  credit_notes?: Array<{number: string; issued_at: string}>;
+  /**
+   * Credit notes on this order, oldest first; [] when none (an older app may leave it out). reason: refund or
+   * correction; a correction's then: correct (a corrected invoice follows, `corrected` once issued) or cancel.
+   */
+  credit_notes?: Array<{number: string; issued_at: string; reason?: 'refund' | 'correction'; then?: 'correct' | 'cancel'; corrected?: string}>;
   /** When the invoice comes: once paid (a sale with VAT) or once shipped (a sale without VAT); null when unknown. */
   invoice_expected?: 'paid' | 'shipped' | null;
   /** The customer's latest change of the billing details of an invoiced order, decided by a person. */
-  billing_request?: {status: 'requested' | 'approved' | 'rejected'; at: string; invoice_number: string; reason?: string} | null;
-  /** The company and VAT number the customer gave for the invoice. */
-  billing_details?: {company: string; vat_number: string} | null;
+  billing_request?: {
+    /** closed: another credit note cancelled the invoice before the change was decided. */
+    status: 'requested' | 'approved' | 'rejected' | 'closed';
+    at: string;
+    invoice_number: string;
+    reason?: string;
+    /** Approved, then left credited: no corrected invoice follows. */
+    left_credited?: boolean;
+    /** The corrected invoice, once issued. */
+    corrected?: string;
+  } | null;
+  /** The company, VAT number and billing address the customer gave for the invoice (an older app sends no address). */
+  billing_details?: {company: string; vat_number: string; address?: BillingAddress | null} | null;
   reorder: {country: string; lines: Array<{variant: string; qty: number; title: string; variant_title: string; available: boolean; unit_minor: number | null}>};
 };
 export type Marketing = {granted: boolean; at: string | null; source: string | null};

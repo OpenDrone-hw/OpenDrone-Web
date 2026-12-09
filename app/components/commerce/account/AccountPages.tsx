@@ -1,6 +1,7 @@
 import {Form, Link, useFetcher, useNavigation} from 'react-router';
 import {useEffect, useRef, useState} from 'react';
 import {formatMoney, vatLabel} from '~/lib/commerce/app-api';
+import {billingRequestText, billingSentText, givenLines, invoiceNote} from '~/lib/commerce/invoice-copy';
 import {invoiceHref, orderBreakdown, orderStatus, type Account, type AccountAddress, type AccountOrder} from '~/lib/commerce/app-account';
 
 const REGION = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], {type: 'region'}) : null;
@@ -115,18 +116,9 @@ export function OrderInvoiceBlock({o}: {o: InvoiceParts}) {
 
 /** One line on when the invoice comes, while the order has none. */
 function InvoiceNote({o}: {o: InvoiceParts}) {
-  if (o.invoice || o.canceled || !o.invoice_expected) return null;
-  return (
-    <p className="co-dim acct-invoice-note">
-      {o.invoice_expected === 'shipped' ? 'Your invoice will be in your account once your order ships.' : 'Your invoice will be in your account once your order is paid.'}
-    </p>
-  );
+  const text = invoiceNote(o);
+  return text ? <p className="co-dim acct-invoice-note">{text}</p> : null;
 }
-
-const REQUEST_WORDS: Record<string, string> = {
-  requested: 'We are checking your change. A corrected invoice follows once it is approved.',
-  approved: 'Your change is approved. A credit note and a corrected invoice follow here.',
-};
 
 /** The company, VAT number and billing address for this order's invoice: before the invoice they go on it, after it a change the shop checks. */
 function BillingDetails({o}: {o: InvoiceParts}) {
@@ -134,26 +126,28 @@ function BillingDetails({o}: {o: InvoiceParts}) {
   const f = useFetcher<{problem: string | null; field?: string; status?: 'saved' | 'requested'}>();
   const busy = f.state !== 'idle';
   const done = f.state === 'idle' && f.data && f.data.problem === null;
-  const [address, setAddress] = useState(false);
+  const [address, setAddress] = useState(!!o.billing_details?.address?.address1);
   const [clear, setClear] = useState(false);
   useEffect(() => {
     if (done) setOpen(false);
   }, [done]);
   const given = o.billing_details;
+  const ga = given?.address ?? null;
   const r = o.billing_request;
+  // Whether the form that was just sent removed the company details (its own words after the save).
+  const [cleared, setCleared] = useState(false);
+  const sent = done ? billingSentText(f.data?.status, o, cleared) : null;
   return (
     <div className="acct-billing">
-      {given && (given.company || given.vat_number) && !o.invoice ? (
-        <p className="co-quiet">On your invoice: {[given.company, given.vat_number ? `VAT ${given.vat_number}` : ''].filter(Boolean).join(', ')}</p>
-      ) : null}
+      {givenLines(o).map((line) => <p key={line} className="co-quiet">{line}</p>)}
       {r ? (
         <p className={r.status === 'rejected' ? 'app-shop-problem' : 'co-quiet'} role="status">
-          {r.status === 'rejected' ? `Your change was not made: ${r.reason ?? ''}` : REQUEST_WORDS[r.status]}
+          {billingRequestText(o)}
         </p>
       ) : null}
-      {done ? <p className="co-quiet" role="status">{f.data?.status === 'requested' ? REQUEST_WORDS.requested : 'Saved. We will put these on your invoice.'}</p> : null}
+      {sent ? <p className="co-quiet" role="status">{sent}</p> : null}
       {open ? (
-        <f.Form method="post" action="/account/billing" className="acct-form">
+        <f.Form method="post" action="/account/billing" className="acct-form" onSubmit={() => setCleared(clear)}>
           <input type="hidden" name="number" value={o.number} />
           <p className="co-quiet">{o.invoice ? 'We will check your request and send a corrected invoice.' : 'We will put these on your invoice.'}</p>
           {f.data?.problem ? <p role="alert" className="app-shop-problem">{f.data.problem}</p> : null}
@@ -169,14 +163,14 @@ function BillingDetails({o}: {o: InvoiceParts}) {
           <label className="acct-check"><input type="checkbox" checked={address} onChange={(e) => setAddress(e.target.checked)} /> <span>Different billing address</span></label>
           {address ? (
             <>
-              <label className="co-field"><span>Name</span><input name="name" autoComplete="name" /></label>
-              <label className="co-field"><span>Address</span><input name="address1" required autoComplete="address-line1" /></label>
-              <label className="co-field"><span>Apartment, suite, etc.<em> (optional)</em></span><input name="address2" autoComplete="address-line2" /></label>
+              <label className="co-field"><span>Name</span><input name="name" autoComplete="name" defaultValue={ga?.name ?? ''} /></label>
+              <label className="co-field"><span>Address</span><input name="address1" required autoComplete="address-line1" defaultValue={ga?.address1 ?? ''} /></label>
+              <label className="co-field"><span>Apartment, suite, etc.<em> (optional)</em></span><input name="address2" autoComplete="address-line2" defaultValue={ga?.address2 ?? ''} /></label>
               <div className="co-row">
-                <label className="co-field"><span>Postal code</span><input name="zip" required autoComplete="postal-code" /></label>
-                <label className="co-field"><span>City</span><input name="city" required autoComplete="address-level2" /></label>
+                <label className="co-field"><span>Postal code</span><input name="zip" required autoComplete="postal-code" defaultValue={ga?.zip ?? ''} /></label>
+                <label className="co-field"><span>City</span><input name="city" required autoComplete="address-level2" defaultValue={ga?.city ?? ''} /></label>
               </div>
-              <label className="co-field"><span>Country code</span><input name="country" required maxLength={2} placeholder="BE" autoComplete="country" /></label>
+              <label className="co-field"><span>Country code</span><input name="country" required maxLength={2} placeholder="BE" autoComplete="country" defaultValue={ga?.country ?? ''} /></label>
             </>
           ) : null}
           <div className="acct-actions">
