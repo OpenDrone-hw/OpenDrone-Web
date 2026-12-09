@@ -9,6 +9,7 @@ import {
   doneBanner,
   linkAllowed,
   needsTicket,
+  STATUS_WAIT_MS,
   selfServiceLive,
   finishLink,
   linkedOrders,
@@ -98,6 +99,10 @@ describe('order self-service through the app', () => {
       app(() => ({ok: false, error: {code: 'invalid', detail: 'The new address has to be in the same country. For another country, open a support ticket.', field: 'country'}})),
     );
     assert.ok(!refusal.ok && refusal.code === 'invalid' && refusal.field === 'country' && refusal.message.startsWith('The new address'));
+    // A second, different warranty claim on an order with an open one: the app's conflict message, as it is.
+    const open = 'You already have an open warranty claim on this order. Add to it on ticket OD-AB12-CD34.';
+    const conflict = await sendRequest(ENV, 'jane@example.org', '1432', 'warranty', {}, app(() => ({ok: false, error: {code: 'conflict', detail: open}})));
+    assert.ok(!conflict.ok && conflict.code === 'conflict' && conflict.message === open);
     const internal = await sendRequest(ENV, 'jane@example.org', '1432', 'address', {}, app(() => ({ok: false, error: {code: 'internal', detail: 'pgx: boom'}})));
     assert.ok(!internal.ok && !internal.message.includes('pgx'));
     const down = await updateRequest(ENV, 'jane@example.org', 'osr-1', 'withdraw', '', (async () => {
@@ -353,7 +358,7 @@ describe('order self-service through the app', () => {
     assert.doesNotMatch(card.split('\n').slice(0, 2).join('\n'), /\u00b7/);
   });
 
-  it('follows the app\'s own switch for the self-service FAQ, remembered 5 minutes; a failure is off', async () => {
+  it('follows the app\'s own switch for the self-service FAQ: a good answer for a minute, a failure for 30 s', async () => {
     let calls = 0;
     let answer: unknown = {ok: true, data: {enabled: true}};
     const fetcher = (async (url: string) => {
@@ -362,25 +367,74 @@ describe('order self-service through the app', () => {
       if (answer === 'down') throw new TypeError('network');
       return new Response(JSON.stringify(answer), {headers: {'content-type': 'application/json'}});
     }) as unknown as typeof fetch;
+    let clock = Date.parse('2026-12-09T10:00:00Z');
+    const opts = {fetcher, now: () => clock};
     // Each case its own app URL: the memo is per app and project.
     const env = (n: string) => ({...ENV, APP_API_URL: `https://app-${n}.example`}) as unknown as OrdersEnv;
-    const t0 = Date.parse('2026-12-09T10:00:00Z');
-    assert.equal(await selfServiceLive(env('on'), fetcher, t0), true);
-    assert.equal(await selfServiceLive(env('on'), fetcher, t0 + 60_000), true);
+    assert.equal(await selfServiceLive(env('a'), opts), true);
+    clock += 30_000;
+    assert.equal(await selfServiceLive(env('a'), opts), true);
     assert.equal(calls, 1);
+    // The app explicitly off: a good answer, off.
     answer = {ok: true, data: {enabled: false}};
-    // Within 5 minutes the remembered answer stands; after them the app's switch counts.
-    assert.equal(await selfServiceLive(env('on'), fetcher, t0 + 4 * 60_000), true);
-    assert.equal(await selfServiceLive(env('on'), fetcher, t0 + 6 * 60_000), false);
-    assert.equal(await selfServiceLive(env('off'), fetcher, t0), false);
+    clock += 40_000;
+    assert.equal(await selfServiceLive(env('a'), opts), false);
+    assert.equal(calls, 2);
+    // A failure within 5 minutes of the last good answer keeps that answer; it is remembered for 30 s only.
+    answer = {ok: true, data: {enabled: true}};
+    clock += 61_000;
+    assert.equal(await selfServiceLive(env('a'), opts), true);
     answer = 'down';
-    assert.equal(await selfServiceLive(env('down'), fetcher, t0), false);
+    clock += 61_000;
+    assert.equal(await selfServiceLive(env('a'), opts), true, 'last good answer (61 s old) stands');
+    const afterFail = calls;
+    clock += 20_000;
+    assert.equal(await selfServiceLive(env('a'), opts), true);
+    assert.equal(calls, afterFail, 'failure remembered: no new ask within 30 s');
+    clock += 15_000;
+    await selfServiceLive(env('a'), opts);
+    assert.equal(calls, afterFail + 1, 'asked again after 30 s');
+    // More than 5 minutes after the last good answer a failure is off.
+    clock += 5 * 60_000;
+    assert.equal(await selfServiceLive(env('a'), opts), false);
+    // A refusal is a failure; no settings means no ask at all.
     answer = {ok: false, error: {code: 'forbidden', detail: 'no grant'}};
-    assert.equal(await selfServiceLive(env('refused'), fetcher, t0), false);
-    // Without the site's settings the app is never asked.
+    assert.equal(await selfServiceLive(env('refused'), opts), false);
     const before = calls;
-    assert.equal(await selfServiceLive({ACCOUNTS_ENABLED: '1'} as unknown as OrdersEnv, fetcher, t0), false);
+    assert.equal(await selfServiceLive({ACCOUNTS_ENABLED: '1'} as unknown as OrdersEnv, opts), false);
     assert.equal(calls, before);
+  });
+
+  it('waits at most 1.5 s for customer.status, then uses the last good answer or off', async () => {
+    let release!: (r: Response) => void;
+    let slow = false;
+    const fetcher = (async () => {
+      if (slow) return new Promise<Response>((r) => (release = r));
+      return new Response(JSON.stringify({ok: true, data: {enabled: true}}), {headers: {'content-type': 'application/json'}});
+    }) as unknown as typeof fetch;
+    let clock = Date.parse('2026-12-09T10:00:00Z');
+    const env = {...ENV, APP_API_URL: 'https://app-slow.example'} as unknown as OrdersEnv;
+    const deferred: Array<Promise<unknown>> = [];
+    const opts = {fetcher, now: () => clock, waitMs: 20, defer: (p: Promise<unknown>) => deferred.push(p)};
+    assert.equal(STATUS_WAIT_MS, 1500);
+    // Never answered: off after the wait.
+    slow = true;
+    const coldEnv = {...ENV, APP_API_URL: 'https://app-cold.example'} as unknown as OrdersEnv;
+    const started = Date.now();
+    assert.equal(await selfServiceLive(coldEnv, opts), false);
+    assert.ok(Date.now() - started < 1000);
+    release(new Response(JSON.stringify({ok: true, data: {enabled: true}}), {headers: {'content-type': 'application/json'}}));
+    await Promise.all(deferred);
+    // The late answer is kept for the next request.
+    assert.equal(await selfServiceLive(coldEnv, opts), true);
+    // A slow app after a good answer: the last good answer stands.
+    slow = false;
+    assert.equal(await selfServiceLive(env, opts), true);
+    slow = true;
+    clock += 90_000;
+    assert.equal(await selfServiceLive(env, opts), true);
+    release(new Response(JSON.stringify({ok: true, data: {enabled: false}}), {headers: {'content-type': 'application/json'}}));
+    await Promise.all(deferred);
   });
 
   it('opens the ticket for a repeated warranty claim whose ticket failed before', {skip: sqlite}, async () => {

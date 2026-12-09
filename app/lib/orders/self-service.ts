@@ -342,28 +342,62 @@ export async function ticketFor(
  */
 export const needsTicket = (request: Pick<OrderRequest, 'kind' | 'ticket'>) => (request.kind === 'warranty' || request.kind === 'withdrawal') && !request.ticket;
 
-/** customer.status answers, per isolate: the app's own switch for its customer API. */
-const STATUS_TTL_MS = 5 * 60 * 1000;
-const statusMemo = new Map<string, {enabled: boolean; until: number}>();
+/** How long a customer.status answer counts as fresh before the app is asked again. */
+const STATUS_FRESH_MS = 60 * 1000;
+/** How long the last good answer stands in for a failed ask. */
+const STATUS_GOOD_MS = 5 * 60 * 1000;
+/** How long a failed ask (error, refusal, timeout) is remembered before the app is asked again. */
+const STATUS_FAIL_MS = 30 * 1000;
+/** The longest a page waits for customer.status; the ask itself may run on. */
+export const STATUS_WAIT_MS = 1500;
+
+type StatusMemo = {good?: {enabled: boolean; at: number}; failedUntil?: number; pending?: Promise<boolean | null>};
+const statusMemo = new Map<string, StatusMemo>();
 
 /**
  * Whether self-service is on at both ends: this site has the app's settings (selfServiceEnabled) and the app's
- * [customer_api] is enabled (customer.status). Remembered for 5 minutes per isolate; any failure counts as off.
+ * [customer_api] is enabled (customer.status). Per isolate: a good answer is used for a minute, then asked again; a
+ * failed ask is remembered for 30 s, and meanwhile the last good answer stands if it is at most 5 minutes old, else
+ * it is off. The caller waits at most `waitMs` (1.5 s); a slower app gets the same fallback, and its answer is kept
+ * for the next request once it comes (`defer` keeps the Worker alive for it).
  */
-export async function selfServiceLive(env: OrdersEnv, fetcher: typeof fetch = fetch, now = Date.now()): Promise<boolean> {
+export async function selfServiceLive(
+  env: OrdersEnv,
+  opts: {fetcher?: typeof fetch; now?: () => number; waitMs?: number; defer?: (p: Promise<unknown>) => void} = {},
+): Promise<boolean> {
   if (!selfServiceEnabled(env)) return false;
+  const now = opts.now ?? Date.now;
   const key = `${env.APP_API_URL ?? ''}|${env.APP_PROJECT ?? ''}`;
-  const hit = statusMemo.get(key);
-  if (hit && hit.until > now) return hit.enabled;
-  let enabled = false;
-  try {
-    const out = await appOp<{enabled?: boolean}>(env, 'customer.status', {}, fetcher, READ_TIMEOUT_MS);
-    enabled = out.ok && out.data?.enabled === true;
-  } catch {
-    enabled = false;
+  const memo = statusMemo.get(key) ?? {};
+  statusMemo.set(key, memo);
+  const fallback = () => (memo.good && now() - memo.good.at <= STATUS_GOOD_MS ? memo.good.enabled : false);
+  if (memo.good && now() - memo.good.at < STATUS_FRESH_MS) return memo.good.enabled;
+  if (memo.failedUntil && memo.failedUntil > now()) return fallback();
+  if (!memo.pending) {
+    memo.pending = (async () => {
+      try {
+        const out = await appOp<{enabled?: boolean}>(env, 'customer.status', {}, opts.fetcher ?? fetch, READ_TIMEOUT_MS);
+        // A refusal (no grant, an error envelope) is a failure; only a real answer is a good one.
+        if (!out.ok || typeof out.data?.enabled !== 'boolean') throw new Error(out.error?.code ?? 'no answer');
+        memo.good = {enabled: out.data.enabled, at: now()};
+        memo.failedUntil = undefined;
+        return out.data.enabled;
+      } catch {
+        memo.failedUntil = now() + STATUS_FAIL_MS;
+        return null;
+      } finally {
+        memo.pending = undefined;
+      }
+    })();
+    opts.defer?.(memo.pending);
   }
-  statusMemo.set(key, {enabled, until: now + STATUS_TTL_MS});
-  return enabled;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = await Promise.race([
+    memo.pending,
+    new Promise<'late'>((resolve) => (timer = setTimeout(() => resolve('late'), opts.waitMs ?? STATUS_WAIT_MS))),
+  ]);
+  clearTimeout(timer);
+  return typeof waited === 'boolean' ? waited : fallback();
 }
 
 export const TICKET_FAILED = 'We could not open your support ticket. Your request is saved. Send it again, or contact us through the support page.';

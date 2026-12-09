@@ -142,7 +142,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
     }
   }
 
-  const selfService = await selfServiceLive(env);
+  const selfService = await selfServiceLive(env, {defer: context.waitUntil?.bind(context)});
 
   return data(
     {
@@ -157,7 +157,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
       initialProduct,
       salesEmail: company.email,
       // The self-service FAQ entries describe the account's order pages: shown only while the site has the app's
-      // settings and the app's customer API is on (customer.status, remembered 5 minutes; a failure counts as off).
+      // settings and the app's customer API is on (customer.status; selfServiceLive says how long an answer stands).
       selfService,
       discordInvite: env.DISCORD_SUPPORT_INVITE ?? env.PUBLIC_DISCORD_INVITE ?? DISCORD_INVITE_URL,
     },
