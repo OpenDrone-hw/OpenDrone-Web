@@ -266,5 +266,5 @@ The app records every request with its status. It is idempotent: a double submit
 | Order not imported yet | the app answers `not_ready` to the order's owner only (anyone else gets `not_found`); the page shows its detail, not a 404 |
 | App not answering | "The app cannot be reached right now. Try again in a minute." on the page and after any form, a withdrawal included; "already being handled" only for the app's `conflict` |
 | Rate limits of the app | `rate_limited` (30 calls a minute per customer) shows the app's detail |
-| Support ticket | warranty claims and withdrawals open one ticket per request id: D1 `order_request_tickets` (migration 0013) fixes the ticket's ref for the request, and the ref is the ticket's primary key, so even two submits running at once make one ticket. A retry reuses it and only records it on the app again |
+| Support ticket | warranty claims and withdrawals open one ticket per request id: D1 `order_request_tickets` (migrations 0013 and 0014) fixes the ticket's ref for the request, and the ref is the ticket's primary key, so even two submits running at once make one ticket. A retry reuses it and only records it on the app again |
 | Link limits | 5 code requests and 10 code tries an hour, per signed-in customer and per order number (D1 `support_rate`, as the support doors), on top of the app's limits |
