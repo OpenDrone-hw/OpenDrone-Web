@@ -1293,35 +1293,19 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
   }
 }
 
-/** The cart attribute naming the earlier order a new order should ship with ("Order more" on the account's order page). */
-export const SHIP_WITH_ATTRIBUTE = 'Ship with';
-export const SHIP_WITH_FIELD = 'ship_with';
-
-/** The "Ship with" attribute an add carries: an order number ("#1432" or "1432"), else none. */
-export function shipWithAttribute(form: FormData): {key: string; value: string} | null {
-  const m = String(form.get(SHIP_WITH_FIELD) ?? '').trim().match(/^#?(\d{3,10})$/);
-  return m ? {key: SHIP_WITH_ATTRIBUTE, value: `#${m[1]}`} : null;
-}
-
 /**
  * Write the first-touch attribution an add carries (`attr_*` fields, see
- * app/lib/growth/attribution.ts) and its "Ship with" order as cart
- * attributes, so the order names its source and the order it ships with.
- * The update replaces the cart's attributes, so the ones already there are
- * kept. Best effort: a failure is logged and the add still succeeds.
+ * app/lib/growth/attribution.ts) as cart attributes, so the order names
+ * its source. Best effort: a failure is logged and the add still
+ * succeeds.
  */
 async function recordAttribution(form: FormData, cart: ShopifyCart, dependencies: ShopifyCartDependencies): Promise<void> {
-  if (!dependencies.setAttributes) return;
-  // First touch wins across sessions too: a cart that already carries a
-  // touch (a returning buyer's later session, now always captured, direct
-  // included) keeps it.
+  const attributes = cartAttributesFromForm(form);
+  if (!attributes.length || !dependencies.setAttributes) return;
+  // First touch wins across sessions too: the update replaces the cart's attributes, so a cart that already
+  // carries a touch (a returning buyer's later session, now always captured, direct included) keeps it.
   const touched = new Set<string>(Object.values(ORDER_ATTRIBUTE));
-  const firstTouch = cart.attributes?.some(({key}) => touched.has(key)) ? [] : cartAttributesFromForm(form);
-  const shipWith = shipWithAttribute(form);
-  const added = shipWith ? [...firstTouch, shipWith] : firstTouch;
-  if (!added.length) return;
-  const keys = new Set(added.map(({key}) => key));
-  const attributes = [...(cart.attributes ?? []).filter(({key}) => !keys.has(key)), ...added];
+  if (cart.attributes?.some(({key}) => touched.has(key))) return;
   try {
     await dependencies.setAttributes(cart.id, attributes);
   } catch (error) {
