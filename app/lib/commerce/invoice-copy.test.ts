@@ -33,7 +33,12 @@ it('says where a billing change stands, true in every state', () => {
   assert.equal(billingRequestText({invoice: null, billing_request: {...approved, left_credited: true}, credit_notes: [correction('cancel')]}), LEFT_CREDITED);
   assert.equal(billingRequestText({invoice: null, billing_request: approved, credit_notes: [correction('cancel')]}), LEFT_CREDITED);
   // closed: the invoice was credited separately
-  assert.match(billingRequestText({invoice: null, billing_request: {...approved, status: 'closed'}}) ?? '', /^Your change was not made: your invoice was credited for another reason/);
+  assert.equal(billingRequestText({invoice: null, billing_request: {...approved, status: 'closed'}, credit_notes: [correction('cancel')]}),
+    'Your change was not made: your invoice was credited for another reason. Contact us if you need a new invoice.');
+  // credited for a correction of its own: the corrected invoice follows, nothing to contact us about
+  const closed = {invoice: null, canceled: false, invoice_expected: 'paid' as const, billing_request: {...approved, status: 'closed' as const}, credit_notes: [correction('correct')]};
+  assert.equal(billingRequestText(closed), 'Your change was not made: your invoice was credited for another reason.');
+  assert.match(invoiceNote(closed) ?? '', /corrected invoice follows here/);
   assert.equal(billingRequestText({invoice: INV, billing_request: {...approved, status: 'requested'}}), BILLING_REQUESTED);
   assert.equal(billingRequestText({invoice: INV, billing_request: {...approved, status: 'rejected', reason: 'No VAT number.'}}), 'Your change was not made: No VAT number.');
   assert.equal(billingRequestText({invoice: INV, billing_request: null}), null);

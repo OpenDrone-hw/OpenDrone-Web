@@ -23,7 +23,7 @@ export function invoiceNote(o: Pick<OrderInvoice, 'invoice' | 'canceled' | 'invo
   if (o.invoice || o.canceled || !o.invoice_expected) return null;
   if (o.credit_notes?.length) {
     const r = o.billing_request;
-    if (r && (r.status === 'approved' || r.status === 'closed')) return null;
+    if (r?.status === 'approved') return null;
     const c = lastCorrection(o);
     if (c?.then === 'cancel') return LEFT_CREDITED;
     if (c?.then === 'correct') return 'Your invoice was credited for a correction. The corrected invoice follows here.';
@@ -42,7 +42,11 @@ export function billingRequestText(o: Pick<OrderInvoice, 'invoice' | 'billing_re
   if (!r) return null;
   if (r.status === 'rejected') return `Your change was not made: ${r.reason ?? ''}`.trim();
   if (r.status === 'requested') return BILLING_REQUESTED;
-  if (r.status === 'closed') return 'Your change was not made: your invoice was credited for another reason. Contact us if you need a new invoice.';
+  if (r.status === 'closed') {
+    // The other credit note says whether a new invoice follows (invoiceNote); only when none does, ask to contact us.
+    const then = lastCorrection(o)?.then;
+    return `Your change was not made: your invoice was credited for another reason.${then === 'correct' ? '' : ' Contact us if you need a new invoice.'}`;
+  }
   const corrected = r.corrected || (o.invoice && o.invoice.number !== r.invoice_number ? o.invoice.number : '');
   if (corrected) return 'Your change is made. The corrected invoice is above.';
   if (r.left_credited || (!o.invoice && lastCorrection(o)?.then === 'cancel')) return LEFT_CREDITED;
