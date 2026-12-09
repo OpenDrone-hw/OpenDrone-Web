@@ -31,6 +31,8 @@ import {publicTicket, type FieldError, type NewTicketInput} from '~/lib/support/
 import type {FileProblem} from '~/lib/support/uploads';
 import {readTicketCookie} from '~/lib/support/tokens';
 import {TOPIC_FIELDS, TOPICS, type TicketTopic} from '~/lib/support/form';
+import {faqEntries, faqLedeKey} from '~/lib/support/faq';
+import {selfServiceEnabled} from '~/lib/orders/self-service';
 import '../styles/routes/support.css';
 
 /**
@@ -152,6 +154,8 @@ export async function loader({request, context}: Route.LoaderArgs) {
       initialTopic: TOPICS.includes(topic as TicketTopic) ? (topic as TicketTopic) : null,
       initialProduct,
       salesEmail: company.email,
+      // The self-service FAQ entries describe the account's order pages: shown only while those work.
+      selfService: selfServiceEnabled(env),
       discordInvite: env.DISCORD_SUPPORT_INVITE ?? env.PUBLIC_DISCORD_INVITE ?? DISCORD_INVITE_URL,
     },
     {headers: {'Cache-Control': 'private, no-store'}},
@@ -458,7 +462,7 @@ export function ErrorBoundary() {
 }
 
 export default function SupportRoute() {
-  const {ready, ask, yours, salesEmail, discordInvite, initialProduct} = useLoaderData<typeof loader>();
+  const {ready, ask, yours, salesEmail, discordInvite, initialProduct, selfService} = useLoaderData<typeof loader>();
 
   function openAskTile() {
     scrollToId('sp-ask-tile', true);
@@ -541,10 +545,10 @@ export default function SupportRoute() {
           {t('faq_title')}
         </h2>
         <p className="sp-faq-lede">
-          {t('faq_lede')} <Link to="/account">{t('faq_account_link')}</Link>
+          {t(faqLedeKey(selfService))} {selfService ? <Link to="/account">{t('faq_account_link')}</Link> : null}
         </p>
         <div className="sp-faq-list">
-          {Array.from({length: Number(t('faq_count')) || 0}, (_, i) => i + 1).map((i) => (
+          {faqEntries(t, selfService).map((i) => (
             <details key={i} className="sp-faq-item">
               <summary>{t(`faq_${i}_q`)}</summary>
               <p>{t(`faq_${i}_a`)}</p>
