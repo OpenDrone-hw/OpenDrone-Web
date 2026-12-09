@@ -19,7 +19,7 @@ import type {OutboundFile} from '../support/discord.ts';
 
 export type OrdersEnv = CustomerInvoiceEnv;
 
-export const REQUEST_KINDS = ['address', 'together', 'swap', 'cancel', 'withdrawal', 'warranty'] as const;
+export const REQUEST_KINDS = ['address', 'swap', 'cancel', 'withdrawal', 'warranty'] as const;
 export type RequestKind = (typeof REQUEST_KINDS)[number];
 export type RequestStatus = 'requested' | 'applied' | 'rejected' | 'failed' | 'withdrawn';
 
@@ -48,8 +48,6 @@ export type ViewOrder = {
   linked: boolean;
   lines: OrderLine[];
   ship_to: ShipTo;
-  /** "#1601" once this order ships in one parcel with order #1601; "" or absent otherwise. */
-  ships_together?: string;
 };
 export type OrderRequest = {id: string; kind: RequestKind; status: RequestStatus; note: string; ticket: string; at: string; updated_at: string};
 export type OrderView = {
@@ -61,7 +59,6 @@ export type OrderView = {
 
 export const KIND_LABEL: Record<RequestKind, string> = {
   address: 'Change the shipping address',
-  together: 'Ship with another order',
   swap: 'Swap a version',
   cancel: 'Cancel this preorder',
   withdrawal: 'Return within 14 days',
@@ -76,13 +73,16 @@ export const STATUS_TEXT: Record<RequestStatus, string> = {
   withdrawn: 'Taken back',
 };
 
+/** What to do after a return (withdrawal) is sent: on the banner and on the request while it is open. */
+export const RETURN_STEPS =
+  'Pack the items, send them to the return address in our terms, and keep the proof of shipping. We refund within 14 days of receiving the parcel or that proof.';
+
 /** What "we have it" means per kind, while the request waits on the team (status requested). */
 const REQUESTED_TEXT: Record<RequestKind, string> = {
-  cancel: 'We have your cancellation. We check it, then refund the way you paid. You get a mail.',
+  cancel: 'We have your cancellation. We check it, then refund the way you paid. This page shows the outcome.',
   address: 'We have your new address.',
-  swap: 'We have your swap request. We check stock and mail you.',
-  together: 'We have your request. We check whether both orders fit in one parcel and mail you.',
-  withdrawal: 'We have your return. Send the items back as described below. The refund follows once the parcel is back.',
+  swap: 'We have your swap request. We check stock; this page shows the outcome.',
+  withdrawal: `We have your return. ${RETURN_STEPS}`,
   warranty: 'We have your warranty claim. We answer on the support ticket we opened for you.',
 };
 
@@ -90,7 +90,6 @@ const APPLIED_TEXT: Record<RequestKind, string> = {
   cancel: 'Your preorder is cancelled. The refund goes back the way you paid.',
   address: 'Your new address is saved.',
   swap: 'Your swap is done.',
-  together: 'These orders ship together.',
   withdrawal: 'Your return is done.',
   warranty: 'Your warranty claim is done.',
 };
@@ -138,20 +137,6 @@ export const selfServiceEnabled = (env: Partial<OrdersEnv>) => shopifyInvoicesEn
 export function orderNumber(raw: string | null | undefined): string | null {
   const n = String(raw ?? '').trim().replace(/^#/, '');
   return /^\d{3,10}$/.test(n) ? n : null;
-}
-
-/** Shopify's fulfilment states of an order that has not started shipping. */
-const UNSHIPPED = new Set(['UNFULFILLED', 'ON_HOLD', 'SCHEDULED', 'PENDING_FULFILLMENT', 'OPEN']);
-
-/**
- * The customer's other orders that could ship in one parcel with this one: not cancelled, not shipped, from their
- * Shopify order list (the newest few). Numbers without "#".
- */
-export function togetherChoices(orders: ReadonlyArray<{name: string; cancelled: boolean; fulfillmentStatus: string | null}>, number: string): string[] {
-  return orders
-    .filter((o) => !o.cancelled && UNSHIPPED.has(o.fulfillmentStatus ?? ''))
-    .map((o) => orderNumber(o.name))
-    .filter((n): n is string => n !== null && n !== number);
 }
 
 /** The answer of an app call: data, a refusal the customer may read, or unavailable (features hidden). */
@@ -236,9 +221,8 @@ export function linkAllowed(store: SupportStore | null, secret: string, step: 's
 
 const text = (v: FormDataEntryValue | null) => (typeof v === 'string' ? v : '');
 
-/** The payload of a request kind from the order page's form; null for an unknown kind. `others`: the order numbers
- *  offered to ship together with this one; any other choice goes to the app empty, which refuses it. */
-export function payloadFrom(kind: RequestKind, form: FormData, view: OrderView, others: string[] = []): Record<string, unknown> | null {
+/** The payload of a request kind from the order page's form; null for an unknown kind. */
+export function payloadFrom(kind: RequestKind, form: FormData, view: OrderView): Record<string, unknown> | null {
   switch (kind) {
     case 'address': {
       const [first, ...rest] = text(form.get('name')).trim().split(/\s+/);
@@ -254,10 +238,6 @@ export function payloadFrom(kind: RequestKind, form: FormData, view: OrderView, 
         country: view.order.ship_to.country,
         phone: text(form.get('phone')),
       };
-    }
-    case 'together': {
-      const n = orderNumber(text(form.get('order')));
-      return {order: n && others.includes(n) ? `#${n}` : ''};
     }
     case 'swap': {
       const [line = '', variant = ''] = text(form.get('swapChoice')).split('::');
@@ -337,7 +317,7 @@ export async function ticketFor(
     ref = claim.ref;
     if (claim.state === 'mine') {
       try {
-        await createTicket(support, {topic: 'warranty', product, firmware: null, message, name, email, orderNumber: o.number, account: {orderConfirmed: true}}, files, ref);
+        await createTicket(support, {topic: request.kind === 'withdrawal' ? 'withdrawal' : 'warranty', product, firmware: null, message, name, email, orderNumber: o.number, account: {orderConfirmed: true}}, files, ref);
       } catch (err) {
         // Another submit opened the ticket with this ref first: reuse it.
         if (!(await support.store.getTicket(ref))) {

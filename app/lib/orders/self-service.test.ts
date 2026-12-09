@@ -4,6 +4,8 @@ import {createStore} from '../support/store.ts';
 import {fakeDiscord, testD1} from '../support/testing.ts';
 import type {Deps as SupportDeps} from '../support/tickets.ts';
 import {
+  REQUEST_KINDS,
+  RETURN_STEPS,
   doneBanner,
   linkAllowed,
   finishLink,
@@ -16,7 +18,6 @@ import {
   TICKET_FAILED,
   ticketFor,
   timeoutFor,
-  togetherChoices,
   updateRequest,
   viewOrder,
   type OrderRequest,
@@ -59,7 +60,7 @@ const VIEW: OrderView = {
     lines: [{id: 'L1', variant_id: 'V1', title: 'OpenRX', variant: 'Mono', sku: 'OPENRX-MONO', quantity: 2, unit_minor: 1680}],
     ship_to: {first_name: 'Jane', last_name: 'Doe', company: '', address1: 'Main Street 1', address2: '', zip: '3000', city: 'Leuven', province: '', country: 'BE', phone: ''},
   },
-  allowed: {address: true, together: true, swap: false, cancel: true, withdrawal: false, warranty: false},
+  allowed: {address: true, swap: false, cancel: true, withdrawal: false, warranty: false},
   requests: [],
   swap: {},
 };
@@ -113,21 +114,15 @@ describe('order self-service through the app', () => {
     f.set('address1', 'New Street 2');
     f.set('zip', '1050');
     f.set('city', 'Brussels');
-    const address = payloadFrom('address', f, VIEW, []);
+    const address = payloadFrom('address', f, VIEW);
     assert.deepEqual([address?.first_name, address?.last_name, address?.country], ['Jane', 'van Doe', 'BE']);
-    // Ship together: only one of the customer's other open orders; anything else goes empty (the app refuses it).
-    const together = new FormData();
-    together.set('order', '1601');
-    assert.deepEqual(payloadFrom('together', together, VIEW, ['1601', '1602']), {order: '#1601'});
-    together.set('order', '1700');
-    assert.deepEqual(payloadFrom('together', together, VIEW, ['1601']), {order: ''});
     const swap = new FormData();
     swap.set('swapChoice', 'L1::V2');
-    assert.deepEqual(payloadFrom('swap', swap, VIEW, []), {line: 'L1', variant: 'V2'});
+    assert.deepEqual(payloadFrom('swap', swap, VIEW), {line: 'L1', variant: 'V2'});
     const back = new FormData();
     back.append('lineIds', 'L1');
     back.append('lineIds', 'NOT-MINE');
-    assert.deepEqual(payloadFrom('withdrawal', back, VIEW, [])?.lines, [{line: 'L1', quantity: 2}]);
+    assert.deepEqual(payloadFrom('withdrawal', back, VIEW)?.lines, [{line: 'L1', quantity: 2}]);
   });
 
   it('links an order with the code; the order number is checked first', async () => {
@@ -168,14 +163,21 @@ describe('order self-service through the app', () => {
     const failed = doneBanner('address', 'applied', false, {status: 'failed', note: 'Shopify did not take the address. Try again later.'});
     assert.equal(failed, 'Shopify did not take the address. Try again later.');
     assert.equal(doneBanner('cancel', 'rejected', false, {status: 'rejected', note: 'This order has shipped.'}), 'This order has shipped.');
-    const declined = 'Not possible: both orders are already packed.';
-    assert.equal(doneBanner('together', 'rejected', false, {status: 'rejected', note: declined}), declined);
-    // A rejection without a note promises no mail.
-    assert.doesNotMatch(doneBanner('together', 'rejected', false, {status: 'rejected', note: ''}) ?? '', /mail/);
-    assert.match(doneBanner('together', 'requested', false) ?? '', /one parcel/);
+    const declined = 'Not possible: the order is already packed.';
+    assert.equal(doneBanner('swap', 'rejected', false, {status: 'rejected', note: declined}), declined);
+    // Ship together and add are gone: no banner.
+    assert.equal(doneBanner('together', 'requested', false), null);
     assert.equal(doneBanner('add', 'requested', false), null);
+    // No text without a note promises a mail: the page shows the outcome.
+    for (const kind of REQUEST_KINDS) {
+      for (const status of ['requested', 'applied', 'failed', 'rejected', 'withdrawn']) {
+        assert.doesNotMatch(doneBanner(kind, status, false) ?? '', /mail/i, `${kind} ${status}`);
+      }
+    }
+    // After a return is sent the instructions stay on the banner.
+    assert.equal(doneBanner('withdrawal', 'requested', false), `We have your return. ${RETURN_STEPS}`);
     assert.match(doneBanner('swap', 'failed', false) ?? '', /did not go through\. Try again/);
-    assert.equal(doneBanner('together', 'withdrawn', false), 'This request is taken back.');
+    assert.equal(doneBanner('swap', 'withdrawn', false), 'This request is taken back.');
     assert.equal(doneBanner('address', 'requested', true, {status: 'applied', note: ''}), 'You already sent this request. Status: Done.');
     assert.equal(doneBanner('cancel', 'rejected', true, {status: 'rejected', note: 'Already shipped.'}), 'You already sent this request. Status: Not possible. Already shipped.');
     // The query only picks copy: nonsense gives the plain text or nothing.
@@ -292,23 +294,15 @@ describe('order self-service through the app', () => {
   });
 
 
-  it('sends the Shopify order id when the page has it, and offers only other unshipped orders to ship together', async () => {
+  it('sends the Shopify order id when the page has it', async () => {
     const calls: Call[] = [];
     const fetcher = app(() => ({ok: true, data: VIEW}), calls);
     await viewOrder(ENV, 'jane@example.org', '1432', fetcher, 'gid://shopify/Order/100');
     await viewOrder(ENV, 'jane@example.org', '1432', fetcher);
-    await sendRequest(ENV, 'jane@example.org', '1432', 'together', {order: '#1601'}, fetcher, 'gid://shopify/Order/100');
+    await sendRequest(ENV, 'jane@example.org', '1432', 'cancel', {reason: ''}, fetcher, 'gid://shopify/Order/100');
     assert.equal(calls[0]!.body.order_id, 'gid://shopify/Order/100');
     assert.equal('order_id' in calls[1]!.body, false);
-    assert.deepEqual(calls[2]!.body, {project: 'opendrone', email: 'jane@example.org', number: '1432', kind: 'together', payload: {order: '#1601'}, order_id: 'gid://shopify/Order/100'});
-    const orders = [
-      {name: '#1432', cancelled: false, fulfillmentStatus: 'UNFULFILLED'},
-      {name: '#1601', cancelled: false, fulfillmentStatus: 'UNFULFILLED'},
-      {name: '#1602', cancelled: true, fulfillmentStatus: 'UNFULFILLED'},
-      {name: '#1603', cancelled: false, fulfillmentStatus: 'FULFILLED'},
-      {name: '#1604', cancelled: false, fulfillmentStatus: 'ON_HOLD'},
-    ];
-    assert.deepEqual(togetherChoices(orders, '1432'), ['1601', '1604']);
+    assert.deepEqual(calls[2]!.body, {project: 'opendrone', email: 'jane@example.org', number: '1432', kind: 'cancel', payload: {reason: ''}, order_id: 'gid://shopify/Order/100'});
   });
 
   it('says so when the support ticket cannot be opened, and opens it for the same request on a retry', {skip: sqlite}, async () => {
@@ -343,13 +337,17 @@ describe('order self-service through the app', () => {
     // The retry (the app answers repeat with the same request) opens it right away.
     down = false;
     assert.equal(await ticketFor(ENV, support, 'jane@example.org', VIEW, request, payload, [], fetcher), true);
-    const rows = (await db.prepare('SELECT ref, order_verified FROM support_tickets').all<{ref: string; order_verified: number}>()).results;
+    const rows = (await db.prepare('SELECT ref, order_verified, topic FROM support_tickets').all<{ref: string; order_verified: number; topic: string}>()).results;
     assert.equal(rows.length, 1);
     assert.deepEqual(recorded, [rows[0]!.ref]);
+    // A return gets the withdrawal topic, not warranty.
+    assert.equal(rows[0]!.topic, 'withdrawal');
     // Opened from the signed-in account: verified email and order, even for an order linked from another email.
     assert.equal(rows[0]!.order_verified, 1);
     const card = [...discord.threads.values()][0]!.messages[0]!.content;
     assert.match(card, /signed in, email verified/);
     assert.doesNotMatch(card, /email not verified|not found for this email/);
+    // The card's header lines carry no middle dots.
+    assert.doesNotMatch(card.split('\n').slice(0, 2).join('\n'), /\u00b7/);
   });
 });

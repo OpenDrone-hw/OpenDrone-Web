@@ -9,17 +9,17 @@ import {sessionEmail} from '~/lib/commerce/customer-invoices';
 import {readCustomerAccount} from '~/lib/accounts/customer-shopify';
 import {CAMPAIGN} from '~/lib/catalog-client';
 import {preorderView, catalogHasPreorders} from '~/lib/catalog';
-import {SHIP_WITH_FIELD, checkoutOpen, isBuyNowOnly} from '~/lib/shopify-cart-action';
+import {checkoutOpen, isBuyNowOnly} from '~/lib/shopify-cart-action';
 import {
   KIND_LABEL,
   REQUEST_KINDS,
+  RETURN_STEPS,
   STATUS_TEXT,
   TICKET_FAILED,
   doneBanner,
   orderNumber,
   payloadFrom,
   sendRequest,
-  togetherChoices,
   ticketFor,
   updateRequest,
   viewOrder,
@@ -40,9 +40,9 @@ import '../styles/routes/account.css';
 type Offered = Array<{sku: string; title: string; price: number; currency: string}>;
 /**
  * `notice`: why there is no view the customer may read (not imported yet, too many calls). `offered`: what "Order more"
- * can put in the cart. `others`: the customer's other unshipped orders, for "Ship with another order".
+ * can put in the cart.
  */
-type Loaded = {view: OrderView | null; number: string; offered: Offered; others: string[]; notice: string | null};
+type Loaded = {view: OrderView | null; number: string; offered: Offered; notice: string | null};
 
 async function load(request: Request, context: Route.LoaderArgs['context'], param: string) {
   const {env, catalog} = context;
@@ -59,7 +59,7 @@ async function load(request: Request, context: Route.LoaderArgs['context'], para
   if (!number) throw notFound();
   const email = await sessionEmail(request, env);
   if (!email) throw redirect(`/account/login?return_to=${encodeURIComponent(`/account/orders/${number}`)}`);
-  // The customer's own Shopify order list (the newest few): the order's id for the app, and the other open orders.
+  // The customer's own Shopify order list (the 5 newest): the order's id for the app.
   const account = await readCustomerAccount(env, session.shopifyGid, CAMPAIGN).catch(() => null);
   const orderId = account?.orders.find((o) => orderNumber(o.name) === number)?.id ?? '';
   const out = await viewOrder(env, email, number, fetch, orderId);
@@ -69,7 +69,6 @@ async function load(request: Request, context: Route.LoaderArgs['context'], para
   // Not imported yet, or too many calls: the app's own words. Anything else: the page without actions.
   const notice = !out.ok && (out.code === 'not_ready' || out.code === 'rate_limited') ? out.message : null;
   const reason = out.ok ? '' : out.message;
-  const others = view?.allowed.together ? togetherChoices(account?.orders ?? [], number) : [];
   // "Order more": while the order has not shipped and the shop takes orders. What the cart's add takes: no sold-out
   // variant, and no buy-now-only board while preorders run.
   let offered: Offered = [];
@@ -82,7 +81,7 @@ async function load(request: Request, context: Route.LoaderArgs['context'], para
         .map((v) => ({sku: v.sku, title: v.title && v.title !== 'Default Title' ? `${p.title}, ${v.title}` : p.title, price: v.price, currency: v.currency})),
     );
   }
-  return {session, email, reason, orderId, loaded: {view, number, offered, others, notice} satisfies Loaded};
+  return {session, email, reason, orderId, loaded: {view, number, offered, notice} satisfies Loaded};
 }
 
 export async function loader({request, context, params}: Route.LoaderArgs) {
@@ -103,7 +102,7 @@ export async function action({request, context, params}: Route.ActionArgs) {
   const {env} = context;
   if (request.method !== 'POST' || !sameOrigin(request)) return new Response('Forbidden', {status: 403, headers: accountHeaders()});
   const {email, reason, orderId, loaded} = await load(request, context, params.order);
-  const {view, number, others} = loaded;
+  const {view, number} = loaded;
   const back = (done: string, request?: {id: string; status: string}, repeat = false) => {
     const q = new URLSearchParams({done});
     if (request) {
@@ -125,7 +124,7 @@ export async function action({request, context, params}: Route.ActionArgs) {
   }
   if (!(REQUEST_KINDS as readonly string[]).includes(intent)) return new Response('Bad Request', {status: 400, headers: accountHeaders()});
   const kind = intent as RequestKind;
-  const payload = payloadFrom(kind, form, view, others)!;
+  const payload = payloadFrom(kind, form, view)!;
   let files: Awaited<ReturnType<typeof extractAttachments>> | null = null;
   if (kind === 'warranty') {
     files = await extractAttachments(form, 'photos');
@@ -160,10 +159,10 @@ function FormError({result, intent}: {result?: ActionResult; intent: string}) {
 }
 
 /**
- * "Order more": a new order of its own, through the shop's cart. The picked items go in the cart with the cart
- * attribute "Ship with #<n>"; the customer pays them at checkout and can then ask to ship both together.
+ * "Order more": a new order of its own through the shop's cart, with its own payment and shipping. Support can put
+ * both orders in one parcel when the customer asks.
  */
-function OrderMore({number, offered}: {number: string; offered: Offered}) {
+function OrderMore({offered, supportLink}: {offered: Offered; supportLink: string}) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const lines = Object.entries(qty)
     .filter(([, q]) => q > 0)
@@ -175,8 +174,7 @@ function OrderMore({number, offered}: {number: string; offered: Offered}) {
       <form method="post" action="/api/shopify/cart" className="details-toggle-body order-ss-form">
         <input type="hidden" name="intent" value="add" />
         <input type="hidden" name="lines" value={lines} />
-        <input type="hidden" name={SHIP_WITH_FIELD} value={`#${number}`} />
-        <p>This is a new order with its own payment. After paying, ask to ship it together with this one.</p>
+        <p>This is a new order with its own payment and shipping.</p>
         <ul className="order-ss-add">
           {offered.map((o) => (
             <li key={o.sku}>
@@ -199,13 +197,16 @@ function OrderMore({number, offered}: {number: string; offered: Offered}) {
         <button type="submit" className="account-hub-btn" disabled={!lines}>
           Go to the cart
         </button>
+        <p className="order-ss-note">
+          Want it in one parcel with this order? <Link to={supportLink}>Ask us through support</Link>.
+        </p>
       </form>
     </details>
   );
 }
 
 export default function AccountOrder() {
-  const {view, number, offered, others, done, notice} = useLoaderData<typeof loader>();
+  const {view, number, offered, done, notice} = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>() as ActionResult | undefined;
   const busy = useNavigation().state !== 'idle';
   const ticketLink = `/support?topic=order&order=${encodeURIComponent(`#${number}`)}`;
@@ -234,7 +235,6 @@ export default function AccountOrder() {
   const {order, allowed, requests, swap} = view;
   const a = order.ship_to;
   const kinds = REQUEST_KINDS.filter((k) => allowed[k]);
-  const together = orderNumber(order.ships_together);
   const banner = doneBanner(done.kind, done.status, done.repeat, done.id ? requests.find((r) => r.id === done.id) : undefined);
   const lineText = (l: (typeof order.lines)[number]) => `${l.quantity} x ${l.title}${l.variant ? `, ${l.variant}` : ''}`;
 
@@ -264,11 +264,6 @@ export default function AccountOrder() {
             {a.address2 ? `, ${a.address2}` : ''}, {a.zip} {a.city}, {a.country}
           </p>
         ) : null}
-        {together ? (
-          <p className="order-ss-note">
-            Ships together with <Link to={`/account/orders/${together}`}>order #{together}</Link>.
-          </p>
-        ) : null}
 
       </section>
 
@@ -281,6 +276,11 @@ export default function AccountOrder() {
                 <strong>{KIND_LABEL[r.kind] ?? r.kind}</strong>
                 <span className="account-hub-status">{STATUS_TEXT[r.status] ?? r.status}</span>
                 {r.note ? <span className="order-ss-note">{r.note}</span> : null}
+                {r.kind === 'withdrawal' && r.status === 'requested' ? (
+                  <span className="order-ss-note">
+                    {RETURN_STEPS} The return address is in our <Link to="/en/algemene-voorwaarden">terms</Link>.
+                  </span>
+                ) : null}
                 {r.ticket ? <Link to="/support/find">Ticket {r.ticket}</Link> : null}
                 {r.status === 'requested' ? (
                   <Form method="post" className="order-ss-inline">
@@ -347,34 +347,14 @@ export default function AccountOrder() {
           </details>
         ) : null}
 
-        {allowed.together && others.length ? (
-          <details className="details-toggle order-ss-action">
-            <summary className="details-toggle-summary">{KIND_LABEL.together}</summary>
-            <Form method="post" className="details-toggle-body order-ss-form">
-              <input type="hidden" name="intent" value="together" />
-              <p>Choose one of your other orders that has not shipped. We check whether both fit in one parcel and mail you.</p>
-              {others.map((n) => (
-                <label key={n} className="order-ss-radio">
-                  <input type="radio" name="order" value={n} required />
-                  Order #{n}
-                </label>
-              ))}
-              <FormError result={result} intent="together" />
-              <button type="submit" className="account-hub-btn" disabled={busy}>
-                Ask to ship together
-              </button>
-            </Form>
-          </details>
-        ) : null}
-
-        {offered.length ? <OrderMore number={number} offered={offered} /> : null}
+        {offered.length ? <OrderMore offered={offered} supportLink={ticketLink} /> : null}
 
         {allowed.swap ? (
           <details className="details-toggle order-ss-action">
             <summary className="details-toggle-summary">{KIND_LABEL.swap}</summary>
             <Form method="post" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="swap" />
-              <p>Only versions at the same price are shown. We check stock first and confirm by mail.</p>
+              <p>Only versions at the same price are shown. We check stock first; this page shows the outcome.</p>
               {order.lines
                 .filter((l) => (swap[l.id] ?? []).length)
                 .map((l) => (

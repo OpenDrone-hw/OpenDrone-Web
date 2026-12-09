@@ -247,21 +247,22 @@ Local development: with `ACCOUNTS_ENABLED=1`, `ACCOUNTS_TEST_IDP=1`, `PILOT_MAP_
 
 A signed-in customer manages an order at `/account/orders/<order number>` (Shopify-account mode; app mode keeps `/shop/order`). The incutec app owns every check and every change (its decision OSS). The Worker asks the app's customer API with the signed-in customer's email, as it does for invoices: `customer.order_view`, `customer.order_request`, `customer.order_request_update`, `customer.order_links`, `customer.order_link_start` and `customer.order_link_finish` (`app/lib/orders/self-service.ts`). The app checks that the order belongs to that email, or is linked to it. Any other order gets the same 404.
 
-The account page shows "Manage order" and the linked orders only while the app answers. That needs the same `APP_*` settings as invoices, plus `[customer_api] enabled` in the app.
+The account page shows "Manage order" and the linked orders only while the app answers. That needs the same `APP_*` settings as invoices, plus `[customer_api] enabled` in the app. The account lists the customer's 5 newest Shopify orders (the Admin API query asks for 5; "All orders and addresses" opens Shopify's own list) and, under them, every order linked from another email (`customer.order_links`). The /support FAQ entries about self-service (`faq_self_service` in `content/copy/support.json`, `app/lib/support/faq.ts`) show only under the same gate; without it the FAQ points to a ticket.
+
+The page offers a form only for the kinds the app's `allowed` lists as true; a kind it does not list is never shown.
 
 | Request | Allowed when | What happens |
 | --- | --- | --- |
 | Change the shipping address | unshipped, no label booked, same country | the app writes it at once; when it cannot, it becomes a founder card |
-| Ship with another order | unshipped and not paired yet; the other order is one of the customer's unshipped orders in Shopify | a founder card; once approved the request is `applied`, the shipping of the newer order is refunded, and the view's `ships_together` names the other order |
 | Swap a version | paid and unshipped, same price | a founder card, then the app edits the order |
 | Cancel this preorder | paid, unshipped preorder | a founder card, then the app cancels and refunds in full to the original payment method |
-| Return within 14 days | 14 days from delivery (shipment plus 10 days when there is no delivery date) | a support ticket here, then a founder card for the refund once the return is in |
-| Warranty claim | within two years | a support ticket here with the fields and up to 5 photos |
+| Return within 14 days | 14 days from delivery (shipment plus 10 days when there is no delivery date) | a support ticket here (topic `withdrawal`), then a founder card for the refund once the return is in. The return steps stay on the banner and on the open request |
+| Warranty claim | within two years | a support ticket here (topic `warranty`) with the fields and up to 5 photos; the request closes once the ticket is recorded, its note names the ticket |
 | Paid with another email | any order | a 6-digit code goes to the order's email; entering it links the order |
 
-Order more is no request: while the order is unshipped (`allowed.address`) and the shop takes orders, the page puts the picked items in the shop's cart with the cart attribute `Ship with #<n>`. It is a new order with its own payment; after paying, the customer asks to ship both together.
+Order more is no request: while the order is unshipped (`allowed.address`) and the shop takes orders, the page puts the picked items in the shop's cart. It is a new order with its own payment and shipping. Under it, "Want it in one parcel with this order? Ask us through support." opens the support form with the order number.
 
-The app records every request with its status. It is idempotent: a double submit makes one request. Limits: 10 requests a day per customer, 3 a day per order and kind, 5 link codes a day, and each code allows 5 tries within 15 minutes. The customer can take back a request while it is still `requested`. A closed request never reopens.
+The app records every request with its status. It is idempotent: a double submit makes one request. Limits: 10 requests a day per customer, 3 a day per order and kind, 5 link codes a day, and each code allows 5 tries within 15 minutes. The customer can take back a request while it is still `requested`. Staff can close any request with a reason, which the customer reads as its note. A closed request never reopens. No text on the page promises a mail: the order page shows the outcome.
 
 | Worker side | Behaviour |
 | --- | --- |
@@ -270,5 +271,5 @@ The app records every request with its status. It is idempotent: a double submit
 | Order not imported yet | the page sends the Shopify order id (`order_id`) from the customer's own order list with `customer.order_view` and `customer.order_request`, so the app reads the order without waiting for its import. The app answers `not_ready` to the order's owner only (anyone else gets `not_found`); the page shows its detail, not a 404 |
 | App not answering | "The app cannot be reached right now. Try again in a minute." on the page and after any form, a withdrawal included; "already being handled" only for the app's `conflict` |
 | Rate limits of the app | `rate_limited` (reads 120 a minute, writes 30 a minute per customer) shows the app's detail, else "Too many requests. Wait a minute and try again." |
-| Support ticket | warranty claims and withdrawals open one ticket per request id: D1 `order_request_tickets` (migrations 0013 and 0014) fixes the ticket's ref for the request, and the ref is the ticket's primary key, so even two submits running at once make one ticket. A retry reuses it and only records it on the app again. The ticket is the signed-in customer's: the email counts as verified and the order as confirmed, a linked order included. When the ticket cannot be opened the form shows an error and claims nothing; the request stays with the app, and sending it again opens the ticket for the same request |
+| Support ticket | warranty claims and withdrawals open one ticket per request id: D1 `order_request_tickets` (migration 0013) fixes the ticket's ref for the request, and the ref is the ticket's primary key, so even two submits running at once make one ticket. A retry reuses it and only records it on the app again. The ticket is the signed-in customer's: the email counts as verified and the order as confirmed, a linked order included. When the ticket cannot be opened the form shows an error and claims nothing; the request stays with the app, and sending it again opens the ticket for the same request |
 | Link limits | 5 code requests and 10 code tries an hour, per signed-in customer and per order number (D1 `support_rate`, as the support doors), on top of the app's limits |
