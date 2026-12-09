@@ -67,12 +67,12 @@ import {
 import type {StoredAttachment, SupportStore, Ticket, TicketMessage, TicketStatus, TicketTopic} from './store.ts';
 import {newTicketRef, parseTicketRef, resumeUrl, signResumeToken} from './tokens.ts';
 import {FIND_MISS_CAPACITY, FIND_MISS_DRAIN_MS, orderGuessAllowed, recordOrderMiss} from './limits.ts';
-import {LIMITS, TOPIC_FIELDS, TOPICS, normalizeText} from './form.ts';
+import {ALL_TOPICS, LIMITS, TOPIC_FIELDS, TOPICS, normalizeText} from './form.ts';
 import {communityEnabled, crmEnabled, hasThread, type CrmFlagEnv} from './flags.ts';
 import {deleteTicketFiles, fileLine, isR2Attachment, storeFiles} from './files.ts';
 import {COMMUNITY_TOPICS, syncCommunity} from './community.ts';
 
-export {LIMITS, TOPIC_FIELDS, TOPICS, normalizeText};
+export {ALL_TOPICS, LIMITS, TOPIC_FIELDS, TOPICS, normalizeText};
 
 export type SupportEnv = DiscordEnv &
   CrmFlagEnv &
@@ -108,6 +108,7 @@ const TOPIC_LABEL: Record<TicketTopic, string> = {
   order: 'Order or preorder',
   product: 'Product or technical',
   warranty: 'Warranty or return',
+  withdrawal: 'Return within 14 days',
   other: 'Other',
 };
 
@@ -262,8 +263,8 @@ export function staffCard(opts: {
   const {env, ref, input, customer, order, earlier = []} = opts;
   const role = env.SUPPORT_MOD_ROLE_ID ? ` <@&${env.SUPPORT_MOD_ROLE_ID}>` : '';
   const lines = [
-    `**${ref}** · ${TOPIC_LABEL[input.topic]}${role}`,
-    `From **${escapeDiscord(firstName(input.name))}** · ${identityLine(customer, order ? order.name : null, Boolean(input.account))}`,
+    `**${ref}**, ${TOPIC_LABEL[input.topic]}${role}`,
+    `From **${escapeDiscord(firstName(input.name))}**, ${identityLine(customer, order ? order.name : null, Boolean(input.account))}`,
   ];
   if (!env.DISCORD_STAFF_METADATA_CHANNEL_ID) lines.push(`Email: ${escapeDiscord(input.email)}`);
   if (input.orderNumber) {
@@ -443,8 +444,8 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
       const id = await deps.discord.postToChannel(
         metaChannel,
         [
-          `**${ref}** · ${TOPIC_LABEL[input.topic]}`,
-          `${escapeDiscord(cleanText(input.name))} <${escapeDiscord(input.email)}> · ${input.account ? 'signed in, email verified' : order ? `email and order ${order.name} match (not proof of identity)` : 'email not verified'}`,
+          `**${ref}**, ${TOPIC_LABEL[input.topic]}`,
+          `${escapeDiscord(cleanText(input.name))} <${escapeDiscord(input.email)}>, ${input.account ? 'signed in, email verified' : order ? `email and order ${order.name} match (not proof of identity)` : 'email not verified'}`,
           customerId ? `Shopify: ${customerAdminUrl(deps.env, customerId) ?? customerId}` : `Shopify: ${customer.match}`,
           `Thread: ${threadUrl(deps.env, threadId)}`,
         ].join('\n'),

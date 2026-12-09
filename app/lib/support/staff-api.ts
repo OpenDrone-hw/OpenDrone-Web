@@ -13,7 +13,7 @@ import {authenticateStaff, type StaffAuthEnv} from './staff-auth.ts';
 import {PRIORITIES, type Priority, type ReplyKey, type Route, type Ticket, type TicketFilter, type TicketMessage, type TicketStatus} from './store.ts';
 import {supportDeps, supportReady, type SupportWorkerEnv} from './server.ts';
 import {parseTicketRef} from './tokens.ts';
-import {TOPICS, normalizeText, sendConfirmation, type Deps} from './tickets.ts';
+import {ALL_TOPICS, normalizeText, sendConfirmation, type Deps} from './tickets.ts';
 import {extractAttachments} from './uploads.ts';
 
 export const STAFF_BASE = '/api/staff/support';
@@ -111,7 +111,7 @@ function filterOf(q: URLSearchParams): TicketFilter {
   const priority = q.get('priority');
   if (PRIORITIES.includes(priority as Priority)) f.priority = priority as Priority;
   const topic = q.get('topic');
-  if (TOPICS.includes(topic as (typeof TOPICS)[number])) f.topic = topic as TicketFilter['topic'];
+  if (ALL_TOPICS.includes(topic as (typeof ALL_TOPICS)[number])) f.topic = topic as TicketFilter['topic'];
   const tag = q.get('tag')?.trim().toLowerCase();
   if (tag && tag.length <= 30) f.tag = tag;
   const text = q.get('q')?.trim();

@@ -270,7 +270,7 @@ describe('createTicket', {skip}, () => {
     const t = await createTicket(deps, input());
     assert.doesNotMatch(discord.threads.get(t.threadId)!.messages[0]!.content, /jan@example.com/);
     assert.equal(discord.channelPosts.length, 1);
-    assert.match(plain(discord.channelPosts[0]!.content), /<jan@example.com> · email and order #1042 match \(not proof of identity\)/);
+    assert.match(plain(discord.channelPosts[0]!.content), /<jan@example.com>, email and order #1042 match \(not proof of identity\)/);
     assert.match(discord.channelPosts[0]!.content, /admin\.shopify\.com\/store\/opendrone-test\/customers\/1/);
   });
 
