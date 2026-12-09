@@ -230,7 +230,7 @@ function orderLine(o: OrderSummary): string {
 function identityLine(customer: CustomerContext, verifiedBy: string | null, signedIn = false): string {
   if (signedIn) {
     const who = customer.match === 'matched' ? `Shopify customer, ${customer.ordersCount} order${customer.ordersCount === 1 ? '' : 's'}` : 'Shopify customer account';
-    return `signed in, email verified by the customer account${verifiedBy ? ` · order ${verifiedBy} confirmed for this account` : ''} · ${who}`;
+    return `signed in, email verified by the customer account${verifiedBy ? `, order ${verifiedBy} confirmed for this account` : ''} (${who})`;
   }
   if (verifiedBy) {
     const who =
