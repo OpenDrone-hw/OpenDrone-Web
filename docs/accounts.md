@@ -250,12 +250,14 @@ The account page shows "Manage order" and the linked orders only while the app a
 | Request | Allowed when | What happens |
 | --- | --- | --- |
 | Change the shipping address | unshipped, no label booked, same country | the app writes it at once; when it cannot, it becomes a founder card |
-| Add items | paid and unshipped, no other add open | the app adds the lines to this order; Shopify mails the edited order and a payment request for the balance. The request stays `requested` until paid (then `applied`); unpaid after 7 days the items are removed again (`failed`) |
+| Ship with another order | unshipped and not paired yet; the other order is one of the customer's unshipped orders in Shopify | a founder card; once approved the request is `applied`, the shipping of the newer order is refunded, and the view's `ships_together` names the other order |
 | Swap a version | paid and unshipped, same price | a founder card, then the app edits the order |
 | Cancel this preorder | paid, unshipped preorder | a founder card, then the app cancels and refunds in full to the original payment method |
 | Return within 14 days | 14 days from delivery (shipment plus 10 days when there is no delivery date) | a support ticket here, then a founder card for the refund once the return is in |
 | Warranty claim | within two years | a support ticket here with the fields and up to 5 photos |
 | Paid with another email | any order | a 6-digit code goes to the order's email; entering it links the order |
+
+Order more is no request: while the order is unshipped (`allowed.address`) and the shop takes orders, the page puts the picked items in the shop's cart with the cart attribute `Ship with #<n>`. It is a new order with its own payment; after paying, the customer asks to ship both together.
 
 The app records every request with its status. It is idempotent: a double submit makes one request. Limits: 10 requests a day per customer, 3 a day per order and kind, 5 link codes a day, and each code allows 5 tries within 15 minutes. The customer can take back a request while it is still `requested`. A closed request never reopens.
 
@@ -263,8 +265,8 @@ The app records every request with its status. It is idempotent: a double submit
 | --- | --- |
 | Timeouts | 10 s for reads (`customer.order_view`, `customer.order_links`), 30 s for writes (the app writes to Shopify) |
 | Banner after a form | the request's note from the app, as it is; without a note, a text per kind and status (`requested`, `applied`, `failed`, `rejected`, `withdrawn`). `repeat` says the request was already sent and shows its status. The redirect's query only picks the copy |
-| Order not imported yet | the app answers `not_ready` to the order's owner only (anyone else gets `not_found`); the page shows its detail, not a 404 |
+| Order not imported yet | the page sends the Shopify order id (`order_id`) from the customer's own order list with `customer.order_view` and `customer.order_request`, so the app reads the order without waiting for its import. The app answers `not_ready` to the order's owner only (anyone else gets `not_found`); the page shows its detail, not a 404 |
 | App not answering | "The app cannot be reached right now. Try again in a minute." on the page and after any form, a withdrawal included; "already being handled" only for the app's `conflict` |
-| Rate limits of the app | `rate_limited` (30 calls a minute per customer) shows the app's detail |
+| Rate limits of the app | `rate_limited` (reads 120 a minute, writes 30 a minute per customer) shows the app's detail, else "Too many requests. Wait a minute and try again." |
 | Support ticket | warranty claims and withdrawals open one ticket per request id: D1 `order_request_tickets` (migrations 0013 and 0014) fixes the ticket's ref for the request, and the ref is the ticket's primary key, so even two submits running at once make one ticket. A retry reuses it and only records it on the app again |
 | Link limits | 5 code requests and 10 code tries an hour, per signed-in customer and per order number (D1 `support_rate`, as the support doors), on top of the app's limits |

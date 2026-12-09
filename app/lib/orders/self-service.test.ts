@@ -15,6 +15,7 @@ import {
   startLink,
   ticketFor,
   timeoutFor,
+  togetherChoices,
   updateRequest,
   viewOrder,
   type OrderRequest,
@@ -57,7 +58,7 @@ const VIEW: OrderView = {
     lines: [{id: 'L1', variant_id: 'V1', title: 'OpenRX', variant: 'Mono', sku: 'OPENRX-MONO', quantity: 2, unit_minor: 1680}],
     ship_to: {first_name: 'Jane', last_name: 'Doe', company: '', address1: 'Main Street 1', address2: '', zip: '3000', city: 'Leuven', province: '', country: 'BE', phone: ''},
   },
-  allowed: {address: true, add: true, swap: false, cancel: true, withdrawal: false, warranty: false},
+  allowed: {address: true, together: true, swap: false, cancel: true, withdrawal: false, warranty: false},
   requests: [],
   swap: {},
 };
@@ -113,11 +114,12 @@ describe('order self-service through the app', () => {
     f.set('city', 'Brussels');
     const address = payloadFrom('address', f, VIEW, []);
     assert.deepEqual([address?.first_name, address?.last_name, address?.country], ['Jane', 'van Doe', 'BE']);
-    const add = new FormData();
-    add.set('qty:ESC', '2');
-    add.set('qty:STRAP', '0');
-    add.set('qty:NOT-OFFERED', '5');
-    assert.deepEqual(payloadFrom('add', add, VIEW, ['ESC', 'STRAP']), {items: [{sku: 'ESC', quantity: 2}]});
+    // Ship together: only one of the customer's other open orders; anything else goes empty (the app refuses it).
+    const together = new FormData();
+    together.set('order', '1601');
+    assert.deepEqual(payloadFrom('together', together, VIEW, ['1601', '1602']), {order: '#1601'});
+    together.set('order', '1700');
+    assert.deepEqual(payloadFrom('together', together, VIEW, ['1601']), {order: ''});
     const swap = new FormData();
     swap.set('swapChoice', 'L1::V2');
     assert.deepEqual(payloadFrom('swap', swap, VIEW, []), {line: 'L1', variant: 'V2'});
@@ -154,6 +156,8 @@ describe('order self-service through the app', () => {
     assert.ok(!out.ok && out.code === 'not_ready' && out.message === detail);
     const bare = await sendRequest(ENV, 'jane@example.org', '1600', 'address', {}, app(() => ({ok: false, error: {code: 'not_ready'}})));
     assert.ok(!bare.ok && bare.code === 'not_ready' && bare.message.includes('not in our system yet'));
+    const limited = await sendRequest(ENV, 'jane@example.org', '1600', 'address', {}, app(() => ({ok: false, error: {code: 'rate_limited'}})));
+    assert.ok(!limited.ok && limited.message === 'Too many requests. Wait a minute and try again.');
   });
 
   it('says what really happened after a form: the request status and note, not the kind alone', () => {
@@ -163,14 +167,14 @@ describe('order self-service through the app', () => {
     const failed = doneBanner('address', 'applied', false, {status: 'failed', note: 'Shopify did not take the address. Try again later.'});
     assert.equal(failed, 'Shopify did not take the address. Try again later.');
     assert.equal(doneBanner('cancel', 'rejected', false, {status: 'rejected', note: 'This order has shipped.'}), 'This order has shipped.');
-    const added = 'Added. Pay the balance of EUR 19.95 with the link in your mail. Unpaid after 7 days, the items are removed again.';
-    assert.equal(doneBanner('add', 'requested', false, {status: 'requested', note: added}), added);
-    // Without a note, the kind's text: an add is on this order, not a second order.
-    const addText = doneBanner('add', 'requested', false, {status: 'requested', note: ''}) ?? '';
-    assert.match(addText, /added to this order/);
-    assert.doesNotMatch(addText, /second order/);
+    const declined = 'Not possible: both orders are already packed.';
+    assert.equal(doneBanner('together', 'rejected', false, {status: 'rejected', note: declined}), declined);
+    // A rejection without a note promises no mail.
+    assert.doesNotMatch(doneBanner('together', 'rejected', false, {status: 'rejected', note: ''}) ?? '', /mail/);
+    assert.match(doneBanner('together', 'requested', false) ?? '', /one parcel/);
+    assert.equal(doneBanner('add', 'requested', false), null);
     assert.match(doneBanner('swap', 'failed', false) ?? '', /did not go through\. Try again/);
-    assert.equal(doneBanner('add', 'withdrawn', false), 'This request is taken back.');
+    assert.equal(doneBanner('together', 'withdrawn', false), 'This request is taken back.');
     assert.equal(doneBanner('address', 'requested', true, {status: 'applied', note: ''}), 'You already sent this request. Status: Done.');
     assert.equal(doneBanner('cancel', 'rejected', true, {status: 'rejected', note: 'Already shipped.'}), 'You already sent this request. Status: Not possible. Already shipped.');
     // The query only picks copy: nonsense gives the plain text or nothing.
@@ -286,4 +290,23 @@ describe('order self-service through the app', () => {
     assert.equal(await linkAllowed(store, 's', 'finish', 'limit-h@example.org', '2005', now + 3_600_001), true);
   });
 
+
+  it('sends the Shopify order id when the page has it, and offers only other unshipped orders to ship together', async () => {
+    const calls: Call[] = [];
+    const fetcher = app(() => ({ok: true, data: VIEW}), calls);
+    await viewOrder(ENV, 'jane@example.org', '1432', fetcher, 'gid://shopify/Order/100');
+    await viewOrder(ENV, 'jane@example.org', '1432', fetcher);
+    await sendRequest(ENV, 'jane@example.org', '1432', 'together', {order: '#1601'}, fetcher, 'gid://shopify/Order/100');
+    assert.equal(calls[0]!.body.order_id, 'gid://shopify/Order/100');
+    assert.equal('order_id' in calls[1]!.body, false);
+    assert.deepEqual(calls[2]!.body, {project: 'opendrone', email: 'jane@example.org', number: '1432', kind: 'together', payload: {order: '#1601'}, order_id: 'gid://shopify/Order/100'});
+    const orders = [
+      {name: '#1432', cancelled: false, fulfillmentStatus: 'UNFULFILLED'},
+      {name: '#1601', cancelled: false, fulfillmentStatus: 'UNFULFILLED'},
+      {name: '#1602', cancelled: true, fulfillmentStatus: 'UNFULFILLED'},
+      {name: '#1603', cancelled: false, fulfillmentStatus: 'FULFILLED'},
+      {name: '#1604', cancelled: false, fulfillmentStatus: 'ON_HOLD'},
+    ];
+    assert.deepEqual(togetherChoices(orders, '1432'), ['1601', '1604']);
+  });
 });

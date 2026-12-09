@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {data, Form, Link, redirect, useActionData, useLoaderData, useNavigation} from 'react-router';
 import type {Route} from './+types/account.orders.$order';
 import {accountHeaders, accountsEnabled, redirectTo, sameOrigin} from '~/lib/accounts/config';
@@ -5,6 +6,10 @@ import {clearSessionCookie, hasSessionCookie, readSession} from '~/lib/accounts/
 import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appCommerceEnabled} from '~/lib/commerce/app-api';
 import {sessionEmail} from '~/lib/commerce/customer-invoices';
+import {readCustomerAccount} from '~/lib/accounts/customer-shopify';
+import {CAMPAIGN} from '~/lib/catalog-client';
+import {preorderView, catalogHasPreorders} from '~/lib/catalog';
+import {SHIP_WITH_FIELD, checkoutOpen, isBuyNowOnly} from '~/lib/shopify-cart-action';
 import {
   KIND_LABEL,
   REQUEST_KINDS,
@@ -13,6 +18,7 @@ import {
   orderNumber,
   payloadFrom,
   sendRequest,
+  togetherChoices,
   ticketFor,
   updateRequest,
   viewOrder,
@@ -31,8 +37,11 @@ import '../styles/routes/account.css';
  */
 
 type Offered = Array<{sku: string; title: string; price: number; currency: string}>;
-/** `notice`: why there is no view the customer may read (the app has not imported the order yet). */
-type Loaded = {view: OrderView | null; number: string; offered: Offered; notice: string | null};
+/**
+ * `notice`: why there is no view the customer may read (not imported yet, too many calls). `offered`: what "Order more"
+ * can put in the cart. `others`: the customer's other unshipped orders, for "Ship with another order".
+ */
+type Loaded = {view: OrderView | null; number: string; offered: Offered; others: string[]; notice: string | null};
 
 async function load(request: Request, context: Route.LoaderArgs['context'], param: string) {
   const {env, catalog} = context;
@@ -49,23 +58,30 @@ async function load(request: Request, context: Route.LoaderArgs['context'], para
   if (!number) throw notFound();
   const email = await sessionEmail(request, env);
   if (!email) throw redirect(`/account/login?return_to=${encodeURIComponent(`/account/orders/${number}`)}`);
-  const out = await viewOrder(env, email, number);
+  // The customer's own Shopify order list (the newest few): the order's id for the app, and the other open orders.
+  const account = await readCustomerAccount(env, session.shopifyGid, CAMPAIGN).catch(() => null);
+  const orderId = account?.orders.find((o) => orderNumber(o.name) === number)?.id ?? '';
+  const out = await viewOrder(env, email, number, fetch, orderId);
   // Unknown and foreign orders answer the same 404; an app that cannot be reached shows the page without actions.
   if (!out.ok && out.code === 'not_found') throw notFound();
   const view = out.ok ? out.data : null;
   // Not imported yet, or too many calls: the app's own words. Anything else: the page without actions.
   const notice = !out.ok && (out.code === 'not_ready' || out.code === 'rate_limited') ? out.message : null;
   const reason = out.ok ? '' : out.message;
+  const others = view?.allowed.together ? togetherChoices(account?.orders ?? [], number) : [];
+  // "Order more": while the order has not shipped and the shop takes orders. What the cart's add takes: no sold-out
+  // variant, and no buy-now-only board while preorders run.
   let offered: Offered = [];
-  if (view?.allowed.add) {
+  if (view?.allowed.address && checkoutOpen(env)) {
     const c = await catalog.forBuyer().catch(() => null);
+    const preorders = c ? catalogHasPreorders(c) : false;
     offered = (c?.products ?? []).flatMap((p) =>
       p.variants
-        .filter((v) => v.availability !== 'sold_out' && v.sku)
+        .filter((v) => v.availability !== 'sold_out' && v.sku && !(preorders && isBuyNowOnly(preorderView(v) ?? v)))
         .map((v) => ({sku: v.sku, title: v.title && v.title !== 'Default Title' ? `${p.title}, ${v.title}` : p.title, price: v.price, currency: v.currency})),
     );
   }
-  return {session, email, reason, loaded: {view, number, offered, notice} satisfies Loaded};
+  return {session, email, reason, orderId, loaded: {view, number, offered, others, notice} satisfies Loaded};
 }
 
 export async function loader({request, context, params}: Route.LoaderArgs) {
@@ -85,8 +101,8 @@ const httpStatus = (code: string) => (code === 'invalid' ? 400 : code === 'not_f
 export async function action({request, context, params}: Route.ActionArgs) {
   const {env} = context;
   if (request.method !== 'POST' || !sameOrigin(request)) return new Response('Forbidden', {status: 403, headers: accountHeaders()});
-  const {email, reason, loaded} = await load(request, context, params.order);
-  const {view, number, offered} = loaded;
+  const {email, reason, orderId, loaded} = await load(request, context, params.order);
+  const {view, number, others} = loaded;
   const back = (done: string, request?: {id: string; status: string}, repeat = false) => {
     const q = new URLSearchParams({done});
     if (request) {
@@ -108,14 +124,14 @@ export async function action({request, context, params}: Route.ActionArgs) {
   }
   if (!(REQUEST_KINDS as readonly string[]).includes(intent)) return new Response('Bad Request', {status: 400, headers: accountHeaders()});
   const kind = intent as RequestKind;
-  const payload = payloadFrom(kind, form, view, offered.map((o) => o.sku))!;
+  const payload = payloadFrom(kind, form, view, others)!;
   let files: Awaited<ReturnType<typeof extractAttachments>> | null = null;
   if (kind === 'warranty') {
     files = await extractAttachments(form, 'photos');
     if (!files.ok) return data<ActionResult>({intent, error: `Photo ${files.file ?? ''} could not be used (${files.problem}).`.replace('  ', ' ')}, {status: 400});
     payload.photos = files.files.length;
   }
-  const out = await sendRequest(env, email, number, kind, payload);
+  const out = await sendRequest(env, email, number, kind, payload, fetch, orderId);
   if (!out.ok) {
     return data<ActionResult>({intent, error: out.message}, {status: httpStatus(out.code)});
   }
@@ -141,8 +157,53 @@ function FormError({result, intent}: {result?: ActionResult; intent: string}) {
   ) : null;
 }
 
+/**
+ * "Order more": a new order of its own, through the shop's cart. The picked items go in the cart with the cart
+ * attribute "Ship with #<n>"; the customer pays them at checkout and can then ask to ship both together.
+ */
+function OrderMore({number, offered}: {number: string; offered: Offered}) {
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const lines = Object.entries(qty)
+    .filter(([, q]) => q > 0)
+    .map(([sku, q]) => `${sku}:${q}`)
+    .join(',');
+  return (
+    <details className="details-toggle order-ss-action">
+      <summary className="details-toggle-summary">Order more</summary>
+      <form method="post" action="/api/shopify/cart" className="details-toggle-body order-ss-form">
+        <input type="hidden" name="intent" value="add" />
+        <input type="hidden" name="lines" value={lines} />
+        <input type="hidden" name={SHIP_WITH_FIELD} value={`#${number}`} />
+        <p>This is a new order with its own payment. After paying, ask to ship it together with this one.</p>
+        <ul className="order-ss-add">
+          {offered.map((o) => (
+            <li key={o.sku}>
+              <label>
+                <span>{o.title}</span>
+                <span className="order-ss-price">{new Intl.NumberFormat('en-IE', {style: 'currency', currency: o.currency}).format(o.price)}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  defaultValue={0}
+                  inputMode="numeric"
+                  aria-label={`Quantity of ${o.title}`}
+                  onChange={(e) => setQty((q) => ({...q, [o.sku]: Math.max(0, Math.min(10, Math.trunc(Number(e.target.value) || 0)))}))}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+        <button type="submit" className="account-hub-btn" disabled={!lines}>
+          Go to the cart
+        </button>
+      </form>
+    </details>
+  );
+}
+
 export default function AccountOrder() {
-  const {view, number, offered, done, notice} = useLoaderData<typeof loader>();
+  const {view, number, offered, others, done, notice} = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>() as ActionResult | undefined;
   const busy = useNavigation().state !== 'idle';
   const ticketLink = `/support?topic=order&order=${encodeURIComponent(`#${number}`)}`;
@@ -161,7 +222,7 @@ export default function AccountOrder() {
             </p>
           ) : (
             <p className="account-dashboard-card-lede">
-              Changes to this order cannot be made online right now. Try again later, or <Link to={ticketLink}>open a support ticket</Link>.
+              You cannot change this order online right now. Try again later, or <Link to={ticketLink}>open a support ticket</Link>.
             </p>
           )}
         </section>
@@ -171,6 +232,7 @@ export default function AccountOrder() {
   const {order, allowed, requests, swap} = view;
   const a = order.ship_to;
   const kinds = REQUEST_KINDS.filter((k) => allowed[k]);
+  const together = orderNumber(order.ships_together);
   const banner = doneBanner(done.kind, done.status, done.repeat, done.id ? requests.find((r) => r.id === done.id) : undefined);
   const lineText = (l: (typeof order.lines)[number]) => `${l.quantity} x ${l.title}${l.variant ? `, ${l.variant}` : ''}`;
 
@@ -198,6 +260,11 @@ export default function AccountOrder() {
           <p className="order-ss-address">
             Ships to {[a.first_name, a.last_name].filter(Boolean).join(' ')}, {a.address1}
             {a.address2 ? `, ${a.address2}` : ''}, {a.zip} {a.city}, {a.country}
+          </p>
+        ) : null}
+        {together ? (
+          <p className="order-ss-note">
+            Ships together with <Link to={`/account/orders/${together}`}>order #{together}</Link>.
           </p>
         ) : null}
 
@@ -232,7 +299,7 @@ export default function AccountOrder() {
         <h2 className="account-hub-panel-title">Change this order</h2>
         {kinds.length === 0 ? (
           <p className="account-dashboard-card-lede">
-            Nothing can be changed on this order here right now. For anything else, <Link to={ticketLink}>open a support ticket</Link>.
+            Nothing on this order can be changed here. For anything else, <Link to={ticketLink}>open a support ticket</Link>.
           </p>
         ) : null}
 
@@ -241,7 +308,7 @@ export default function AccountOrder() {
             <summary className="details-toggle-summary">{KIND_LABEL.address}</summary>
             <Form method="post" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="address" />
-              <p>The new address has to be in the same country, so price, shipping and VAT stay the same.</p>
+              <p>The new address must be in the same country. Price, shipping and VAT stay the same.</p>
               <label>
                 Full name
                 <input name="name" required maxLength={120} defaultValue={[a.first_name, a.last_name].filter(Boolean).join(' ')} autoComplete="name" />
@@ -278,40 +345,34 @@ export default function AccountOrder() {
           </details>
         ) : null}
 
-        {allowed.add && offered.length ? (
+        {allowed.together && others.length ? (
           <details className="details-toggle order-ss-action">
-            <summary className="details-toggle-summary">{KIND_LABEL.add}</summary>
+            <summary className="details-toggle-summary">{KIND_LABEL.together}</summary>
             <Form method="post" className="details-toggle-body order-ss-form">
-              <input type="hidden" name="intent" value="add" />
-              <p>
-                The items are added to this order at today&rsquo;s price. You get the updated order and a link to pay the balance by mail. Unpaid after
-                7 days, the items are removed again.
-              </p>
-              <ul className="order-ss-add">
-                {offered.map((o) => (
-                  <li key={o.sku}>
-                    <label>
-                      <span>{o.title}</span>
-                      <span className="order-ss-price">{new Intl.NumberFormat('en-IE', {style: 'currency', currency: o.currency}).format(o.price)}</span>
-                      <input type="number" name={`qty:${o.sku}`} min={0} max={10} defaultValue={0} inputMode="numeric" aria-label={`Quantity of ${o.title}`} />
-                    </label>
-                  </li>
-                ))}
-              </ul>
-              <FormError result={result} intent="add" />
+              <input type="hidden" name="intent" value="together" />
+              <p>Choose one of your other orders that has not shipped. We check whether both fit in one parcel and mail you.</p>
+              {others.map((n) => (
+                <label key={n} className="order-ss-radio">
+                  <input type="radio" name="order" value={n} required />
+                  Order #{n}
+                </label>
+              ))}
+              <FormError result={result} intent="together" />
               <button type="submit" className="account-hub-btn" disabled={busy}>
-                Add to my order
+                Ask to ship together
               </button>
             </Form>
           </details>
         ) : null}
+
+        {offered.length ? <OrderMore number={number} offered={offered} /> : null}
 
         {allowed.swap ? (
           <details className="details-toggle order-ss-action">
             <summary className="details-toggle-summary">{KIND_LABEL.swap}</summary>
             <Form method="post" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="swap" />
-              <p>We check stock and batch first and confirm by mail. Only versions at the same price are shown.</p>
+              <p>Only versions at the same price are shown. We check stock first and confirm by mail.</p>
               {order.lines
                 .filter((l) => (swap[l.id] ?? []).length)
                 .map((l) => (
@@ -342,8 +403,8 @@ export default function AccountOrder() {
             <Form method="post" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="cancel" />
               <p>
-                We cancel the order and refund {money(order.total_minor, order.currency)} to {order.payment_method || 'the way you paid'}. Our team checks
-                the refund first; it usually arrives within a few working days.
+                We cancel the order and refund {money(order.total_minor, order.currency)} to {order.payment_method || 'the way you paid'}. We check the
+                refund first. It usually arrives within a few working days.
               </p>
               <label>
                 Reason (optional)
@@ -370,16 +431,16 @@ export default function AccountOrder() {
                 </label>
               ))}
               <label>
-                Remarks (optional)
+                Anything to add (optional)
                 <textarea name="remarks" maxLength={1000} rows={3} />
               </label>
               <p className="order-ss-note">
-                After you send this: pack the items, send them to the return address in the <Link to="/en/algemene-voorwaarden">terms</Link> and keep the
-                proof of shipping. We refund within 14 days of getting the parcel or that proof.
+                Then pack the items, send them to the return address in the <Link to="/en/algemene-voorwaarden">terms</Link>, and keep the proof of
+                shipping. We refund within 14 days of receiving the parcel or that proof.
               </p>
               <FormError result={result} intent="withdrawal" />
               <button type="submit" className="account-hub-btn" disabled={busy}>
-                Send my withdrawal
+                Send my return
               </button>
             </Form>
           </details>

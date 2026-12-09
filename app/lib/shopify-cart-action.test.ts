@@ -330,6 +330,31 @@ describe('Shopify cart action: add', () => {
     assert.equal(calls, 0);
   });
 
+  it('names the order a new order ships with, keeping the attributes the cart already has', async () => {
+    let written: unknown;
+    await handleShopifyCartAction(
+      request({lines: 'OPENRX-LITE:1', ship_with: '#1432'}), ENABLED_ENV, {
+        fetchCatalog: async () => CATALOG,
+        getCartId: () => 'cart-a',
+        getCart: async () => cart([], 'cart-a'),
+        addCartLines: async () => ({...cart([line()], 'cart-a'), attributes: [{key: '_landing', value: '/x'}, {key: 'Ship with', value: '#1000'}]}),
+        setAttributes: async (id, attributes) => { written = {id, attributes}; },
+        ...MUST_NOT,
+      },
+    );
+    assert.deepEqual(written, {id: 'cart-a', attributes: [{key: '_landing', value: '/x'}, {key: 'Ship with', value: '#1432'}]});
+    // Anything but an order number is ignored.
+    let calls = 0;
+    await handleShopifyCartAction(
+      request({sku: 'OPENRX-LITE', qty: '1', ship_with: '1432; drop'}), ENABLED_ENV, {
+        fetchCatalog: async () => CATALOG,
+        createCart: async () => cart(),
+        setAttributes: async () => { calls += 1; },
+      },
+    );
+    assert.equal(calls, 0);
+  });
+
   it('enforces the cumulative per-SKU quantity limit', async () => {
     const response = await thrownResponse(handleShopifyCartAction(
       request({sku: 'OPENRX-LITE', qty: '2'}), ENABLED_ENV, {

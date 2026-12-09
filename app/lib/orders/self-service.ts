@@ -19,7 +19,7 @@ import type {OutboundFile} from '../support/discord.ts';
 
 export type OrdersEnv = CustomerInvoiceEnv;
 
-export const REQUEST_KINDS = ['address', 'add', 'swap', 'cancel', 'withdrawal', 'warranty'] as const;
+export const REQUEST_KINDS = ['address', 'together', 'swap', 'cancel', 'withdrawal', 'warranty'] as const;
 export type RequestKind = (typeof REQUEST_KINDS)[number];
 export type RequestStatus = 'requested' | 'applied' | 'rejected' | 'failed' | 'withdrawn';
 
@@ -48,6 +48,8 @@ export type ViewOrder = {
   linked: boolean;
   lines: OrderLine[];
   ship_to: ShipTo;
+  /** "#1601" once this order ships in one parcel with order #1601; "" or absent otherwise. */
+  ships_together?: string;
 };
 export type OrderRequest = {id: string; kind: RequestKind; status: RequestStatus; note: string; ticket: string; at: string; updated_at: string};
 export type OrderView = {
@@ -59,7 +61,7 @@ export type OrderView = {
 
 export const KIND_LABEL: Record<RequestKind, string> = {
   address: 'Change the shipping address',
-  add: 'Add items',
+  together: 'Ship with another order',
   swap: 'Swap a version',
   cancel: 'Cancel this preorder',
   withdrawal: 'Return within 14 days',
@@ -67,7 +69,7 @@ export const KIND_LABEL: Record<RequestKind, string> = {
 };
 
 export const STATUS_TEXT: Record<RequestStatus, string> = {
-  requested: 'Received, we are on it',
+  requested: 'Received',
   applied: 'Done',
   rejected: 'Not possible',
   failed: 'Did not work',
@@ -76,27 +78,27 @@ export const STATUS_TEXT: Record<RequestStatus, string> = {
 
 /** What "we have it" means per kind, while the request waits on the team (status requested). */
 const REQUESTED_TEXT: Record<RequestKind, string> = {
-  cancel: 'We have your cancellation. The refund goes back the way you paid once we have checked it; you get a mail.',
-  address: 'We have your new address. See the request below.',
-  swap: 'We have your swap request. We check stock and batch and let you know by mail.',
-  add: 'The items are added to this order. Pay the balance with the link in your mail; unpaid after 7 days, they are removed again.',
-  withdrawal: 'We have your withdrawal. Send the items back as described below; the refund follows once the parcel is back.',
-  warranty: 'We have your warranty claim. Our team answers on the support ticket we opened for you.',
+  cancel: 'We have your cancellation. We check it, then refund the way you paid. You get a mail.',
+  address: 'We have your new address.',
+  swap: 'We have your swap request. We check stock and mail you.',
+  together: 'We have your request. We check whether both orders fit in one parcel and mail you.',
+  withdrawal: 'We have your return. Send the items back as described below. The refund follows once the parcel is back.',
+  warranty: 'We have your warranty claim. We answer on the support ticket we opened for you.',
 };
 
 const APPLIED_TEXT: Record<RequestKind, string> = {
-  cancel: 'Your preorder is cancelled. The refund goes back the way you paid; you get a mail.',
+  cancel: 'Your preorder is cancelled. The refund goes back the way you paid.',
   address: 'Your new address is saved.',
   swap: 'Your swap is done.',
-  add: 'The added items are paid and ship with this order.',
-  withdrawal: 'Your withdrawal is done.',
+  together: 'These orders ship together.',
+  withdrawal: 'Your return is done.',
   warranty: 'Your warranty claim is done.',
 };
 
 const OTHER_DONE: Record<string, string> = {
   withdrawn: 'Your request is taken back.',
   linked: 'This order is now in your account.',
-  'too-late': 'This request is already being handled and cannot be taken back any more.',
+  'too-late': 'This request is already being handled. It can no longer be taken back.',
 };
 
 const isKind = (v: string): v is RequestKind => (REQUEST_KINDS as readonly string[]).includes(v);
@@ -138,6 +140,20 @@ export function orderNumber(raw: string | null | undefined): string | null {
   return /^\d{3,10}$/.test(n) ? n : null;
 }
 
+/** Shopify's fulfilment states of an order that has not started shipping. */
+const UNSHIPPED = new Set(['UNFULFILLED', 'ON_HOLD', 'SCHEDULED', 'PENDING_FULFILLMENT', 'OPEN']);
+
+/**
+ * The customer's other orders that could ship in one parcel with this one: not cancelled, not shipped, from their
+ * Shopify order list (the newest few). Numbers without "#".
+ */
+export function togetherChoices(orders: ReadonlyArray<{name: string; cancelled: boolean; fulfillmentStatus: string | null}>, number: string): string[] {
+  return orders
+    .filter((o) => !o.cancelled && UNSHIPPED.has(o.fulfillmentStatus ?? ''))
+    .map((o) => orderNumber(o.name))
+    .filter((n): n is string => n !== null && n !== number);
+}
+
 /** The answer of an app call: data, a refusal the customer may read, or unavailable (features hidden). */
 export type AppAnswer<T> = {ok: true; data: T} | {ok: false; code: string; message: string; field?: string};
 
@@ -146,6 +162,7 @@ const CUSTOMER_CODES = new Set(['invalid', 'conflict', 'rate_limited', 'not_read
 const UNAVAILABLE = 'This cannot be done online right now. Try again in a minute, or open a support ticket.';
 /** The app did not answer (network, timeout, an error page). */
 export const UNREACHABLE = 'The app cannot be reached right now. Try again in a minute.';
+export const RATE_LIMITED = 'Too many requests. Wait a minute and try again.';
 export const NOT_READY = 'This order is not in our system yet. Try again in a few minutes.';
 
 /** The operations that change something: the app writes them to Shopify, which can take longer than a read. */
@@ -160,7 +177,7 @@ async function call<T>(env: OrdersEnv, op: string, args: Record<string, unknown>
     const err = (out.error ?? {}) as {code?: string; detail?: string; field?: string};
     const code = err.code ?? 'error';
     if (code === 'not_found') return {ok: false, code, message: 'Not found'};
-    if (CUSTOMER_CODES.has(code)) return {ok: false, code, message: err.detail || (code === 'not_ready' ? NOT_READY : UNAVAILABLE), field: err.field};
+    if (CUSTOMER_CODES.has(code)) return {ok: false, code, message: err.detail || (code === 'not_ready' ? NOT_READY : code === 'rate_limited' ? RATE_LIMITED : UNAVAILABLE), field: err.field};
     return {ok: false, code, message: UNAVAILABLE};
   } catch (err) {
     if (err instanceof AppUnavailable) return {ok: false, code: 'unavailable', message: UNREACHABLE};
@@ -168,11 +185,22 @@ async function call<T>(env: OrdersEnv, op: string, args: Record<string, unknown>
   }
 }
 
-export const viewOrder = (env: OrdersEnv, email: string, number: string, fetcher: typeof fetch = fetch) =>
-  call<OrderView>(env, 'customer.order_view', {email, number}, fetcher);
+/** `orderId`: the Shopify order GID from the customer's own order list, when the page has it. The app reads an order
+ *  it has not imported yet by that id (no search lag) and answers not_ready to its owner. */
+const withId = (orderId: string) => (orderId ? {order_id: orderId} : {});
 
-export const sendRequest = (env: OrdersEnv, email: string, number: string, kind: RequestKind, payload: Record<string, unknown>, fetcher: typeof fetch = fetch) =>
-  call<{request: OrderRequest; repeat: boolean}>(env, 'customer.order_request', {email, number, kind, payload}, fetcher);
+export const viewOrder = (env: OrdersEnv, email: string, number: string, fetcher: typeof fetch = fetch, orderId = '') =>
+  call<OrderView>(env, 'customer.order_view', {email, number, ...withId(orderId)}, fetcher);
+
+export const sendRequest = (
+  env: OrdersEnv,
+  email: string,
+  number: string,
+  kind: RequestKind,
+  payload: Record<string, unknown>,
+  fetcher: typeof fetch = fetch,
+  orderId = '',
+) => call<{request: OrderRequest; repeat: boolean}>(env, 'customer.order_request', {email, number, kind, payload, ...withId(orderId)}, fetcher);
 
 export const updateRequest = (env: OrdersEnv, email: string, id: string, action: 'withdraw' | 'ticket', ticket = '', fetcher: typeof fetch = fetch) =>
   call<{request: OrderRequest}>(env, 'customer.order_request_update', {email, id, action, ...(ticket ? {ticket} : {})}, fetcher);
@@ -208,8 +236,9 @@ export function linkAllowed(store: SupportStore | null, secret: string, step: 's
 
 const text = (v: FormDataEntryValue | null) => (typeof v === 'string' ? v : '');
 
-/** The payload of a request kind from the order page's form; null for an unknown kind. */
-export function payloadFrom(kind: RequestKind, form: FormData, view: OrderView, offered: string[]): Record<string, unknown> | null {
+/** The payload of a request kind from the order page's form; null for an unknown kind. `others`: the order numbers
+ *  offered to ship together with this one; any other choice goes to the app empty, which refuses it. */
+export function payloadFrom(kind: RequestKind, form: FormData, view: OrderView, others: string[] = []): Record<string, unknown> | null {
   switch (kind) {
     case 'address': {
       const [first, ...rest] = text(form.get('name')).trim().split(/\s+/);
@@ -226,8 +255,10 @@ export function payloadFrom(kind: RequestKind, form: FormData, view: OrderView, 
         phone: text(form.get('phone')),
       };
     }
-    case 'add':
-      return {items: offered.map((sku) => ({sku, quantity: Math.trunc(Number(text(form.get(`qty:${sku}`)) || 0)) || 0})).filter((i) => i.quantity !== 0)};
+    case 'together': {
+      const n = orderNumber(text(form.get('order')));
+      return {order: n && others.includes(n) ? `#${n}` : ''};
+    }
     case 'swap': {
       const [line = '', variant = ''] = text(form.get('swapChoice')).split('::');
       return {line, variant};
