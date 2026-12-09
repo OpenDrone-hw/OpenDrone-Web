@@ -225,7 +225,7 @@ function orderLine(o: OrderSummary): string {
     ...o.batchTags.map(humanTag),
     o.items.map((i) => `${i.quantity}x ${i.title}${i.sku ? ` (${i.sku})` : ''}`).join(', '),
   ].filter(Boolean);
-  return escapeDiscord(bits.join(' · ')).slice(0, 400);
+  return escapeDiscord(bits.join(', ')).slice(0, 400);
 }
 
 function identityLine(customer: CustomerContext, verifiedBy: string | null, signedIn = false): string {
@@ -242,14 +242,14 @@ function identityLine(customer: CustomerContext, verifiedBy: string | null, sign
           : 'no Shopify customer account (guest order)';
     // Order numbers are sequential and printed on shipping labels: a match
     // is a strong hint, not proof that the writer owns the mailbox.
-    return `email and order ${verifiedBy} match (not proof of identity) · ${who}`;
+    return `email and order ${verifiedBy} match (not proof of identity), ${who}`;
   }
   if (customer.match === 'unverified') {
     return '**email not verified**: a Shopify customer uses this email, but no order of it was given. Ask for the order number before sharing any order details.';
   }
-  if (customer.match === 'multiple') return 'email not verified · several Shopify customers share this email';
-  if (customer.match === 'none') return 'email not verified · no Shopify customer with this email';
-  return 'email not verified · Shopify not checked';
+  if (customer.match === 'multiple') return 'email not verified: several Shopify customers share this email';
+  if (customer.match === 'none') return 'email not verified: no Shopify customer with this email';
+  return 'email not verified: Shopify not checked';
 }
 
 export function staffCard(opts: {
@@ -303,7 +303,7 @@ export function staffCard(opts: {
  */
 export function customerPost(name: string, text: string): string[] {
   const body = customerBody(text) || '(attachment)';
-  return chunkMessage(body, 1800).map((chunk, i) => `${i === 0 ? `**${escapeDiscord(firstName(name))} · customer**\n` : ''}>>> ${chunk}`);
+  return chunkMessage(body, 1800).map((chunk, i) => `${i === 0 ? `**${escapeDiscord(firstName(name))}, customer**\n` : ''}>>> ${chunk}`);
 }
 
 // --------------------------------------------------------------------------
