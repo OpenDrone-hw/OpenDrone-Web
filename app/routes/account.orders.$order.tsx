@@ -13,7 +13,7 @@ import {checkoutOpen, isBuyNowOnly} from '~/lib/shopify-cart-action';
 import {
   KIND_LABEL,
   REQUEST_KINDS,
-  RETURN_STEPS,
+  RETURN_STEPS_PARTS,
   STATUS_TEXT,
   TICKET_FAILED,
   canWithdraw,
@@ -281,7 +281,7 @@ export default function AccountOrder() {
                 {r.note ? <span className="order-ss-note">{r.note}</span> : null}
                 {r.kind === 'withdrawal' && r.status === 'requested' ? (
                   <span className="order-ss-note">
-                    {RETURN_STEPS} The return address is in our <Link to="/en/algemene-voorwaarden">terms</Link>.
+                    {RETURN_STEPS_PARTS[0]}<Link to="/en/algemene-voorwaarden">terms</Link>{RETURN_STEPS_PARTS[1]}
                   </span>
                 ) : null}
                 {r.ticket ? <Link to="/support/find">Ticket {r.ticket}</Link> : null}

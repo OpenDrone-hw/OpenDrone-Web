@@ -7,6 +7,7 @@ import {
   REQUEST_KINDS,
   canWithdraw,
   RETURN_STEPS,
+  RETURN_STEPS_PARTS,
   doneBanner,
   linkAllowed,
   needsTicket,
@@ -507,4 +508,10 @@ describe('order self-service through the app', () => {
     assert.equal(canWithdraw({status: 'requested'}), true);
     assert.equal(canWithdraw({status: 'applied'}), false);
   });
+});
+
+it('names the return address terms once: the page links the one "terms" of the steps', () => {
+  assert.equal(RETURN_STEPS_PARTS.length, 2);
+  assert.equal(RETURN_STEPS_PARTS.join('terms'), RETURN_STEPS);
+  assert.equal(RETURN_STEPS.match(/terms/g)?.length, 1);
 });

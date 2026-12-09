@@ -90,6 +90,9 @@ export const STATUS_TEXT: Record<RequestStatus, string> = {
 export const RETURN_STEPS =
   'Pack the items, send them to the return address in our terms, and keep the proof of shipping. We refund within 14 days of receiving the parcel or that proof.';
 
+/** RETURN_STEPS around its one "terms", so the page links that word instead of naming the terms a second time. */
+export const RETURN_STEPS_PARTS = RETURN_STEPS.split('terms') as [string, string];
+
 /** What "we have it" means per kind, while the request waits on the team (status requested). */
 const REQUESTED_TEXT: Record<RequestKind, string> = {
   cancel: 'We have your cancellation. We check it, then refund the way you paid. This page shows the outcome.',
