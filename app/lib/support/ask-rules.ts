@@ -255,7 +255,7 @@ export function matchInvoiceInfo(message: string): FixedInfo | null {
   if (!INVOICE_WORD.test(message) || !INVOICE_ASK.test(message)) return null;
   return {
     text:
-      'Your invoice is in your account: sign in, open My orders and download it from the order. It is there once your order is paid, or once it ships when no VAT was charged. To put a company name, EU VAT number or billing address on it, use Company details for the invoice on that order. If the invoice was already made, we check your request and send a corrected one.',
+      'Your invoice is in your account: sign in, open My orders and download it from the order. It appears within about an hour of payment, or once the order ships when no VAT was charged. To put a company name, EU VAT number or billing address on it, use Company details for the invoice on that order. If the invoice was already made, we check your request and send a corrected one.',
     citations: [{n: 1, title: 'My orders', url: '/account', source: 'OpenDrone storefront', kind: 'doc'}],
   };
 }

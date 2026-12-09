@@ -1,6 +1,7 @@
 import {Form, Link, useFetcher, useNavigation} from 'react-router';
 import {useEffect, useRef, useState} from 'react';
 import {formatMoney, vatLabel} from '~/lib/commerce/app-api';
+import {billingRequestText, billingSentText, invoiceNote} from '~/lib/commerce/invoice-copy';
 import {invoiceHref, orderBreakdown, orderStatus, type Account, type AccountAddress, type AccountOrder} from '~/lib/commerce/app-account';
 
 const REGION = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], {type: 'region'}) : null;
@@ -115,18 +116,9 @@ export function OrderInvoiceBlock({o}: {o: InvoiceParts}) {
 
 /** One line on when the invoice comes, while the order has none. */
 function InvoiceNote({o}: {o: InvoiceParts}) {
-  if (o.invoice || o.canceled || !o.invoice_expected) return null;
-  return (
-    <p className="co-dim acct-invoice-note">
-      {o.invoice_expected === 'shipped' ? 'Your invoice will be in your account once your order ships.' : 'Your invoice will be in your account once your order is paid.'}
-    </p>
-  );
+  const text = invoiceNote(o);
+  return text ? <p className="co-dim acct-invoice-note">{text}</p> : null;
 }
-
-const REQUEST_WORDS: Record<string, string> = {
-  requested: 'We are checking your change. A corrected invoice follows once it is approved.',
-  approved: 'Your change is approved. A credit note and a corrected invoice follow here.',
-};
 
 /** The company, VAT number and billing address for this order's invoice: before the invoice they go on it, after it a change the shop checks. */
 function BillingDetails({o}: {o: InvoiceParts}) {
@@ -148,10 +140,10 @@ function BillingDetails({o}: {o: InvoiceParts}) {
       ) : null}
       {r ? (
         <p className={r.status === 'rejected' ? 'app-shop-problem' : 'co-quiet'} role="status">
-          {r.status === 'rejected' ? `Your change was not made: ${r.reason ?? ''}` : REQUEST_WORDS[r.status]}
+          {billingRequestText(o)}
         </p>
       ) : null}
-      {done ? <p className="co-quiet" role="status">{f.data?.status === 'requested' ? REQUEST_WORDS.requested : 'Saved. We will put these on your invoice.'}</p> : null}
+      {done && billingSentText(f.data?.status, o) ? <p className="co-quiet" role="status">{billingSentText(f.data?.status, o)}</p> : null}
       {open ? (
         <f.Form method="post" action="/account/billing" className="acct-form">
           <input type="hidden" name="number" value={o.number} />

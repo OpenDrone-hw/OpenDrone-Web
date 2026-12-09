@@ -157,6 +157,8 @@ links, when the invoice comes, "Company details for the invoice"), `customer.inv
 `/account/invoices/<OD…, ODC… or order number>`, `customer.billing_request` for the form
 (`app/lib/commerce/customer-invoices.ts`). The app checks every order and document belongs to that email.
 
+The texts (`app/lib/commerce/invoice-copy.ts`): a sale with VAT gets its invoice within about an hour of payment (the app's issue job runs every 15 minutes on its copy of the orders, which the shop import refreshes every hour); a sale without VAT once it ships. An approved change of billing details says a credit note and a corrected invoice follow only while the order's invoice is still the one the change was about.
+
 Without the app settings below, or while the app's `[customer_api] enabled` is false, the page shows no invoice
 features and `/account/invoices/*` is a 404; nothing else changes.
 
