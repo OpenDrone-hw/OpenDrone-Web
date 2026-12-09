@@ -19,6 +19,7 @@ import {
   doneBanner,
   orderNumber,
   payloadFrom,
+  needsTicket,
   sendRequest,
   ticketFor,
   updateRequest,
@@ -135,7 +136,8 @@ export async function action({request, context, params}: Route.ActionArgs) {
   if (!out.ok) {
     return data<ActionResult>({intent, error: out.message}, {status: httpStatus(out.code)});
   }
-  if (kind === 'warranty' || kind === 'withdrawal') {
+  // The request the app answered, a repeat included: a warranty claim or return still without its ticket gets it now.
+  if (needsTicket(out.data.request)) {
     const support = supportReady(env) ? supportDeps(env, new URL(request.url).origin, context.waitUntil?.bind(context)) : undefined;
     const opened = await ticketFor(env, support, email, view, out.data.request, payload, files?.ok ? files.files : []);
     if (!opened) return data<ActionResult>({intent, error: TICKET_FAILED}, {status: 502});

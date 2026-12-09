@@ -32,7 +32,7 @@ import type {FileProblem} from '~/lib/support/uploads';
 import {readTicketCookie} from '~/lib/support/tokens';
 import {TOPIC_FIELDS, TOPICS, type TicketTopic} from '~/lib/support/form';
 import {faqEntries, faqLedeKey} from '~/lib/support/faq';
-import {selfServiceEnabled} from '~/lib/orders/self-service';
+import {selfServiceLive} from '~/lib/orders/self-service';
 import '../styles/routes/support.css';
 
 /**
@@ -142,6 +142,8 @@ export async function loader({request, context}: Route.LoaderArgs) {
     }
   }
 
+  const selfService = await selfServiceLive(env);
+
   return data(
     {
       ready,
@@ -154,8 +156,9 @@ export async function loader({request, context}: Route.LoaderArgs) {
       initialTopic: TOPICS.includes(topic as TicketTopic) ? (topic as TicketTopic) : null,
       initialProduct,
       salesEmail: company.email,
-      // The self-service FAQ entries describe the account's order pages: shown only while those work.
-      selfService: selfServiceEnabled(env),
+      // The self-service FAQ entries describe the account's order pages: shown only while the site has the app's
+      // settings and the app's customer API is on (customer.status, remembered 5 minutes; a failure counts as off).
+      selfService,
       discordInvite: env.DISCORD_SUPPORT_INVITE ?? env.PUBLIC_DISCORD_INVITE ?? DISCORD_INVITE_URL,
     },
     {headers: {'Cache-Control': 'private, no-store'}},

@@ -8,6 +8,8 @@ import {
   RETURN_STEPS,
   doneBanner,
   linkAllowed,
+  needsTicket,
+  selfServiceLive,
   finishLink,
   linkedOrders,
   orderNumber,
@@ -349,5 +351,67 @@ describe('order self-service through the app', () => {
     assert.doesNotMatch(card, /email not verified|not found for this email/);
     // The card's header lines carry no middle dots.
     assert.doesNotMatch(card.split('\n').slice(0, 2).join('\n'), /\u00b7/);
+  });
+
+  it('follows the app\'s own switch for the self-service FAQ, remembered 5 minutes; a failure is off', async () => {
+    let calls = 0;
+    let answer: unknown = {ok: true, data: {enabled: true}};
+    const fetcher = (async (url: string) => {
+      calls++;
+      assert.match(String(url), /\/api\/ops\/customer\.status$/);
+      if (answer === 'down') throw new TypeError('network');
+      return new Response(JSON.stringify(answer), {headers: {'content-type': 'application/json'}});
+    }) as unknown as typeof fetch;
+    // Each case its own app URL: the memo is per app and project.
+    const env = (n: string) => ({...ENV, APP_API_URL: `https://app-${n}.example`}) as unknown as OrdersEnv;
+    const t0 = Date.parse('2026-12-09T10:00:00Z');
+    assert.equal(await selfServiceLive(env('on'), fetcher, t0), true);
+    assert.equal(await selfServiceLive(env('on'), fetcher, t0 + 60_000), true);
+    assert.equal(calls, 1);
+    answer = {ok: true, data: {enabled: false}};
+    // Within 5 minutes the remembered answer stands; after them the app's switch counts.
+    assert.equal(await selfServiceLive(env('on'), fetcher, t0 + 4 * 60_000), true);
+    assert.equal(await selfServiceLive(env('on'), fetcher, t0 + 6 * 60_000), false);
+    assert.equal(await selfServiceLive(env('off'), fetcher, t0), false);
+    answer = 'down';
+    assert.equal(await selfServiceLive(env('down'), fetcher, t0), false);
+    answer = {ok: false, error: {code: 'forbidden', detail: 'no grant'}};
+    assert.equal(await selfServiceLive(env('refused'), fetcher, t0), false);
+    // Without the site's settings the app is never asked.
+    const before = calls;
+    assert.equal(await selfServiceLive({ACCOUNTS_ENABLED: '1'} as unknown as OrdersEnv, fetcher, t0), false);
+    assert.equal(calls, before);
+  });
+
+  it('opens the ticket for a repeated warranty claim whose ticket failed before', {skip: sqlite}, async () => {
+    const db = (await testD1())!;
+    const discord = fakeDiscord();
+    const support: SupportDeps = {
+      env: {DISCORD_BOT_TOKEN: 'bot', DISCORD_SUPPORT_CHANNEL_ID: '42', DISCORD_GUILD_ID: '7', SUPPORT_MODERATION_MODE: 'off', SUPPORT_SESSION_SECRET: 's'},
+      store: createStore(db),
+      discord: discord.client,
+      now: () => Date.parse('2026-12-09T10:00:00Z'),
+      origin: 'https://opendrone.test',
+    };
+    const earlier: OrderRequest = {id: 'osr-20', kind: 'warranty', status: 'requested', note: '', ticket: '', at: '', updated_at: ''};
+    const recorded: string[] = [];
+    const fetcher = app((op, body) => {
+      if (op === 'customer.order_request') return {ok: true, data: {request: earlier, repeat: true}};
+      recorded.push(String(body.ticket));
+      return {ok: true, data: {request: {}}};
+    });
+    const payload = {line: 'L1', problem: 'The receiver does not bind any more after a crash.', since: '2026-12-01', tried: ''};
+    const out = await sendRequest(ENV, 'jane@example.org', '1432', 'warranty', payload, fetcher);
+    assert.ok(out.ok && out.data.repeat);
+    // The app returned the earlier open claim without a ticket: it still needs one, and gets it.
+    assert.equal(needsTicket(out.data.request), true);
+    assert.equal(await ticketFor(ENV, support, 'jane@example.org', VIEW, out.data.request, payload, [], fetcher), true);
+    const rows = (await db.prepare('SELECT ref FROM support_tickets').all<{ref: string}>()).results;
+    assert.equal(rows.length, 1);
+    assert.deepEqual(recorded, [rows[0]!.ref]);
+    // A request that has its ticket, or another kind, needs none.
+    assert.equal(needsTicket({kind: 'warranty', ticket: 'OD-AAAA-BBBB'}), false);
+    assert.equal(needsTicket({kind: 'address', ticket: ''}), false);
+    assert.equal(needsTicket({kind: 'withdrawal', ticket: ''}), true);
   });
 });

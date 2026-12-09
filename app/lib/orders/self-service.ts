@@ -335,4 +335,35 @@ export async function ticketFor(
   return true;
 }
 
+/**
+ * Whether the request the app answered still needs its support ticket: a warranty claim or a return without one. That
+ * includes a repeat (the app returns the customer's earlier open request) whose ticket failed to open before, so a
+ * second send opens it for that same request.
+ */
+export const needsTicket = (request: Pick<OrderRequest, 'kind' | 'ticket'>) => (request.kind === 'warranty' || request.kind === 'withdrawal') && !request.ticket;
+
+/** customer.status answers, per isolate: the app's own switch for its customer API. */
+const STATUS_TTL_MS = 5 * 60 * 1000;
+const statusMemo = new Map<string, {enabled: boolean; until: number}>();
+
+/**
+ * Whether self-service is on at both ends: this site has the app's settings (selfServiceEnabled) and the app's
+ * [customer_api] is enabled (customer.status). Remembered for 5 minutes per isolate; any failure counts as off.
+ */
+export async function selfServiceLive(env: OrdersEnv, fetcher: typeof fetch = fetch, now = Date.now()): Promise<boolean> {
+  if (!selfServiceEnabled(env)) return false;
+  const key = `${env.APP_API_URL ?? ''}|${env.APP_PROJECT ?? ''}`;
+  const hit = statusMemo.get(key);
+  if (hit && hit.until > now) return hit.enabled;
+  let enabled = false;
+  try {
+    const out = await appOp<{enabled?: boolean}>(env, 'customer.status', {}, fetcher, READ_TIMEOUT_MS);
+    enabled = out.ok && out.data?.enabled === true;
+  } catch {
+    enabled = false;
+  }
+  statusMemo.set(key, {enabled, until: now + STATUS_TTL_MS});
+  return enabled;
+}
+
 export const TICKET_FAILED = 'We could not open your support ticket. Your request is saved. Send it again, or contact us through the support page.';
