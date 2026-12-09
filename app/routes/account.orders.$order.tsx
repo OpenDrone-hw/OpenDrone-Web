@@ -16,6 +16,7 @@ import {
   RETURN_STEPS,
   STATUS_TEXT,
   TICKET_FAILED,
+  canWithdraw,
   doneBanner,
   orderNumber,
   payloadFrom,
@@ -284,7 +285,7 @@ export default function AccountOrder() {
                   </span>
                 ) : null}
                 {r.ticket ? <Link to="/support/find">Ticket {r.ticket}</Link> : null}
-                {r.status === 'requested' ? (
+                {canWithdraw(r) ? (
                   <Form method="post" className="order-ss-inline">
                     <input type="hidden" name="intent" value="withdraw-request" />
                     <input type="hidden" name="id" value={r.id} />

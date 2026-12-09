@@ -49,7 +49,20 @@ export type ViewOrder = {
   lines: OrderLine[];
   ship_to: ShipTo;
 };
-export type OrderRequest = {id: string; kind: RequestKind; status: RequestStatus; note: string; ticket: string; at: string; updated_at: string};
+export type OrderRequest = {
+  id: string;
+  kind: RequestKind;
+  status: RequestStatus;
+  note: string;
+  ticket: string;
+  at: string;
+  updated_at: string;
+  /** False while the change is being made, has reached the shop, or a person handles it. Absent from an older app. */
+  can_withdraw?: boolean;
+};
+
+/** Whether "Take this request back" is offered: the app's can_withdraw, or (older app, no field) while requested. */
+export const canWithdraw = (r: Pick<OrderRequest, 'status' | 'can_withdraw'>) => (typeof r.can_withdraw === 'boolean' ? r.can_withdraw : r.status === 'requested');
 export type OrderView = {
   order: ViewOrder;
   allowed: Record<RequestKind, boolean>;

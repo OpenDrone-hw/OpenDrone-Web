@@ -5,6 +5,7 @@ import {fakeDiscord, testD1} from '../support/testing.ts';
 import type {Deps as SupportDeps} from '../support/tickets.ts';
 import {
   REQUEST_KINDS,
+  canWithdraw,
   RETURN_STEPS,
   doneBanner,
   linkAllowed,
@@ -497,5 +498,13 @@ describe('order self-service through the app', () => {
     const view: OrderView = {...VIEW, allowed: {...VIEW.allowed, warranty: true}, requests: [claim('osr-30'), claim('osr-31')]};
     assert.equal(view.requests.filter((r) => r.kind === 'warranty').length, 2);
     assert.equal(doneBanner('warranty', 'requested', false, view.requests.find((r) => r.id === 'osr-31')), 'We have your warranty claim. We answer on the support ticket we opened for you.');
+  });
+
+  it('offers to take a request back only when the app allows it', () => {
+    assert.equal(canWithdraw({status: 'requested', can_withdraw: true}), true);
+    assert.equal(canWithdraw({status: 'requested', can_withdraw: false}), false);
+    // An older app without the field: while the request is requested, as before.
+    assert.equal(canWithdraw({status: 'requested'}), true);
+    assert.equal(canWithdraw({status: 'applied'}), false);
   });
 });
