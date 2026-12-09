@@ -291,8 +291,9 @@ const TICKET_CLAIM_STALE_MS = 2 * 60 * 1000;
  * The support ticket of a warranty claim or a withdrawal (the team's work item and the customer's thread; the photos
  * go with it), recorded on the app's request. One ticket per request id: order_request_tickets fixes the ticket's ref
  * for the request, so a double submit, a repeat before the ticket was recorded, or a failed record reuses the ticket
- * and only records it on the app again.
- * A ticket that cannot be opened leaves the request as it is.
+ * and only records it on the app again. Opened as the signed-in customer's: the email is verified and the app
+ * confirmed the order. Answers false when the ticket could not be opened: the request stays with the app, and the
+ * customer sees an error and can send it again, which opens the ticket for the same request.
  */
 export async function ticketFor(
   env: OrdersEnv,
@@ -303,8 +304,12 @@ export async function ticketFor(
   payload: Record<string, unknown>,
   files: OutboundFile[] = [],
   fetcher: typeof fetch = fetch,
-): Promise<void> {
-  if (!support || request.ticket) return;
+): Promise<boolean> {
+  if (request.ticket) return true;
+  if (!support) {
+    console.warn('[orders] ticket not opened: support not configured', request.id);
+    return false;
+  }
   const o = view.order;
   const name = [o.ship_to.first_name, o.ship_to.last_name].filter(Boolean).join(' ') || 'OpenDrone customer';
   let message: string;
@@ -322,17 +327,17 @@ export async function ticketFor(
     const lines = (payload.lines as Array<{line: string; quantity: number}>).map((l) => `${l.quantity} x ${lineLabel(o, l.line)}`).join(', ');
     message = `Withdrawal (14 days) on ${o.number}, asked in the account.\nItems: ${lines}${payload.remarks ? `\n\nRemarks: ${payload.remarks}` : ''}\n\nThe refund waits for approval in the app once the return is received.`;
   } else {
-    return;
+    return true;
   }
   let ref: string;
   try {
     const claim = await support.store.claimOrderTicket(request.id, newTicketRef(), (support.now ?? Date.now)(), TICKET_CLAIM_STALE_MS);
     // Another submit of the same request is opening the ticket and records it on the app.
-    if (claim.state === 'busy') return;
+    if (claim.state === 'busy') return true;
     ref = claim.ref;
     if (claim.state === 'mine') {
       try {
-        await createTicket(support, {topic: 'warranty', product, firmware: null, message, name, email, orderNumber: o.number}, files, ref);
+        await createTicket(support, {topic: 'warranty', product, firmware: null, message, name, email, orderNumber: o.number, account: {orderConfirmed: true}}, files, ref);
       } catch (err) {
         // Another submit opened the ticket with this ref first: reuse it.
         if (!(await support.store.getTicket(ref))) {
@@ -343,8 +348,11 @@ export async function ticketFor(
     }
   } catch (err) {
     console.warn('[orders] ticket not opened', request.id, err instanceof Error ? err.message : err);
-    return;
+    return false;
   }
   const out = await updateRequest(env, email, request.id, 'ticket', ref, fetcher).catch(() => null);
   if (!out?.ok) console.warn('[orders] ticket not recorded on the app', request.id, out?.code ?? 'error');
+  return true;
 }
+
+export const TICKET_FAILED = 'We could not open your support ticket. Your request is saved. Send it again, or contact us through the support page.';

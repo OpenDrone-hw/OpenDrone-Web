@@ -13,6 +13,7 @@ import {
   selfServiceEnabled,
   sendRequest,
   startLink,
+  TICKET_FAILED,
   ticketFor,
   timeoutFor,
   togetherChoices,
@@ -308,5 +309,47 @@ describe('order self-service through the app', () => {
       {name: '#1604', cancelled: false, fulfillmentStatus: 'ON_HOLD'},
     ];
     assert.deepEqual(togetherChoices(orders, '1432'), ['1601', '1604']);
+  });
+
+  it('says so when the support ticket cannot be opened, and opens it for the same request on a retry', {skip: sqlite}, async () => {
+    const db = (await testD1())!;
+    const discord = fakeDiscord();
+    let down = true;
+    const support: SupportDeps = {
+      env: {DISCORD_BOT_TOKEN: 'bot', DISCORD_SUPPORT_CHANNEL_ID: '42', DISCORD_GUILD_ID: '7', SUPPORT_MODERATION_MODE: 'off', SUPPORT_SESSION_SECRET: 's'},
+      store: createStore(db),
+      discord: {
+        ...discord.client,
+        createThread: async (t) => {
+          if (down) throw new Error('discord createThread 500');
+          return discord.client.createThread(t);
+        },
+      },
+      now: () => Date.parse('2026-12-01T10:00:00Z'),
+      origin: 'https://opendrone.test',
+    };
+    const recorded: string[] = [];
+    const fetcher = app((_op, body) => {
+      recorded.push(String(body.ticket));
+      return {ok: true, data: {request: {}}};
+    });
+    const request: OrderRequest = {id: 'osr-12', kind: 'withdrawal', status: 'requested', note: '', ticket: '', at: '', updated_at: ''};
+    const payload = {lines: [{line: 'L1', quantity: 1}], remarks: ''};
+    assert.equal(await ticketFor(ENV, support, 'jane@example.org', VIEW, request, payload, [], fetcher), false);
+    assert.equal(TICKET_FAILED.startsWith('We could not open your support ticket.'), true);
+    assert.deepEqual(recorded, []);
+    // No support store at all is a failure too, never a silent success.
+    assert.equal(await ticketFor(ENV, undefined, 'jane@example.org', VIEW, request, payload, [], fetcher), false);
+    // The retry (the app answers repeat with the same request) opens it right away.
+    down = false;
+    assert.equal(await ticketFor(ENV, support, 'jane@example.org', VIEW, request, payload, [], fetcher), true);
+    const rows = (await db.prepare('SELECT ref, order_verified FROM support_tickets').all<{ref: string; order_verified: number}>()).results;
+    assert.equal(rows.length, 1);
+    assert.deepEqual(recorded, [rows[0]!.ref]);
+    // Opened from the signed-in account: verified email and order, even for an order linked from another email.
+    assert.equal(rows[0]!.order_verified, 1);
+    const card = [...discord.threads.values()][0]!.messages[0]!.content;
+    assert.match(card, /signed in, email verified/);
+    assert.doesNotMatch(card, /email not verified|not found for this email/);
   });
 });

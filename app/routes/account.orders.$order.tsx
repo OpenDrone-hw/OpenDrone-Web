@@ -14,6 +14,7 @@ import {
   KIND_LABEL,
   REQUEST_KINDS,
   STATUS_TEXT,
+  TICKET_FAILED,
   doneBanner,
   orderNumber,
   payloadFrom,
@@ -137,7 +138,8 @@ export async function action({request, context, params}: Route.ActionArgs) {
   }
   if (kind === 'warranty' || kind === 'withdrawal') {
     const support = supportReady(env) ? supportDeps(env, new URL(request.url).origin, context.waitUntil?.bind(context)) : undefined;
-    await ticketFor(env, support, email, view, out.data.request, payload, files?.ok ? files.files : []);
+    const opened = await ticketFor(env, support, email, view, out.data.request, payload, files?.ok ? files.files : []);
+    if (!opened) return data<ActionResult>({intent, error: TICKET_FAILED}, {status: 502});
   }
   return back(kind, out.data.request, out.data.repeat);
 }
