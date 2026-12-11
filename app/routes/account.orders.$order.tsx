@@ -10,6 +10,7 @@ import {readCustomerAccount} from '~/lib/accounts/customer-shopify';
 import {CAMPAIGN} from '~/lib/catalog-client';
 import {preorderView, catalogHasPreorders} from '~/lib/catalog';
 import {checkoutOpen, isBuyNowOnly} from '~/lib/shopify-cart-action';
+import {CartAddError, postCart} from '~/lib/cart-client';
 import {
   KIND_LABEL,
   REQUEST_KINDS,
@@ -161,12 +162,19 @@ function FormError({result, intent}: {result?: ActionResult; intent: string}) {
   ) : null;
 }
 
+/** What "Order more" says when the cart did not take the items and gave no reason the customer may read. */
+const ORDER_MORE_FAILED = 'We could not add these to your cart. Try again in a minute.';
+
 /**
  * "Order more": a new order of its own through the shop's cart, with its own payment and shipping. Support can put
- * both orders in one parcel when the customer asks.
+ * both orders in one parcel when the customer asks. With JavaScript the add runs in the background and a refusal
+ * (sold out, a buy-now board while preorders run) shows here in the cart's own words, instead of a bare error page;
+ * on success the cart opens.
  */
 function OrderMore({offered, supportLink}: {offered: Offered; supportLink: string}) {
   const [qty, setQty] = useState<Record<string, number>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const lines = Object.entries(qty)
     .filter(([, q]) => q > 0)
     .map(([sku, q]) => `${sku}:${q}`)
@@ -174,7 +182,27 @@ function OrderMore({offered, supportLink}: {offered: Offered; supportLink: strin
   return (
     <details className="details-toggle order-ss-action">
       <summary className="details-toggle-summary">Order more</summary>
-      <form method="post" action="/api/shopify/cart" className="details-toggle-body order-ss-form">
+      <form
+        method="post"
+        action="/api/shopify/cart"
+        className="details-toggle-body order-ss-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (adding || !lines) return;
+          setAdding(true);
+          setError(null);
+          postCart('/api/shopify/cart', [
+            ['intent', 'add'],
+            ['lines', lines],
+          ])
+            .then(() => window.location.assign('/cart'))
+            .catch((caught: unknown) => {
+              setAdding(false);
+              const refused = caught instanceof CartAddError && (caught.status === 400 || caught.status === 409) && caught.message.length > 0 && caught.message.length < 400;
+              setError(refused ? caught.message : ORDER_MORE_FAILED);
+            });
+        }}
+      >
         <input type="hidden" name="intent" value="add" />
         <input type="hidden" name="lines" value={lines} />
         <p>This is a new order with its own payment and shipping.</p>
@@ -197,7 +225,12 @@ function OrderMore({offered, supportLink}: {offered: Offered; supportLink: strin
             </li>
           ))}
         </ul>
-        <button type="submit" className="account-hub-btn" disabled={!lines}>
+        {error ? (
+          <p className="order-ss-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" className="account-hub-btn" disabled={!lines || adding}>
           Go to the cart
         </button>
         <p className="order-ss-note">

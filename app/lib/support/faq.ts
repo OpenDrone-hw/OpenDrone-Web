@@ -1,6 +1,6 @@
 /**
  * The "Orders, changes and returns" FAQ on /support. The entries listed in `faq_self_service` describe order
- * self-service, which only exists while the app's customer API is configured (selfServiceEnabled, the same gate as the
+ * self-service, which only exists while the app's customer API is live (selfServiceLive, the same gate as the
  * account's order pages): without it they are left out and the lede points to a ticket, so the page never describes
  * a feature that is off. Plain TypeScript, no imports: the browser and the node:test suites both load it.
  */

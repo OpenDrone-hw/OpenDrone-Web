@@ -5,7 +5,7 @@ import {readSession} from '~/lib/accounts/sessions';
 import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appCommerceEnabled} from '~/lib/commerce/app-api';
 import {sessionEmail} from '~/lib/commerce/customer-invoices';
-import {LINK_LIMITED, finishLink, linkAllowed, orderNumber, selfServiceEnabled, startLink} from '~/lib/orders/self-service';
+import {LINK_LIMITED, finishLink, linkAllowed, orderNumber, selfServiceLive, startLink} from '~/lib/orders/self-service';
 import {createStore} from '~/lib/support/store';
 import '../styles/routes/account.css';
 
@@ -13,12 +13,14 @@ import '../styles/routes/account.css';
  * /account/link-order: add an order placed with another email (PayPal checkout, a company mailbox) to the signed-in
  * account. A 6-digit code goes to the order's email; entering it proves the customer reads that mailbox
  * (docs/accounts.md "Order self-service"). The incutec app sends the code and stores the link (customer API); the
- * answer never says whether an order number exists. Without the app this page is not there (404).
+ * answer never says whether an order number exists. While the app's customer API is not live this page is not there (404).
  */
-async function sessionOr(request: Request, env: Route.LoaderArgs['context']['env']) {
+async function sessionOr(request: Request, context: Route.LoaderArgs['context']) {
+  const {env} = context;
   if (appCommerceEnabled(env)) throw redirect('/account', 302);
   if (!accountsEnabled(env)) throw legacyAccountResponse('', env);
-  if (!selfServiceEnabled(env)) throw new Response('Not found', {status: 404, headers: accountHeaders()});
+  // Only while the app's customer API is live (customer.status), not merely configured here.
+  if (!(await selfServiceLive(env, {defer: context.waitUntil?.bind(context)}))) throw new Response('Not found', {status: 404, headers: accountHeaders()});
   const session = await readSession(env.SUPPORT_DB, request);
   const email = session ? await sessionEmail(request, env) : null;
   if (!session || !email) throw redirect('/account/login?return_to=%2Faccount%2Flink-order');
@@ -26,7 +28,7 @@ async function sessionOr(request: Request, env: Route.LoaderArgs['context']['env
 }
 
 export async function loader({request, context}: Route.LoaderArgs) {
-  await sessionOr(request, context.env);
+  await sessionOr(request, context);
   return data({}, {headers: {'Cache-Control': 'no-store'}});
 }
 
@@ -34,7 +36,7 @@ type Result = {step: 'code'; number: string} | {step: 'number' | 'code'; error: 
 
 export async function action({request, context}: Route.ActionArgs) {
   if (request.method !== 'POST' || !sameOrigin(request)) return new Response('Forbidden', {status: 403, headers: accountHeaders()});
-  const email = await sessionOr(request, context.env);
+  const email = await sessionOr(request, context);
   const form = await request.formData();
   const number = orderNumber(String(form.get('order') ?? ''));
   if (!number) return data<Result>({step: 'number', error: 'Enter the order number, for example #1234.'}, {status: 400});
