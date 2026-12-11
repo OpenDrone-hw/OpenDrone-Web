@@ -9,7 +9,8 @@
  * shows no self-service actions. A warranty claim and a withdrawal also open a support ticket here (the photos stay
  * with the ticket); the ticket's reference is recorded on the app's request.
  */
-import {shopifyInvoicesEnabled, type CustomerInvoiceEnv} from '../commerce/customer-invoices.ts';
+import {customerApiLive, shopifyInvoicesEnabled, type CustomerInvoiceEnv, type LiveOpts} from '../commerce/customer-invoices.ts';
+export {STATUS_WAIT_MS} from '../commerce/customer-invoices.ts';
 import {appOp, AppUnavailable, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS} from '../commerce/app-api.ts';
 import {accountAllowed} from '../support/limits.ts';
 import type {SupportStore} from '../support/store.ts';
@@ -146,7 +147,7 @@ export function doneBanner(done: string | null, status: string | null, repeat: b
   }
 }
 
-/** Order self-service is on: Shopify-account mode with the app's customer API configured. */
+/** Order self-service is configured: Shopify-account mode with the app's customer API and the assertion key. */
 export const selfServiceEnabled = (env: Partial<OrdersEnv>) => shopifyInvoicesEnabled(env);
 
 /** "#1432", "1432" -> "1432"; anything else null. */
@@ -170,10 +171,10 @@ export const NOT_READY = 'This order is not in our system yet. Try again in a fe
 export const WRITE_OPS = new Set(['customer.order_request', 'customer.order_request_update', 'customer.order_link_start', 'customer.order_link_finish']);
 export const timeoutFor = (op: string) => (WRITE_OPS.has(op) ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS);
 
-async function call<T>(env: OrdersEnv, op: string, args: Record<string, unknown>, fetcher: typeof fetch): Promise<AppAnswer<T>> {
+async function call<T>(env: OrdersEnv, op: string, args: Record<string, unknown>, fetcher: typeof fetch, timeoutMs = timeoutFor(op)): Promise<AppAnswer<T>> {
   if (!selfServiceEnabled(env)) return {ok: false, code: 'unavailable', message: UNAVAILABLE};
   try {
-    const out = await appOp<T>(env, op, args, fetcher, timeoutFor(op));
+    const out = await appOp<T>(env, op, args, fetcher, timeoutMs);
     if (out.ok && out.data !== undefined) return {ok: true, data: out.data};
     const err = (out.error ?? {}) as {code?: string; detail?: string; field?: string};
     const code = err.code ?? 'error';
@@ -207,8 +208,13 @@ export const updateRequest = (env: OrdersEnv, email: string, id: string, action:
   call<{request: OrderRequest}>(env, 'customer.order_request_update', {email, id, action, ...(ticket ? {ticket} : {})}, fetcher);
 
 /** The orders linked from another email; null when the app is not available (the link section is hidden). */
-export async function linkedOrders(env: OrdersEnv, email: string, fetcher: typeof fetch = fetch): Promise<Array<{number: string}> | null> {
-  const out = await call<{orders: Array<{number: string}>}>(env, 'customer.order_links', {email}, fetcher);
+export async function linkedOrders(
+  env: OrdersEnv,
+  email: string,
+  fetcher: typeof fetch = fetch,
+  timeoutMs = READ_TIMEOUT_MS,
+): Promise<Array<{number: string}> | null> {
+  const out = await call<{orders: Array<{number: string}>}>(env, 'customer.order_links', {email}, fetcher, timeoutMs);
   return out.ok ? out.data.orders : null;
 }
 
@@ -358,62 +364,11 @@ export async function ticketFor(
  */
 export const needsTicket = (request: Pick<OrderRequest, 'kind' | 'ticket'>) => (request.kind === 'warranty' || request.kind === 'withdrawal') && !request.ticket;
 
-/** How long a customer.status answer counts as fresh before the app is asked again. */
-const STATUS_FRESH_MS = 60 * 1000;
-/** How long the last good answer stands in for a failed ask. */
-const STATUS_GOOD_MS = 5 * 60 * 1000;
-/** How long a failed ask (error, refusal, timeout) is remembered before the app is asked again. */
-const STATUS_FAIL_MS = 30 * 1000;
-/** The longest a page waits for customer.status; the ask itself may run on. */
-export const STATUS_WAIT_MS = 1500;
-
-type StatusMemo = {good?: {enabled: boolean; at: number}; failedUntil?: number; pending?: Promise<boolean | null>};
-const statusMemo = new Map<string, StatusMemo>();
-
 /**
- * Whether self-service is on at both ends: this site has the app's settings (selfServiceEnabled) and the app's
- * [customer_api] is enabled (customer.status). Per isolate: a good answer is used for a minute, then asked again; a
- * failed ask is remembered for 30 s, and meanwhile the last good answer stands if it is at most 5 minutes old, else
- * it is off. The caller waits at most `waitMs` (1.5 s); a slower app gets the same fallback, and its answer is kept
- * for the next request once it comes (`defer` keeps the Worker alive for it).
+ * Whether self-service is on at both ends: this site has the app's settings and the assertion key (selfServiceEnabled)
+ * and the app's [customer_api] is enabled (customer.status). The same answer as the invoices' (customer-invoices.ts
+ * customerApiLive, which says how long an answer stands and how long a page waits for it).
  */
-export async function selfServiceLive(
-  env: OrdersEnv,
-  opts: {fetcher?: typeof fetch; now?: () => number; waitMs?: number; defer?: (p: Promise<unknown>) => void} = {},
-): Promise<boolean> {
-  if (!selfServiceEnabled(env)) return false;
-  const now = opts.now ?? Date.now;
-  const key = `${env.APP_API_URL ?? ''}|${env.APP_PROJECT ?? ''}`;
-  const memo = statusMemo.get(key) ?? {};
-  statusMemo.set(key, memo);
-  const fallback = () => (memo.good && now() - memo.good.at <= STATUS_GOOD_MS ? memo.good.enabled : false);
-  if (memo.good && now() - memo.good.at < STATUS_FRESH_MS) return memo.good.enabled;
-  if (memo.failedUntil && memo.failedUntil > now()) return fallback();
-  if (!memo.pending) {
-    memo.pending = (async () => {
-      try {
-        const out = await appOp<{enabled?: boolean}>(env, 'customer.status', {}, opts.fetcher ?? fetch, READ_TIMEOUT_MS);
-        // A refusal (no grant, an error envelope) is a failure; only a real answer is a good one.
-        if (!out.ok || typeof out.data?.enabled !== 'boolean') throw new Error(out.error?.code ?? 'no answer');
-        memo.good = {enabled: out.data.enabled, at: now()};
-        memo.failedUntil = undefined;
-        return out.data.enabled;
-      } catch {
-        memo.failedUntil = now() + STATUS_FAIL_MS;
-        return null;
-      } finally {
-        memo.pending = undefined;
-      }
-    })();
-    opts.defer?.(memo.pending);
-  }
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const waited = await Promise.race([
-    memo.pending,
-    new Promise<'late'>((resolve) => (timer = setTimeout(() => resolve('late'), opts.waitMs ?? STATUS_WAIT_MS))),
-  ]);
-  clearTimeout(timer);
-  return typeof waited === 'boolean' ? waited : fallback();
-}
+export const selfServiceLive = (env: OrdersEnv, opts: LiveOpts = {}): Promise<boolean> => customerApiLive(env, opts);
 
 export const TICKET_FAILED = 'We could not open your support ticket. Your request is saved. Send it again, or contact us through the support page.';

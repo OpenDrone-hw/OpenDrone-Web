@@ -345,12 +345,14 @@ describe('matchInvoiceInfo: invoice requests point to the account', () => {
 
 describe('ticket confirmation: an order ticket points to the invoice in the account', () => {
   const link = 'https://opendrone.be/support/resume?t=abc';
-  it('adds the account line for an order ticket only', () => {
-    const order = receivedMail('OD-1', link, 'order');
+  it('adds the account line for an order ticket only, and only while the account has the invoices', () => {
+    assert.doesNotMatch(receivedMail('OD-1', link, 'order').text, /invoice/i);
+    assert.doesNotMatch(receivedMail('OD-1', link, 'order', false).html, /\/account"/);
+    const order = receivedMail('OD-1', link, 'order', true);
     assert.match(order.text, /Need an invoice\? It is in your account under My orders.* https:\/\/opendrone\.be\/account/);
     assert.match(order.html, /href="https:\/\/opendrone\.be\/account"/);
     for (const topic of ['product', 'warranty', 'other', undefined]) {
-      assert.doesNotMatch(receivedMail('OD-1', link, topic).text, /invoice/i, String(topic));
+      assert.doesNotMatch(receivedMail('OD-1', link, topic, true).text, /invoice/i, String(topic));
     }
   });
 });

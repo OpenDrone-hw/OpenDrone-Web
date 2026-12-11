@@ -33,6 +33,7 @@ import {readTicketCookie} from '~/lib/support/tokens';
 import {TOPIC_FIELDS, TOPICS, type TicketTopic} from '~/lib/support/form';
 import {faqEntries, faqLedeKey} from '~/lib/support/faq';
 import {selfServiceLive} from '~/lib/orders/self-service';
+import {invoicesLive} from '~/lib/commerce/customer-invoices';
 import '../styles/routes/support.css';
 
 /**
@@ -64,7 +65,7 @@ const HELP_LINKS: Array<{to: string; key: string}> = [
   {to: '/shipping', key: 'topic_shipping'},
   {to: '/herroepingsrecht', key: 'topic_returns'},
   {to: '/warranty', key: 'topic_warranty'},
-  // Every paid order's invoice, and the company details form, are in the account.
+  // Every paid order's invoice, and the company details form, are in the account: shown while it has them (invoicesLive).
   {to: '/account', key: 'topic_invoices'},
   {to: '/algemene-voorwaarden', key: 'topic_terms'},
 ];
@@ -142,7 +143,9 @@ export async function loader({request, context}: Route.LoaderArgs) {
     }
   }
 
-  const selfService = await selfServiceLive(env, {defer: context.waitUntil?.bind(context)});
+  // Both follow customer.status (one ask, shared): the self-service FAQ and the "Invoices" link to the account.
+  const defer = context.waitUntil?.bind(context);
+  const [selfService, invoices] = await Promise.all([selfServiceLive(env, {defer}), invoicesLive(env, {defer})]);
 
   return data(
     {
@@ -159,6 +162,8 @@ export async function loader({request, context}: Route.LoaderArgs) {
       // The self-service FAQ entries describe the account's order pages: shown only while the site has the app's
       // settings and the app's customer API is on (customer.status; selfServiceLive says how long an answer stands).
       selfService,
+      // The "Invoices" link points to the account only while the account has the invoices (customer-invoices.ts).
+      invoices,
       discordInvite: env.DISCORD_SUPPORT_INVITE ?? env.PUBLIC_DISCORD_INVITE ?? DISCORD_INVITE_URL,
     },
     {headers: {'Cache-Control': 'private, no-store'}},
@@ -465,7 +470,7 @@ export function ErrorBoundary() {
 }
 
 export default function SupportRoute() {
-  const {ready, ask, yours, salesEmail, discordInvite, initialProduct, selfService} = useLoaderData<typeof loader>();
+  const {ready, ask, yours, salesEmail, discordInvite, initialProduct, selfService, invoices} = useLoaderData<typeof loader>();
 
   function openAskTile() {
     scrollToId('sp-ask-tile', true);
@@ -563,7 +568,7 @@ export default function SupportRoute() {
       <div className="sp-quicklinks">
         <p className="sp-quickline">
           <span className="sp-quickline-label">{t('topics_title')}:</span>{' '}
-          {HELP_LINKS.map((l, i) => (
+          {HELP_LINKS.filter((l) => l.key !== 'topic_invoices' || invoices).map((l, i) => (
             <span key={l.key}>
               {i > 0 ? ', ' : ''}
               <Link prefetch="intent" to={legalHref(l.to, 'en')}>

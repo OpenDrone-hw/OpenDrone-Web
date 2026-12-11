@@ -76,7 +76,7 @@ describe('app commerce source', () => {
     const started = Date.now();
     // AbortSignal.timeout does not hold Node's event loop open; this timer does, until the abort lands.
     const hold = setTimeout(() => undefined, 5_000);
-    await assert.rejects(appOp(ENV, 'customer.order_request', {}, stalled, 30), AppUnavailable);
+    await assert.rejects(appOp(ENV, 'storefront.account_address', {}, stalled, 30), AppUnavailable);
     clearTimeout(hold);
     assert.ok(Date.now() - started < 5_000);
     assert.equal(READ_TIMEOUT_MS, 10_000);

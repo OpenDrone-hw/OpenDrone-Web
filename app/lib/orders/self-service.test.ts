@@ -37,6 +37,7 @@ const ENV = {
   APP_API_URL: 'https://app.example',
   APP_PROJECT: 'opendrone',
   APP_STOREFRONT_TOKEN: 'storefront-token',
+  CUSTOMER_ASSERTION_KEY: 'assertion-key-for-tests-only-0123456789',
 } as unknown as OrdersEnv;
 
 type Call = {op: string; body: Record<string, unknown>; auth: string};
@@ -45,7 +46,9 @@ type Call = {op: string; body: Record<string, unknown>; auth: string};
 function app(answer: (op: string, body: Record<string, unknown>) => unknown, calls: Call[] = []): typeof fetch {
   return (async (url: string, init: RequestInit) => {
     const op = decodeURIComponent(String(url).split('/api/ops/')[1] ?? '');
-    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    const {assertion, ...body} = JSON.parse(String(init.body)) as Record<string, unknown>;
+    // Every customer call but customer.status carries the signed assertion (customer-assertion.test.ts checks its mac).
+    assert.equal(/^v1\.\d+\.[A-Za-z0-9_-]{24}\.[0-9a-f]{64}$/.test(String(assertion)), op !== 'customer.status', op);
     calls.push({op, body, auth: String((init.headers as Record<string, string>).authorization)});
     return new Response(JSON.stringify(answer(op, body)), {headers: {'content-type': 'application/json'}});
   }) as typeof fetch;

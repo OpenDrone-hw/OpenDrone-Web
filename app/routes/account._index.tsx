@@ -5,8 +5,8 @@ import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appAccountsEnabled, clearSession, readAccount} from '~/lib/commerce/app-account';
 import {MyAccount} from '~/components/commerce/account/MyAccount';
 import {OrderCard} from '~/components/accounts/OrderCard';
-import {DEV_CUSTOMER_EMAILS, readOrderInvoices, type OrderInvoice} from '~/lib/commerce/customer-invoices';
-import {linkedOrders, selfServiceEnabled} from '~/lib/orders/self-service';
+import {ACCOUNT_READ_TIMEOUT_MS, customerApiLive, DEV_CUSTOMER_EMAILS, readOrderInvoices, type OrderInvoice} from '~/lib/commerce/customer-invoices';
+import {linkedOrders} from '~/lib/orders/self-service';
 import {shipCountries} from '~/lib/commerce/app-account-manage';
 import {chatFpvConnected} from '~/lib/commerce/app-chatfpv';
 import {HISTORY_NOTICES, type HistoryNotice} from '~/lib/accounts/rights';
@@ -161,11 +161,17 @@ export async function loader({request, context}: Route.LoaderArgs) {
     : null;
   const ordersUrl = customerAccountUrl(env);
   const shopify = import.meta.env.DEV ? devMockAccount(session.shopifyGid) : await readCustomerAccount(env, session.shopifyGid, CAMPAIGN);
-  // The app's invoices for these orders (Shopify-account mode with the app's customer API): null hides them.
-  const invoices: Record<string, OrderInvoice> | null = shopify?.email ? await readOrderInvoices(env, shopify.email) : null;
-  // Order self-service (docs/accounts.md): the "Manage order" buttons and the orders linked from another email, only
-  // while the app's customer API answers (null hides them).
-  const linked = shopify?.email && selfServiceEnabled(env) ? await linkedOrders(env, shopify.email) : null;
+  // The app's invoices for these orders and the orders linked from another email (order self-service, docs/accounts.md):
+  // asked only while the customer API is live, both at once, each given ACCOUNT_READ_TIMEOUT_MS at most, so a slow app
+  // never holds the page. null hides them (and the "Manage order" buttons).
+  const live = shopify?.email ? await customerApiLive(env, {defer: context.waitUntil?.bind(context)}) : false;
+  const [invoices, linked]: [Record<string, OrderInvoice> | null, Array<{number: string}> | null] =
+    live && shopify?.email
+      ? await Promise.all([
+          readOrderInvoices(env, shopify.email, fetch, ACCOUNT_READ_TIMEOUT_MS),
+          linkedOrders(env, shopify.email, fetch, ACCOUNT_READ_TIMEOUT_MS),
+        ])
+      : [null, null];
   // The "Pilot map" card: shown while PILOT_MAP_ENABLED is on, says whether this customer is listed (docs/accounts.md "Owners map").
   const pilot = pilotMapEnabled(env) ? {listed: Boolean(await readOwnPin(env.SUPPORT_DB!, session.shopifyGid))} : null;
   // The open panel: ?tab= when it names one, else the panel a notice belongs to, else Orders.

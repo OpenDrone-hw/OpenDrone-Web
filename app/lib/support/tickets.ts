@@ -48,6 +48,7 @@ import {
   type ChatFpvDeps,
 } from './ai-drafts.ts';
 import {appCommerceEnabled, appOrderMatch, type AppEnv} from '../commerce/app-api.ts';
+import {invoicesLive} from '../commerce/customer-invoices.ts';
 import {approveEmoji, decide, resolveMode, type ModerationEnv} from './moderation.ts';
 import {sendReplyNotice, sendTicketReceived} from './notify.ts';
 import {extractFirstName, scrubForDiscord, scrubForPublic} from './scrubber.ts';
@@ -468,7 +469,9 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
  * ticket's detail. Returns whether the provider accepted it.
  */
 export async function sendConfirmation(deps: Deps, ticket: Ticket, actor = 'system'): Promise<boolean> {
-  const sent = await sendTicketReceived(deps.env, ticket.email, ticket.ref, await freshResumeUrl(deps, ticket), deps.fetcher ?? fetch, ticket.topic);
+  // An order ticket's mail points to the invoice in the account only while the account has the invoices.
+  const invoices = ticket.topic === 'order' && (await invoicesLive(deps.env, {fetcher: deps.fetcher, defer: deps.defer}).catch(() => false));
+  const sent = await sendTicketReceived(deps.env, ticket.email, ticket.ref, await freshResumeUrl(deps, ticket), deps.fetcher ?? fetch, ticket.topic, invoices);
   await deps.store.audit(actor, sent ? 'confirmation_sent' : 'confirmation_failed', ticket.ref, '', (deps.now ?? Date.now)()).catch(() => {});
   return sent;
 }

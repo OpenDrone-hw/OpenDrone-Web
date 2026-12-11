@@ -11,10 +11,11 @@
  * not answer, so browsing survives an app outage; checkout does not, and says so.
  */
 import {createCookie} from 'react-router';
+import {customerAssertion, signedOp} from './customer-assertion.ts';
 
 export type AppEnv = Pick<
   Env,
-  'COMMERCE_SOURCE' | 'APP_API_URL' | 'APP_ACCESS_CLIENT_ID' | 'APP_ACCESS_CLIENT_SECRET' | 'APP_STOREFRONT_TOKEN' | 'APP_PROJECT' | 'SESSION_SECRET'
+  'COMMERCE_SOURCE' | 'APP_API_URL' | 'APP_ACCESS_CLIENT_ID' | 'APP_ACCESS_CLIENT_SECRET' | 'APP_STOREFRONT_TOKEN' | 'APP_PROJECT' | 'SESSION_SECRET' | 'CUSTOMER_ASSERTION_KEY'
 >;
 
 export function appCommerceEnabled(env: Partial<AppEnv>): boolean {
@@ -47,6 +48,13 @@ export async function appOp<T>(
   timeoutMs: number = READ_TIMEOUT_MS,
 ): Promise<Envelope<T>> {
   const url = `${(env.APP_API_URL ?? '').replace(/\/+$/, '')}/api/ops/${encodeURIComponent(name)}`;
+  // A customer.* call (customer.status aside) carries the signed assertion for its email (customer-assertion.ts).
+  // Without the key the app would refuse it: answered here as not_enabled, without a call.
+  let assertion: string | null = null;
+  if (signedOp(name)) {
+    assertion = await customerAssertion(env.CUSTOMER_ASSERTION_KEY, typeof args.email === 'string' ? args.email : '');
+    if (!assertion) return {ok: false, error: {code: 'not_enabled', detail: 'no customer assertion key (CUSTOMER_ASSERTION_KEY)'}};
+  }
   let res: Response;
   try {
     res = await fetcher(url, {
@@ -57,7 +65,7 @@ export async function appOp<T>(
         'CF-Access-Client-Secret': env.APP_ACCESS_CLIENT_SECRET ?? '',
         authorization: `Bearer ${env.APP_STOREFRONT_TOKEN ?? ''}`,
       },
-      body: JSON.stringify({project: env.APP_PROJECT ?? '', ...args}),
+      body: JSON.stringify({project: env.APP_PROJECT ?? '', ...args, ...(assertion ? {assertion} : {})}),
       // A stalled app counts as unreachable, so snapshot() serves its last copy.
       signal: AbortSignal.timeout(timeoutMs),
     });
