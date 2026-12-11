@@ -59,9 +59,13 @@ function invoiceLine(link: string): {url: string; text: string} {
   return {url, text: 'Need an invoice? It is in your account under My orders, where you can also add your company details.'};
 }
 
-/** "We have your ticket" email, sent once when a ticket is opened. Carries no message content. An order ticket also points to the invoice in the account. */
-export function receivedMail(ref: string, link: string, topic?: string): {subject: string; text: string; html: string} {
-  const invoice = topic === 'order' ? invoiceLine(link) : null;
+/**
+ * "We have your ticket" email, sent once when a ticket is opened. Carries no message content. An order ticket also
+ * points to the invoice in the account, while the account has the invoices (`invoices`, customer-invoices.ts
+ * `invoicesLive`).
+ */
+export function receivedMail(ref: string, link: string, topic?: string, invoices = false): {subject: string; text: string; html: string} {
+  const invoice = topic === 'order' && invoices ? invoiceLine(link) : null;
   const html = shell({
     title: `We received your OpenDrone ticket ${escapeHtml(ref)}`,
     badge: 'Support',
@@ -134,7 +138,8 @@ export async function sendTicketReceived(
   link: string,
   fetcher: typeof fetch = fetch,
   topic?: string,
+  invoices = false,
 ): Promise<boolean> {
   if (!notifyEnabled(env)) return false;
-  return sendResend(env, to, receivedMail(ref, link, topic), 'ticket confirmation', ref, fetcher);
+  return sendResend(env, to, receivedMail(ref, link, topic, invoices), 'ticket confirmation', ref, fetcher);
 }

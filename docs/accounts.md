@@ -157,8 +157,18 @@ links, when the invoice comes, "Company details for the invoice"), `customer.inv
 `/account/invoices/<OD…, ODC… or order number>`, `customer.billing_request` for the form
 (`app/lib/commerce/customer-invoices.ts`). The app checks every order and document belongs to that email.
 
-Without the app settings below, or while the app's `[customer_api] enabled` is false, the page shows no invoice
-features and `/account/invoices/*` is a 404; nothing else changes.
+Every `customer.*` call except `customer.status` carries `assertion`, `v1.<exp>.<nonce>.<mac>`: the Worker's proof
+that it signed this email in (`app/lib/commerce/customer-assertion.ts`, the app's
+`internal/ops/shop/storefront/assertion.go`). The mac is the lower-case hex HMAC-SHA256 of
+`customer-assertion-v1\n<email>\n<exp>\n<nonce>` with `CUSTOMER_ASSERTION_KEY`, the email lower case with its
+whitespace squashed, `exp` two minutes ahead (the app takes five at most), the nonce 24 random URL-safe characters.
+`appOp` signs it server side; the key never leaves the Worker.
+
+Without the app settings below, while the app's `[customer_api] enabled` is false or the app has no assertion key
+(`customer.status`, asked at most once a minute per isolate, `customerApiLive`), the page shows no invoice features
+and `/account/invoices/*` is a 404. Meanwhile invoice questions go to a ticket: the Ask answer, the order ticket's
+confirmation mail and the "Invoices" link on /support point to the account only while it has the invoices
+(`invoicesLive`). The account page waits at most 1.5 s for `customer.status` and 4 s for its invoice read.
 
 | Name | Where | Value |
 |---|---|---|
@@ -166,13 +176,15 @@ features and `/account/invoices/*` is a 404; nothing else changes.
 | `APP_PROJECT` | secret, `opendrone-web` | The app's project name of this site |
 | `APP_STOREFRONT_TOKEN` | secret, `opendrone-web` | The token of the app's `storefront` service (`[access.services.storefront]`, its `token_file` on the app host) |
 | `APP_ACCESS_CLIENT_ID`, `APP_ACCESS_CLIENT_SECRET` | secrets, `opendrone-web` | The Cloudflare Access service token allowed on the app host |
+| `CUSTOMER_ASSERTION_KEY` | secret, `opendrone-web` | The key the customer assertion is signed with: the same value as the app's `CUSTOMER_ASSERTION_KEY` credential, at least 32 bytes (e.g. `openssl rand -hex 32`). Shorter or missing: the customer API counts as off |
 
 They are Worker secrets, never wrangler variables (`app-api.test.ts` refuses them in every `wrangler*.toml`).
 `COMMERCE_SOURCE` stays unset: the shop stays on Shopify. With `APP_API_URL` set, `/v/*` video links also ask the
 app (`storefront.video_links`); while the app's `[storefront_api]` is off they stay the normal 404.
 
-App side: `[customer_api] enabled = true` (organisation config of the app), and the `storefront` service grants
-`customer.invoices`, `customer.invoice_pdf` and `customer.billing_request` (incutec-app `config/config.toml`).
+App side: `[customer_api] enabled = true` (organisation config of the app), the `CUSTOMER_ASSERTION_KEY` credential
+(the same value as the Worker secret), and the `storefront` service grants `customer.status`, `customer.invoices`,
+`customer.invoice_pdf` and `customer.billing_request` (incutec-app `config/config.toml`).
 
 ## Early Bird
 

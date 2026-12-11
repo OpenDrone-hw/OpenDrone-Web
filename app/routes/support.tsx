@@ -31,6 +31,7 @@ import {publicTicket, type FieldError, type NewTicketInput} from '~/lib/support/
 import type {FileProblem} from '~/lib/support/uploads';
 import {readTicketCookie} from '~/lib/support/tokens';
 import {TOPIC_FIELDS, TOPICS, type TicketTopic} from '~/lib/support/form';
+import {invoicesLive} from '~/lib/commerce/customer-invoices';
 import '../styles/routes/support.css';
 
 /**
@@ -62,7 +63,7 @@ const HELP_LINKS: Array<{to: string; key: string}> = [
   {to: '/shipping', key: 'topic_shipping'},
   {to: '/herroepingsrecht', key: 'topic_returns'},
   {to: '/warranty', key: 'topic_warranty'},
-  // Every paid order's invoice, and the company details form, are in the account.
+  // Every paid order's invoice, and the company details form, are in the account: shown while it has them (invoicesLive).
   {to: '/account', key: 'topic_invoices'},
   {to: '/algemene-voorwaarden', key: 'topic_terms'},
 ];
@@ -140,6 +141,9 @@ export async function loader({request, context}: Route.LoaderArgs) {
     }
   }
 
+  // The "Invoices" link points to the account only while the account has the invoices (customer-invoices.ts).
+  const invoices = await invoicesLive(env, {defer: context.waitUntil?.bind(context)});
+
   return data(
     {
       ready,
@@ -152,6 +156,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
       initialTopic: TOPICS.includes(topic as TicketTopic) ? (topic as TicketTopic) : null,
       initialProduct,
       salesEmail: company.email,
+      invoices,
       discordInvite: env.DISCORD_SUPPORT_INVITE ?? env.PUBLIC_DISCORD_INVITE ?? DISCORD_INVITE_URL,
     },
     {headers: {'Cache-Control': 'private, no-store'}},
@@ -458,7 +463,7 @@ export function ErrorBoundary() {
 }
 
 export default function SupportRoute() {
-  const {ready, ask, yours, salesEmail, discordInvite, initialProduct} = useLoaderData<typeof loader>();
+  const {ready, ask, yours, salesEmail, discordInvite, initialProduct, invoices} = useLoaderData<typeof loader>();
 
   function openAskTile() {
     scrollToId('sp-ask-tile', true);
@@ -539,7 +544,7 @@ export default function SupportRoute() {
       <div className="sp-quicklinks">
         <p className="sp-quickline">
           <span className="sp-quickline-label">{t('topics_title')}:</span>{' '}
-          {HELP_LINKS.map((l, i) => (
+          {HELP_LINKS.filter((l) => l.key !== 'topic_invoices' || invoices).map((l, i) => (
             <span key={l.key}>
               {i > 0 ? ', ' : ''}
               <Link prefetch="intent" to={legalHref(l.to, 'en')}>

@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 import {testD1} from '../support/testing.ts';
 import {createSession, SESSION_COOKIE, upsertAccount} from '../accounts/sessions.ts';
-import {customerBillingRoute, customerInvoiceRoute, readOrderInvoices, shopifyInvoicesEnabled, type CustomerInvoiceEnv} from './customer-invoices.ts';
+import {customerApiLive, customerBillingRoute, customerInvoiceRoute, invoicesLive, readOrderInvoices, shopifyInvoicesEnabled, type CustomerInvoiceEnv} from './customer-invoices.ts';
 
 const GID = 'gid://shopify/Customer/7001';
 const PDF = btoa('%PDF-1.7 test');
+const KEY = 'assertion-key-for-tests-only-0123456789';
 
 async function env(extra: Partial<CustomerInvoiceEnv & Record<string, string>> = {}): Promise<CustomerInvoiceEnv & Record<string, unknown>> {
   const db = await testD1();
@@ -22,6 +23,7 @@ async function env(extra: Partial<CustomerInvoiceEnv & Record<string, string>> =
     APP_STOREFRONT_TOKEN: 'storefront-token',
     APP_ACCESS_CLIENT_ID: 'id',
     APP_ACCESS_CLIENT_SECRET: 'secret',
+    CUSTOMER_ASSERTION_KEY: KEY,
     ...extra,
   } as CustomerInvoiceEnv & Record<string, unknown>;
 }
@@ -49,8 +51,10 @@ function fake(app: (op: string, body: Record<string, unknown>) => unknown, calls
 }
 
 describe('invoices in Shopify-account mode', () => {
-  it('is on only with Shopify accounts, without app accounts, and with the app configured', () => {
-    assert.equal(shopifyInvoicesEnabled({ACCOUNTS_ENABLED: '1', APP_API_URL: 'https://app.example', APP_STOREFRONT_TOKEN: 't'}), true);
+  it('is on only with Shopify accounts, without app accounts, and with the app and the assertion key configured', () => {
+    assert.equal(shopifyInvoicesEnabled({ACCOUNTS_ENABLED: '1', APP_API_URL: 'https://app.example', APP_STOREFRONT_TOKEN: 't', CUSTOMER_ASSERTION_KEY: KEY}), true);
+    assert.equal(shopifyInvoicesEnabled({ACCOUNTS_ENABLED: '1', APP_API_URL: 'https://app.example', APP_STOREFRONT_TOKEN: 't'}), false);
+    assert.equal(shopifyInvoicesEnabled({ACCOUNTS_ENABLED: '1', APP_API_URL: 'https://app.example', APP_STOREFRONT_TOKEN: 't', CUSTOMER_ASSERTION_KEY: 'short'}), false);
     assert.equal(shopifyInvoicesEnabled({ACCOUNTS_ENABLED: '1', APP_STOREFRONT_TOKEN: 't'}), false);
     assert.equal(shopifyInvoicesEnabled({ACCOUNTS_ENABLED: '1', APP_API_URL: 'https://app.example'}), false);
     assert.equal(shopifyInvoicesEnabled({ACCOUNTS_ENABLED: '0', APP_API_URL: 'https://app.example', APP_STOREFRONT_TOKEN: 't'}), false);
@@ -72,6 +76,7 @@ describe('invoices in Shopify-account mode', () => {
     const appCall = calls.find((c) => c.url.endsWith('/api/ops/customer.invoice_pdf'));
     assert.equal(appCall?.body.email, 'Jane@Example.com');
     assert.equal(appCall?.body.project, 'opendrone');
+    assert.match(String(appCall?.body.assertion), /^v1\.\d+\.[A-Za-z0-9_-]{24}\.[0-9a-f]{64}$/);
     // Another customer's document, another customer's order number: the app refuses, the page is a plain 404.
     for (const doc of ['OD2026-00002', '3302', '%233302']) assert.equal((await get(doc)).status, 404, doc);
   });
@@ -123,5 +128,44 @@ describe('invoices in Shopify-account mode', () => {
     const n = calls.length;
     assert.ok((await customerBillingRoute(post({number: '3301'}, 'https://evil.example'), e, fake(() => ({}), calls))).problem);
     assert.equal(calls.length, n);
+  });
+});
+
+describe('customerApiLive: the customer API is on at both ends', () => {
+  const status = (answer: unknown, calls: string[] = []) =>
+    (async (url: string) => {
+      calls.push(url);
+      if (answer instanceof Error) throw answer;
+      return new Response(JSON.stringify(answer), {headers: {'content-type': 'application/json'}});
+    }) as unknown as typeof fetch;
+
+  it('is off without asking the app while this site lacks a setting or the key', async () => {
+    const calls: string[] = [];
+    for (const extra of [{APP_API_URL: ''}, {CUSTOMER_ASSERTION_KEY: ''}, {ACCOUNTS_ENABLED: '0'}]) {
+      assert.equal(await customerApiLive(await env({...extra, APP_PROJECT: 'live-off'}), {fetcher: status({ok: true, data: {enabled: true}}, calls)}), false);
+    }
+    assert.equal(calls.length, 0);
+  });
+
+  it('follows customer.status, keeps a good answer for a minute and treats a refusal as off', async () => {
+    let t = 1_000_000;
+    const now = () => t;
+    const calls: string[] = [];
+    const e = await env({APP_PROJECT: 'live-a'});
+    assert.equal(await customerApiLive(e, {now, fetcher: status({ok: true, data: {enabled: true}}, calls)}), true);
+    assert.equal(await customerApiLive(e, {now, fetcher: status({ok: true, data: {enabled: false}}, calls)}), true, 'fresh for a minute');
+    assert.equal(calls.length, 1);
+    t += 61_000;
+    assert.equal(await customerApiLive(e, {now, fetcher: status({ok: true, data: {enabled: false}}, calls)}), false);
+    const refused = await env({APP_PROJECT: 'live-b'});
+    assert.equal(await customerApiLive(refused, {now, fetcher: status({ok: false, error: {code: 'forbidden'}})}), false);
+    assert.equal(await customerApiLive(await env({APP_PROJECT: 'live-c'}), {now, fetcher: status(new TypeError('down'))}), false);
+  });
+
+  it('counts app accounts as having the invoices, without asking', async () => {
+    const calls: string[] = [];
+    assert.equal(await invoicesLive({COMMERCE_SOURCE: 'app', APP_API_URL: 'https://app.example', ACCOUNTS_ENABLED: '1'}, {fetcher: status({}, calls)}), true);
+    assert.equal(await invoicesLive({}, {fetcher: status({}, calls)}), false);
+    assert.equal(calls.length, 0);
   });
 });
