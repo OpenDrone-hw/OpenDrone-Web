@@ -10,6 +10,8 @@ import {
   INT_REVIEW_TAG,
   UK_VAT_REVIEW_TAG,
   PICKUP_TAG,
+  REVIEW_KIT_TAG,
+  NON_EU_WAIT,
   SHIP_REGION_LINE_ATTRIBUTE,
   SHIP_PROMISE_LINE_ATTRIBUTE,
   assignBatches,
@@ -470,6 +472,50 @@ describe('planRelease', () => {
       holds: hold('h4'),
     });
     assert.deepEqual(planRelease([refundedRx], 'OPENFC-LITE-2020', 1, new Set())[0].waitsFor, []);
+  });
+
+  it('never releases a non-EU order with a batch, whatever its batch tags (the 2026-11-27 release)', () => {
+    // #1005-shaped: a US preorder of boards only, tagged batch 1 and nothing else, held at creation
+    const us = order({
+      lines: [['OPENFC-LITE-2020', 1], ['OPENESC-2020', 1]],
+      tags: ['preorder', 'batch:OPENFC-LITE-2020:1', 'batch:OPENESC-2020:1'],
+      foStatus: 'ON_HOLD',
+      holds: hold('h5'),
+      country: 'US',
+    });
+    const ch = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h6'), country: 'CH'});
+    const de = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h7'), country: 'DE'});
+    const noCountry = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD', holds: hold('h8')});
+    const ready = new Set(['batch:OPENESC-2020:1']);
+    const plans = planRelease([us, ch, de, noCountry], 'OPENFC-LITE-2020', 1, ready);
+    assert.deepEqual(plans.map((p) => [p.orderName, p.waitsFor]), [
+      [us.name, [NON_EU_WAIT]],
+      [ch.name, [NON_EU_WAIT]],
+      [de.name, []],
+      [noCountry.name, []],
+    ]);
+    // the release script ships only plans that wait for nothing: the US and CH orders stay held
+    assert.deepEqual(plans.filter((p) => !p.waitsFor.length).map((p) => p.orderName), [de.name, noCountry.name]);
+  });
+
+  it('releases a non-EU reviewer kit (tag review-kit), the one approved exception', () => {
+    const kit = order({
+      lines: [['OPENFC-LITE-2020', 1]],
+      tags: ['preorder', 'batch:OPENFC-LITE-2020:1', REVIEW_KIT_TAG],
+      foStatus: 'ON_HOLD',
+      holds: hold('h9'),
+      country: 'GB',
+    });
+    assert.deepEqual(planRelease([kit], 'OPENFC-LITE-2020', 1, new Set())[0].waitsFor, []);
+    // a reviewer kit still waits for any other unready batch it carries, and for a review tag
+    const kitMixed = order({
+      lines: [['OPENFC-LITE-2020', 1], ['OPENRX-LITE', 1]],
+      tags: ['preorder', 'batch:OPENFC-LITE-2020:1', 'batch:OPENRX-LITE:1', REVIEW_KIT_TAG, UK_VAT_REVIEW_TAG],
+      foStatus: 'ON_HOLD',
+      holds: hold('h10'),
+      country: 'GB',
+    });
+    assert.deepEqual(planRelease([kitMixed], 'OPENFC-LITE-2020', 1, new Set())[0].waitsFor, ['batch:OPENRX-LITE:1', UK_VAT_REVIEW_TAG]);
   });
 });
 

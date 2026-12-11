@@ -103,6 +103,13 @@ export const PROMISE_MISMATCH_TAG = 'promise-mismatch';
  *  (an in-stock item, a non-campaign SKU): held for manual follow-up. */
 export const US_REVIEW_TAG = 'us-review';
 export const INT_REVIEW_TAG = 'international-review';
+/** Order tag of a reviewer kit: the one non-EU order a batch release may ship
+ *  (Kristian's batch-1 exception, 2026-12-01). Every other non-EU order waits. */
+export const REVIEW_KIT_TAG = 'review-kit';
+/** What a non-EU order waits for in a batch-1 release plan: standing rule, a
+ *  non-EU order ships with the March batch (2 and later), never with batch 1
+ *  (the 2026-11-27 batch-1 release reopened US orders tagged only batch 1). */
+export const NON_EU_WAIT = 'non-eu';
 /** UK gross payments require accountant review while the VAT number is pending. */
 export const UK_VAT_REVIEW_TAG = 'uk-vat-review';
 /** Order tag for a shipping order the buyer collects at the Leuven pickup
@@ -997,6 +1004,19 @@ export function planRelease(
       // A pickup order released here would reach the bpost plugin.
       ...(order.tags.includes(PICKUP_TAG) ? [PICKUP_TAG] : []),
     ];
+    // Standing rule: a non-EU order ships with the March batch (batch 2 and
+    // later), never with batch 1, whatever its batch tags say: the 2026-11-27
+    // batch-1 release reopened US orders tagged only batch 1. A reviewer kit is
+    // the one exception. An order already waiting for a review or a promise
+    // check needs no second reason. (No shipping country counts as EU.)
+    if (
+      batch === 1 &&
+      orderRegion(order) !== 'EU' &&
+      !order.tags.includes(REVIEW_KIT_TAG) &&
+      !waitsFor.some((w) => w === US_REVIEW_TAG || w === INT_REVIEW_TAG || w === UK_VAT_REVIEW_TAG || w === PROMISE_MISMATCH_TAG)
+    ) {
+      waitsFor.push(NON_EU_WAIT);
+    }
     plans.push({orderId: order.id, orderName: order.name, release, waitsFor});
   }
   return plans;
