@@ -1,0 +1,276 @@
+{
+  "OpenFrame-5F": [
+    {
+      "number": 19,
+      "title": "Stack: M3x22 screws and rubber O-ring spacers between the ESC and the FC",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/19",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 20,
+      "title": "Standardised screws: colours and hex heads the same, lengths still differ where needed",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/20",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenFrame-3F": [
+    {
+      "number": 27,
+      "title": "Stack: M2x20 screws and rubber O-ring spacers between the ESC and the FC",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/27",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 28,
+      "title": "Standardised screws: colours and hex heads the same, lengths still differ where needed",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/28",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenFC-Lite": [
+    {
+      "number": 49,
+      "title": "0201 pads: reduce inner gap to about 0.22 mm (tombstone risk)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/49",
+      "state": "open",
+      "labels": [
+        {
+          "name": "enhancement"
+        },
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 50,
+      "title": "L1 (RP2350 VREG inductor): mark the orientation on silkscreen and the assembly drawing",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/50",
+      "state": "open",
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 66,
+      "title": "Split the 6-pin peripheral connector (U14: +4v5, GND, PIO UART1 RX/TX, I2C0 SDA/SCL) into a 4-pin serial and a 4-pin I2C connector",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/66",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 67,
+      "title": "Gyro (U9) still open. Candidate: BMI423",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/67",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenFC-Lite-Mini": [
+    {
+      "number": 52,
+      "title": "0201 pads: reduce inner gap to about 0.22 mm (tombstone risk)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/52",
+      "state": "open",
+      "labels": [
+        {
+          "name": "enhancement"
+        },
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 53,
+      "title": "L4 (RP2350 VREG inductor): mark the orientation on silkscreen and the assembly drawing",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/53",
+      "state": "open",
+      "labels": [
+        {
+          "name": "bug"
+        },
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 76,
+      "title": "LED strip driver Q6: wire it like the OpenFC Lite 30x30 (gate to 3.3 V, GPIO8 to the source, drain to the pad)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/76",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 77,
+      "title": "Gyro (U9) still open. Candidate: BMI423",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/77",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenESC-30x30": [
+    {
+      "number": 57,
+      "title": "More room on the solder pads",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/57",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 58,
+      "title": "Move the hole for the capacitor leads",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/58",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 59,
+      "title": "Gate driver NSG2065Q (C41414478) -> SD6288Q (C44606223): pin for pin, same QFN-24 4.0 x 4.0 footprint, no schematic change",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/59",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenESC-20x20": [
+    {
+      "number": 60,
+      "title": "More room on the solder pads",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/60",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 61,
+      "title": "Move the hole for the capacitor leads",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/61",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    },
+    {
+      "number": 62,
+      "title": "Gate driver NSG2065Q (C41414478) -> SD6288Q (C44606223): pin for pin, same QFN-24 4.0 x 4.0 footprint, no schematic change",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/62",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenRX-Mono": [
+    {
+      "number": 17,
+      "title": "Expand the board outline a little",
+      "html_url": "https://github.com/OpenDrone-hw/OpenRX-Mono/issues/17",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenRX-Gemini": [
+    {
+      "number": 17,
+      "title": "Expand the board outline a little",
+      "html_url": "https://github.com/OpenDrone-hw/OpenRX-Gemini/issues/17",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenRX-Lite": [
+    {
+      "number": 21,
+      "title": "Expand the board outline a little",
+      "html_url": "https://github.com/OpenDrone-hw/OpenRX-Lite/issues/21",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ],
+  "OpenRX-Lite-UFL": [
+    {
+      "number": 20,
+      "title": "Expand the board outline a little",
+      "html_url": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/issues/20",
+      "state": "open",
+      "labels": [
+        {
+          "name": "next-revision"
+        }
+      ]
+    }
+  ]
+}
