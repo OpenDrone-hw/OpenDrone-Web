@@ -23,6 +23,7 @@ import {
   type BillingResult,
   documentResponse,
   INVOICE_DOC,
+  invoiceProblem,
   type InvoiceDocument,
   invoiceLogin,
   postOk,
@@ -168,10 +169,10 @@ export async function customerInvoiceRoute(request: Request, env: CustomerInvoic
   if (!email) return invoiceLogin(doc, null);
   try {
     const out = await appOp<InvoiceDocument>(env, 'customer.invoice_pdf', {email, number: doc}, fetcher);
-    if (!out.ok || !out.data) return new Response('Not found', {status: 404, headers: NO_STORE});
+    if (!out.ok || !out.data) return invoiceProblem(404);
     return documentResponse(out.data);
   } catch (err) {
-    if (err instanceof AppUnavailable) return new Response('The invoice cannot be reached right now.', {status: 503, headers: NO_STORE});
+    if (err instanceof AppUnavailable) return invoiceProblem(503);
     throw err;
   }
 }

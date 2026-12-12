@@ -276,6 +276,29 @@ function pdfBytes(b64: unknown): ArrayBuffer | null {
   return out.buffer;
 }
 
+/**
+ * The page a customer sees when an invoice link cannot be served: a short page in the shop's colours with the way back
+ * to the account and to support, never a bare "Not found" in a new tab. 404: not a document of this account (a number
+ * cannot be probed, so it never says more). 503: the app did not answer.
+ */
+export function invoiceProblem(status: 404 | 503): Response {
+  const [title, text] =
+    status === 404
+      ? ['Invoice not found', 'This invoice is not in the account you are signed in with. If you ordered with another email address, sign in with that one, or ask us through support with your order number.']
+      : ['Invoice not available right now', 'Your invoice cannot be shown right now. Try again in a few minutes.'];
+  const html =
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<meta name="robots" content="noindex"><title>${title} | OpenDrone</title><style>` +
+    `body{margin:0;background:#0b0b0d;color:#e8e6e1;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}` +
+    `main{max-width:34rem;margin:15vh auto;padding:0 1.5rem}h1{font-size:1.75rem;line-height:1.2;margin:0 0 1rem}` +
+    `a{color:#f5b301}p.links{display:flex;gap:1.5rem;flex-wrap:wrap}</style></head><body><main><h1>${title}</h1><p>${text}</p>` +
+    `<p class="links"><a href="/account">Back to my account</a><a href="/support?topic=order">Ask us through support</a></p></main></body></html>`;
+  return new Response(html, {
+    status,
+    headers: {...INVOICE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"},
+  });
+}
+
 export type InvoiceDocument = {filename?: string; pdf_base64?: string | null; html?: string | null};
 
 /** The response for a document the app sent: its PDF, or the stored HTML page of an older app invoice; else a 404. */
@@ -286,7 +309,7 @@ export function documentResponse(doc: InvoiceDocument): Response {
   if (typeof doc.html === 'string' && doc.html) {
     return new Response(doc.html, {headers: {...HTML_HEADERS, 'Content-Disposition': `inline; filename="${name}"`}});
   }
-  return new Response('Not found', {status: 404, headers: NO_STORE});
+  return invoiceProblem(404);
 }
 
 /** What /account/invoices/<doc> accepts: an order number (with or without '#'), an invoice (OD...) or a credit note (ODC...). */
@@ -299,7 +322,7 @@ export const INVOICE_DOC = /^(#?\d{3,10}|ODC?\d{4}-\d{5})$/;
  * for a document of the session's email; anything else is the same 404, so a number cannot be probed.
  */
 export async function invoiceRoute(request: Request, env: AccountEnv, number: string, fetcher: typeof fetch = fetch): Promise<Response> {
-  if (!INVOICE_DOC.test(number)) return new Response('Not found', {status: 404, headers: NO_STORE});
+  if (!INVOICE_DOC.test(number)) return invoiceProblem(404);
   const order = number.replace(/^#/, '');
   const token = await readSessionToken(request, env);
   if (!token) return invoiceLogin(order, hasSessionCookie(request) ? await clearSession(env) : null);
@@ -308,11 +331,11 @@ export async function invoiceRoute(request: Request, env: AccountEnv, number: st
       env, 'storefront.account_invoice', {session: token, number: order}, fetcher);
     if (!out.ok || !out.data) {
       if (out.error?.code === 'unauthenticated') return invoiceLogin(order, await clearSession(env));
-      return new Response('Not found', {status: 404, headers: NO_STORE});
+      return invoiceProblem(404);
     }
     return documentResponse(out.data);
   } catch (err) {
-    if (err instanceof AppUnavailable) return new Response('The invoice cannot be reached right now.', {status: 503, headers: NO_STORE});
+    if (err instanceof AppUnavailable) return invoiceProblem(503);
     throw err;
   }
 }
