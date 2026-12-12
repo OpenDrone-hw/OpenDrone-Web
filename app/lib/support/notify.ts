@@ -56,7 +56,7 @@ function invoiceLine(link: string): {url: string; text: string} {
   } catch {
     // keep the shop's own address
   }
-  return {url, text: 'Need an invoice? It is in your account under My orders, where you can also add your company details.'};
+  return {url, text: 'Need an invoice? It is in your account under Orders, where you can also add your company details.'};
 }
 
 /**

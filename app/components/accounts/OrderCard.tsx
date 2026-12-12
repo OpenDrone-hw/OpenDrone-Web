@@ -7,6 +7,10 @@ import type {OrderInvoice} from '~/lib/commerce/customer-invoices';
 /** One Shopify order on the account page (Shopify-account mode), with the app's invoice block when the app has one. */
 const ORDER_THUMBS = 4;
 
+/** An order paid this long ago without an invoice is late: the page stops promising "within about an hour". */
+const LATE_MS = 2 * 24 * 60 * 60 * 1000;
+const paid = (s: string | null) => s === 'PAID' || s === 'PARTIALLY_REFUNDED';
+
 export function OrderCard({order, invoice}: {order: AccountOrder; invoice?: OrderInvoice}) {
   const status = orderStatus(order);
   const {shown, more} = orderItems(order.lines);
@@ -68,7 +72,7 @@ export function OrderCard({order, invoice}: {order: AccountOrder; invoice?: Orde
         </p>
       ) : null}
       {status.note ? <p className="account-hub-items">{status.note}</p> : null}
-      {invoice ? <OrderInvoiceBlock o={invoice} /> : null}
+      {invoice ? <OrderInvoiceBlock o={invoice} late={paid(order.financialStatus) && Date.now() - Date.parse(order.createdAt) > LATE_MS} /> : null}
     </li>
   );
 }

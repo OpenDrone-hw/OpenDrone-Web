@@ -5,6 +5,8 @@ import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appAccountsEnabled, clearSession, readAccount} from '~/lib/commerce/app-account';
 import {MyAccount} from '~/components/commerce/account/MyAccount';
 import {OrderCard} from '~/components/accounts/OrderCard';
+import {OrderInvoiceBlock} from '~/components/commerce/account/AccountPages';
+import {formatOrderDate} from '~/lib/accounts/order-display';
 import {ACCOUNT_READ_TIMEOUT_MS, customerApiLive, readOrderInvoices, type OrderInvoice} from '~/lib/commerce/customer-invoices';
 import {shipCountries} from '~/lib/commerce/app-account-manage';
 import {chatFpvConnected} from '~/lib/commerce/app-chatfpv';
@@ -177,7 +179,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
         ? 'newsletter'
         : 'orders';
   return data(
-    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, invoices, pilot, tab},
+    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, invoices, invoicesDown: live && !invoices, pilot, tab},
     {headers},
   );
 }
@@ -233,6 +235,42 @@ const NAV: {tab: AccountTab; label: string; Icon: LucideIcon}[] = [
 ];
 
 /** Thumbnails drawn per order before the rest collapse into a "+N" tile. */
+/** The app did not answer the invoice read in time: say so, instead of leaving the invoices out without a word. */
+function InvoicesDown({down}: {down: boolean}) {
+  return down ? (
+    <p className="account-dashboard-card-lede" role="status">
+      Your invoices cannot be shown right now. Try again in a few minutes, or <Link to="/support?topic=order">ask us through support</Link>.
+    </p>
+  ) : null;
+}
+
+/**
+ * The invoices and credit notes of orders that are not in the list above: the list shows the newest five Shopify
+ * orders, the app knows every order of this email. Newest first.
+ */
+function OlderInvoices({invoices, shown}: {invoices: Record<string, OrderInvoice> | null; shown: string[]}) {
+  const rest = Object.values(invoices ?? {})
+    .filter((o) => !shown.includes(o.number) && (o.invoice || o.credit_notes?.length))
+    .sort((a, b) => (b.created ?? '').localeCompare(a.created ?? ''));
+  if (!rest.length) return null;
+  return (
+    <div className="account-hub-block">
+      <h3 className="account-chatfpv-title">Invoices of earlier orders</h3>
+      <ul className="account-hub-orders">
+        {rest.map((o) => (
+          <li key={o.number} className="account-hub-order">
+            <p className="account-hub-items">
+              Order {o.number}
+              {o.created ? `, ${formatOrderDate(o.created)}` : ''}
+            </p>
+            <OrderInvoiceBlock o={o} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function AccountRoute() {
   const loaded = useLoaderData<typeof loader>();
   if ('appAccount' in loaded) {
@@ -242,7 +280,7 @@ export default function AccountRoute() {
       <div className="page-shell app-shop"><h1 className="app-shop-title">My account</h1><p className="app-shop-note">Your account cannot be reached right now. Try again in a minute.</p></div>
     );
   }
-  const {ordersUrl, since, notice, newsletterNotice, shopify, invoices, pilot} = loaded;
+  const {ordersUrl, since, notice, newsletterNotice, shopify, invoices, invoicesDown, pilot} = loaded;
   const nav = NAV.filter((item) => item.tab !== 'pilot-map' || pilot);
   const tab = nav.some((item) => item.tab === loaded.tab) ? loaded.tab : 'orders';
   const title = nav.find((item) => item.tab === tab)!.label;
@@ -301,6 +339,8 @@ export default function AccountRoute() {
                     <OrderCard key={order.id} order={order} invoice={invoices?.[order.name] ?? undefined} />
                   ))}
                 </ul>
+                <InvoicesDown down={invoicesDown} />
+                <OlderInvoices invoices={invoices} shown={shopify.orders.map((o) => o.name)} />
                 {ordersUrl ? (
                   <a href={ordersUrl} className="account-dashboard-card-link account-hub-more">
                     All orders and addresses ›
@@ -310,6 +350,8 @@ export default function AccountRoute() {
             ) : shopify ? (
               <>
                 <p className="account-dashboard-card-lede">No orders yet.</p>
+                <InvoicesDown down={invoicesDown} />
+                <OlderInvoices invoices={invoices} shown={[]} />
                 {ordersUrl ? (
                   <a href={ordersUrl} className="account-dashboard-card-link account-hub-more">
                     All orders and addresses ›

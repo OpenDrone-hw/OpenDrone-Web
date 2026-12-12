@@ -31,7 +31,8 @@ import {
 export type CustomerInvoiceEnv = AppEnv & AdminEnv & {ACCOUNTS_ENABLED?: string; SUPPORT_DB?: D1Database};
 
 /** The invoice parts of an order the app knows, keyed by the Shopify order name ("#1595"). */
-export type OrderInvoice = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'>;
+export type OrderInvoice = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'> &
+  Partial<Pick<AccountOrder, 'created'>>;
 
 const NO_STORE = {'Cache-Control': 'no-store'};
 

@@ -415,6 +415,9 @@ export async function billingRoute(request: Request, env: AccountEnv, fetcher: t
   return billingSend(await request.formData(), env, 'storefront.account_billing_request', {session: token}, fetcher);
 }
 
+/** The app's refusal as a sentence: some of its texts come without the closing full stop. */
+export const sentence = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+
 /**
  * The billing form sent to the app: `op` and `identity` are the account session's (storefront.account_billing_request,
  * {session}) or the Shopify-account site's (customer.billing_request, {email}). The app owns every refusal; this
@@ -438,7 +441,7 @@ export async function billingSend(form: FormData, env: AppEnv, op: string, ident
     if (code === 'unauthenticated') return {problem: 'You are signed out. Sign in again.'};
     const field = typeof (out.error as {field?: unknown} | undefined)?.field === 'string' ? String((out.error as {field?: string}).field) : undefined;
     if (code === 'invalid' || code === 'rate_limited' || code === 'upstream_unreachable' || code === 'conflict') {
-      return {problem: out.error?.detail || BILLING_PROBLEMS[code] || BILLING_PROBLEMS.bad_args, field};
+      return {problem: sentence(out.error?.detail || BILLING_PROBLEMS[code] || BILLING_PROBLEMS.bad_args), field};
     }
     return {problem: BILLING_PROBLEMS[code] ?? 'We could not save the details. Try again in a minute.'};
   } catch (err) {

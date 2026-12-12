@@ -188,7 +188,7 @@ describe('app account sign-in by code', () => {
     assert.equal((await billingRoute(post({number: '1595', company: 'X'}), ENV, reply({ok: false, error: {code: 'not_found', detail: ''}}))).problem,
       'We cannot find that order on your account.');
     assert.match(String((await billingRoute(post({number: '1595', company: 'X'}), ENV,
-      reply({ok: false, error: {code: 'rate_limited', detail: 'Too many changes today. Try again tomorrow, or reply to your order mail'}}))).problem), /Too many changes/);
+      reply({ok: false, error: {code: 'rate_limited', detail: 'Too many changes today. Try again tomorrow, or reply to your order mail'}}))).problem), /Too many changes.*order mail\.$/);
     // Another site's post, a bad order number, signed out: the app is never asked.
     const n = calls.length;
     assert.ok((await billingRoute(post({number: '1595'}, 'https://evil.example'), ENV, reply({}))).problem);
