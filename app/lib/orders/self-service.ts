@@ -42,6 +42,9 @@ export type ViewOrder = {
   id: string;
   created: string;
   cancelled: boolean;
+  /** Shopify's payment and shipping state (PAID, PARTIALLY_REFUNDED, ...; UNFULFILLED, FULFILLED, ...). Absent from an older app. */
+  financial?: string;
+  fulfillment?: string;
   preorder: boolean;
   total_minor: number;
   currency: string;
@@ -114,7 +117,6 @@ const APPLIED_TEXT: Record<RequestKind, string> = {
 const OTHER_DONE: Record<string, string> = {
   withdrawn: 'Your request is taken back.',
   linked: 'This order is now in your account.',
-  'too-late': 'This request is already being handled. It can no longer be taken back.',
 };
 
 const isKind = (v: string): v is RequestKind => (REQUEST_KINDS as readonly string[]).includes(v);
@@ -156,6 +158,29 @@ export function orderNumber(raw: string | null | undefined): string | null {
   return /^\d{3,10}$/.test(n) ? n : null;
 }
 
+/**
+ * Where the order stands, in the customer's words: cancelled, shipped or not, and a refund. From the app's copy of
+ * Shopify's states; empty when an older app sends none.
+ */
+export function orderState(o: Pick<ViewOrder, 'cancelled' | 'financial' | 'fulfillment' | 'preorder'>): string {
+  if (o.cancelled) return 'Cancelled';
+  const ship =
+    o.fulfillment === 'FULFILLED'
+      ? 'Shipped'
+      : o.fulfillment === 'PARTIALLY_FULFILLED'
+        ? 'Partly shipped'
+        : o.fulfillment
+          ? o.preorder
+            ? 'Preorder, not shipped yet'
+            : 'Not shipped yet'
+          : '';
+  const pay = o.financial === 'PARTIALLY_REFUNDED' ? 'partly refunded' : o.financial === 'REFUNDED' ? 'refunded' : o.financial === 'PENDING' ? 'payment pending' : '';
+  return [ship, pay].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
+}
+
+/** Whether the order has left: the address line says "Shipped to" instead of "Ships to". */
+export const orderShipped = (o: Pick<ViewOrder, 'fulfillment'>) => o.fulfillment === 'FULFILLED' || o.fulfillment === 'PARTIALLY_FULFILLED';
+
 /** The answer of an app call: data, a refusal the customer may read, or unavailable (features hidden). */
 export type AppAnswer<T> = {ok: true; data: T} | {ok: false; code: string; message: string; field?: string};
 
@@ -163,7 +188,7 @@ export type AppAnswer<T> = {ok: true; data: T} | {ok: false; code: string; messa
 const CUSTOMER_CODES = new Set(['invalid', 'conflict', 'rate_limited', 'not_ready']);
 const UNAVAILABLE = 'This cannot be done online right now. Try again in a minute, or open a support ticket.';
 /** The app did not answer (network, timeout, an error page). */
-export const UNREACHABLE = 'The app cannot be reached right now. Try again in a minute.';
+export const UNREACHABLE = 'Our order system cannot be reached right now. Try again in a minute.';
 export const RATE_LIMITED = 'Too many requests. Wait a minute and try again.';
 export const NOT_READY = 'This order is not in our system yet. Try again in a few minutes.';
 
@@ -268,8 +293,13 @@ export function payloadFrom(kind: RequestKind, form: FormData, view: OrderView):
     case 'cancel':
       return {reason: text(form.get('reason'))};
     case 'withdrawal': {
+      // How many of a line go back: its qty-<line id> field (a line of more than one), else all of them.
       const ids = form.getAll('lineIds').map(String);
-      return {lines: view.order.lines.filter((l) => ids.includes(l.id)).map((l) => ({line: l.id, quantity: l.quantity})), remarks: text(form.get('remarks'))};
+      const howMany = (l: OrderLine) => {
+        const n = Math.trunc(Number(text(form.get(`qty-${l.id}`)) || l.quantity));
+        return Math.max(1, Math.min(l.quantity, Number.isFinite(n) ? n : l.quantity));
+      };
+      return {lines: view.order.lines.filter((l) => ids.includes(l.id)).map((l) => ({line: l.id, quantity: howMany(l)})), remarks: text(form.get('remarks'))};
     }
     case 'warranty':
       return {line: text(form.get('lineId')), problem: text(form.get('problem')), since: text(form.get('since')), tried: text(form.get('tried'))};

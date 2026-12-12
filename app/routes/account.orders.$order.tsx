@@ -1,5 +1,5 @@
-import {useState} from 'react';
-import {data, Form, Link, redirect, useActionData, useLoaderData, useNavigation} from 'react-router';
+import {useEffect, useState} from 'react';
+import {data, Form, Link, redirect, useActionData, useLoaderData, useNavigation, type ShouldRevalidateFunctionArgs} from 'react-router';
 import type {Route} from './+types/account.orders.$order';
 import {accountHeaders, accountsEnabled, redirectTo, sameOrigin} from '~/lib/accounts/config';
 import {clearSessionCookie, hasSessionCookie, readSession} from '~/lib/accounts/sessions';
@@ -22,6 +22,8 @@ import {
   orderNumber,
   payloadFrom,
   needsTicket,
+  orderShipped,
+  orderState,
   sendRequest,
   ticketFor,
   updateRequest,
@@ -97,7 +99,19 @@ export async function loader({request, context, params}: Route.LoaderArgs) {
   return data({...loaded, done}, {headers});
 }
 
-type ActionResult = {intent: string; error: string};
+/** `values`: what the customer typed, so a refused form comes back filled in (with JavaScript off the page reloads). */
+type ActionResult = {intent: string; error: string; values?: Record<string, string>};
+
+/** The text fields of a sent form, to fill it in again after a refusal (never the photos). */
+const typed = (form: FormData) => Object.fromEntries([...form.entries()].filter((e): e is [string, string] => typeof e[1] === 'string' && e[0] !== 'intent'));
+
+/**
+ * After a refused form the page reads the order again when the app said the order changed meanwhile (409: another tab,
+ * a request taken back, the order shipped), so it shows what is possible now. React Router skips that by default.
+ */
+export function shouldRevalidate({actionStatus, defaultShouldRevalidate}: ShouldRevalidateFunctionArgs) {
+  return actionStatus === 409 ? true : defaultShouldRevalidate;
+}
 
 const httpStatus = (code: string) => (code === 'invalid' ? 400 : code === 'not_found' ? 404 : code === 'rate_limited' ? 429 : code === 'conflict' ? 409 : 503);
 
@@ -121,8 +135,7 @@ export async function action({request, context, params}: Route.ActionArgs) {
   if (intent === 'withdraw-request') {
     const out = await updateRequest(env, email, String(form.get('id') ?? ''), 'withdraw');
     if (out.ok) return back('withdrawn');
-    // Only the app's conflict means the request is already being handled; anything else says what went wrong.
-    if (out.code === 'conflict') return back('too-late');
+    // The app's words: already being worked on, or closed meanwhile; the page then reads the request again.
     return data<ActionResult>({intent: 'form', error: out.message}, {status: httpStatus(out.code)});
   }
   if (!(REQUEST_KINDS as readonly string[]).includes(intent)) return new Response('Bad Request', {status: 400, headers: accountHeaders()});
@@ -131,18 +144,18 @@ export async function action({request, context, params}: Route.ActionArgs) {
   let files: Awaited<ReturnType<typeof extractAttachments>> | null = null;
   if (kind === 'warranty') {
     files = await extractAttachments(form, 'photos');
-    if (!files.ok) return data<ActionResult>({intent, error: `Photo ${files.file ?? ''} could not be used (${files.problem}).`.replace('  ', ' ')}, {status: 400});
+    if (!files.ok) return data<ActionResult>({intent, error: `Photo ${files.file ?? ''} could not be used (${files.problem}).`.replace('  ', ' '), values: typed(form)}, {status: 400});
     payload.photos = files.files.length;
   }
   const out = await sendRequest(env, email, number, kind, payload, fetch, orderId);
   if (!out.ok) {
-    return data<ActionResult>({intent, error: out.message}, {status: httpStatus(out.code)});
+    return data<ActionResult>({intent, error: out.message, values: typed(form)}, {status: httpStatus(out.code)});
   }
   // The request the app answered, a repeat included: a warranty claim or return still without its ticket gets it now.
   if (needsTicket(out.data.request)) {
     const support = supportReady(env) ? supportDeps(env, new URL(request.url).origin, context.waitUntil?.bind(context)) : undefined;
     const opened = await ticketFor(env, support, email, view, out.data.request, payload, files?.ok ? files.files : []);
-    if (!opened) return data<ActionResult>({intent, error: TICKET_FAILED}, {status: 502});
+    if (!opened) return data<ActionResult>({intent, error: TICKET_FAILED, values: typed(form)}, {status: 502});
   }
   return back(kind, out.data.request, out.data.repeat);
 }
@@ -150,6 +163,19 @@ export async function action({request, context, params}: Route.ActionArgs) {
 export function meta() {
   return [{title: 'Your order | OpenDrone'}, {name: 'robots', content: 'noindex'}];
 }
+
+const REGION = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], {type: 'region'}) : null;
+/** "BE" -> "Belgium"; the code itself when the name is unknown. */
+const countryName = (code: string) => {
+  try {
+    return (code && REGION?.of(code)) || code;
+  } catch {
+    return code;
+  }
+};
+const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}) : '');
+/** Today and the order's day as YYYY-MM-DD, the bounds of the warranty claim's date. */
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 const money = (minor: number, currency: string) =>
   currency ? new Intl.NumberFormat('en-IE', {style: 'currency', currency}).format(minor / 100) : '';
@@ -173,6 +199,9 @@ const ORDER_MORE_FAILED = 'We could not add these to your cart. Try again in a m
  */
 function OrderMore({offered, supportLink}: {offered: Offered; supportLink: string}) {
   const [qty, setQty] = useState<Record<string, number>>({});
+  // The cart add runs in the page's script: with JavaScript off the form says so instead of a button that stays grey.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const lines = Object.entries(qty)
@@ -230,9 +259,17 @@ function OrderMore({offered, supportLink}: {offered: Offered; supportLink: strin
             {error}
           </p>
         ) : null}
-        <button type="submit" className="account-hub-btn" disabled={!lines || adding}>
-          Go to the cart
-        </button>
+        {ready ? (
+          <button type="submit" className="account-hub-btn" disabled={!lines || adding}>
+            Go to the cart
+          </button>
+        ) : (
+          <noscript>
+            <p className="order-ss-note">
+              Ordering from here needs JavaScript. Turn it on, or order in the <Link to="/products">shop</Link>.
+            </p>
+          </noscript>
+        )}
         <p className="order-ss-note">
           Want it in one parcel with this order? <Link to={supportLink}>Ask us through support</Link>.
         </p>
@@ -272,6 +309,11 @@ export default function AccountOrder() {
   const a = order.ship_to;
   const kinds = REQUEST_KINDS.filter((k) => allowed[k]);
   const banner = doneBanner(done.kind, done.status, done.repeat, done.id ? requests.find((r) => r.id === done.id) : undefined);
+  // A refused form opens again with what was typed; a refusal for a form that is gone now (the order changed) shows on top.
+  const failed = (k: string) => result?.intent === k || undefined;
+  const v = (k: string, fallback = '') => (result?.values && k in result.values ? result.values[k] : fallback);
+  const topError = result && (result.intent === 'form' || !kinds.includes(result.intent as RequestKind)) ? {...result, intent: 'form'} : undefined;
+  const state = orderState(order);
   const lineText = (l: (typeof order.lines)[number]) => `${l.quantity} x ${l.title}${l.variant ? `, ${l.variant}` : ''}`;
 
   return (
@@ -285,9 +327,12 @@ export default function AccountOrder() {
           {banner}
         </p>
       ) : null}
-      <FormError result={result} intent="form" />
+      <FormError result={topError} intent="form" />
 
       <section className="account-hub-block">
+        <p className="order-ss-total">
+          {[day(order.created) ? `Placed ${day(order.created)}` : '', state].filter(Boolean).join('. ')}
+        </p>
         <ul className="order-ss-lines">
           {order.lines.map((l) => (
             <li key={l.id}>{lineText(l)}</li>
@@ -296,8 +341,8 @@ export default function AccountOrder() {
         <p className="order-ss-total">Total {money(order.total_minor, order.currency)}</p>
         {a.address1 ? (
           <p className="order-ss-address">
-            Ships to {[a.first_name, a.last_name].filter(Boolean).join(' ')}, {a.address1}
-            {a.address2 ? `, ${a.address2}` : ''}, {a.zip} {a.city}, {a.country}
+            {orderShipped(order) ? 'Shipped to' : 'Ships to'} {[a.first_name, a.last_name].filter(Boolean).join(' ')}, {a.address1}
+            {a.address2 ? `, ${a.address2}` : ''}, {a.zip} {a.city}, {countryName(a.country)}
           </p>
         ) : null}
 
@@ -335,45 +380,41 @@ export default function AccountOrder() {
 
       <section className="account-hub-block">
         <h2 className="account-hub-panel-title">Change this order</h2>
-        {kinds.length === 0 ? (
-          <p className="account-dashboard-card-lede">
-            Nothing on this order can be changed here. For anything else, <Link to={ticketLink}>open a support ticket</Link>.
-          </p>
-        ) : null}
+        {kinds.length === 0 ? <p className="account-dashboard-card-lede">Nothing on this order can be changed here right now.</p> : null}
 
         {allowed.address ? (
-          <details className="details-toggle order-ss-action">
+          <details className="details-toggle order-ss-action" open={failed('address')}>
             <summary className="details-toggle-summary">{KIND_LABEL.address}</summary>
             <Form method="post" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="address" />
               <p>The new address must be in the same country. Price, shipping and VAT stay the same.</p>
               <label>
                 Full name
-                <input name="name" required maxLength={120} defaultValue={[a.first_name, a.last_name].filter(Boolean).join(' ')} autoComplete="name" />
+                <input name="name" required maxLength={120} defaultValue={v('name', [a.first_name, a.last_name].filter(Boolean).join(' '))} autoComplete="name" />
               </label>
               <label>
                 Company (optional)
-                <input name="company" maxLength={80} defaultValue={a.company} autoComplete="organization" />
+                <input name="company" maxLength={80} defaultValue={v('company', a.company)} autoComplete="organization" />
               </label>
               <label>
                 Address
-                <input name="address1" required maxLength={100} defaultValue={a.address1} autoComplete="address-line1" />
+                <input name="address1" required maxLength={100} defaultValue={v('address1', a.address1)} autoComplete="address-line1" />
               </label>
               <label>
                 Address line 2 (optional)
-                <input name="address2" maxLength={100} defaultValue={a.address2} autoComplete="address-line2" />
+                <input name="address2" maxLength={100} defaultValue={v('address2', a.address2)} autoComplete="address-line2" />
               </label>
               <label>
                 Postal code
-                <input name="zip" required maxLength={12} defaultValue={a.zip} autoComplete="postal-code" />
+                <input name="zip" required maxLength={12} defaultValue={v('zip', a.zip)} autoComplete="postal-code" />
               </label>
               <label>
                 City
-                <input name="city" required maxLength={60} defaultValue={a.city} autoComplete="address-level2" />
+                <input name="city" required maxLength={60} defaultValue={v('city', a.city)} autoComplete="address-level2" />
               </label>
               <label>
                 Phone (optional)
-                <input name="phone" maxLength={20} defaultValue={a.phone} autoComplete="tel" />
+                <input name="phone" type="tel" maxLength={20} defaultValue={v('phone', a.phone)} autoComplete="tel" />
               </label>
               <FormError result={result} intent="address" />
               <button type="submit" className="account-hub-btn" disabled={busy}>
@@ -386,7 +427,7 @@ export default function AccountOrder() {
         {offered.length ? <OrderMore offered={offered} supportLink={ticketLink} /> : null}
 
         {allowed.swap ? (
-          <details className="details-toggle order-ss-action">
+          <details className="details-toggle order-ss-action" open={failed('swap')}>
             <summary className="details-toggle-summary">{KIND_LABEL.swap}</summary>
             <Form method="post" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="swap" />
@@ -416,7 +457,7 @@ export default function AccountOrder() {
         ) : null}
 
         {allowed.cancel ? (
-          <details className="details-toggle order-ss-action">
+          <details className="details-toggle order-ss-action" open={failed('cancel')}>
             <summary className="details-toggle-summary">{KIND_LABEL.cancel}</summary>
             <Form method="post" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="cancel" />
@@ -426,7 +467,7 @@ export default function AccountOrder() {
               </p>
               <label>
                 Reason (optional)
-                <textarea name="reason" maxLength={500} rows={3} />
+                <textarea name="reason" maxLength={500} rows={3} defaultValue={v('reason')} />
               </label>
               <FormError result={result} intent="cancel" />
               <button type="submit" className="account-hub-btn order-ss-danger" disabled={busy}>
@@ -437,20 +478,34 @@ export default function AccountOrder() {
         ) : null}
 
         {allowed.withdrawal ? (
-          <details className="details-toggle order-ss-action">
+          <details className="details-toggle order-ss-action" open={failed('withdrawal')}>
             <summary className="details-toggle-summary">{KIND_LABEL.withdrawal}</summary>
             <Form method="post" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="withdrawal" />
               <p>You can return items within 14 days of delivery without a reason. Choose what you send back.</p>
               {order.lines.map((l) => (
-                <label key={l.id} className="order-ss-radio">
-                  <input type="checkbox" name="lineIds" value={l.id} />
-                  {lineText(l)}
-                </label>
+                <div key={l.id} className="order-ss-return-line">
+                  <label className="order-ss-radio">
+                    <input type="checkbox" name="lineIds" value={l.id} />
+                    {lineText(l)}
+                  </label>
+                  {l.quantity > 1 ? (
+                    <label className="order-ss-qty">
+                      How many
+                      <select name={`qty-${l.id}`} defaultValue={String(l.quantity)}>
+                        {Array.from({length: l.quantity}, (_, i) => i + 1).map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                </div>
               ))}
               <label>
                 Anything to add (optional)
-                <textarea name="remarks" maxLength={1000} rows={3} />
+                <textarea name="remarks" maxLength={1000} rows={3} defaultValue={v('remarks')} />
               </label>
               <p className="order-ss-note">
                 Then pack the items, send them to the return address in the <Link to="/en/algemene-voorwaarden">terms</Link>, and keep the proof of
@@ -465,13 +520,13 @@ export default function AccountOrder() {
         ) : null}
 
         {allowed.warranty ? (
-          <details className="details-toggle order-ss-action">
+          <details className="details-toggle order-ss-action" open={failed('warranty')}>
             <summary className="details-toggle-summary">{KIND_LABEL.warranty}</summary>
             <Form method="post" encType="multipart/form-data" className="details-toggle-body order-ss-form">
               <input type="hidden" name="intent" value="warranty" />
               <label>
                 Item
-                <select name="lineId" required defaultValue="">
+                <select name="lineId" required defaultValue={v('lineId')}>
                   <option value="" disabled>
                     Choose the item
                   </option>
@@ -485,15 +540,15 @@ export default function AccountOrder() {
               </label>
               <label>
                 What goes wrong
-                <textarea name="problem" required minLength={20} maxLength={2000} rows={5} />
+                <textarea name="problem" required minLength={20} maxLength={2000} rows={5} defaultValue={v('problem')} />
               </label>
               <label>
                 When did it start
-                <input type="date" name="since" required />
+                <input type="date" name="since" required min={order.created.slice(0, 10)} max={ymd(new Date())} defaultValue={v('since')} />
               </label>
               <label>
                 What did you try (optional)
-                <textarea name="tried" maxLength={1000} rows={3} />
+                <textarea name="tried" maxLength={1000} rows={3} defaultValue={v('tried')} />
               </label>
               <label>
                 Photos (up to {MAX_FILES})
@@ -506,6 +561,9 @@ export default function AccountOrder() {
             </Form>
           </details>
         ) : null}
+        <p className="order-ss-note">
+          Something else, or an option you expected is not here? <Link to={ticketLink}>Open a support ticket</Link>.
+        </p>
       </section>
     </div>
   );

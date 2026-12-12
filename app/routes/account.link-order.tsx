@@ -45,7 +45,8 @@ export async function action({request, context}: Route.ActionArgs) {
   const secret = env.SUPPORT_SESSION_SECRET || env.SESSION_SECRET;
   if (form.get('intent') === 'code') {
     if (!(await linkAllowed(store, secret, 'finish', email, number))) return data<Result>({step: 'code', number, error: LINK_LIMITED}, {status: 429});
-    const out = await finishLink(context.env, email, number, String(form.get('code') ?? '').trim());
+    // "123 456" or a pasted "123-456" counts: only the digits go to the app.
+    const out = await finishLink(context.env, email, number, String(form.get('code') ?? '').replace(/\D/g, ''));
     if (!out.ok) return data<Result>({step: 'code', number, error: out.message}, {status: 400});
     return redirectTo(`/account/orders/${number}?done=linked`, [], 303);
   }
@@ -72,9 +73,17 @@ export default function LinkOrder() {
           <input type="hidden" name="intent" value="code" />
           <input type="hidden" name="order" value={result.number ?? ''} />
           <p>If order #{result.number} exists, we sent a 6-digit code to the email address it was placed with. The code works for 15 minutes.</p>
-          <label>Code<input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="one-time-code" /></label>
+          <label>Code<input name="code" inputMode="numeric" maxLength={9} required autoComplete="one-time-code" /></label>
           {'error' in result ? <p className="order-ss-error" role="alert">{result.error}</p> : null}
           <button type="submit" className="account-hub-btn" disabled={busy}>Add the order</button>
+        </Form>
+      ) : null}
+      {codeStep ? (
+        <Form method="post" className="account-hub-block order-ss-form">
+          <input type="hidden" name="intent" value="number" />
+          <input type="hidden" name="order" value={result.number ?? ''} />
+          <p>No mail, or the code expired?</p>
+          <button type="submit" className="account-dashboard-card-link" disabled={busy}>Send a new code</button>
           <p><Link to="/account/link-order">Use another order number</Link></p>
         </Form>
       ) : (

@@ -423,3 +423,6 @@
 .order-ss-inline { display: inline }
 .order-ss-linked { margin-top: 1rem; display: grid; gap: 0.5rem }
 .order-ss-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem }
+.order-ss-return-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem }
+.order-ss-form .order-ss-qty { display: flex; align-items: center; gap: 0.5rem }
+.order-ss-form .order-ss-qty select { width: auto }

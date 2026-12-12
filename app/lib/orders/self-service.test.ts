@@ -17,6 +17,8 @@ import {
   linkedOrders,
   orderNumber,
   payloadFrom,
+  orderState,
+  orderShipped,
   selfServiceEnabled,
   sendRequest,
   startLink,
@@ -115,7 +117,7 @@ describe('order self-service through the app', () => {
     }) as unknown as typeof fetch);
     assert.ok(!down.ok && down.code === 'unavailable');
     // An app that does not answer says so, never "too late" or "already being handled".
-    assert.equal(!down.ok && down.message, 'The app cannot be reached right now. Try again in a minute.');
+    assert.equal(!down.ok && down.message, 'Our order system cannot be reached right now. Try again in a minute.');
     const limited = await viewOrder(ENV, 'jane@example.org', '1432', app(() => ({ok: false, error: {code: 'rate_limited', detail: 'Too many requests. Try again in a minute.'}})));
     assert.ok(!limited.ok && limited.code === 'rate_limited' && limited.message === 'Too many requests. Try again in a minute.');
   });
@@ -135,6 +137,21 @@ describe('order self-service through the app', () => {
     back.append('lineIds', 'L1');
     back.append('lineIds', 'NOT-MINE');
     assert.deepEqual(payloadFrom('withdrawal', back, VIEW)?.lines, [{line: 'L1', quantity: 2}]);
+    // One of two: the line's quantity field, kept between 1 and what was ordered.
+    back.set('qty-L1', '1');
+    assert.deepEqual(payloadFrom('withdrawal', back, VIEW)?.lines, [{line: 'L1', quantity: 1}]);
+    back.set('qty-L1', '9');
+    assert.deepEqual(payloadFrom('withdrawal', back, VIEW)?.lines, [{line: 'L1', quantity: 2}]);
+  });
+
+  it('says where the order stands in plain words', () => {
+    const o = {cancelled: false, preorder: false};
+    assert.equal(orderState({...o, fulfillment: 'UNFULFILLED', financial: 'PAID'}), 'Not shipped yet');
+    assert.equal(orderState({...o, preorder: true, fulfillment: 'UNFULFILLED', financial: 'PARTIALLY_REFUNDED'}), 'Preorder, not shipped yet, partly refunded');
+    assert.equal(orderState({...o, fulfillment: 'FULFILLED', financial: 'PAID'}), 'Shipped');
+    assert.equal(orderState({...o, cancelled: true, fulfillment: 'FULFILLED'}), 'Cancelled');
+    assert.equal(orderState(o), '');
+    assert.equal(orderShipped({fulfillment: 'PARTIALLY_FULFILLED'}), true);
   });
 
   it('links an order with the code; the order number is checked first', async () => {
