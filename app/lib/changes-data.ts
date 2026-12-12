@@ -1,7 +1,8 @@
 /**
  * /changes: issues labelled `next-revision` on each public product repo.
- * Read live from the GitHub API (GITHUB_STATUS_TOKEN, read-only), cached
- * 10 minutes per isolate. A repo that fails to load shows as unavailable.
+ * Read live from the GitHub API (GITHUB_STATUS_TOKEN, read-only): one request
+ * per repo, cached 10 minutes per repo and isolate. A failed request keeps the
+ * last good list; a repo with none shows as unavailable and retries after 2 min.
  */
 export const CHANGE_LABEL = 'next-revision';
 
@@ -56,38 +57,42 @@ export function toProductChanges(
   };
 }
 
-let cache: {at: number; data: ProductChanges[]} | null = null;
+// Per repo: last good answer, when it was fetched, and when a failure may retry.
+const cache = new Map<string, {at: number; raw: RawIssue[] | null}>();
+const OK_TTL = 600_000;
+const FAIL_RETRY = 120_000;
+
+async function fetchRepo(repo: string, token?: string): Promise<RawIssue[] | null> {
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/OpenDrone-hw/${repo}/issues?labels=${CHANGE_LABEL}&state=all&per_page=100`,
+      {
+        headers: {
+          'User-Agent': 'opendrone-store-changes',
+          Accept: 'application/vnd.github+json',
+          ...(token ? {Authorization: `Bearer ${token}`} : {}),
+        },
+        signal: AbortSignal.timeout(3500),
+      },
+    );
+    return res.ok ? ((await res.json()) as RawIssue[]) : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function fetchChanges(token?: string): Promise<ProductChanges[]> {
-  if (cache && Date.now() - cache.at < 600_000) return cache.data;
-  const data = await Promise.all(
+  const now = Date.now();
+  return Promise.all(
     CHANGE_REPOS.map(async (r) => {
-      try {
-        // All issues, label filtered here: GitHub's labels= filter lags for new issues.
-        const all: RawIssue[] = [];
-        for (let page = 1; page <= 3; page++) {
-          const res = await fetch(
-            `https://api.github.com/repos/OpenDrone-hw/${r.repo}/issues?state=all&per_page=100&page=${page}`,
-            {
-              headers: {
-                'User-Agent': 'opendrone-store-changes',
-                Accept: 'application/vnd.github+json',
-                ...(token ? {Authorization: `Bearer ${token}`} : {}),
-              },
-              signal: AbortSignal.timeout(3500),
-            },
-          );
-          if (!res.ok) return toProductChanges(r, null);
-          const batch = (await res.json()) as RawIssue[];
-          all.push(...batch);
-          if (batch.length < 100) break;
-        }
-        return toProductChanges(r, all);
-      } catch {
-        return toProductChanges(r, null);
-      }
+      const hit = cache.get(r.repo);
+      const fresh = hit && now - hit.at < (hit.raw ? OK_TTL : FAIL_RETRY);
+      if (fresh) return toProductChanges(r, hit.raw);
+      const raw = await fetchRepo(r.repo, token);
+      if (raw) cache.set(r.repo, {at: now, raw});
+      // A failure keeps the last good list; with none, retry after FAIL_RETRY.
+      else if (!hit?.raw) cache.set(r.repo, {at: now, raw: null});
+      return toProductChanges(r, raw ?? hit?.raw ?? null);
     }),
   );
-  if (data.every((p) => p.loaded)) cache = {at: Date.now(), data};
-  return data;
 }
