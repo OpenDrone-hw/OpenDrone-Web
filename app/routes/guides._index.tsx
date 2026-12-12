@@ -80,8 +80,8 @@ export default function GuidesIndex() {
           </p>
           <p className="gd-note">
             {copyText('guides.build_stl_lead') ?? 'Printed parts (STL):'}{' '}
-            <a href="https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.2">OpenFrame 3″</a>,{' '}
-            <a href="https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.2">OpenFrame 5″</a>.{' '}
+            <a href="https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.3">OpenFrame 3″</a>,{' '}
+            <a href="https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.3">OpenFrame 5″</a>.{' '}
             <a href="/changes">{copyText('guides.changes_link') ?? 'What changes next'}</a>
           </p>
         </section>
