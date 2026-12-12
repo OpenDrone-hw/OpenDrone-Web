@@ -119,7 +119,14 @@ describe('app account sign-in by code', () => {
     assert.equal(calls[0].url, 'https://app.example/api/ops/storefront.account_invoice');
     assert.deepEqual([calls[0].body.session, calls[0].body.number], ['s'.repeat(43), '1595']);
     // Another customer's order or a made-up number: the app refuses, the shop answers the same 404.
-    assert.equal((await invoiceRoute(signed(), ENV, '1595', reply({ok: false, error: {code: 'not_found', detail: 'no such invoice'}}))).status, 404);
+    const missing = await invoiceRoute(signed(), ENV, '1595', reply({ok: false, error: {code: 'not_found', detail: 'no such invoice'}}));
+    assert.equal(missing.status, 404);
+    // A page with the way back, never a bare "Not found" in the tab the invoice link opened.
+    assert.match(missing.headers.get('Content-Type') ?? '', /text\/html/);
+    const page = await missing.text();
+    assert.match(page, /href="\/account"/);
+    assert.match(page, /href="\/support\?topic=order"/);
+    assert.doesNotMatch(page, /\u2014/);
     // Not a PDF and no HTML: 404, never the raw payload.
     assert.equal((await invoiceRoute(signed(), ENV, '1595', reply({ok: true, data: {filename: 'x.pdf', pdf_base64: btoa('<html>'), html: null}}))).status, 404);
     // Older app invoice: the stored HTML page, sandboxed.
@@ -188,7 +195,7 @@ describe('app account sign-in by code', () => {
     assert.equal((await billingRoute(post({number: '1595', company: 'X'}), ENV, reply({ok: false, error: {code: 'not_found', detail: ''}}))).problem,
       'We cannot find that order on your account.');
     assert.match(String((await billingRoute(post({number: '1595', company: 'X'}), ENV,
-      reply({ok: false, error: {code: 'rate_limited', detail: 'Too many changes today. Try again tomorrow, or reply to your order mail'}}))).problem), /Too many changes/);
+      reply({ok: false, error: {code: 'rate_limited', detail: 'Too many changes today. Try again tomorrow, or reply to your order mail'}}))).problem), /Too many changes.*order mail\.$/);
     // Another site's post, a bad order number, signed out: the app is never asked.
     const n = calls.length;
     assert.ok((await billingRoute(post({number: '1595'}, 'https://evil.example'), ENV, reply({}))).problem);

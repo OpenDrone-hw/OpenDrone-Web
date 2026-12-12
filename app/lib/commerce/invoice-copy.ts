@@ -12,14 +12,24 @@ function lastCorrection(o: Pick<OrderInvoice, 'credit_notes'>): Note | null {
   return [...(o.credit_notes ?? [])].reverse().find((c) => c.reason === 'correction') ?? null;
 }
 
-export const LEFT_CREDITED = 'Your invoice was credited and no corrected invoice follows. Contact us if you need one.';
+export const LEFT_CREDITED = 'Your invoice was credited and no corrected invoice follows. Need one? Ask us through support.';
+
+/** The words the account turns into a link to the support form. */
+export const ASK_SUPPORT = 'Ask us through support';
+
+/** An order paid days ago that still has no invoice: the hour has passed, so the page no longer promises it. */
+export const LATE_INVOICE = 'Your invoice is not ready yet. Need it now? Ask us through support.';
 
 /**
- * When the invoice comes, while the order has none; null when nothing is to be said. The app issues invoices from its
+ * When the invoice comes, while the order has none; null when nothing is to be said. `late`: the order was paid days ago
+ * (the hour has passed), so the page says it is not ready yet and where to ask. The app issues invoices from its
  * copy of the orders, which the shop import refreshes every hour. An order whose invoice was credited is past that:
  * the billing change explains itself, else the correction says whether a new invoice follows.
  */
-export function invoiceNote(o: Pick<OrderInvoice, 'invoice' | 'canceled' | 'invoice_expected'> & Partial<Pick<OrderInvoice, 'credit_notes' | 'billing_request'>>): string | null {
+export function invoiceNote(
+  o: Pick<OrderInvoice, 'invoice' | 'canceled' | 'invoice_expected'> & Partial<Pick<OrderInvoice, 'credit_notes' | 'billing_request'>>,
+  late = false,
+): string | null {
   if (o.invoice || o.canceled || !o.invoice_expected) return null;
   if (o.credit_notes?.length) {
     const r = o.billing_request;
@@ -29,7 +39,8 @@ export function invoiceNote(o: Pick<OrderInvoice, 'invoice' | 'canceled' | 'invo
     if (c?.then === 'correct') return 'Your invoice was credited for a correction. The corrected invoice follows here.';
     return null;
   }
-  return o.invoice_expected === 'shipped' ? 'Your invoice appears here once your order ships.' : 'Your invoice appears here within about an hour of payment.';
+  if (o.invoice_expected === 'shipped') return 'Your invoice appears here once your order ships.';
+  return late ? LATE_INVOICE : 'Your invoice appears here within about an hour of payment.';
 }
 
 /**
@@ -45,7 +56,7 @@ export function billingRequestText(o: Pick<OrderInvoice, 'invoice' | 'billing_re
   if (r.status === 'closed') {
     // The other credit note says whether a new invoice follows (invoiceNote); only when none does, ask to contact us.
     const then = lastCorrection(o)?.then;
-    return `Your change was not made: your invoice was credited for another reason.${then === 'correct' ? '' : ' Contact us if you need a new invoice.'}`;
+    return `Your change was not made: your invoice was credited for another reason.${then === 'correct' ? '' : ' Need a new invoice? Ask us through support.'}`;
   }
   const corrected = r.corrected || (o.invoice && o.invoice.number !== r.invoice_number ? o.invoice.number : '');
   if (corrected) return 'Your change is made. The corrected invoice is above.';

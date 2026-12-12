@@ -23,6 +23,7 @@ import {
   type BillingResult,
   documentResponse,
   INVOICE_DOC,
+  invoiceProblem,
   type InvoiceDocument,
   invoiceLogin,
   postOk,
@@ -31,7 +32,8 @@ import {
 export type CustomerInvoiceEnv = AppEnv & AdminEnv & {ACCOUNTS_ENABLED?: string; SUPPORT_DB?: D1Database};
 
 /** The invoice parts of an order the app knows, keyed by the Shopify order name ("#1595"). */
-export type OrderInvoice = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'>;
+export type OrderInvoice = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'> &
+  Partial<Pick<AccountOrder, 'created'>>;
 
 const NO_STORE = {'Cache-Control': 'no-store'};
 
@@ -178,10 +180,10 @@ export async function customerInvoiceRoute(request: Request, env: CustomerInvoic
   if (!email) return invoiceLogin(doc, null);
   try {
     const out = await appOp<InvoiceDocument>(env, 'customer.invoice_pdf', {email, number: doc}, fetcher);
-    if (!out.ok || !out.data) return new Response('Not found', {status: 404, headers: NO_STORE});
+    if (!out.ok || !out.data) return invoiceProblem(404);
     return documentResponse(out.data);
   } catch (err) {
-    if (err instanceof AppUnavailable) return new Response('The invoice cannot be reached right now.', {status: 503, headers: NO_STORE});
+    if (err instanceof AppUnavailable) return invoiceProblem(503);
     throw err;
   }
 }

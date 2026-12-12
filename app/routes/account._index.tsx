@@ -5,6 +5,8 @@ import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appAccountsEnabled, clearSession, readAccount} from '~/lib/commerce/app-account';
 import {MyAccount} from '~/components/commerce/account/MyAccount';
 import {OrderCard} from '~/components/accounts/OrderCard';
+import {OrderInvoiceBlock} from '~/components/commerce/account/AccountPages';
+import {formatOrderDate} from '~/lib/accounts/order-display';
 import {ACCOUNT_READ_TIMEOUT_MS, customerApiLive, DEV_CUSTOMER_EMAILS, readOrderInvoices, type OrderInvoice} from '~/lib/commerce/customer-invoices';
 import {linkedOrders} from '~/lib/orders/self-service';
 import {shipCountries} from '~/lib/commerce/app-account-manage';
@@ -184,7 +186,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
         ? 'newsletter'
         : 'orders';
   return data(
-    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, invoices, linked, pilot, tab},
+    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, invoices, invoicesDown: live && !invoices, linked, pilot, tab},
     {headers},
   );
 }
@@ -239,21 +241,66 @@ const NAV: {tab: AccountTab; label: string; Icon: LucideIcon}[] = [
   {tab: 'data', label: 'Settings and data', Icon: Settings},
 ];
 
-/** Thumbnails drawn per order before the rest collapse into a "+N" tile. */
-/** Orders linked from another email, and the way to link one; nothing while self-service is not available. */
-function LinkedOrders({linked}: {linked: Array<{number: string}> | null}) {
-  if (!linked) return null;
+/** The app did not answer the invoice read in time: say so, instead of leaving the invoices out without a word. */
+function InvoicesDown({down}: {down: boolean}) {
+  return down ? (
+    <p className="account-dashboard-card-lede" role="status">
+      Your invoices cannot be shown right now. Try again in a few minutes, or <Link to="/support?topic=order">ask us through support</Link>.
+    </p>
+  ) : null;
+}
+
+/**
+ * The orders that are not in the list above: older than its newest five Shopify orders (with their invoices and
+ * credit notes; the app knows every order of this email), and the orders linked from another email, newest first.
+ * "Manage order" and the way to link an order only while self-service is available (`linked` is not null).
+ */
+function EarlierOrders({invoices, linked, shown}: {invoices: Record<string, OrderInvoice> | null; linked: Array<{number: string}> | null; shown: string[]}) {
+  const isLinked = new Set((linked ?? []).map((o) => o.number));
+  const numbers = new Set([
+    ...Object.values(invoices ?? {})
+      .filter((o) => o.invoice || o.credit_notes?.length)
+      .map((o) => o.number),
+    ...isLinked,
+  ]);
+  const rows = [...numbers]
+    .filter((n) => !shown.includes(n))
+    .map((n) => ({number: n, invoice: invoices?.[n]}))
+    .sort((a, b) => (b.invoice?.created ?? '').localeCompare(a.invoice?.created ?? ''));
   return (
-    <div className="order-ss-linked">
-      {linked.map((o) => (
-        <Link key={o.number} to={`/account/orders/${o.number.replace(/^#/, '')}`} className="account-dashboard-card-link">
-          Order {o.number}, paid with another email ›
-        </Link>
-      ))}
-      <Link to="/account/link-order" className="account-dashboard-card-link">
-        Paid with another email? Add that order to your account
-      </Link>
-    </div>
+    <>
+      {rows.length ? (
+        <div className="account-hub-block">
+          <h3 className="account-chatfpv-title">Earlier orders</h3>
+          <ul className="account-hub-orders">
+            {rows.map(({number, invoice}) => (
+              <li key={number} className="account-hub-order">
+                <div className="order-ss-card-actions">
+                  <p className="account-hub-items">
+                    Order {number}
+                    {invoice?.created ? `, ${formatOrderDate(invoice.created)}` : ''}
+                    {isLinked.has(number) ? ', paid with another email' : ''}
+                  </p>
+                  {linked ? (
+                    <Link to={`/account/orders/${number.replace(/^#/, '')}`} className="account-dashboard-card-link">
+                      Manage order ›
+                    </Link>
+                  ) : null}
+                </div>
+                {invoice ? <OrderInvoiceBlock o={invoice} /> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {linked ? (
+        <div className="order-ss-linked">
+          <Link to="/account/link-order" className="account-dashboard-card-link">
+            Paid with another email? Add that order to your account
+          </Link>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -266,7 +313,7 @@ export default function AccountRoute() {
       <div className="page-shell app-shop"><h1 className="app-shop-title">My account</h1><p className="app-shop-note">Your account cannot be reached right now. Try again in a minute.</p></div>
     );
   }
-  const {ordersUrl, since, notice, newsletterNotice, shopify, invoices, linked, pilot} = loaded;
+  const {ordersUrl, since, notice, newsletterNotice, shopify, invoices, invoicesDown, linked, pilot} = loaded;
   const nav = NAV.filter((item) => item.tab !== 'pilot-map' || pilot);
   const tab = nav.some((item) => item.tab === loaded.tab) ? loaded.tab : 'orders';
   const title = nav.find((item) => item.tab === tab)!.label;
@@ -325,7 +372,8 @@ export default function AccountRoute() {
                     <OrderCard key={order.id} order={order} invoice={invoices?.[order.name] ?? undefined} manage={linked !== null} />
                   ))}
                 </ul>
-                <LinkedOrders linked={linked} />
+                <InvoicesDown down={invoicesDown} />
+                <EarlierOrders invoices={invoices} linked={linked} shown={shopify.orders.map((o) => o.name)} />
                 {ordersUrl ? (
                   <a href={ordersUrl} className="account-dashboard-card-link account-hub-more">
                     All orders and addresses ›
@@ -335,7 +383,8 @@ export default function AccountRoute() {
             ) : shopify ? (
               <>
                 <p className="account-dashboard-card-lede">No orders yet.</p>
-                <LinkedOrders linked={linked} />
+                <InvoicesDown down={invoicesDown} />
+                <EarlierOrders invoices={invoices} linked={linked} shown={[]} />
                 {ordersUrl ? (
                   <a href={ordersUrl} className="account-dashboard-card-link account-hub-more">
                     All orders and addresses ›

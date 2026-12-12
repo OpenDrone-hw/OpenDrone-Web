@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {it} from 'node:test';
-import {BILLING_REQUESTED, LEFT_CREDITED, billingRequestText, billingSentText, givenLines, invoiceNote} from './invoice-copy.ts';
+import {BILLING_REQUESTED, LATE_INVOICE, LEFT_CREDITED, billingRequestText, billingSentText, givenLines, invoiceNote} from './invoice-copy.ts';
 
 const INV = {number: 'OD-2026-0101', issued_at: '2026-12-01'};
 const correction = (then: 'correct' | 'cancel', corrected?: string) => ({number: 'ODC-2026-0011', issued_at: '2026-12-02', reason: 'correction' as const, then, corrected});
@@ -9,6 +9,9 @@ const approved = {status: 'approved' as const, at: '2026-12-02', invoice_number:
 it('says the invoice comes within about an hour of payment, or once the order ships', () => {
   assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'paid'}), 'Your invoice appears here within about an hour of payment.');
   assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'shipped'}), 'Your invoice appears here once your order ships.');
+  // Paid days ago and still no invoice: no more "within an hour", the way to ask instead.
+  assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'paid'}, true), LATE_INVOICE);
+  assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'shipped'}, true), 'Your invoice appears here once your order ships.');
   assert.equal(invoiceNote({invoice: INV, canceled: false, invoice_expected: 'paid'}), null);
 });
 
@@ -34,7 +37,7 @@ it('says where a billing change stands, true in every state', () => {
   assert.equal(billingRequestText({invoice: null, billing_request: approved, credit_notes: [correction('cancel')]}), LEFT_CREDITED);
   // closed: the invoice was credited separately
   assert.equal(billingRequestText({invoice: null, billing_request: {...approved, status: 'closed'}, credit_notes: [correction('cancel')]}),
-    'Your change was not made: your invoice was credited for another reason. Contact us if you need a new invoice.');
+    'Your change was not made: your invoice was credited for another reason. Need a new invoice? Ask us through support.');
   // credited for a correction of its own: the corrected invoice follows, nothing to contact us about
   const closed = {invoice: null, canceled: false, invoice_expected: 'paid' as const, billing_request: {...approved, status: 'closed' as const}, credit_notes: [correction('correct')]};
   assert.equal(billingRequestText(closed), 'Your change was not made: your invoice was credited for another reason.');
