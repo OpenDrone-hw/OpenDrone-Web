@@ -58,7 +58,8 @@
     "sync:testing:check": "node scripts/sync-testing.mjs --check",
     "sync:downloads": "node scripts/sync-downloads.mjs --check",
     "sync:specs:check": "node scripts/import-specs.mjs --check",
-    "specs:placeholders": "node scripts/spec-placeholders.mjs"
+    "specs:placeholders": "node scripts/spec-placeholders.mjs",
+    "sync:changes": "node --experimental-strip-types scripts/sync-changes.mjs"
   },
   "prettier": "@shopify/prettier-config",
   "dependencies": {

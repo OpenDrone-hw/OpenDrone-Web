@@ -2,7 +2,7 @@
  * /changes: issues labelled `next-revision` on each public product repo.
  * Read live from the GitHub API (GITHUB_STATUS_TOKEN, read-only): one request
  * per repo, cached 10 minutes per repo and isolate. A failed request keeps the
- * last good list; a repo with none shows as unavailable and retries after 2 min.
+ * last good list, else the committed snapshot (npm run sync:changes); retries after 2 min.
  */
 export const CHANGE_LABEL = 'next-revision';
 
@@ -57,6 +57,24 @@ export function toProductChanges(
   };
 }
 
+type Snapshot = Record<string, RawIssue[]>;
+
+/** content/changes-snapshot.json, read the way build-discount.ts reads its file, so Vite and node:test agree. */
+function loadSnapshot(): Snapshot {
+  if (import.meta.env) {
+    const files = import.meta.glob<{default: Snapshot}>('/content/changes-snapshot.json', {eager: true});
+    const file = Object.values(files)[0]?.default;
+    if (file) return file;
+  }
+  const fs = (
+    globalThis as {process?: {getBuiltinModule?: (id: string) => unknown}}
+  ).process?.getBuiltinModule?.('node:fs') as {readFileSync: (url: URL, encoding: string) => string} | undefined;
+  if (!fs) return {};
+  return JSON.parse(fs.readFileSync(new URL(['..', '..', 'content', 'changes-snapshot.json'].join('/'), import.meta.url), 'utf8')) as Snapshot;
+}
+
+const SNAPSHOT = loadSnapshot();
+
 // Per repo: last good answer, when it was fetched, and when a failure may retry.
 const cache = new Map<string, {at: number; raw: RawIssue[] | null}>();
 const OK_TTL = 600_000;
@@ -92,7 +110,8 @@ export async function fetchChanges(token?: string): Promise<ProductChanges[]> {
       if (raw) cache.set(r.repo, {at: now, raw});
       // A failure keeps the last good list; with none, retry after FAIL_RETRY.
       else if (!hit?.raw) cache.set(r.repo, {at: now, raw: null});
-      return toProductChanges(r, raw ?? hit?.raw ?? null);
+      const fallback = SNAPSHOT[r.repo] ?? null;
+      return toProductChanges(r, raw ?? hit?.raw ?? fallback);
     }),
   );
 }
