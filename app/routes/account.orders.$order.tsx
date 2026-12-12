@@ -330,7 +330,7 @@ export default function AccountOrder() {
       <FormError result={topError} intent="form" />
 
       <section className="account-hub-block">
-        <p className="order-ss-total">
+        <p className="order-ss-address order-ss-state">
           {[day(order.created) ? `Placed ${day(order.created)}` : '', state].filter(Boolean).join('. ')}
         </p>
         <ul className="order-ss-lines">
