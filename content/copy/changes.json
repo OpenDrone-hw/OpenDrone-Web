@@ -2,11 +2,13 @@
   "$route": "/changes",
   "$title": "Changes",
   "meta_title": "What changes next",
-  "meta_description": "Known changes for the next revision of each OpenDrone board and frame, from the hardware repositories.",
+  "meta_description": "Planned changes for the next revision of each OpenDrone board and frame, from the issues on each open-source repository.",
   "eyebrow": "Hardware",
   "title": "What changes next",
-  "lead": "Known changes for the next revision of each board and frame. Each list is the CHANGELIST.md in the product's open-source repository.",
-  "change": "Change",
-  "why": "Why",
-  "source": "Source on GitHub"
+  "lead": "Planned changes for the next revision of each board and frame. Each one is an issue labelled next-revision on the product's open-source repository.",
+  "planned": "Planned",
+  "done": "Done",
+  "none": "No planned changes.",
+  "unavailable": "Could not load from GitHub right now.",
+  "source": "On GitHub"
 }
