@@ -105,13 +105,13 @@ export async function fetchChanges(token?: string): Promise<ProductChanges[]> {
     CHANGE_REPOS.map(async (r) => {
       const hit = cache.get(r.repo);
       const fresh = hit && now - hit.at < (hit.raw ? OK_TTL : FAIL_RETRY);
-      if (fresh) return toProductChanges(r, hit.raw);
-      const raw = await fetchRepo(r.repo, token);
-      if (raw) cache.set(r.repo, {at: now, raw});
-      // A failure keeps the last good list; with none, retry after FAIL_RETRY.
-      else if (!hit?.raw) cache.set(r.repo, {at: now, raw: null});
-      const fallback = SNAPSHOT[r.repo] ?? null;
-      return toProductChanges(r, raw ?? hit?.raw ?? fallback);
+      const raw = fresh ? hit.raw : await fetchRepo(r.repo, token);
+      if (!fresh) {
+        if (raw) cache.set(r.repo, {at: now, raw});
+        // A failure keeps the last good list; with none, retry after FAIL_RETRY.
+        else if (!hit?.raw) cache.set(r.repo, {at: now, raw: null});
+      }
+      return toProductChanges(r, raw ?? hit?.raw ?? SNAPSHOT[r.repo] ?? null);
     }),
   );
 }

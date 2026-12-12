@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CHANGE_REPOS, toProductChanges} from './changes-data.ts';
+import {CHANGE_REPOS, fetchChanges, toProductChanges} from './changes-data.ts';
 
 test('keeps next-revision issues, splits open and closed, drops pull requests', () => {
   const p = toProductChanges(CHANGE_REPOS[0], [
@@ -22,4 +22,19 @@ test('a failed repo is marked unavailable', () => {
 
 test('OpenFC-Core is never listed', () => {
   assert.ok(!CHANGE_REPOS.some((r) => /core/i.test(r.repo)));
+});
+
+test('GitHub down: every request, not only the first, falls back to the snapshot', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error('offline');
+  };
+  try {
+    for (let i = 0; i < 3; i++) {
+      const all = await fetchChanges();
+      assert.ok(all.every((p) => p.loaded), `request ${i + 1}`);
+    }
+  } finally {
+    globalThis.fetch = real;
+  }
 });
