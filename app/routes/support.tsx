@@ -31,6 +31,8 @@ import {publicTicket, type FieldError, type NewTicketInput} from '~/lib/support/
 import type {FileProblem} from '~/lib/support/uploads';
 import {readTicketCookie} from '~/lib/support/tokens';
 import {TOPIC_FIELDS, TOPICS, type TicketTopic} from '~/lib/support/form';
+import {faqEntries, faqLedeKey} from '~/lib/support/faq';
+import {selfServiceLive} from '~/lib/orders/self-service';
 import {invoicesLive} from '~/lib/commerce/customer-invoices';
 import '../styles/routes/support.css';
 
@@ -141,8 +143,9 @@ export async function loader({request, context}: Route.LoaderArgs) {
     }
   }
 
-  // The "Invoices" link points to the account only while the account has the invoices (customer-invoices.ts).
-  const invoices = await invoicesLive(env, {defer: context.waitUntil?.bind(context)});
+  // Both follow customer.status (one ask, shared): the self-service FAQ and the "Invoices" link to the account.
+  const defer = context.waitUntil?.bind(context);
+  const [selfService, invoices] = await Promise.all([selfServiceLive(env, {defer}), invoicesLive(env, {defer})]);
 
   return data(
     {
@@ -156,6 +159,10 @@ export async function loader({request, context}: Route.LoaderArgs) {
       initialTopic: TOPICS.includes(topic as TicketTopic) ? (topic as TicketTopic) : null,
       initialProduct,
       salesEmail: company.email,
+      // The self-service FAQ entries describe the account's order pages: shown only while the site has the app's
+      // settings and the app's customer API is on (customer.status; selfServiceLive says how long an answer stands).
+      selfService,
+      // The "Invoices" link points to the account only while the account has the invoices (customer-invoices.ts).
       invoices,
       discordInvite: env.DISCORD_SUPPORT_INVITE ?? env.PUBLIC_DISCORD_INVITE ?? DISCORD_INVITE_URL,
     },
@@ -463,7 +470,7 @@ export function ErrorBoundary() {
 }
 
 export default function SupportRoute() {
-  const {ready, ask, yours, salesEmail, discordInvite, initialProduct, invoices} = useLoaderData<typeof loader>();
+  const {ready, ask, yours, salesEmail, discordInvite, initialProduct, selfService, invoices} = useLoaderData<typeof loader>();
 
   function openAskTile() {
     scrollToId('sp-ask-tile', true);
@@ -540,6 +547,23 @@ export default function SupportRoute() {
           </details>
         ) : null}
       </div>
+
+      <section className="sp-card sp-faq" aria-labelledby="sp-faq-title">
+        <h2 id="sp-faq-title" className="sp-card-title">
+          {t('faq_title')}
+        </h2>
+        <p className="sp-faq-lede">
+          {t(faqLedeKey(selfService))} {selfService ? <Link to="/account">{t('faq_account_link')}</Link> : null}
+        </p>
+        <div className="sp-faq-list">
+          {faqEntries(t, selfService).map((i) => (
+            <details key={i} className="sp-faq-item">
+              <summary>{t(`faq_${i}_q`)}</summary>
+              <p>{t(`faq_${i}_a`)}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
       <div className="sp-quicklinks">
         <p className="sp-quickline">

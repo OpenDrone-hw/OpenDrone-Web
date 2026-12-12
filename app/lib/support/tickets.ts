@@ -68,12 +68,12 @@ import {
 import type {StoredAttachment, SupportStore, Ticket, TicketMessage, TicketStatus, TicketTopic} from './store.ts';
 import {newTicketRef, parseTicketRef, resumeUrl, signResumeToken} from './tokens.ts';
 import {FIND_MISS_CAPACITY, FIND_MISS_DRAIN_MS, orderGuessAllowed, recordOrderMiss} from './limits.ts';
-import {LIMITS, TOPIC_FIELDS, TOPICS, normalizeText} from './form.ts';
+import {ALL_TOPICS, LIMITS, TOPIC_FIELDS, TOPICS, normalizeText} from './form.ts';
 import {communityEnabled, crmEnabled, hasThread, type CrmFlagEnv} from './flags.ts';
 import {deleteTicketFiles, fileLine, isR2Attachment, storeFiles} from './files.ts';
 import {COMMUNITY_TOPICS, syncCommunity} from './community.ts';
 
-export {LIMITS, TOPIC_FIELDS, TOPICS, normalizeText};
+export {ALL_TOPICS, LIMITS, TOPIC_FIELDS, TOPICS, normalizeText};
 
 export type SupportEnv = DiscordEnv &
   CrmFlagEnv &
@@ -109,6 +109,7 @@ const TOPIC_LABEL: Record<TicketTopic, string> = {
   order: 'Order or preorder',
   product: 'Product or technical',
   warranty: 'Warranty or return',
+  withdrawal: 'Return within 14 days',
   other: 'Other',
 };
 
@@ -133,6 +134,11 @@ export type NewTicketInput = {
   message: string;
   /** The form's "let the community help" box. Used only while the community route is on. */
   communityConsent?: boolean;
+  /**
+   * Opened from the signed-in account (order self-service): the email is the Shopify customer account's, verified at
+   * sign-in, and the app confirmed the order is this customer's own or linked to it with a code.
+   */
+  account?: {orderConfirmed: boolean};
 };
 
 export type FieldError = 'required' | 'invalid' | 'too_short' | 'too_long' | 'filtered';
@@ -220,10 +226,14 @@ function orderLine(o: OrderSummary): string {
     ...o.batchTags.map(humanTag),
     o.items.map((i) => `${i.quantity}x ${i.title}${i.sku ? ` (${i.sku})` : ''}`).join(', '),
   ].filter(Boolean);
-  return escapeDiscord(bits.join(' · ')).slice(0, 400);
+  return escapeDiscord(bits.join(', ')).slice(0, 400);
 }
 
-function identityLine(customer: CustomerContext, verifiedBy: string | null): string {
+function identityLine(customer: CustomerContext, verifiedBy: string | null, signedIn = false): string {
+  if (signedIn) {
+    const who = customer.match === 'matched' ? `Shopify customer, ${customer.ordersCount} order${customer.ordersCount === 1 ? '' : 's'}` : 'Shopify customer account';
+    return `signed in, email verified by the customer account${verifiedBy ? `, order ${verifiedBy} confirmed for this account` : ''} (${who})`;
+  }
   if (verifiedBy) {
     const who =
       customer.match === 'matched'
@@ -233,14 +243,14 @@ function identityLine(customer: CustomerContext, verifiedBy: string | null): str
           : 'no Shopify customer account (guest order)';
     // Order numbers are sequential and printed on shipping labels: a match
     // is a strong hint, not proof that the writer owns the mailbox.
-    return `email and order ${verifiedBy} match (not proof of identity) · ${who}`;
+    return `email and order ${verifiedBy} match (not proof of identity), ${who}`;
   }
   if (customer.match === 'unverified') {
     return '**email not verified**: a Shopify customer uses this email, but no order of it was given. Ask for the order number before sharing any order details.';
   }
-  if (customer.match === 'multiple') return 'email not verified · several Shopify customers share this email';
-  if (customer.match === 'none') return 'email not verified · no Shopify customer with this email';
-  return 'email not verified · Shopify not checked';
+  if (customer.match === 'multiple') return 'email not verified: several Shopify customers share this email';
+  if (customer.match === 'none') return 'email not verified: no Shopify customer with this email';
+  return 'email not verified: Shopify not checked';
 }
 
 export function staffCard(opts: {
@@ -254,8 +264,8 @@ export function staffCard(opts: {
   const {env, ref, input, customer, order, earlier = []} = opts;
   const role = env.SUPPORT_MOD_ROLE_ID ? ` <@&${env.SUPPORT_MOD_ROLE_ID}>` : '';
   const lines = [
-    `**${ref}** · ${TOPIC_LABEL[input.topic]}${role}`,
-    `From **${escapeDiscord(firstName(input.name))}** · ${identityLine(customer, order ? order.name : null)}`,
+    `**${ref}**, ${TOPIC_LABEL[input.topic]}${role}`,
+    `From **${escapeDiscord(firstName(input.name))}**, ${identityLine(customer, order ? order.name : null, Boolean(input.account))}`,
   ];
   if (!env.DISCORD_STAFF_METADATA_CHANNEL_ID) lines.push(`Email: ${escapeDiscord(input.email)}`);
   if (input.orderNumber) {
@@ -294,7 +304,7 @@ export function staffCard(opts: {
  */
 export function customerPost(name: string, text: string): string[] {
   const body = customerBody(text) || '(attachment)';
-  return chunkMessage(body, 1800).map((chunk, i) => `${i === 0 ? `**${escapeDiscord(firstName(name))} · customer**\n` : ''}>>> ${chunk}`);
+  return chunkMessage(body, 1800).map((chunk, i) => `${i === 0 ? `**${escapeDiscord(firstName(name))}, customer**\n` : ''}>>> ${chunk}`);
 }
 
 // --------------------------------------------------------------------------
@@ -353,16 +363,22 @@ async function verifiedOrder(deps: Deps, orderNumber: string, email: string, fet
   return (await appOrderMatch(deps.env as AppEnv, name, email, fetcher)) ? appOrderSummary(name) : null;
 }
 
-export async function createTicket(deps: Deps, input: NewTicketInput, files: OutboundFile[] = []): Promise<Ticket> {
+/** `ref`: a reference fixed by the caller (an idempotency key: a second ticket with it fails on insert). */
+export async function createTicket(deps: Deps, input: NewTicketInput, files: OutboundFile[] = [], ref: string = newTicketRef()): Promise<Ticket> {
   const now = (deps.now ?? Date.now)();
   const fetcher = deps.fetcher ?? fetch;
-  const ref = newTicketRef();
   // The email is only a claim. An order Shopify confirms for it is the proof
   // that links the Shopify customer and shows staff the order history.
-  const order = input.orderNumber ? await verifiedOrder(deps, input.orderNumber, input.email, fetcher) : null;
+  // From the signed-in account the app already confirmed the order (an order linked with a code has another email, so
+  // Shopify's email match would miss it): the order counts as verified, with what Shopify gives for it.
+  const confirmed = input.account?.orderConfirmed ? normalizeOrderNumber(input.orderNumber ?? '') : null;
+  const order = input.orderNumber
+    ? ((await verifiedOrder(deps, input.orderNumber, input.email, fetcher)) ?? (confirmed ? appOrderSummary(confirmed) : null))
+    : null;
   // App mode has no Shopify customer to link: the app's crm.customer holds the customer and its orders.
   const lookup: CustomerContext = appCommerceEnabled(deps.env) ? {match: 'unchecked'} : await lookupCustomer(deps.env, input.email, fetcher);
-  const customer: CustomerContext = lookup.match === 'matched' && !order ? {match: 'unverified'} : lookup;
+  // A signed-in customer's email is verified: never downgraded to "unverified".
+  const customer: CustomerContext = lookup.match === 'matched' && !order && !input.account ? {match: 'unverified'} : lookup;
   const customerId = customer.match === 'matched' ? customer.customerId : null;
   const earlier = order ? await deps.store.ticketsByEmail(input.email, 4) : [];
 
@@ -429,8 +445,8 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
       const id = await deps.discord.postToChannel(
         metaChannel,
         [
-          `**${ref}** · ${TOPIC_LABEL[input.topic]}`,
-          `${escapeDiscord(cleanText(input.name))} <${escapeDiscord(input.email)}> · ${order ? `email and order ${order.name} match (not proof of identity)` : 'email not verified'}`,
+          `**${ref}**, ${TOPIC_LABEL[input.topic]}`,
+          `${escapeDiscord(cleanText(input.name))} <${escapeDiscord(input.email)}>, ${input.account ? 'signed in, email verified' : order ? `email and order ${order.name} match (not proof of identity)` : 'email not verified'}`,
           customerId ? `Shopify: ${customerAdminUrl(deps.env, customerId) ?? customerId}` : `Shopify: ${customer.match}`,
           `Thread: ${threadUrl(deps.env, threadId)}`,
         ].join('\n'),

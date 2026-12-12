@@ -82,13 +82,14 @@ function OrderCard({o}: {o: AccountOrder}) {
           ))}
         </div>
       ) : null}
-      {o.canceled ? null : <BillingDetails o={o} />}
+      {o.canceled || o.invoice_expected === 'none' ? null : <BillingDetails o={o} />}
     </article>
   );
 }
 
 /** The invoice parts of an order: what the invoice block of either account mode needs. */
-export type InvoiceParts = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'>;
+export type InvoiceParts = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'> &
+  Partial<Pick<AccountOrder, 'no_invoice_reason'>>;
 
 /** What a credit note is for, after its number: a refund, or a correction of the invoice. */
 const CREDIT_REASON: Record<string, string> = {refund: ' (refund)', correction: ' (correction)'};
@@ -112,7 +113,7 @@ export function OrderInvoiceBlock({o, late = false}: {o: InvoiceParts; late?: bo
         </div>
       ) : null}
       <InvoiceNote o={o} late={late} />
-      {o.canceled ? null : <BillingDetails o={o} />}
+      {o.canceled || o.invoice_expected === 'none' ? null : <BillingDetails o={o} />}
     </div>
   );
 }

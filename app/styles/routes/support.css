@@ -625,3 +625,15 @@
 }
 .sp-quickline a:hover {color: var(--color-text)
 }
+
+/* Orders, changes and returns: short answers that point to the account (support.tsx). */
+.sp-faq { margin-top: 1.5rem }
+.sp-faq-lede { margin: 0 0 0.75rem; color: var(--color-text-muted) }
+.sp-faq-list { display: grid }
+.sp-faq-item { border-top: 1px solid var(--color-border) }
+.sp-faq-item:last-child { border-bottom: 1px solid var(--color-border) }
+.sp-faq-item > summary { padding: 0.75rem 0; cursor: pointer; font-weight: 600; color: var(--color-text); list-style: none }
+.sp-faq-item > summary::-webkit-details-marker { display: none }
+.sp-faq-item > summary::before { content: '+'; display: inline-block; width: 1.25em; color: var(--color-gold-text) }
+.sp-faq-item[open] > summary::before { content: '\2212' }
+.sp-faq-item > p { margin: 0 0 0.85rem 1.25em; color: var(--color-text-muted); line-height: 1.6 }

@@ -100,16 +100,45 @@ export async function doorAllowed(
   now = Date.now(),
 ): Promise<boolean> {
   for (const [door, ip = '', ...rest] of rules) {
-    const parts = [ipBucket(ip), ...rest];
-    const {limit, windowMs} = DOOR_LIMITS[door];
-    // Isolate-local first: cheap and survives a D1 hiccup.
-    if (!checkRateLimit(`support:${door}:${parts.join('|')}`, limit, windowMs).allowed) return false;
-    try {
-      const count = await store.hit(await hashKey(secret, [door, ...parts]), windowMs, now);
-      if (count > limit) return false;
-    } catch {
-      console.warn('[support] rate counter unavailable', door);
-    }
+    if (!(await counted(store, secret, door, DOOR_LIMITS[door], [ipBucket(ip), ...rest], now))) return false;
+  }
+  return true;
+}
+
+/** One attempt on one counter: isolate-local first (cheap, survives a D1 hiccup), then D1; fails open without D1. */
+async function counted(store: SupportStore | null, secret: string, name: string, rule: {limit: number; windowMs: number}, parts: string[], now: number): Promise<boolean> {
+  const {limit, windowMs} = rule;
+  if (!checkRateLimit(`support:${name}:${parts.join('|')}`, limit, windowMs).allowed) return false;
+  if (!store) return true;
+  try {
+    const count = await store.hit(await hashKey(secret, [name, ...parts]), windowMs, now);
+    if (count > limit) return false;
+  } catch {
+    console.warn('[support] rate counter unavailable', name);
+  }
+  return true;
+}
+
+/**
+ * Doors behind a sign-in, counted per signed-in customer (their email is proven) and per order number, across
+ * isolates in D1 like the anonymous doors. Linking an order sends a code to the order's mailbox and then checks it.
+ */
+export const ACCOUNT_LIMITS = {
+  linkStartPerCustomer: {limit: 5, windowMs: HOUR},
+  linkStartPerOrder: {limit: 5, windowMs: HOUR},
+  linkFinishPerCustomer: {limit: 10, windowMs: HOUR},
+  linkFinishPerOrder: {limit: 10, windowMs: HOUR},
+} as const;
+
+/** Count one attempt, rule by rule; the first rule over its limit answers false and later rules are not counted. */
+export async function accountAllowed(
+  store: SupportStore | null,
+  secret: string,
+  rules: Array<[keyof typeof ACCOUNT_LIMITS, string]>,
+  now = Date.now(),
+): Promise<boolean> {
+  for (const [name, key] of rules) {
+    if (!(await counted(store, secret, name, ACCOUNT_LIMITS[name], [key], now))) return false;
   }
   return true;
 }
