@@ -51,6 +51,8 @@ export type AccountOrder = {
   ship_address: Omit<AccountAddress, 'id' | 'saved'> | null;
   shipment?: {carrier?: string; tracking_number?: string; tracking_url?: string; eta?: string};
   invoice: {number: string; issued_at: string} | null;
+  /** Credit notes on this order, oldest first; [] when none (an older app may leave it out). */
+  credit_notes?: Array<{number: string; issued_at: string}>;
   reorder: {country: string; lines: Array<{variant: string; qty: number; title: string; variant_title: string; available: boolean; unit_minor: number | null}>};
 };
 export type Marketing = {granted: boolean; at: string | null; source: string | null};
@@ -215,26 +217,103 @@ export async function codeAction(request: Request, env: AccountEnv): Promise<Res
   return new Response(null, {status: 303, headers: {...NO_STORE, Location: to, 'Set-Cookie': await sessionCookie(env).serialize(session)}});
 }
 
-/** GET /account/invoices/<order>: the stored invoice of one of the signed-in customer's orders, as the page that was mailed. */
-export async function invoiceRoute(request: Request, env: AccountEnv, number: string): Promise<Response> {
-  const token = await readSessionToken(request, env);
-  if (!token || !/^[A-Za-z0-9._-]{1,20}$/.test(number)) return new Response('Not found', {status: 404, headers: NO_STORE});
+/** The sign-in page that comes back to this invoice: a mail or QR link opened while signed out lands here. */
+const invoiceLogin = (number: string, clear: string | null) =>
+  new Response(null, {
+    status: 303,
+    headers: {
+      ...NO_STORE,
+      Location: `/account/login?return_to=${encodeURIComponent(`/account/invoices/${encodeURIComponent(number)}`)}`,
+      ...(clear ? {'Set-Cookie': clear} : {}),
+    },
+  });
+
+const INVOICE_HEADERS = {...NO_STORE, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer'};
+/** The PDF: no CSP, because a browser's built-in viewer (pdf.js in Firefox, the viewer in Chrome) runs under the
+ * document's CSP and a sandbox or default-src 'none' can leave it blank. nosniff keeps it a PDF; CORP keeps other
+ * sites from embedding it. */
+const PDF_HEADERS = {...INVOICE_HEADERS, 'Content-Type': 'application/pdf', 'Cross-Origin-Resource-Policy': 'same-origin'};
+/** The stored HTML page of an older app invoice: locked down, it is rendered as a page. */
+const HTML_HEADERS = {
+  ...INVOICE_HEADERS,
+  'Content-Type': 'text/html; charset=utf-8',
+  'Content-Security-Policy': "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; sandbox",
+};
+
+/** The PDF bytes of a base64 field, or null when it is not a PDF. */
+function pdfBytes(b64: unknown): ArrayBuffer | null {
+  if (typeof b64 !== 'string' || !b64) return null;
+  let raw: string;
   try {
-    const out = await appOp<{html: string; filename: string}>(env, 'storefront.account_invoice', {session: token, number});
-    if (!out.ok || !out.data) return new Response('Not found', {status: 404, headers: NO_STORE});
-    const name = out.data.filename.replace(/[^A-Za-z0-9._-]/g, '_');
-    return new Response(out.data.html, {
-      headers: {
-        ...NO_STORE,
-        'Content-Type': 'text/html; charset=utf-8',
-        'Content-Disposition': `inline; filename="${name}"`,
-        'Content-Security-Policy': "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; sandbox",
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'no-referrer',
-      },
-    });
+    raw = atob(b64);
+  } catch {
+    return null;
+  }
+  if (!raw.startsWith('%PDF-')) return null;
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out.buffer;
+}
+
+/**
+ * The page a customer sees when an invoice link cannot be served: a short page in the shop's colours with the way back
+ * to the account and to support, never a bare "Not found" in a new tab. 404: not a document of this account (a number
+ * cannot be probed, so it never says more). 503: the app did not answer.
+ */
+export function invoiceProblem(status: 404 | 503): Response {
+  const [title, text] =
+    status === 404
+      ? ['Invoice not found', 'This invoice is not in the account you are signed in with. If you ordered with another email address, sign in with that one, or ask us through support with your order number.']
+      : ['Invoice not available right now', 'Your invoice cannot be shown right now. Try again in a few minutes.'];
+  const html =
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<meta name="robots" content="noindex"><title>${title} | OpenDrone</title><style>` +
+    `body{margin:0;background:#0b0b0d;color:#e8e6e1;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}` +
+    `main{max-width:34rem;margin:15vh auto;padding:0 1.5rem}h1{font-size:1.75rem;line-height:1.2;margin:0 0 1rem}` +
+    `a{color:#f5b301}p.links{display:flex;gap:1.5rem;flex-wrap:wrap}</style></head><body><main><h1>${title}</h1><p>${text}</p>` +
+    `<p class="links"><a href="/account">Back to my account</a><a href="/support?topic=order">Ask us through support</a></p></main></body></html>`;
+  return new Response(html, {
+    status,
+    headers: {...INVOICE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"},
+  });
+}
+
+/** What /account/invoices/<doc> accepts: an order number (with or without '#'), an invoice (OD...) or a credit note (ODC...). */
+export const INVOICE_DOC = /^(#?\d{3,10}|ODC?\d{4}-\d{5})$/;
+
+/**
+ * GET /account/invoices/<doc>: an invoice or credit note of one of the signed-in customer's own orders, as the PDF the
+ * app issued (or the stored HTML page of an older app invoice). <doc> is an order number (its invoice), an invoice
+ * number or a credit note number. Signed out or with an expired session: sign in, then back here. The app answers only
+ * for a document of the session's email; anything else is the same 404, so a number cannot be probed.
+ */
+export async function invoiceRoute(request: Request, env: AccountEnv, number: string, fetcher: typeof fetch = fetch): Promise<Response> {
+  if (!INVOICE_DOC.test(number)) return invoiceProblem(404);
+  const order = number.replace(/^#/, '');
+  const token = await readSessionToken(request, env);
+  if (!token) return invoiceLogin(order, hasSessionCookie(request) ? await clearSession(env) : null);
+  try {
+    const out = await appOp<{filename: string; pdf_base64?: string | null; html?: string | null}>(
+      env, 'storefront.account_invoice', {session: token, number: order}, fetcher);
+    if (!out.ok || !out.data) {
+      if (out.error?.code === 'unauthenticated') return invoiceLogin(order, await clearSession(env));
+      return invoiceProblem(404);
+    }
+    const name = String(out.data.filename ?? 'invoice').replace(/[^A-Za-z0-9._-]/g, '_');
+    const pdf = pdfBytes(out.data.pdf_base64);
+    if (pdf) {
+      return new Response(pdf, {
+        headers: {...PDF_HEADERS, 'Content-Disposition': `inline; filename="${name}"`},
+      });
+    }
+    if (typeof out.data.html === 'string' && out.data.html) {
+      return new Response(out.data.html, {
+        headers: {...HTML_HEADERS, 'Content-Disposition': `inline; filename="${name}"`},
+      });
+    }
+    return invoiceProblem(404);
   } catch (err) {
-    if (err instanceof AppUnavailable) return new Response('The invoice cannot be reached right now.', {status: 503, headers: NO_STORE});
+    if (err instanceof AppUnavailable) return invoiceProblem(503);
     throw err;
   }
 }
