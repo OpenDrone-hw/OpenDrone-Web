@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {appAccountsEnabled, codeAction, invoiceRoute, orderBreakdown, orderStatus, readAccount, reorderRoute, requestLink, sessionCookie, verifyCode, verifyLink, verifyUrl, type AccountEnv} from './app-account.ts';
+import {appAccountsEnabled, billingRoute, codeAction, invoiceHref, invoiceRoute, orderBreakdown, orderStatus, readAccount, reorderRoute, requestLink, sessionCookie, verifyCode, verifyLink, verifyUrl, type AccountEnv} from './app-account.ts';
 
 const ENV: AccountEnv = {
   COMMERCE_SOURCE: 'app',
@@ -168,5 +168,74 @@ describe('app account sign-in by code', () => {
     } finally {
       globalThis.fetch = real;
     }
+  });
+
+  it('billingRoute sends the details to the app and says each refusal in words', async () => {
+    const cookie = await cookieOf('s'.repeat(43));
+    const post = (body: Record<string, string>, origin = 'https://shop.example') => new Request('https://shop.example/account/billing',
+      {method: 'POST', headers: {Origin: origin, Cookie: cookie}, body: new URLSearchParams(body)});
+    const calls: Array<{url: string; body: Record<string, unknown>}> = [];
+    const reply = (body: unknown) => (async (url: string, init: RequestInit) => {
+      calls.push({url, body: JSON.parse(String(init.body)) as Record<string, unknown>});
+      return json(body);
+    }) as unknown as typeof fetch;
+    const saved = await billingRoute(post({number: '#1595', company: 'Example School VZW', vat_number: 'BE0123456749'}), ENV,
+      reply({ok: true, data: {status: 'saved', order: '#1595'}}));
+    assert.deepEqual(saved, {problem: null, status: 'saved'});
+    assert.equal(calls[0].url, 'https://app.example/api/ops/storefront.account_billing_request');
+    assert.deepEqual([calls[0].body.number, calls[0].body.company, calls[0].body.vat_number, calls[0].body.address], ['1595', 'Example School VZW', 'BE0123456749', undefined]);
+    // A billing address only when its street is filled; the country upper case.
+    await billingRoute(post({number: '1595', address1: 'School Street 9', zip: '8500', city: 'Kortrijk', country: 'be'}), ENV,
+      reply({ok: true, data: {status: 'requested'}}));
+    assert.deepEqual(calls[1].body.address, {name: '', address1: 'School Street 9', address2: '', zip: '8500', city: 'Kortrijk', country: 'BE'});
+    // The app's words for a VAT number VIES does not know, and the field.
+    const bad = await billingRoute(post({number: '1595', vat_number: 'BE0999999999'}), ENV,
+      reply({ok: false, error: {code: 'invalid', field: 'vat_number', detail: 'The EU VAT check (VIES) does not know BE0999999999. Check the number.'}}));
+    assert.deepEqual(bad, {problem: 'The EU VAT check (VIES) does not know BE0999999999. Check the number.', field: 'vat_number'});
+    assert.equal((await billingRoute(post({number: '1595', company: 'X'}), ENV, reply({ok: false, error: {code: 'not_found', detail: ''}}))).problem,
+      'We cannot find that order on your account.');
+    assert.match(String((await billingRoute(post({number: '1595', company: 'X'}), ENV,
+      reply({ok: false, error: {code: 'rate_limited', detail: 'Too many changes today. Try again tomorrow, or reply to your order mail'}}))).problem), /Too many changes.*order mail\.$/);
+    // Another site's post, a bad order number, signed out: the app is never asked.
+    const n = calls.length;
+    assert.ok((await billingRoute(post({number: '1595'}, 'https://evil.example'), ENV, reply({}))).problem);
+    assert.ok((await billingRoute(post({number: '../1'}), ENV, reply({}))).problem);
+    const out = await billingRoute(new Request('https://shop.example/account/billing', {method: 'POST', headers: {Origin: 'https://shop.example'},
+      body: new URLSearchParams({number: '1595'})}), ENV, reply({}));
+    assert.equal(out.problem, 'You are signed out. Sign in again.');
+    assert.equal(calls.length, n);
+  });
+
+  it('billingRoute: clearing, a slow VAT check, an app without the operation, and the app words for a conflict', async () => {
+    const cookie = await cookieOf('s'.repeat(43));
+    const post = (body: Record<string, string>) => new Request('https://shop.example/account/billing',
+      {method: 'POST', headers: {Origin: 'https://shop.example', Cookie: cookie}, body: new URLSearchParams(body)});
+    const calls: Array<Record<string, unknown>> = [];
+    const reply = (body: unknown) => (async (_url: string, init: RequestInit) => {
+      calls.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      return json(body);
+    }) as unknown as typeof fetch;
+    // "Remove the company details": clear, and the company and VAT number fields are not sent.
+    await billingRoute(post({number: '1595', clear: '1', company: 'Old BV', vat_number: 'BE0123456749'}), ENV, reply({ok: true, data: {status: 'saved'}}));
+    assert.equal(calls[0].clear, true);
+    assert.equal(calls[0].company, '');
+    assert.equal(calls[0].vat_number, '');
+    // VIES slow: the app's words, else a plain fallback.
+    assert.equal((await billingRoute(post({number: '1595', vat_number: 'BE0123456749'}), ENV,
+      reply({ok: false, error: {code: 'upstream_unreachable', detail: ''}}))).problem, 'The VAT check is slow right now. Try again in a minute.');
+    // An older app without the operation: never "cannot find that order".
+    const old = await billingRoute(post({number: '1595', company: 'X'}), ENV, reply({ok: false, error: {code: 'unknown_op', detail: 'Unknown operation.'}}));
+    assert.doesNotMatch(String(old.problem), /cannot find/);
+    assert.match(String(old.problem), /reply to your order mail/i);
+    // A conflict carries the app's own words (cancelled order, a change already on its way).
+    assert.equal((await billingRoute(post({number: '1595', company: 'X'}), ENV,
+      reply({ok: false, error: {code: 'conflict', detail: 'Your last change is approved and on its way.'}}))).problem, 'Your last change is approved and on its way.');
+  });
+
+  it('invoiceHref links an invoice by its number, and a legacy invoice number by the order', () => {
+    assert.equal(invoiceHref({number: 'OD2026-00001'}, '#1595'), '/account/invoices/OD2026-00001');
+    assert.equal(invoiceHref({number: 'ODC2026-00002'}, '#1595'), '/account/invoices/ODC2026-00002');
+    assert.equal(invoiceHref({number: 'INV-1595'}, '#1595'), '/account/invoices/1595');
+    assert.equal(invoiceHref({number: '2025/0042'}, '#1595'), '/account/invoices/1595');
   });
 });

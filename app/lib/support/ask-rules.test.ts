@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {matchFixedHandoff, matchPreorderInfo, matchShippingVatInfo} from './ask-rules.ts';
+import {matchFixedHandoff, matchInvoiceInfo, matchPreorderInfo, matchShippingVatInfo} from './ask-rules.ts';
+import {receivedMail} from './notify.ts';
 
 // The order, compat, shipping and offtopic questions from the iteration-1
 // baseline eval (chatfpv-work/loop/storefront/i1/questions-40.jsonl):
@@ -308,6 +309,50 @@ describe('isOwnOrderVatOrCustoms tense and phrasing fixes (iteration 5)', () => 
   it('tickets an order number in any common form', () => {
     for (const q of ['Was I charged VAT twice on order #5512?', 'VAT on order number 77 looks wrong', 'Customs held order 10234, VAT?']) {
       assert.equal(route(q), 'handoff', q);
+    }
+  });
+});
+
+describe('matchInvoiceInfo: invoice requests point to the account', () => {
+  const ASKS = [
+    'Can I get an invoice for my order?',
+    'Where do I download my invoice?',
+    'Can you put my VAT number on the invoice?',
+    'I need an invoice with my company name',
+    'Kan ik een factuur krijgen?',
+    'Puis-je avoir une facture?',
+    'Can I get a VAT invoice for my company?',
+  ];
+  it('answers each from the account, never through ChatFPV', () => {
+    for (const q of ASKS) {
+      assert.equal(matchFixedHandoff(q), null, q);
+      const info = matchInvoiceInfo(q);
+      assert.ok(info, q);
+      assert.match(info.text, /open Orders/);
+      assert.equal(info.citations[0]!.url, '/account');
+    }
+  });
+  it('leaves a VAT problem on a named order with a ticket, and non invoice questions alone', () => {
+    assert.ok(matchFixedHandoff('Was VAT included on my invoice for order 1234?'));
+    assert.equal(matchInvoiceInfo('What processor does the OpenFC Lite use?'), null);
+    assert.equal(matchInvoiceInfo('Where is my order?'), null);
+    for (const q of SHOULD_ANSWER) assert.equal(matchInvoiceInfo(q), null, q);
+  });
+  it('writes the answer without dashes or middle dots', () => {
+    assert.doesNotMatch(matchInvoiceInfo('Can I get an invoice?')!.text, /[·•–—]/);
+  });
+});
+
+describe('ticket confirmation: an order ticket points to the invoice in the account', () => {
+  const link = 'https://opendrone.be/support/resume?t=abc';
+  it('adds the account line for an order ticket only, and only while the account has the invoices', () => {
+    assert.doesNotMatch(receivedMail('OD-1', link, 'order').text, /invoice/i);
+    assert.doesNotMatch(receivedMail('OD-1', link, 'order', false).html, /\/account"/);
+    const order = receivedMail('OD-1', link, 'order', true);
+    assert.match(order.text, /Need an invoice\? It is in your account under Orders.* https:\/\/opendrone\.be\/account/);
+    assert.match(order.html, /href="https:\/\/opendrone\.be\/account"/);
+    for (const topic of ['product', 'warranty', 'other', undefined]) {
+      assert.doesNotMatch(receivedMail('OD-1', link, topic, true).text, /invoice/i, String(topic));
     }
   });
 });

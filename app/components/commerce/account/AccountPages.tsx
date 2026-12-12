@@ -1,7 +1,8 @@
 import {Form, Link, useFetcher, useNavigation} from 'react-router';
 import {useEffect, useRef, useState} from 'react';
 import {formatMoney, vatLabel} from '~/lib/commerce/app-api';
-import {orderBreakdown, orderStatus, type Account, type AccountAddress, type AccountOrder} from '~/lib/commerce/app-account';
+import {ASK_SUPPORT, billingRequestText, billingSentText, givenLines, invoiceNote} from '~/lib/commerce/invoice-copy';
+import {invoiceHref, orderBreakdown, orderStatus, type Account, type AccountAddress, type AccountOrder} from '~/lib/commerce/app-account';
 
 const REGION = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], {type: 'region'}) : null;
 const countryName = (c: string) => REGION?.of(c) ?? c;
@@ -65,12 +66,13 @@ function OrderCard({o}: {o: AccountOrder}) {
       </div>
       <div className="acct-actions acct-order-actions">
         {o.invoice ? (
-          <a className="acct-btn acct-btn-link" href={`/account/invoices/${encodeURIComponent(o.invoice.number)}`} target="_blank" rel="noreferrer">
+          <a className="acct-btn acct-btn-link" href={invoiceHref(o.invoice, o.number)} target="_blank" rel="noreferrer">
             Invoice {o.invoice.number}
           </a>
         ) : null}
         <ReorderButton o={o} />
       </div>
+      <InvoiceNote o={o} />
       {o.credit_notes?.length ? (
         <div className="acct-actions acct-order-actions">
           {o.credit_notes.map((c) => (
@@ -80,7 +82,143 @@ function OrderCard({o}: {o: AccountOrder}) {
           ))}
         </div>
       ) : null}
+      {o.canceled ? null : <BillingDetails o={o} />}
     </article>
+  );
+}
+
+/** The invoice parts of an order: what the invoice block of either account mode needs. */
+export type InvoiceParts = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'>;
+
+/** What a credit note is for, after its number: a refund, or a correction of the invoice. */
+const CREDIT_REASON: Record<string, string> = {refund: ' (refund)', correction: ' (correction)'};
+
+/**
+ * The invoice block of an order in Shopify-account mode (the orders come from Shopify, the invoices from the app):
+ * the invoice and credit note links, when the invoice comes, and the company details form.
+ */
+export function OrderInvoiceBlock({o, late = false}: {o: InvoiceParts; late?: boolean}) {
+  const docs = [
+    ...(o.invoice ? [{label: `Invoice ${o.invoice.number}`, href: invoiceHref(o.invoice, o.number), key: o.invoice.number}] : []),
+    ...(o.credit_notes ?? []).map((c) => ({label: `Credit note ${c.number}${CREDIT_REASON[c.reason ?? ''] ?? ''}`, href: invoiceHref(c, o.number), key: c.number})),
+  ];
+  return (
+    <div className="acct-invoice-block">
+      {docs.length ? (
+        <div className="acct-actions acct-order-actions">
+          {docs.map((d) => (
+            <a key={d.key} className="acct-btn acct-btn-link" href={d.href} target="_blank" rel="noreferrer">{d.label}</a>
+          ))}
+        </div>
+      ) : null}
+      <InvoiceNote o={o} late={late} />
+      {o.canceled ? null : <BillingDetails o={o} />}
+    </div>
+  );
+}
+
+/** A text with "Ask us through support" in it, that phrase as the link to the support form. */
+function SupportText({text}: {text: string}) {
+  const at = text.indexOf(ASK_SUPPORT);
+  if (at < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <Link to="/support?topic=order">{ASK_SUPPORT}</Link>
+      {text.slice(at + ASK_SUPPORT.length)}
+    </>
+  );
+}
+
+/** One line on when the invoice comes, while the order has none. `late`: paid days ago and still none. */
+function InvoiceNote({o, late = false}: {o: InvoiceParts; late?: boolean}) {
+  const text = invoiceNote(o, late);
+  return text ? (
+    <p className="co-dim acct-invoice-note">
+      <SupportText text={text} />
+    </p>
+  ) : null;
+}
+
+/** The company, VAT number and billing address for this order's invoice: before the invoice they go on it, after it a change the shop checks. */
+function BillingDetails({o}: {o: InvoiceParts}) {
+  const [open, setOpen] = useState(false);
+  // The form runs in the page's script: before it runs (or with JavaScript off) the button would do nothing.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const f = useFetcher<{problem: string | null; field?: string; status?: 'saved' | 'requested'}>();
+  const busy = f.state !== 'idle';
+  const done = f.state === 'idle' && f.data && f.data.problem === null;
+  const [address, setAddress] = useState(!!o.billing_details?.address?.address1);
+  const [clear, setClear] = useState(false);
+  useEffect(() => {
+    if (done) setOpen(false);
+  }, [done]);
+  const given = o.billing_details;
+  const ga = given?.address ?? null;
+  const r = o.billing_request;
+  // Whether the form that was just sent removed the company details (its own words after the save).
+  const [cleared, setCleared] = useState(false);
+  const sent = done ? billingSentText(f.data?.status, o, cleared) : null;
+  return (
+    <div className="acct-billing">
+      {givenLines(o).map((line) => <p key={line} className="co-quiet">{line}</p>)}
+      {r ? (
+        <p className={r.status === 'rejected' ? 'app-shop-problem' : 'co-quiet'} role="status">
+          <SupportText text={billingRequestText(o) ?? ''} />
+        </p>
+      ) : null}
+      {sent ? <p className="co-quiet" role="status">{sent}</p> : null}
+      {open ? (
+        <f.Form method="post" action="/account/billing" className="acct-form" onSubmit={() => setCleared(clear)}>
+          <input type="hidden" name="number" value={o.number} />
+          <p className="co-quiet">
+            {r?.status === 'requested'
+              ? 'These details replace the change you sent. We check them, then the corrected invoice appears here.'
+              : o.invoice
+                ? 'We check your change, then the corrected invoice appears here.'
+                : 'We will put these on your invoice.'}
+          </p>
+          {f.data?.problem ? <p role="alert" className="app-shop-problem">{f.data.problem}</p> : null}
+          <label className="co-field"><span>Company<em> (optional)</em></span><input name="company" maxLength={120} autoComplete="organization" defaultValue={given?.company ?? ''} disabled={clear} /></label>
+          <label className="co-field">
+            <span>VAT number<em> (optional)</em></span>
+            <input name="vat_number" maxLength={20} autoComplete="off" placeholder="BE0123456789" defaultValue={given?.vat_number ?? ''} disabled={clear}
+              aria-invalid={f.data?.field === 'vat_number' ? true : undefined} />
+          </label>
+          {o.invoice || (given && (given.company || given.vat_number)) ? (
+            <label className="acct-check"><input type="checkbox" name="clear" value="1" checked={clear} onChange={(e) => setClear(e.target.checked)} /> <span>Remove the company details</span></label>
+          ) : null}
+          <label className="acct-check"><input type="checkbox" checked={address} onChange={(e) => setAddress(e.target.checked)} /> <span>Different billing address</span></label>
+          {address ? (
+            <>
+              <label className="co-field"><span>Name</span><input name="name" autoComplete="name" defaultValue={ga?.name ?? ''} /></label>
+              <label className="co-field"><span>Address</span><input name="address1" required autoComplete="address-line1" defaultValue={ga?.address1 ?? ''} /></label>
+              <label className="co-field"><span>Apartment, suite, etc.<em> (optional)</em></span><input name="address2" autoComplete="address-line2" defaultValue={ga?.address2 ?? ''} /></label>
+              <div className="co-row">
+                <label className="co-field"><span>Postal code</span><input name="zip" required autoComplete="postal-code" defaultValue={ga?.zip ?? ''} /></label>
+                <label className="co-field"><span>City</span><input name="city" required autoComplete="address-level2" defaultValue={ga?.city ?? ''} /></label>
+              </div>
+              <label className="co-field"><span>Country, as two letters (BE for Belgium)</span><input name="country" required maxLength={2} placeholder="BE" autoComplete="country" defaultValue={ga?.country ?? ''} /></label>
+            </>
+          ) : null}
+          <div className="acct-actions">
+            <button type="submit" className="acct-btn is-primary" disabled={busy}>{busy ? 'Checking...' : o.invoice ? 'Send request' : 'Save'}</button>
+            <button type="button" className="acct-btn" onClick={() => setOpen(false)}>Cancel</button>
+          </div>
+        </f.Form>
+      ) : ready ? (
+        <button type="button" className="acct-link-btn" onClick={() => setOpen(true)}>
+          {r?.status === 'requested' ? 'Change my request' : 'Company details for the invoice'}
+        </button>
+      ) : (
+        <noscript>
+          <p className="co-dim">
+            Company details for the invoice need JavaScript. Turn it on, or <Link to="/support?topic=order">ask us through support</Link>.
+          </p>
+        </noscript>
+      )}
+    </div>
   );
 }
 

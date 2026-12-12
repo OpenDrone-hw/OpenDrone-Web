@@ -2340,6 +2340,12 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .acct-address { font-style: normal; line-height: 1.5; }
 .acct-track { margin: 0; overflow-wrap: anywhere; }
 .acct-track a { color: var(--color-gold-text); }
+/* An order's invoice timing and its billing details for the invoice. */
+.acct-invoice-note { margin: 0; font-size: 0.875rem; }
+.acct-billing { display: grid; gap: 0.625rem; padding-top: 0.75rem; border-top: 1px dashed var(--color-border); }
+.acct-billing p { margin: 0; }
+.acct-link-btn { justify-self: start; min-height: 2.75rem; padding: 0; font: inherit; font-size: 0.9375rem; color: var(--color-gold-text); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+.acct-link-btn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
 /* Checkout contact: guest or sign in. */
 .acct-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .acct-choice label { display: flex; align-items: center; gap: 0.625rem; min-height: 3rem; padding: 0 0.875rem; border: 1px solid var(--color-border); border-radius: var(--r-md); cursor: pointer; }
@@ -3147,3 +3153,4 @@ select.wholesale-field option { background: var(--color-bg); color: var(--color-
    chapter's rhythm above the cards. */
 .product-page .related-products { margin-top: 0; padding-top: calc(var(--sp-8) * 1.35); }
 .related-products .related-products-title { margin-bottom: var(--sp-6); }
+.acct-billing .co-field input:disabled { opacity: 0.45; cursor: not-allowed; }

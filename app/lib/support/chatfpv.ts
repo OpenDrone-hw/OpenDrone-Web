@@ -19,7 +19,7 @@
  * same account (error 1042), so the public URL only works from outside it.
  */
 import type {ChatAnswer, ChatRequest, Citation, DraftOutcomeRequest, DraftRequest, DraftResponse, ProductBlock} from './chatfpv-contract.ts';
-import {matchFixedHandoff, matchPreorderInfo, matchShippingVatInfo} from './ask-rules.ts';
+import {INVOICE_HANDOFF, isInvoiceAsk, matchFixedHandoff, matchInvoiceInfo, matchPreorderInfo, matchShippingVatInfo, type FixedHandoff} from './ask-rules.ts';
 import {checkRateLimit, clientIp} from '../rate-limit.ts';
 import {ipBucket} from './limits.ts';
 import {scrubForPublic} from './scrubber.ts';
@@ -734,22 +734,31 @@ async function parseAskRequest(request: Request, env: ChatFpvEnv): Promise<Respo
   return {message, product, clientId};
 }
 
-/** `fixed`/`matchPreorderInfo`/`matchShippingVatInfo` results shared by both handlers, already customer text. */
-function fixedAskAnswer(message: string): AskResult | undefined {
+/** Whether invoices are in the customer's account right now (customer-invoices.ts `invoicesLive`); asked only for an invoice question. */
+export type InvoicesLive = () => Promise<boolean>;
+
+const handoffResult = (fixed: FixedHandoff): AskResult => ({
+  ok: true,
+  answer: {text: '', citations: [], outcome: 'handoff', handoff: true, reason: fixed.reason, ...(fixed.url ? {url: fixed.url} : {})},
+});
+
+/** `fixed`/`matchInvoiceInfo`/`matchPreorderInfo`/`matchShippingVatInfo` results shared by both handlers, already customer text. */
+async function fixedAskAnswer(message: string, invoicesLive?: InvoicesLive): Promise<AskResult | undefined> {
   // Order status, refunds, warranty, damage and bulk pricing route on fixed
   // keywords before ChatFPV ever sees the question: a model can misjudge
   // the wording, and every one of these needs a human on the order anyway
   // (see ask-rules.ts).
   const fixed = matchFixedHandoff(message);
-  if (fixed) {
-    return {ok: true, answer: {text: '', citations: [], outcome: 'handoff', handoff: true, reason: fixed.reason, ...(fixed.url ? {url: fixed.url} : {})}};
-  }
+  if (fixed) return handoffResult(fixed);
+  // An invoice question points to the account only while the account has the
+  // invoices; otherwise it is a ticket, as before the account had them.
+  if (isInvoiceAsk(message) && !(await (invoicesLive?.() ?? Promise.resolve(false)).catch(() => false))) return handoffResult(INVOICE_HANDOFF);
   // A preorder charge- or ship-timing question: published on /preorder and
   // in the terms, not a ticket matter. Checked after the fixed handoffs
   // above (a real refund or cancellation on a preorder still needs a
   // ticket) and before ChatFPV, whose own store-handoff routing treats any
   // "preorder" mention as an order question (ask-rules.ts).
-  const info = matchPreorderInfo(message) ?? matchShippingVatInfo(message);
+  const info = matchInvoiceInfo(message) ?? matchPreorderInfo(message) ?? matchShippingVatInfo(message);
   if (info) return {ok: true, answer: {text: info.text, citations: info.citations, outcome: 'answered', handoff: false}};
   return undefined;
 }
@@ -788,12 +797,13 @@ export async function handleAsk(
   client?: ChatFpvClient,
   catalog?: Pick<CatalogClient, 'get'>,
   accountSub?: string | null,
+  invoicesLive?: InvoicesLive,
 ): Promise<Response> {
   const parsed = await parseAskRequest(request, env);
   if (parsed instanceof Response) return parsed;
   const {message, product, clientId} = parsed;
 
-  const fixed = fixedAskAnswer(message);
+  const fixed = await fixedAskAnswer(message, invoicesLive);
   if (fixed) return askJson(fixed, 200);
 
   const answer = await (client ?? createChatFpvClient(env)).ask(message, {
@@ -828,12 +838,13 @@ export async function handleAskStream(
   catalog?: Pick<CatalogClient, 'get'>,
   waitUntil?: (p: Promise<unknown>) => void,
   accountSub?: string | null,
+  invoicesLive?: InvoicesLive,
 ): Promise<Response> {
   const parsed = await parseAskRequest(request, env);
   if (parsed instanceof Response) return parsed;
   const {message, product, clientId} = parsed;
 
-  const fixed = fixedAskAnswer(message);
+  const fixed = await fixedAskAnswer(message, invoicesLive);
   if (fixed) return askJson(fixed, 200);
 
   const c = client ?? createChatFpvClient(env);

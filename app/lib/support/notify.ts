@@ -44,8 +44,28 @@ export function replyMail(ref: string, link: string): {subject: string; text: st
   };
 }
 
-/** "We have your ticket" email, sent once when a ticket is opened. Carries no message content. */
-export function receivedMail(ref: string, link: string): {subject: string; text: string; html: string} {
+/**
+ * The invoice line an order ticket's confirmation carries: invoices are in
+ * the account, where the customer also adds company details, so most
+ * invoice tickets answer themselves. Same origin as the ticket link.
+ */
+function invoiceLine(link: string): {url: string; text: string} {
+  let url = 'https://opendrone.be/account';
+  try {
+    url = `${new URL(link).origin}/account`;
+  } catch {
+    // keep the shop's own address
+  }
+  return {url, text: 'Need an invoice? It is in your account under Orders, where you can also add your company details.'};
+}
+
+/**
+ * "We have your ticket" email, sent once when a ticket is opened. Carries no message content. An order ticket also
+ * points to the invoice in the account, while the account has the invoices (`invoices`, customer-invoices.ts
+ * `invoicesLive`).
+ */
+export function receivedMail(ref: string, link: string, topic?: string, invoices = false): {subject: string; text: string; html: string} {
+  const invoice = topic === 'order' && invoices ? invoiceLine(link) : null;
   const html = shell({
     title: `We received your OpenDrone ticket ${escapeHtml(ref)}`,
     badge: 'Support',
@@ -54,6 +74,7 @@ export function receivedMail(ref: string, link: string): {subject: string; text:
       head(`Ticket ${escapeHtml(ref)}`, 'We have your request.') +
       para('Thank you for contacting OpenDrone. Your ticket is open and our team will answer on the ticket page; we also send you an email when there is a reply.') +
       para('Use the button to read the conversation, add details or files, and mark the ticket solved. Keep this email: the link is your way back.') +
+      (invoice ? para(`${escapeHtml(invoice.text)} <a href="${escapeHtml(invoice.url)}">Open your account</a>.`) : '') +
       para('For your privacy the message itself is not in this email. This is an automatic message; replies to this email are not read.', {small: true, last: true}) +
       button(escapeHtml(link), 'Open your ticket &rarr;'),
   });
@@ -66,6 +87,7 @@ export function receivedMail(ref: string, link: string): {subject: string; text:
       'Our team will answer on the ticket page, and we email you when there is a reply.',
       `Open your ticket, add details or files: ${link}`,
       '',
+      ...(invoice ? [`${invoice.text} ${invoice.url}`, ''] : []),
       'Keep this email: the link is your way back.',
       'For your privacy the message itself is not in this email.',
       'This is an automatic message; replies to this email are not read.',
@@ -115,7 +137,9 @@ export async function sendTicketReceived(
   ref: string,
   link: string,
   fetcher: typeof fetch = fetch,
+  topic?: string,
+  invoices = false,
 ): Promise<boolean> {
   if (!notifyEnabled(env)) return false;
-  return sendResend(env, to, receivedMail(ref, link), 'ticket confirmation', ref, fetcher);
+  return sendResend(env, to, receivedMail(ref, link, topic, invoices), 'ticket confirmation', ref, fetcher);
 }
