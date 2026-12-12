@@ -4,7 +4,7 @@
  */
 import type {AccountOrder, BillingAddress} from './app-account.ts';
 
-type OrderInvoice = Pick<AccountOrder, 'invoice' | 'canceled' | 'invoice_expected' | 'billing_request' | 'credit_notes' | 'billing_details'>;
+type OrderInvoice = Pick<AccountOrder, 'invoice' | 'canceled' | 'invoice_expected' | 'no_invoice_reason' | 'billing_request' | 'credit_notes' | 'billing_details'>;
 type Note = NonNullable<AccountOrder['credit_notes']>[number];
 
 /** The order's latest correction credit note (a refund's credit note leaves the invoice standing), or null. */
@@ -20,6 +20,15 @@ export const ASK_SUPPORT = 'Ask us through support';
 /** An order paid days ago that still has no invoice: the hour has passed, so the page no longer promises it. */
 export const LATE_INVOICE = 'Your invoice is not ready yet. Need it now? Ask us through support.';
 
+/** Why an order gets no invoice (invoice_expected none), per no_invoice_reason; a test order says nothing. */
+export const NO_INVOICE: Record<string, string> = {
+  cancelled: 'This order was cancelled, so it has no invoice.',
+  refunded: 'This order was refunded, so it has no invoice.',
+  free: 'Nothing was paid for this order, so it has no invoice.',
+  elsewhere: 'The invoice for this order was made outside your account. Need a copy? Ask us through support.',
+  before_invoicing: 'This order is from before invoices were shown in your account. Need an invoice? Ask us through support.',
+};
+
 /**
  * When the invoice comes, while the order has none; null when nothing is to be said. `late`: the order was paid days ago
  * (the hour has passed), so the page says it is not ready yet and where to ask. The app issues invoices from its
@@ -27,10 +36,11 @@ export const LATE_INVOICE = 'Your invoice is not ready yet. Need it now? Ask us 
  * the billing change explains itself, else the correction says whether a new invoice follows.
  */
 export function invoiceNote(
-  o: Pick<OrderInvoice, 'invoice' | 'canceled' | 'invoice_expected'> & Partial<Pick<OrderInvoice, 'credit_notes' | 'billing_request'>>,
+  o: Pick<OrderInvoice, 'invoice' | 'canceled' | 'invoice_expected'> & Partial<Pick<OrderInvoice, 'credit_notes' | 'billing_request' | 'no_invoice_reason'>>,
   late = false,
 ): string | null {
   if (o.invoice || o.canceled || !o.invoice_expected) return null;
+  if (o.invoice_expected === 'none') return NO_INVOICE[o.no_invoice_reason ?? ''] ?? null;
   if (o.credit_notes?.length) {
     const r = o.billing_request;
     if (r?.status === 'approved') return null;

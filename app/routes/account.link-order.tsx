@@ -74,6 +74,7 @@ export default function LinkOrder() {
           <input type="hidden" name="order" value={result.number ?? ''} />
           <p>If order #{result.number} exists, we sent a 6-digit code to the email address it was placed with. The code works for 15 minutes.</p>
           <label>Code<input name="code" inputMode="numeric" maxLength={9} required autoComplete="one-time-code" /></label>
+          <p className="order-ss-note">Never share this code. Anyone with it can see and change this order. Nobody from OpenDrone asks for it.</p>
           {'error' in result ? <p className="order-ss-error" role="alert">{result.error}</p> : null}
           <button type="submit" className="account-hub-btn" disabled={busy}>Add the order</button>
         </Form>

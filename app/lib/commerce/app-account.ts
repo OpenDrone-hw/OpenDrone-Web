@@ -58,8 +58,13 @@ export type AccountOrder = {
    * correction; a correction's then: correct (a corrected invoice follows, `corrected` once issued) or cancel.
    */
   credit_notes?: Array<{number: string; issued_at: string; reason?: 'refund' | 'correction'; then?: 'correct' | 'cancel'; corrected?: string}>;
-  /** When the invoice comes: once paid (a sale with VAT) or once shipped (a sale without VAT); null when unknown. */
-  invoice_expected?: 'paid' | 'shipped' | null;
+  /**
+   * When the invoice comes: once paid (a sale with VAT) or once shipped (a sale without VAT); none: no invoice is issued
+   * for this order (no_invoice_reason says why); null when unknown.
+   */
+  invoice_expected?: 'paid' | 'shipped' | 'none' | null;
+  /** Why an order gets no invoice, with invoice_expected none; null otherwise (an older app leaves it out). */
+  no_invoice_reason?: 'test' | 'cancelled' | 'refunded' | 'free' | 'elsewhere' | 'before_invoicing' | null;
   /** The customer's latest change of the billing details of an invoiced order, decided by a person. */
   billing_request?: {
     /** closed: another credit note cancelled the invoice before the change was decided. */
