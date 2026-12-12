@@ -26,5 +26,7 @@
   "build_heading": "Build",
   "build_read": "Build guide, PDF",
   "build_print_lead": "To print:",
-  "build_print_tail": ". A4, double-sided on the long edge, folded to A5."
+  "build_print_tail": ". A4, double-sided on the long edge, folded to A5.",
+  "build_stl_lead": "Printed parts (STL):",
+  "changes_link": "What changes next"
 }

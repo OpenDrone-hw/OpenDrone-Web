@@ -78,6 +78,12 @@ export default function GuidesIndex() {
             ))}
             {copyText('guides.build_print_tail') ?? '. A4, double-sided on the long edge, folded to A5.'}
           </p>
+          <p className="gd-note">
+            {copyText('guides.build_stl_lead') ?? 'Printed parts (STL):'}{' '}
+            <a href="https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.2">OpenFrame 3″</a>,{' '}
+            <a href="https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.2">OpenFrame 5″</a>.{' '}
+            <a href="/changes">{copyText('guides.changes_link') ?? 'What changes next'}</a>
+          </p>
         </section>
 
         <section className="gd-section" aria-labelledby="gd-firmware">

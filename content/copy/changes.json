@@ -1,0 +1,12 @@
+{
+  "$route": "/changes",
+  "$title": "Changes",
+  "meta_title": "What changes next",
+  "meta_description": "Known changes for the next revision of each OpenDrone board and frame, from the hardware repositories.",
+  "eyebrow": "Hardware",
+  "title": "What changes next",
+  "lead": "Known changes for the next revision of each board and frame. Each list is the CHANGELIST.md in the product's open-source repository.",
+  "change": "Change",
+  "why": "Why",
+  "source": "Source on GitHub"
+}
