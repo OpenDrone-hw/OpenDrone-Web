@@ -16,7 +16,7 @@
     "line1": "",
     "line2Italic": "",
     "line3": "",
-    "lead": "Brushless motors for OpenFrame 3\" and 5\", each wound for 4S or 6S. Sold per motor, 4 per quad. OEM motors, not open hardware."
+    "lead": "OpenDrone brushless motors for 3″ and 5″ builds, wound for 4S or 6S. Sold individually."
   },
   "firmware": {
     "project": "-"
@@ -30,7 +30,7 @@
       },
       {
         "ref": "②",
-        "part": "Stator: 12N14P windings"
+        "part": "Stator and windings"
       },
       {
         "ref": "③",
@@ -55,47 +55,54 @@
       "1604"
     ],
     [
-      "KV",
-      "2850"
-    ],
-    [
-      "Configuration",
-      "12N14P"
-    ],
-    [
-      "Shaft",
-      "1.5 mm"
-    ],
-    [
-      "Mount",
-      "M2, 9 mm bolt circle"
-    ],
-    [
-      "Weight",
-      "11.6 g"
-    ],
-    [
       "Props",
-      "3\""
+      "3″"
     ],
     [
       "Rated cells",
       "6S"
     ],
     [
-      "Max current",
-      "15.8 A"
+      "KV",
+      "2850"
     ],
     [
-      "Max power",
-      "395 W"
+      "KV tolerance",
+      "±5%"
+    ],
+    [
+      "Mount",
+      "4 × M2"
+    ],
+    [
+      "Bolt circle",
+      "9 mm"
+    ],
+    [
+      "Prop mount",
+      "T-mount, 2 × M2"
+    ],
+    [
+      "Shaft",
+      "1.5 mm"
+    ],
+    [
+      "Exposed shaft",
+      "2.9 mm"
+    ],
+    [
+      "Body diameter",
+      "21.2 ± 0.05 mm"
+    ],
+    [
+      "Body height",
+      "12.5 ± 0.05 mm"
     ],
     [
       "Sold as",
       "1 motor"
     ]
   ],
-  "specsNote": "OpenMotor is an OEM motor, not open hardware: it is not an OpenDrone design, so there are no design files to publish. It is made, tested and boxed by a specialised brushless motor factory. Every buyer gets an email before shipping.",
   "optionAxis": "Model",
   "secondAxis": "Cells",
   "secondOrder": [
@@ -214,14 +221,6 @@
             [
               "Rated cells",
               "4S"
-            ],
-            [
-              "Max current",
-              null
-            ],
-            [
-              "Max power",
-              null
             ]
           ]
         }
@@ -229,8 +228,12 @@
     },
     "2306": {
       "label": "5\" (2306)",
-      "subtitle": "2306, 5\" props",
+      "subtitle": "2306, 1950KV, 5\" props",
       "highlights": [
+        [
+          "KV",
+          "1950 KV"
+        ],
         [
           "Prop size",
           "5\""
@@ -242,40 +245,40 @@
           "2306"
         ],
         [
+          "Props",
+          "5″"
+        ],
+        [
           "KV",
           "1950"
         ],
         [
-          "Configuration",
-          null
+          "Mount",
+          "4 × M3"
+        ],
+        [
+          "Bolt circle",
+          "16 mm"
+        ],
+        [
+          "Prop mount",
+          "M5 locknut"
         ],
         [
           "Shaft",
-          null
+          "M5"
         ],
         [
-          "Mount",
-          "M3, 16 mm bolt circle"
+          "Exposed shaft",
+          "12 mm"
         ],
         [
-          "Weight",
-          null
+          "Body diameter",
+          "29.1 ± 0.1 mm"
         ],
         [
-          "Props",
-          "5\""
-        ],
-        [
-          "Rated cells",
-          null
-        ],
-        [
-          "Max current",
-          null
-        ],
-        [
-          "Max power",
-          null
+          "Body height",
+          "17.7 ± 0.1 mm"
         ]
       ],
       "pins": [
@@ -302,9 +305,6 @@
         "5in",
         "5-inch",
         "2207"
-      ],
-      "placeholders": [
-        "KV"
       ],
       "inTheBoxImage": {
         "src": "/boxes/openmotor/2306.png",
@@ -371,8 +371,15 @@
               "6S"
             ]
           ],
-          "placeholders": [
-            "KV"
+          "highlights": [
+            [
+              "KV",
+              "1950 KV"
+            ],
+            [
+              "Prop size",
+              "5\""
+            ]
           ]
         },
         "4S": {
@@ -389,8 +396,15 @@
               "4S"
             ]
           ],
-          "placeholders": [
-            "KV"
+          "highlights": [
+            [
+              "KV",
+              "2550 KV"
+            ],
+            [
+              "Prop size",
+              "5\""
+            ]
           ]
         }
       }
@@ -398,12 +412,7 @@
   },
   "keywords": [
     "motor",
-    "brushless",
-    "4s",
-    "6s"
+    "brushless"
   ],
-  "setOf": 4,
-  "placeholders": [
-    "Shaft"
-  ]
+  "setOf": 4
 }

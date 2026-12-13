@@ -6,7 +6,7 @@ import {ChatFpvInlineLink} from '~/components/ChatFpvEntry';
 import {chatFpvWidgetSrc, chatFpvWidgetSrcWithProduct} from '~/lib/support/chatfpv';
 import {handoffEnabled} from '~/lib/accounts/handoff';
 import {getProductCards} from '~/lib/testing/data.server';
-import {normalizeTier} from '~/lib/testing/select';
+import {matchesSelection} from '~/lib/testing/select';
 import {ProductCard} from '~/components/testing/ProductCard';
 import {Fragment, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -175,18 +175,13 @@ function hasPublicRepo(handle: string | null | undefined): boolean {
   );
 }
 
-/**
- * The page description. Shopify's product description wins, except for
- * open hardware whose repo is still private: its Shopify text names the
- * open-source licence, which the page must not claim until the files are
- * public, so the editorial intro stands in.
- */
+/** Use the page copy when a catalog description could imply a design licence. */
 function pageDescription(
   handle: string | null | undefined,
   shopify: string | null | undefined,
 ): string | undefined {
   const content = handle ? PRODUCT_CONTENT[handle] : undefined;
-  if (content && content.editorial !== false && !hasPublicRepo(handle)) {
+  if (content && !hasPublicRepo(handle)) {
     return content.whatIsThis?.intro || content.hero.lead || undefined;
   }
   const own = handle ? ACCESSORY_SPECS[handle]?.metaDescription : undefined;
@@ -2214,11 +2209,9 @@ function ProductPage() {
    * the handle has an editorial entry at all, the product's lifecycle status,
    * and the catalog's rating.
    */
-  // Measured bench data for this product. A tiered figure shows only on its
-  // own tier (the OpenMotor-2306 data is never shown on the 1604); an untiered one always shows.
-  const activeTierKey = normalizeTier(activeTier);
-  const testingFigure =
-    testingCards.find((c) => !c.summary.tier || normalizeTier(c.summary.tier) === activeTierKey) ?? null;
+  const testingFigure = testingCards.find((c) =>
+    matchesSelection(c.summary.tier, activeTier, content.secondAxis ? secondKey ?? null : undefined),
+  ) ?? null;
   const present = (type: ChapterType, entry: ChapterEntry): boolean => {
     switch (type) {
       // Only when the product's JSON carries the beginner copy: accessories
@@ -2860,6 +2853,7 @@ function ProductPage() {
         >
           <div
             className={`product-specs${frameViewer ? ' product-specs--drawing' : ''}`}
+            data-drawing={frameViewer?.kind}
             ref={specsRef}
           >
             {frameViewer ? (

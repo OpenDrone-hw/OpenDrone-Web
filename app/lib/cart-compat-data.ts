@@ -64,8 +64,8 @@ export const COMPAT_PARTS: Record<string, CompatPart> = {
   'OPENFRAME-5': {kind: 'frame', name: 'OpenFrame 5"', handle: 'openframe', stackMounts: ['30.5x30.5', '20x20'], motorMounts: ['16x16'], propSize: 5},
   'OPENMOTOR-1604': {kind: 'motor', name: 'OpenMotor 1604 6S', handle: 'openmotor', mount: '9x9', ratedCells: 6, shaft: '1.5mm', propSize: 3},
   'OPENMOTOR-1604-4S': {kind: 'motor', name: 'OpenMotor 1604 4S', handle: 'openmotor', mount: '9x9', ratedCells: 4, shaft: '1.5mm', propSize: 3},
-  'OPENMOTOR-2306': {kind: 'motor', name: 'OpenMotor 2306 6S', handle: 'openmotor', mount: '16x16', ratedCells: 6, shaft: null, propSize: 5},
-  'OPENMOTOR-2306-4S': {kind: 'motor', name: 'OpenMotor 2306 4S', handle: 'openmotor', mount: '16x16', ratedCells: 4, shaft: null, propSize: 5},
+  'OPENMOTOR-2306': {kind: 'motor', name: 'OpenMotor 2306 6S', handle: 'openmotor', mount: '16x16', ratedCells: 6, shaft: '5mm', propSize: 5},
+  'OPENMOTOR-2306-4S': {kind: 'motor', name: 'OpenMotor 2306 4S', handle: 'openmotor', mount: '16x16', ratedCells: 4, shaft: '5mm', propSize: 5},
   'OPENRX-LITE': {kind: 'rx', name: 'OpenRX Lite', handle: 'openrx', paused: true, protocol: 'CRSF', bands: ['2.4GHz'], antennaPlug: null},
   'OPENRX-LITE-UFL': {kind: 'rx', name: 'OpenRX Lite-UFL', handle: 'openrx', protocol: 'CRSF', bands: ['2.4GHz'], antennaPlug: 'U.FL'},
   // Sub-GHz is listed as both 868 and 915 MHz (the radio covers both; the product page says "sub-GHz"), so rx-region

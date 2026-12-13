@@ -97,6 +97,8 @@ describe('findConflicts', () => {
       const large = `OPENMOTOR-2306${suffix}`;
       assert.deepEqual(rules([small, 'OPENFRAME-3']), []);
       assert.deepEqual(rules([large, 'OPENFRAME-5']), []);
+      assert.deepEqual(rules([large, 'ACC-PROP-5-HQ-J37']), []);
+      assert.deepEqual(rules([large, 'ACC-PROP-3-HQ-T3X3X3']), ['prop-motor-size']);
       assert.deepEqual(rules([small, 'OPENFRAME-5']), ['motor-mount']);
       const [issue] = findConflicts([large, 'OPENFRAME-3'], 'BE');
       assert.equal(issue.rule, 'motor-mount');

@@ -63,8 +63,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
         image: p.featuredImage?.url
           ? new URL(p.featuredImage.url, origin).toString()
           : null,
-        // Resold parts (`editorial: false`) have a content file for their
-        // status and copy but are not open hardware: no license claim.
         license:
           content && content.editorial !== false ? 'CERN-OHL-S-2.0' : null,
         design_source:

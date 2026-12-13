@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {decimateSeries} from './decimate.ts';
 import {buildGeometry, placeLabels} from './geometry.ts';
 import {alignSeries, figureDomains, fmtTickSet, niceTicks, unitLabel} from './scale.ts';
-import {normalizeTier, pickFeatured, summarize} from './select.ts';
+import {matchesSelection, normalizeTier, pickFeatured, summarize} from './select.ts';
 import {numberFigures} from './layout.ts';
 import type {Fig, TestingIndex} from './types.ts';
 
@@ -103,6 +103,17 @@ describe('scale and decimation', () => {
 describe('selection', () => {
   it('normalizes tiers', () => {
     assert.equal(normalizeTier('20×20'), '20x20');
+  });
+  it('keeps size-only test runs off the individual winding pages', () => {
+    const size = index.figures['openmotor-thrust-vs-rpm']!.tier;
+    for (const cells of ['4S', '6S', null]) {
+      assert.equal(matchesSelection(size, '2306', cells), false);
+      assert.equal(matchesSelection(null, '2306', cells), false);
+    }
+    assert.equal(matchesSelection('2306 / 6S', '2306', '4S'), false);
+    assert.equal(matchesSelection('2306 / 6S', '2306', '6S'), true);
+    assert.equal(matchesSelection('20x20', '20×20'), true);
+    assert.equal(matchesSelection(null, 'Mono'), true);
   });
   it('picks the featured figure by tier and summarizes', () => {
     assert.equal(pickFeatured(index, 'openmotor')?.id, 'openmotor-thrust-vs-rpm');

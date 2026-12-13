@@ -6,6 +6,15 @@ export function normalizeTier(t: string | null | undefined): string | null {
   return t.toLowerCase().replace(/[×x]/g, 'x').trim();
 }
 
+/** A motor's size alone cannot identify its winding. A missing selection
+ * on a two-axis product (null) differs from a one-axis product (undefined). */
+export function matchesSelection(figureTier: string | null, tier: string, winding?: string | null) {
+  if (winding !== undefined) {
+    return Boolean(winding) && normalizeTier(figureTier) === normalizeTier([tier, winding].join(' / '));
+  }
+  return !figureTier || normalizeTier(figureTier) === normalizeTier(tier);
+}
+
 export type FeaturedPick = {id: string} & FigSummary;
 
 /**
