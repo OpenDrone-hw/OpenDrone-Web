@@ -329,6 +329,7 @@ describe('matchInvoiceInfo: invoice requests point to the account', () => {
       const info = matchInvoiceInfo(q);
       assert.ok(info, q);
       assert.match(info.text, /open Orders/);
+      assert.match(info.text, /once issued/);
       assert.equal(info.citations[0]!.url, '/account');
     }
   });
@@ -349,7 +350,7 @@ describe('ticket confirmation: an order ticket points to the invoice in the acco
     assert.doesNotMatch(receivedMail('OD-1', link, 'order').text, /invoice/i);
     assert.doesNotMatch(receivedMail('OD-1', link, 'order', false).html, /\/account"/);
     const order = receivedMail('OD-1', link, 'order', true);
-    assert.match(order.text, /Need an invoice\? It is in your account under Orders.* https:\/\/opendrone\.be\/account/);
+    assert.match(order.text, /Open Orders in your account .* download an issued invoice\. https:\/\/opendrone\.be\/account/);
     assert.match(order.html, /href="https:\/\/opendrone\.be\/account"/);
     for (const topic of ['product', 'warranty', 'other', undefined]) {
       assert.doesNotMatch(receivedMail('OD-1', link, topic, true).text, /invoice/i, String(topic));

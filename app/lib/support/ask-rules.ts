@@ -263,7 +263,7 @@ export function matchInvoiceInfo(message: string): FixedInfo | null {
   if (!isInvoiceAsk(message)) return null;
   return {
     text:
-      'Your invoice is in your account: sign in to My account, open Orders and download it from the order. It is there once your order is paid, or once it ships when no VAT was charged. To put a company name, EU VAT number or billing address on it, use Company details for the invoice on that order. If the invoice was already made, we check your change and the corrected invoice appears on the same order.',
+      'Sign in to My account, open Orders and select your order. You can download the invoice there once issued. To add or change a company name, EU VAT number or billing address, choose Company details for the invoice. If the invoice has already been issued, we’ll review your request.',
     citations: [{n: 1, title: 'My account', url: '/account', source: 'OpenDrone storefront', kind: 'doc'}],
   };
 }
