@@ -34,7 +34,7 @@
       },
       {
         "ref": "③",
-        "part": "Base: 9 × 9 mm M2 mount"
+        "part": "Base with four M2 holes on a 9 mm bolt circle"
       }
     ],
     "frameViewer": {
@@ -68,7 +68,7 @@
     ],
     [
       "Mount",
-      "9 × 9 mm, M2"
+      "M2, 9 mm bolt circle"
     ],
     [
       "Weight",
@@ -255,7 +255,7 @@
         ],
         [
           "Mount",
-          null
+          "M3, 16 mm bolt circle"
         ],
         [
           "Weight",
@@ -289,7 +289,7 @@
         },
         {
           "ref": "③",
-          "part": "Base: carries the mount"
+          "part": "Base with four M3 holes on a 16 mm bolt circle"
         }
       ],
       "frameViewer": {

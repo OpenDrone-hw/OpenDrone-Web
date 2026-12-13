@@ -91,10 +91,19 @@ describe('findConflicts', () => {
     assert.deepEqual(findConflicts(skus, 'BE'), []);
   });
 
-  it('flags motors whose bolt pattern or size the frame does not take', () => {
-    assert.deepEqual(rules(['OPENMOTOR-1604', 'OPENFRAME-5']), ['motor-mount']);
-    // The 2306 mount is unpublished, so the size rule speaks instead of a guessed mount.
-    assert.deepEqual(rules(['OPENMOTOR-2306', 'OPENFRAME-3']), ['motor-size']);
+  it('checks both motor windings against the bolt circles on each frame', () => {
+    for (const suffix of ['', '-4S']) {
+      const small = `OPENMOTOR-1604${suffix}`;
+      const large = `OPENMOTOR-2306${suffix}`;
+      assert.deepEqual(rules([small, 'OPENFRAME-3']), []);
+      assert.deepEqual(rules([large, 'OPENFRAME-5']), []);
+      assert.deepEqual(rules([small, 'OPENFRAME-5']), ['motor-mount']);
+      const [issue] = findConflicts([large, 'OPENFRAME-3'], 'BE');
+      assert.equal(issue.rule, 'motor-mount');
+      assert.equal(issue.aValue, '16 mm');
+      assert.equal(issue.bValue, '9 mm / 12 mm');
+      assert.equal(issue.alt, small);
+    }
   });
 
   it('flags props that do not fit the frame or the motor shaft', () => {

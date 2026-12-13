@@ -299,7 +299,7 @@ describe('openmotor 5-inch variant', () => {
     assert.ok(content && v);
     assert.equal(isPlaceholderSpec(content, '2306', 'Stator'), false);
     assert.equal(isPlaceholderSpec(content, '2306', 'KV'), true);
-    for (const key of ['Weight', 'Max current', 'Max power', 'Shaft', 'Mount', 'Rated cells']) {
+    for (const key of ['Weight', 'Max current', 'Max power', 'Shaft', 'Rated cells']) {
       assert.ok(v.specs?.some(([k, val]) => k === key && val === null), key);
     }
     assert.equal(isPlaceholderSpec(content, '1604', 'KV'), false);
@@ -334,6 +334,13 @@ describe('openmotor 4S and 6S windings', () => {
     const spec = new URL('../../scripts/in-the-box/specs/openmotor-1604.json', import.meta.url);
     const {groups} = JSON.parse(readFileSync(spec, 'utf8')) as {groups: {item: string; count: number}[]};
     assert.deepEqual(groups.slice(1).map(({item, count}) => ({qty: `${count}×`, item})), screws);
+  });
+  it('shows bolt circle diameters for the motor bases and frame arms', () => {
+    for (const cells of ['4S', '6S']) {
+      assert.deepEqual(cell(specSheet(content, cells), 'Mount'), ['M2, 9 mm bolt circle', 'M3, 16 mm bolt circle']);
+    }
+    const frames = specSheet(PRODUCT_CONTENT.openframe);
+    assert.deepEqual(cell(frames, 'Motor mount'), ['M3, 16 mm bolt circle', 'M2, 9 / 12 mm bolt circles']);
   });
   it('shows a Cells axis after the Model ladder, 6S before 4S', () => {
     assert.equal(content.optionAxis, 'Model');

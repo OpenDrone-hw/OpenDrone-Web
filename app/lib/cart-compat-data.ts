@@ -20,6 +20,7 @@ export const COMPAT_LOCALES = ['en', 'nl', 'fr'] as const;
 export type CompatLocale = (typeof COMPAT_LOCALES)[number];
 
 export type StackMount = '20x20' | '25.5x25.5' | '30.5x30.5';
+/** Motor mount IDs give the bolt circle diameter in millimetres. */
 export type MotorMount = '9x9' | '12x12' | '16x16';
 /** Prop class in inches, as the frames and motors state it. */
 export type PropSize = 3 | 5;
@@ -63,9 +64,8 @@ export const COMPAT_PARTS: Record<string, CompatPart> = {
   'OPENFRAME-5': {kind: 'frame', name: 'OpenFrame 5"', handle: 'openframe', stackMounts: ['30.5x30.5', '20x20'], motorMounts: ['16x16'], propSize: 5},
   'OPENMOTOR-1604': {kind: 'motor', name: 'OpenMotor 1604 6S', handle: 'openmotor', mount: '9x9', ratedCells: 6, shaft: '1.5mm', propSize: 3},
   'OPENMOTOR-1604-4S': {kind: 'motor', name: 'OpenMotor 1604 4S', handle: 'openmotor', mount: '9x9', ratedCells: 4, shaft: '1.5mm', propSize: 3},
-  // The 2306's mount and shaft are not published yet (null on the product page).
-  'OPENMOTOR-2306': {kind: 'motor', name: 'OpenMotor 2306 6S', handle: 'openmotor', mount: null, ratedCells: 6, shaft: null, propSize: 5},
-  'OPENMOTOR-2306-4S': {kind: 'motor', name: 'OpenMotor 2306 4S', handle: 'openmotor', mount: null, ratedCells: 4, shaft: null, propSize: 5},
+  'OPENMOTOR-2306': {kind: 'motor', name: 'OpenMotor 2306 6S', handle: 'openmotor', mount: '16x16', ratedCells: 6, shaft: null, propSize: 5},
+  'OPENMOTOR-2306-4S': {kind: 'motor', name: 'OpenMotor 2306 4S', handle: 'openmotor', mount: '16x16', ratedCells: 4, shaft: null, propSize: 5},
   'OPENRX-LITE': {kind: 'rx', name: 'OpenRX Lite', handle: 'openrx', paused: true, protocol: 'CRSF', bands: ['2.4GHz'], antennaPlug: null},
   'OPENRX-LITE-UFL': {kind: 'rx', name: 'OpenRX Lite-UFL', handle: 'openrx', protocol: 'CRSF', bands: ['2.4GHz'], antennaPlug: 'U.FL'},
   // Sub-GHz is listed as both 868 and 915 MHz (the radio covers both; the product page says "sub-GHz"), so rx-region
@@ -102,9 +102,9 @@ const MOUNT_TEXT: Record<StackMount | MotorMount, string> = {
   '20x20': '20 × 20 mm',
   '25.5x25.5': '25.5 × 25.5 mm',
   '30.5x30.5': '30.5 × 30.5 mm',
-  '9x9': '9 × 9 mm',
-  '12x12': '12 × 12 mm',
-  '16x16': '16 × 16 mm',
+  '9x9': '9 mm',
+  '12x12': '12 mm',
+  '16x16': '16 mm',
 };
 const BAND_TEXT: Record<Band, string> = {'2.4GHz': '2.4 GHz', '868MHz': '868 MHz', '915MHz': '915 MHz'};
 const SHAFT_TEXT: Record<PropShaft, string> = {'1.5mm': '1.5 mm (T-mount)', '5mm': '5 mm'};
@@ -255,9 +255,9 @@ export const COMPAT_RULES: readonly CompatRule[] = [
     id: 'motor-mount',
     ...pair(['motor'] as const, ['frame'] as const, (a, b) => (a.mount == null ? undefined : b.motorMounts.includes(a.mount)), (a, b) => ({aValue: a.mount ? mount(a.mount) : '', bValue: mounts(b.motorMounts)})),
     messages: {
-      en: {problem: 'The {a} has a {aValue} bolt pattern, but the {b} arms take {bValue}.', fix: 'Choose motors with a {bValue} bolt pattern.'},
-      nl: {problem: '{a} heeft een gatenpatroon van {aValue}, maar de armen van {b} passen {bValue}.', fix: 'Kies motoren met een gatenpatroon van {bValue}.'},
-      fr: {problem: '{a} a un entraxe de {aValue}, mais les bras de {b} acceptent {bValue}.', fix: 'Choisissez des moteurs à l’entraxe {bValue}.'},
+      en: {problem: 'The {a} has a {aValue} bolt circle. The {b} takes {bValue}.', fix: 'Choose motors with a {bValue} bolt circle.'},
+      nl: {problem: '{a} heeft een steekcirkel van {aValue}. {b} is geschikt voor {bValue}.', fix: 'Kies motoren met een steekcirkel van {bValue}.'},
+      fr: {problem: 'Le cercle de fixation de {a} mesure {aValue} de diamètre. {b} accepte {bValue}.', fix: 'Choisissez des moteurs avec un cercle de fixation de {bValue}.'},
     },
   },
   {
