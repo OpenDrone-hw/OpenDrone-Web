@@ -34,6 +34,8 @@ describe('termWords', () => {
   });
   it('keeps sizes, mount patterns and radio bands', () => {
     assert.deepEqual(termWords('5 inch motoren'), ['5inch', 'motor']);
+    assert.deepEqual(termWords('5″ motor 2550KV'), ['5inch', 'motor', '2550kv']);
+    assert.deepEqual(termWords('KV3800'), ['kv', '3800']);
     assert.deepEqual(termWords('20 x 20'), ['20x20']);
     assert.deepEqual(termWords('915 MHz'), ['sub-ghz']);
   });
