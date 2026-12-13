@@ -33,7 +33,7 @@ export type CustomerInvoiceEnv = AppEnv & AdminEnv & {ACCOUNTS_ENABLED?: string;
 
 /** The invoice parts of an order the app knows, keyed by the Shopify order name ("#1595"). */
 export type OrderInvoice = Pick<AccountOrder, 'number' | 'invoice' | 'credit_notes' | 'invoice_expected' | 'billing_request' | 'billing_details' | 'canceled'> &
-  Partial<Pick<AccountOrder, 'created'>>;
+  Partial<Pick<AccountOrder, 'created' | 'no_invoice_reason'>>;
 
 const NO_STORE = {'Cache-Control': 'no-store'};
 

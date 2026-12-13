@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {it} from 'node:test';
-import {BILLING_REQUESTED, LATE_INVOICE, LEFT_CREDITED, billingRequestText, billingSentText, givenLines, invoiceNote} from './invoice-copy.ts';
+import {BILLING_REQUESTED, LATE_INVOICE, LEFT_CREDITED, NO_INVOICE, billingRequestText, billingSentText, givenLines, invoiceNote} from './invoice-copy.ts';
 
 const INV = {number: 'OD-2026-0101', issued_at: '2026-12-01'};
 const correction = (then: 'correct' | 'cancel', corrected?: string) => ({number: 'ODC-2026-0011', issued_at: '2026-12-02', reason: 'correction' as const, then, corrected});
@@ -13,6 +13,17 @@ it('says the invoice comes within about an hour of payment, or once the order sh
   assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'paid'}, true), LATE_INVOICE);
   assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'shipped'}, true), 'Your invoice appears here once your order ships.');
   assert.equal(invoiceNote({invoice: INV, canceled: false, invoice_expected: 'paid'}), null);
+});
+
+it('says why an order gets no invoice instead of promising one', () => {
+  const none = {invoice: null, canceled: false, invoice_expected: 'none' as const};
+  assert.equal(invoiceNote({...none, no_invoice_reason: 'refunded'}), NO_INVOICE.refunded);
+  assert.equal(invoiceNote({...none, no_invoice_reason: 'before_invoicing'}, true), NO_INVOICE.before_invoicing);
+  assert.match(invoiceNote({...none, no_invoice_reason: 'elsewhere'}) ?? '', /Ask us through support\./);
+  // A test order, or a reason this site does not know yet: nothing, never "within about an hour".
+  assert.equal(invoiceNote({...none, no_invoice_reason: 'test'}), null);
+  assert.equal(invoiceNote(none), null);
+  for (const text of Object.values(NO_INVOICE)) assert.match(text, /\.$/);
 });
 
 it('never says the invoice comes after payment once it was credited', () => {
