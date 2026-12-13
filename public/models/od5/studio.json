@@ -296,7 +296,7 @@
     {
       "id": "esc",
       "title": "OpenESC",
-      "note": "4in1, AM32, 60A per motor",
+      "note": "4-in-1, AM32, 33.6 V max",
       "hint": "Battery in, four motors out.",
       "href": "/products/openesc",
       "select": {

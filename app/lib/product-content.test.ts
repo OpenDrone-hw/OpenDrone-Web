@@ -426,6 +426,13 @@ describe('short ship promise', () => {
 });
 
 describe('spec sheet', () => {
+  it('gives OpenESC input limits and sensor gain without claiming output current', () => {
+    const {rows} = specSheet(PRODUCT_CONTENT.openesc);
+    assert.deepEqual(rows.find((r) => r.key === 'Input')?.values, ['6S max (25.2V)', '8S max (33.6V)']);
+    assert.deepEqual(rows.find((r) => r.key === 'Current sense')?.values, ['20 mV/A nominal', '10 mV/A nominal']);
+    assert.ok(!rows.some((r) => r.key === 'Continuous' || r.key === 'Burst'));
+  });
+
   it('writes mirrored values the way a spec sheet does', () => {
     assert.equal(terseSpecValue('Input', '3–6S LiPo (9.0–25.2 V)'), '3-6S');
     assert.equal(terseSpecValue('Current sensor', 'On-board, 165 A'), '0-165A');

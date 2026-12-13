@@ -109,7 +109,7 @@
         "ref": "⑤",
         "part": "0.2 mΩ current shunt",
         "refs": [
-          "Rsense1"
+          "Rsense2"
         ]
       },
       {
@@ -358,16 +358,16 @@
   "optionAxis": "Model",
   "variants": {
     "20×20": {
-      "subtitle": "4in1, AM32, 40A, 2-6S, 20x20",
+      "subtitle": "4-in-1, AM32, 25.2 V max, 20x20",
       "oshwaUid": "BE000028",
       "highlights": [
         [
-          "Continuous",
-          "40 A/ch"
+          "Input",
+          "25.2 V max"
         ],
         [
-          "Input",
-          "2–6S"
+          "Battery plug",
+          "XT30"
         ]
       ],
       "keywords": [
@@ -379,6 +379,14 @@
         "mini"
       ],
       "specsExtra": [
+        [
+          "Input",
+          "6S max (25.2 V)"
+        ],
+        [
+          "Current sense",
+          "20 mV/A nominal"
+        ],
         [
           "Frame fit",
           "20 × 20 mm stack frames, such as OpenFrame 3\" and 5\""
@@ -469,17 +477,17 @@
       }
     },
     "30×30": {
-      "subtitle": "4in1, AM32, 60A, 2-8S, 30x30",
+      "subtitle": "4-in-1, AM32, 33.6 V max, 30x30",
       "oshwaUid": "BE000029",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenESC-30x30",
       "highlights": [
         [
-          "Continuous",
-          "60 A/ch"
+          "Input",
+          "33.6 V max"
         ],
         [
-          "Input",
-          "2–8S"
+          "Battery plug",
+          "XT60"
         ]
       ],
       "specs": [
@@ -734,12 +742,16 @@
       ],
       "specsExtra": [
         [
-          "Frame fit",
-          "30.5 × 30.5 mm stack frames, such as OpenFrame 5\""
+          "Input",
+          "8S max (33.6 V)"
         ],
         [
-          "Burst",
-          "70 A / channel"
+          "Current sense",
+          "10 mV/A nominal"
+        ],
+        [
+          "Frame fit",
+          "30.5 × 30.5 mm stack frames, such as OpenFrame 5\""
         ],
         [
           "Weight",
@@ -747,7 +759,6 @@
         ]
       ],
       "placeholders": [
-        "Burst",
         "Weight"
       ],
       "inTheBox": [
@@ -857,16 +868,20 @@
       "AT32F421, one per motor"
     ],
     [
-      "Burst",
-      "45 A / channel"
+      "Continuous",
+      null
+    ],
+    [
+      "Battery marking",
+      null
     ],
     [
       "Weight",
       "7.5 g"
     ]
   ],
+  "specsNote": "We haven’t verified operation across the full 2S voltage range or a continuous current rating per motor. The sensor measures total current for all four motors.",
   "placeholders": [
-    "Burst",
     "Weight"
   ],
   "plugs": [
