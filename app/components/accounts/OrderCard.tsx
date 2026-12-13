@@ -1,4 +1,5 @@
 import {Package} from 'lucide-react';
+import {Link} from 'react-router';
 import {OrderInvoiceBlock} from '~/components/commerce/account/AccountPages';
 import type {AccountOrder} from '~/lib/accounts/customer-shopify';
 import {formatOrderDate, formatOrderMoney, orderItems, orderStatus} from '~/lib/accounts/order-display';
@@ -11,7 +12,7 @@ const ORDER_THUMBS = 4;
 const LATE_MS = 2 * 24 * 60 * 60 * 1000;
 const paid = (s: string | null) => s === 'PAID' || s === 'PARTIALLY_REFUNDED';
 
-export function OrderCard({order, invoice}: {order: AccountOrder; invoice?: OrderInvoice}) {
+export function OrderCard({order, invoice, manage = false}: {order: AccountOrder; invoice?: OrderInvoice; manage?: boolean}) {
   const status = orderStatus(order);
   const {shown, more} = orderItems(order.lines);
   const total = formatOrderMoney(order.total);
@@ -39,11 +40,18 @@ export function OrderCard({order, invoice}: {order: AccountOrder; invoice?: Orde
             </li>
           ) : null}
         </ul>
-        {order.statusPageUrl ? (
-          <a href={order.statusPageUrl} className="account-hub-btn">
-            View order
-          </a>
-        ) : null}
+        <div className="order-ss-card-actions">
+          {manage ? (
+            <Link to={`/account/orders/${order.name.replace(/^#/, '')}`} className="account-hub-btn">
+              Manage order
+            </Link>
+          ) : null}
+          {order.statusPageUrl ? (
+            <a href={order.statusPageUrl} className={manage ? 'account-dashboard-card-link' : 'account-hub-btn'}>
+              {manage ? 'Order status' : 'View order'}
+            </a>
+          ) : null}
+        </div>
       </div>
       <dl className="account-hub-meta">
         <div>

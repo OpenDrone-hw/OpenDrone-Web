@@ -49,7 +49,7 @@ order details.
 **For the team, in the ticket thread.** The first message is the staff card:
 reference, topic, first name, whether the email and order number match,
 and on a match the order with its preorder batch and recent orders. Customer
-messages arrive as a quote under "Name · customer", with markdown escaped
+messages arrive as a quote under "Name, customer", with markdown escaped
 and masked links shown as their real address. The email and the Shopify
 admin link go to `DISCORD_STAFF_METADATA_CHANNEL_ID` when set.
 

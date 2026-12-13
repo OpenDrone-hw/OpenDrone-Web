@@ -203,7 +203,8 @@ export async function draftRequest(deps: Deps, ticket: Ticket, firmware?: string
     .map((m) => ({role: m.role as 'customer' | 'staff', text: redactTicketText(m.body, ticket)}));
   return {
     ticketRef: ticket.ref,
-    topic: ticket.topic,
+    // ChatFPV knows the form's topics; a return from the account is its warranty-or-return topic (DRAFT_TOPICS skips both).
+    topic: ticket.topic === 'withdrawal' ? 'warranty' : ticket.topic,
     ...(ticket.product ? {product: redactTicketText(ticket.product, ticket)} : {}),
     ...(firmware ? {firmware: redactTicketText(firmware, ticket)} : {}),
     conversation,

@@ -7,6 +7,9 @@
 import {normalizeOrderNumber} from './shopify.ts';
 import type {TicketTopic} from './form.ts';
 
+/** The topics a mail can be guessed as: the support form's. */
+type FormTopic = Exclude<TicketTopic, 'withdrawal'>;
+
 /** A fetched message reduced to what the rules need. Header names are lowercase. */
 export type MailMessage = {
   id: string;
@@ -405,14 +408,14 @@ export function orderNumberIn(...texts: string[]): string | null {
   return null;
 }
 
-const TOPIC_WORDS: Array<[TicketTopic, RegExp]> = [
+const TOPIC_WORDS: Array<[FormTopic, RegExp]> = [
   ['warranty', /\b(warranty|garantie|garantía|rma|return(ed)?|retour|refund|terugbetal|remboursement|defect|defective|broken|kapot|cassé|dead on arrival|doa|replacement)\b/i],
   ['product', /\b(firmware|flash(ing)?|betaflight|inav|ardupilot|bootloader|dfu|esc|am32|motor|flight controller|openfc|gps|vtx|elrs|crsf|sbus|usb|uart|pinout|schematic|config(uration)?|bind(ing)?|calibrat\w*)\b/i],
   ['order', /\b(order|preorder|pre-order|bestelling|commande|shipping|shipment|ship date|delivery|tracking|invoice|factuur|facture|payment|betaling|paid|address|adres|cancel|annul)\b/i],
 ];
 
 /** Warranty beats product beats order when several match: a broken part from an order is a warranty case, and a firmware question that names an order is a product question. */
-export function guessTopic(subject: string, body: string): TicketTopic {
+export function guessTopic(subject: string, body: string): FormTopic {
   const text = `${subject}\n${body}`.slice(0, 3000);
   for (const [topic, re] of TOPIC_WORDS) if (re.test(text)) return topic;
   return 'other';

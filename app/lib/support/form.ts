@@ -4,9 +4,14 @@
  * server-side.
  */
 
-export type TicketTopic = 'order' | 'product' | 'warranty' | 'other';
+/** `withdrawal`: a return within 14 days sent from the account's order page; never offered on the support form. */
+export type TicketTopic = 'order' | 'product' | 'warranty' | 'withdrawal' | 'other';
 
+/** The topics the support form offers. */
 export const TOPICS: TicketTopic[] = ['order', 'product', 'warranty', 'other'];
+
+/** Every topic a ticket can have, for the staff filters. */
+export const ALL_TOPICS: TicketTopic[] = [...TOPICS, 'withdrawal'];
 
 export const LIMITS = {
   name: 80,
@@ -22,6 +27,7 @@ export const TOPIC_FIELDS: Record<TicketTopic, {order: 'required' | 'optional' |
   order: {order: 'optional', product: null, firmware: false},
   product: {order: 'optional', product: 'required', firmware: true},
   warranty: {order: 'optional', product: 'required', firmware: false},
+  withdrawal: {order: 'required', product: null, firmware: false},
   other: {order: 'optional', product: null, firmware: false},
 };
 

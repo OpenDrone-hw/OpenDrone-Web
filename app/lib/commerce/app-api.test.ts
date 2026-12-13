@@ -3,6 +3,8 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {describe, it} from 'node:test';
 import {
   AppUnavailable,
+  READ_TIMEOUT_MS,
+  WRITE_TIMEOUT_MS,
   appCommerceEnabled,
   appOp,
   cleanLines,
@@ -66,6 +68,19 @@ describe('app commerce source', () => {
       throw new TypeError('network');
     }) as unknown as typeof fetch;
     await assert.rejects(appOp(ENV, 'storefront.catalog', {}, down), AppUnavailable);
+  });
+
+  it('gives up after the timeout the caller passes, so a write can wait longer than a read', async () => {
+    const stalled = ((_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason)))) as unknown as typeof fetch;
+    const started = Date.now();
+    // AbortSignal.timeout does not hold Node's event loop open; this timer does, until the abort lands.
+    const hold = setTimeout(() => undefined, 5_000);
+    await assert.rejects(appOp(ENV, 'storefront.account_address', {}, stalled, 30), AppUnavailable);
+    clearTimeout(hold);
+    assert.ok(Date.now() - started < 5_000);
+    assert.equal(READ_TIMEOUT_MS, 10_000);
+    assert.equal(WRITE_TIMEOUT_MS, 30_000);
   });
 
   it('serves the last snapshot when the app does not answer', async () => {

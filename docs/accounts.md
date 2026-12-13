@@ -157,6 +157,8 @@ links, when the invoice comes, "Company details for the invoice"), `customer.inv
 `/account/invoices/<OD…, ODC… or order number>`, `customer.billing_request` for the form
 (`app/lib/commerce/customer-invoices.ts`). The app checks every order and document belongs to that email.
 
+The texts (`app/lib/commerce/invoice-copy.ts`): a sale with VAT gets its invoice within about an hour of payment (the app's issue job runs every 15 minutes on its copy of the orders, which the shop import refreshes every hour); a sale without VAT once it ships. An approved change of billing details says a credit note and a corrected invoice follow only while the order's invoice is still the one the change was about.
+
 Every `customer.*` call except `customer.status` carries `assertion`, `v1.<exp>.<nonce>.<mac>`: the Worker's proof
 that it signed this email in (`app/lib/commerce/customer-assertion.ts`, the app's
 `internal/ops/shop/storefront/assertion.go`). The mac is the lower-case hex HMAC-SHA256 of
@@ -168,7 +170,8 @@ Without the app settings below, while the app's `[customer_api] enabled` is fals
 (`customer.status`, asked at most once a minute per isolate, `customerApiLive`), the page shows no invoice features
 and `/account/invoices/*` is a 404. Meanwhile invoice questions go to a ticket: the Ask answer, the order ticket's
 confirmation mail and the "Invoices" link on /support point to the account only while it has the invoices
-(`invoicesLive`). The account page waits at most 1.5 s for `customer.status` and 4 s for its invoice read.
+(`invoicesLive`). The account page waits at most 1.5 s for `customer.status`, then 4 s for its invoice and linked-order reads, run
+at once.
 
 | Name | Where | Value |
 |---|---|---|
@@ -252,3 +255,35 @@ Optional part of the `/owners` card and map, off unless `PILOT_MAP_ENABLED` is `
 Environment: `DISCORD_OAUTH_CLIENT_ID` and `DISCORD_OAUTH_CLIENT_SECRET` are Worker secrets; the Discord application needs the redirect `https://opendrone.be/owners/discord/callback` (`DISCORD_OAUTH_REDIRECT` overrides). Apply migration 0010 before enabling.
 
 Local development: with `ACCOUNTS_ENABLED=1`, `ACCOUNTS_TEST_IDP=1`, `PILOT_MAP_ENABLED=1` and `npm run db:migrate:local`, sign in through the test IdP (`/account/login`); the first test customer counts as an owner (Shopify is never asked) and "Link Discord" opens a fake Discord screen (`app/lib/pilot-map-dev.ts`, imported only behind `import.meta.env.DEV`; a test scans a build for it). The privacy policy rows are drafts, not reviewed.
+
+## Order self-service
+
+A signed-in customer manages an order at `/account/orders/<order number>` (Shopify-account mode; app mode keeps `/shop/order`). The incutec app owns every check and every change (its decision OSS). The Worker asks the app's customer API with the signed-in customer's email, as it does for invoices: `customer.order_view`, `customer.order_request`, `customer.order_request_update`, `customer.order_links`, `customer.order_link_start` and `customer.order_link_finish` (`app/lib/orders/self-service.ts`). The app checks that the order belongs to that email, or is linked to it. Any other order gets the same 404.
+
+The account page shows "Manage order" and the linked orders, and `/account/link-order` exists, only while the customer API is live (`customer.status`, the same check as invoices). That needs the same `APP_*` settings and `CUSTOMER_ASSERTION_KEY` as invoices, plus `[customer_api] enabled` and the assertion key in the app. The account lists the customer's 5 newest Shopify orders (the Admin API query asks for 5; "All orders and addresses" opens Shopify's own list) and, under them, every order linked from another email (`customer.order_links`). The /support FAQ entries about self-service (`faq_self_service` in `content/copy/support.json`, `app/lib/support/faq.ts`) show only while the site has those settings and the app answers `customer.status` with `enabled: true` (per isolate: a good answer is used for a minute; a failed ask is remembered for 30 s, and meanwhile the last good answer stands if it is at most 5 minutes old, else it is off; /support waits at most 1.5 s for it); otherwise the FAQ points to a ticket.
+
+The page offers a form only for the kinds the app's `allowed` lists as true; a kind it does not list is never shown.
+
+| Request | Allowed when | What happens |
+| --- | --- | --- |
+| Change the shipping address | unshipped, no label booked, same country | the app writes it at once; when it cannot, it becomes a founder card |
+| Swap a version | paid and unshipped, same price | a founder card, then the app edits the order |
+| Cancel this preorder | paid, unshipped preorder | a founder card, then the app cancels and refunds in full to the original payment method |
+| Return within 14 days | 14 days from delivery (shipment plus 10 days when there is no delivery date) | a support ticket here (topic `withdrawal`), then a founder card for the refund once the return is in. The return steps stay on the banner and on the open request |
+| Warranty claim | within two years; several claims on one order, one per item and problem | a support ticket per claim here (topic `warranty`) with the fields and up to 5 photos; the request closes once the ticket is recorded, its note names the ticket. The same claim sent again is refused with the ticket to add to |
+| Paid with another email | any order | a 6-digit code goes to the order's email; entering it links the order |
+
+Order more is no request: while the order is unshipped (`allowed.address`) and the shop takes orders, the page puts the picked items in the shop's cart. It is a new order with its own payment and shipping. Under it, "Want it in one parcel with this order? Ask us through support." opens the support form with the order number.
+
+The app records every request with its status. It is idempotent: a double submit makes one request. Limits: 10 requests a day per customer, 3 a day per order and kind, 5 link codes a day, and each code allows 5 tries within 15 minutes. The customer can take back a request while the app's `can_withdraw` is true (an older app without the field: while it is `requested`); once the change is being made, has reached the shop, or a person handles it, the button is gone, and a late try gets the app's `conflict`, whose words the page shows (already being worked on, or closed), and the page reads the order again. Staff can close any request with a reason, which the customer reads as its note. A closed request never reopens. No text on the page promises a mail: the order page shows the outcome.
+
+| Worker side | Behaviour |
+| --- | --- |
+| Timeouts | 10 s for reads (`customer.order_view`, `customer.order_links`), 30 s for writes (the app writes to Shopify); the account page gives its invoice and linked-order reads 4 s, run at once |
+| Banner after a form | the request's note from the app, as it is; without a note, a text per kind and status (`requested`, `applied`, `failed`, `rejected`, `withdrawn`). `repeat` says the request was already sent and shows its status. The redirect's query only picks the copy |
+| Order not imported yet | the page sends the Shopify order id (`order_id`) from the customer's own order list with `customer.order_view` and `customer.order_request`, so the app reads the order without waiting for its import. The app answers `not_ready` to the order's owner only (anyone else gets `not_found`); the page shows its detail, not a 404 |
+| App not answering | "Our order system cannot be reached right now. Try again in a minute." after any form, a withdrawal included; the page without actions says the order cannot be changed online right now |
+| A refused form | opens again with what was typed (also with JavaScript off); after a `conflict` (409) the page reads the order again, and a refusal for a form that is gone now shows on top |
+| Rate limits of the app | `rate_limited` (reads 120 a minute, writes 30 a minute per customer) shows the app's detail, else "Too many requests. Wait a minute and try again." |
+| Support ticket | warranty claims and withdrawals open one ticket per request id: D1 `order_request_tickets` (migration 0013) fixes the ticket's ref for the request, and the ref is the ticket's primary key, so even two submits running at once make one ticket. A retry reuses it and only records it on the app again. The ticket is the signed-in customer's: the email counts as verified and the order as confirmed, a linked order included. When the ticket cannot be opened the form shows an error and claims nothing; the request stays with the app, and sending it again opens the ticket for the same request: the app answers the earlier open request (`repeat`), and any warranty claim or return that comes back without a ticket gets one |
+| Link limits | 5 code requests and 10 code tries an hour, per signed-in customer and per order number (D1 `support_rate`, as the support doors), on top of the app's limits |
