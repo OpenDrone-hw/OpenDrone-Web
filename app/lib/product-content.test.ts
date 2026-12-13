@@ -1,6 +1,6 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync} from 'node:fs';
+import {readdirSync, readFileSync} from 'node:fs';
 import {
   PRODUCT_CONTENT,
   PRODUCT_CONTENT_FALLBACK,
@@ -325,6 +325,16 @@ describe('openmotor 4S and 6S windings', () => {
   const content = PRODUCT_CONTENT.openmotor;
   const cell = (sheet: ReturnType<typeof specSheet>, key: string) =>
     sheet.rows.find((r) => r.key === key)?.values;
+  it('lists and illustrates four mounting screws and two propeller screws per 1604', () => {
+    const screws = content.variants?.['1604'].inTheBox;
+    assert.deepEqual(screws, [
+      {qty: '4×', item: 'Mounting screws, M2 × 6 mm'},
+      {qty: '2×', item: 'Propeller screws, M2 × 7 mm'},
+    ]);
+    const spec = new URL('../../scripts/in-the-box/specs/openmotor-1604.json', import.meta.url);
+    const {groups} = JSON.parse(readFileSync(spec, 'utf8')) as {groups: {item: string; count: number}[]};
+    assert.deepEqual(groups.slice(1).map(({item, count}) => ({qty: `${count}×`, item})), screws);
+  });
   it('shows a Cells axis after the Model ladder, 6S before 4S', () => {
     assert.equal(content.optionAxis, 'Model');
     assert.equal(content.secondAxis, 'Cells');
