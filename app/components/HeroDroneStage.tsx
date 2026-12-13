@@ -11,8 +11,11 @@
  * homepage uses, and in that case the fallback list becomes the actual content
  * instead of being visually hidden.
  */
-import {useCallback, useEffect, useRef, useState} from 'react';
-import {Link} from 'react-router';
+import {Suspense, useCallback, useEffect, useRef, useState} from 'react';
+import {Await, Link} from 'react-router';
+import {MOBILE_HOME_QUERY} from '~/lib/hero-airframes';
+import {BUILD_ROLES, type HeroBuild} from '~/lib/hero-build';
+import {ArrowUpRight} from 'lucide-react';
 import type {
   HeroBeat,
   HeroDroneSceneProps,
@@ -48,7 +51,7 @@ function hasHardwareWebGL() {
 function shouldLoad3D() {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  if (window.innerWidth < 768) return false;
+  if (window.matchMedia(MOBILE_HOME_QUERY).matches) return false;
   return hasHardwareWebGL();
 }
 
@@ -56,10 +59,8 @@ function shouldLoad3D() {
 // instead, so this must stay a dynamic import or every phone downloads a
 // renderer it never uses. Started at module eval rather than in an effect so it
 // races hydration; the type-only import above adds no runtime dependency.
-const scenePromise =
-  typeof window !== 'undefined' && shouldLoad3D()
-    ? import('~/components/HeroDroneScene')
-    : null;
+const loadScene = () => import('~/components/HeroDroneScene');
+const scenePromise = shouldLoad3D() ? loadScene() : null;
 
 // Resolve packaged assemblies before mounting the renderer. Sizes sharing an
 // assembly keep its GPU resources and inspection pose when the SKU changes.
@@ -75,7 +76,55 @@ function BeatLinkLabel({href}: {href: string}) {
   );
 }
 
+/** The motor inspection includes its propeller. Keep each product's
+ * own variant URL and only carry the chapter onto its original product. */
+function PartLinks({
+  builds,
+  model,
+  beat,
+  href,
+}: {
+  builds?: HeroBuild[] | Promise<HeroBuild[]>;
+  model: string | null;
+  beat: string;
+  href: string;
+}) {
+  const fallback = (
+    <Link className="hp-copy-link" to={href} prefetch="intent">
+      <BeatLinkLabel href={href} />
+      <ArrowUpRight size={14} aria-hidden="true" />
+    </Link>
+  );
+  if (!builds) return fallback;
+  const [id] = beat.split(':');
+  return (
+    <Suspense fallback={fallback}>
+      <Await resolve={builds} errorElement={fallback}>
+        {(recipes: HeroBuild[]) => {
+          const build = recipes.find((item) => `od${item.size}` === model);
+          const parts = build?.parts.filter((part) => BUILD_ROLES[part.role].beat === id);
+          if (!parts?.length) return fallback;
+          return parts.map((part) => {
+            const chapter = href === `/products/${part.handle}#${WHAT_IS_THIS_ID}`;
+            return (
+              <Link
+                key={part.sku}
+                className="hp-copy-link"
+                to={chapter ? `${part.url}#${WHAT_IS_THIS_ID}` : part.url}
+                prefetch="intent"
+              >
+                {part.title} <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            );
+          });
+        }}
+      </Await>
+    </Suspense>
+  );
+}
+
 export function HeroDroneStage({
+  builds,
   model,
   size,
   onLoad,
@@ -86,6 +135,7 @@ export function HeroDroneStage({
   onBeats,
   onSeeker,
 }: {
+  builds?: HeroBuild[] | Promise<HeroBuild[]>;
   model?: string;
   size?: string;
   /** Model download progress, for the route's splash. */
@@ -113,14 +163,14 @@ export function HeroDroneStage({
     null,
   );
   useEffect(() => {
-    if (!shouldLoad3D() || !scenePromise) {
+    if (!shouldLoad3D()) {
       // Tell the route now, or it sits behind the splash's dim layer waiting out
       // the safety timeout on a machine that will never show a drone.
       onReady?.();
       return;
     }
     setUse3D(true);
-    scenePromise
+    (scenePromise ?? loadScene())
       .then((m) => setScene(() => m.HeroDroneScene))
       .catch((err) => {
         console.error('[hero] failed to load the 3D scene chunk:', err);
@@ -248,21 +298,7 @@ export function HeroDroneStage({
           {shown.caption ? <p className="hp-explain">{shown.caption}</p> : null}
           {shown.hint ? <p className="hp-connect">{shown.hint}</p> : null}
           {shown.href ? (
-            <Link className="hp-copy-link" to={shown.href} prefetch="intent">
-              <BeatLinkLabel href={shown.href} />
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                aria-hidden="true"
-              >
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
-            </Link>
+            <PartLinks builds={builds} model={resolvedModel} beat={shown.id} href={shown.href} />
           ) : null}
         </div>
       ) : null}

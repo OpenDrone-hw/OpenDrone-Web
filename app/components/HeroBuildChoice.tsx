@@ -6,7 +6,7 @@ import {ArrowUpRight, Fan, Mail, Package, RadioTower, ShoppingBag} from 'lucide-
 import type {RootLoader} from '~/root';
 import {Link} from '~/components/nav';
 import {AddToCartButton} from '~/components/AddToCartButton';
-import {InfoHint} from '~/components/InfoHint';
+import {HeroBuildHelp} from '~/components/HeroBuildHelp';
 import {Txt} from '~/components/Txt';
 import {useGeoShipLine} from '~/components/ShipChip';
 import {copyFill, copyText} from '~/lib/copy';
@@ -107,9 +107,7 @@ export function HeroBuildChoice({
           {build.size}″ <Txt id="home.choice_title" fallback="build" />
         </h2>
         {/* "Parts, not a ready-to-fly drone" and what else a pilot needs. */}
-        <InfoHint label={copyText('home.build_help_label') ?? 'About this build'} iconOnly>
-          <Txt id="home.build_help" />
-        </InfoHint>
+        <HeroBuildHelp build={build} canInspect={Boolean(onInspect)} />
       </div>
       {modes.buy_now ? (
         <fieldset className="hero-choice">

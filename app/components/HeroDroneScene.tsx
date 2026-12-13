@@ -755,12 +755,12 @@ export function HeroDroneScene({
       // hub, so the pivot is placed on the motor's own axis instead. The spinner
       // is a child of the pivot so a beat moving the pivot cannot cancel the spin.
       const propPivots: THREE.Group[] = [];
+      const motorNodes = topLevel(pick(new RegExp(cfg.motorMatch ?? '^Admi', 'i')));
       {
         scene.updateMatrixWorld(true);
         const motors: THREE.Vector3[] = [];
-        const motorPattern = new RegExp(cfg.motorMatch ?? '^Admi', 'i');
         const propPattern = cfg.propMatch ? new RegExp(cfg.propMatch, 'i') : null;
-        for (const b of topLevel(pick(motorPattern))) {
+        for (const b of motorNodes) {
           const c = new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3());
           const hit = motors.find((m) => Math.hypot(m.x - c.x, m.z - c.z) < 0.015);
           if (!hit) motors.push(c);
@@ -823,7 +823,7 @@ export function HeroDroneScene({
         // on its spinner.
         scene.updateMatrixWorld(true);
         const byMotor = new Map<number, Array<{node: THREE.Object3D; vol: number; size: THREE.Vector3}>>();
-        for (const n of topLevel(pick(motorPattern))) {
+        for (const n of motorNodes) {
           const bb = new THREE.Box3().setFromObject(n);
           const c = bb.getCenter(new THREE.Vector3());
           const mi = motors.findIndex((m) => Math.hypot(m.x - c.x, m.z - c.z) < 0.015);
@@ -1044,6 +1044,19 @@ export function HeroDroneScene({
       await yieldToMain();
       if (disposed) return;
 
+      // Each spinner and motor belongs to the same inspection as the
+      // representative pair in the tour. Keep the original rigid owners:
+      // batching hides their meshes but still updates their world matrices.
+      const inspection = new Map<THREE.Object3D, number>();
+      BEATS.forEach((beat, index) => {
+        for (const {node} of beat.nodes) {
+          if (!VIDEO_RE.test(tidy(node.name))) inspection.set(node, index);
+        }
+        if (beat.id === 'motor') {
+          for (const node of [...propPivots, ...motorNodes])
+            inspection.set(node, index);
+        }
+      });
       const moving = new Set<THREE.Object3D>([pivot]);
       for (const b of BEATS) for (const p of b.nodes) moving.add(p.node);
       for (const p of propPivots) moving.add(p.userData.spin);
@@ -1457,18 +1470,48 @@ export function HeroDroneScene({
        * write. Vertical page scrolling is untouched: this is pointer input, the
        * wheel handler above is separate.
        */
+      // Raycast only on release. The full assembly occludes the parts
+      // behind it, including accessories without an inspection of their own.
+      const inspectAt = (event: PointerEvent) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const point = new THREE.Vector2(
+          ((event.clientX - rect.left) / rect.width) * 2 - 1,
+          1 - ((event.clientY - rect.top) / rect.height) * 2,
+        );
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(point, camera);
+        const [hit] = ray.intersectObject(droneRoot);
+        for (let node: THREE.Object3D | null = hit?.object; node; node = node.parent) {
+          const index = inspection.get(node);
+          if (index !== undefined) {
+            goTo(index === beatIdx && lastBeat >= 0 ? 0 : index);
+            return;
+          }
+        }
+      };
+      let tap: PointerEvent | null = null;
+      const isTap = (e: PointerEvent) =>
+        tap?.pointerId === e.pointerId &&
+        Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) <= 5;
       let dragging = false;
       let dragTilt = 0;
       let lastPtr = {x: 0, y: 0};
       const onPtrDown = (e: PointerEvent) => {
         // Left button / touch / pen only, and never on the rail's buttons.
+        if (!e.isPrimary) {
+          tap = null;
+          return;
+        }
         if (e.button !== 0) return;
+        tap = e;
         dragging = true;
         lastPtr = {x: e.clientX, y: e.clientY};
         el.setPointerCapture?.(e.pointerId);
       };
       const onPtrMove = (e: PointerEvent) => {
-        if (!dragging) return;
+        if (!dragging || !e.isPrimary) return;
+        if (tap && !isTap(e)) tap = null;
         const dx = e.clientX - lastPtr.x;
         const dy = e.clientY - lastPtr.y;
         lastPtr = {x: e.clientX, y: e.clientY};
@@ -1482,8 +1525,11 @@ export function HeroDroneScene({
         // the asymptote comfortably away.
         dragTilt = THREE.MathUtils.clamp(dragTilt + dy * 0.007, -2.5, 2.5);
       };
-      const onPtrUp = () => {
+      const onPtrUp = (e: PointerEvent) => {
+        if (!e.isPrimary) return;
         dragging = false;
+        if (e.type === 'pointerup' && isTap(e)) inspectAt(e);
+        tap = null;
       };
       el.addEventListener('pointerdown', onPtrDown);
       window.addEventListener('pointermove', onPtrMove);

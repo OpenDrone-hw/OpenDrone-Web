@@ -26,6 +26,13 @@ import {
 } from '~/lib/builder/registry';
 import {copyText} from '~/lib/copy';
 
+/**
+ * Phone layout: a narrow window, or a short landscape one (a phone on its
+ * side is 844px wide but only 390px tall, too short for the pinned hero).
+ */
+export const MOBILE_HOME_QUERY =
+  '(max-width: 768px), (max-height: 500px) and (orientation: landscape)';
+
 export type HeroAirframe = {
   /** Stable id; also the GLB filename suffix (`frame5.glb` → key `"5"`). */
   key: string;

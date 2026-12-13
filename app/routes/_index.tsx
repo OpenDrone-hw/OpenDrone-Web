@@ -16,7 +16,7 @@ import {HeroDroneStage} from '~/components/HeroDroneStage';
 import type {HeroLoadState} from '~/components/HeroDroneScene';
 import {HeroWordmark} from '~/components/HeroWordmark';
 import {HeroSizeSlider} from '~/components/HeroSizeSlider';
-import {DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
+import {DEFAULT_HERO_SIZE, MOBILE_HOME_QUERY, buildSizeFromSearch} from '~/lib/hero-airframes';
 import {HeroBuildGuide} from '~/components/HeroBuildGuide';
 import {HeroBuildChoice} from '~/components/HeroBuildChoice';
 import {HeroStackOffer} from '~/components/HeroStackOffer';
@@ -59,13 +59,6 @@ type HomeFeaturedResult = {
 };
 
 const BUILDS = parseBuilds(buildsJson);
-
-/**
- * Phone layout: a narrow window, or a short landscape one (a phone on its
- * side is 844px wide but only 390px tall, too short for the pinned hero).
- */
-const MOBILE_HOME_QUERY =
-  '(max-width: 768px), (max-height: 500px) and (orientation: landscape)';
 
 export async function loader({request, context}: Route.LoaderArgs) {
   // UA hint picks the SSR layout so a phone gets the static MobileHome on
@@ -449,15 +442,15 @@ function DesktopHome({
   // Arm the drag hint ~4s after the splash settles, unless the visitor has
   // already interacted (dragged or scrolled).
   useEffect(() => {
-    if (!splashSettled || interacted) return;
+    if (!splashSettled || interacted || !canInspect) return;
     const t = window.setTimeout(() => setShowDragHint(true), 4000);
     return () => window.clearTimeout(t);
-  }, [splashSettled, interacted]);
+  }, [splashSettled, interacted, canInspect]);
 
   // First drag (pointerdown anywhere) or first real scroll dismisses the hint
   // for good.
   useEffect(() => {
-    if (!splashSettled || interacted) return;
+    if (!splashSettled || interacted || !canInspect) return;
     const done = () => {
       setInteracted(true);
       setShowDragHint(false);
@@ -471,7 +464,7 @@ function DesktopHome({
       window.removeEventListener('pointerdown', done);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [splashSettled, interacted]);
+  }, [splashSettled, interacted, canInspect]);
 
   // Bring the top header bar in 1s after the splash settles, or immediately if
   // the visitor starts scrolling. Once in, it stays in (and the class persists
@@ -585,6 +578,7 @@ function DesktopHome({
                   back at either end. That is why the old window-level scroll
                   stepper is gone - two things cannot own the wheel. */}
               <HeroDroneStage
+                builds={heroBuilds}
                 size={heroSize}
                 onLoad={handleModelLoad}
                 onReady={handleSceneReady}

@@ -11,7 +11,7 @@ import {
 import type {RootLoader} from '~/root';
 import {Link} from '~/components/nav';
 import {AddToCartButton} from '~/components/AddToCartButton';
-import {InfoHint} from '~/components/InfoHint';
+import {HeroBuildHelp} from '~/components/HeroBuildHelp';
 import {EarlyBirdNote} from '~/components/EarlyPriceCue';
 import {Txt} from '~/components/Txt';
 import {copyFill, copyText} from '~/lib/copy';
@@ -79,9 +79,7 @@ export function HeroBuildGuide({
         <h2>
           {build.size}″ <Txt id="home.build_title" />
         </h2>
-        <InfoHint label={copyText('home.build_help_label') ?? 'About this build'} iconOnly>
-          <Txt id="home.build_help" />
-        </InfoHint>
+        <HeroBuildHelp build={build} canInspect={Boolean(onInspect)} />
       </div>
       {/* The one-line answer to "is this a drone?", visible without opening the info hint (words from build_help). */}
       <Txt id="home.build_note" as="p" className="hero-build-ship" />
