@@ -1,5 +1,6 @@
 import type {Route} from './+types/api.support.ask';
 import {accountSubFor} from '~/lib/accounts/assertion';
+import {invoicesLive} from '~/lib/commerce/customer-invoices';
 import {handleAsk} from '~/lib/support/chatfpv';
 
 /**
@@ -11,7 +12,9 @@ import {handleAsk} from '~/lib/support/chatfpv';
  */
 export async function action({request, context}: Route.ActionArgs) {
   const accountSub = await accountSubFor(request, context.env).catch(() => null);
-  return handleAsk(request, context.env, undefined, context.catalog, accountSub);
+  // An invoice question points to the account only while it has the invoices (invoicesLive), else to a ticket.
+  const live = () => invoicesLive(context.env, {defer: context.waitUntil});
+  return handleAsk(request, context.env, undefined, context.catalog, accountSub, live);
 }
 
 export function loader() {

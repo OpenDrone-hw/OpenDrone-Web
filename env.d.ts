@@ -90,6 +90,10 @@ declare global {
     APP_ACCESS_CLIENT_SECRET?: string;
     APP_STOREFRONT_TOKEN?: string;
     APP_PROJECT?: string;
+    // Signs the customer assertion every customer.* call to the app carries (app/lib/commerce/customer-assertion.ts):
+    // a Worker secret, the same value as the app's CUSTOMER_ASSERTION_KEY credential, at least 32 bytes. Without it
+    // the app's customer API counts as off here (no invoice or order self-service features).
+    CUSTOMER_ASSERTION_KEY?: string;
     // The public path the app's copied shop images are served at (app mode); the app's [commerce] media_path is the
     // same value. Default /shop-media (app/lib/commerce/app-media.ts).
     APP_MEDIA_PATH?: string;

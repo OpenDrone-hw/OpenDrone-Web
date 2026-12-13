@@ -384,6 +384,23 @@ describe('POST /api/support/ask', () => {
     assert.equal(body.answer.handoff, true);
   });
 
+  it('points an invoice question to the account only while it has the invoices, else hands it to a ticket', async () => {
+    const fake = fakeChatFpv({answer: ANSWER});
+    const ask = (live?: () => Promise<boolean>) => handleAsk(req({message: 'Can I get an invoice for my order?'}), ASK, fake.client, undefined, null, live);
+    const on = (await read(await ask(async () => true))) as Extract<AskResult, {ok: true}>;
+    assert.equal(on.answer.handoff, false);
+    assert.ok(on.answer.citations.some((c) => c.url === '/account'));
+    for (const live of [undefined, async () => false, async () => Promise.reject(new Error('down'))]) {
+      const off = (await read(await ask(live))) as Extract<AskResult, {ok: true}>;
+      assert.equal(off.answer.handoff, true);
+      assert.equal(off.answer.outcome, 'handoff');
+    }
+    let asked = 0;
+    await handleAsk(req({message: 'Is VAT included in the price?'}), ASK, fake.client, undefined, null, async () => (asked++, true));
+    assert.equal(asked, 0, 'the live check runs for an invoice question only');
+    assert.equal(fake.asks.length, 0, 'ChatFPV was never called for an invoice question');
+  });
+
   it('answers a VAT or non-EU shipping question from /shipping, never asking ChatFPV', async () => {
     const fake = fakeChatFpv({answer: ANSWER});
     for (const message of ['Is VAT included in the price?', 'Do you ship to the US?', 'Can I get this delivered outside the EU?']) {
