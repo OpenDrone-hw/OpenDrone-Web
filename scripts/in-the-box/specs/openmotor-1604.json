@@ -37,6 +37,7 @@
       "label": "M2x6 screws",
       "procedural": {
         "kind": "screw",
+        "head": "button",
         "d": 2,
         "len": 6
       },
@@ -49,6 +50,7 @@
       "label": "M2x7 screws",
       "procedural": {
         "kind": "screw",
+        "head": "button",
         "d": 2,
         "len": 7
       },
