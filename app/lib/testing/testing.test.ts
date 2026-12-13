@@ -7,6 +7,7 @@ import {alignSeries, figureDomains, fmtTickSet, niceTicks, unitLabel} from './sc
 import {matchesSelection, normalizeTier, pickFeatured, summarize} from './select.ts';
 import {numberFigures} from './layout.ts';
 import type {Fig, TestingIndex} from './types.ts';
+import {publishedCard} from './data.server.ts';
 
 // Run with:
 //   node --experimental-strip-types --test app/lib/testing/testing.test.ts
@@ -16,6 +17,38 @@ const index = JSON.parse(fs.readFileSync(new URL('index.json', DIR), 'utf8')) as
 const fig = (id: string) => JSON.parse(fs.readFileSync(new URL(`fig/${id}.json`, DIR), 'utf8')) as Fig;
 
 describe('published figures', () => {
+  it('never reads an unlisted graph or mixes up a result and its source', () => {
+    const id = 'openmotor-thrust-vs-rpm';
+    for (const hidden of ['not-released', 'toString', '../other']) {
+      assert.equal(publishedCard(index, hidden, () => assert.fail('unlisted file read')), null);
+    }
+    assert.equal(publishedCard(index, id, () => undefined), null);
+    assert.equal(publishedCard(index, id, () => ({...fig(id), finding: 'old result'})), null);
+    assert.equal(publishedCard(index, id, () => fig('openmotor-hold-rpm')), null);
+    assert.equal(publishedCard(index, id, () => ({...fig(id), runId: 'other'})), null);
+  });
+
+  it('keeps the run state, time window and source beside each thinned graph', () => {
+    for (const id of Object.keys(index.figures)) {
+      const raw = fig(id);
+      const card = publishedCard(index, id, fig)!;
+      assert.equal(card.state, index.runs[raw.runId]!.setup.find((s) => s.startsWith('Run state:')) ?? null);
+      assert.equal(card.fig.reduction, raw.reduction);
+      assert.equal(card.fig.cite, raw.cite);
+      assert.deepEqual(card.fig.holds, raw.holds);
+      assert.deepEqual(card.fig.caveats, raw.caveats);
+    }
+  });
+
+  it('distinguishes fixed-window medians, mixed sample counts and settled holds', () => {
+    const fixed = publishedCard(index, 'openmotor-thrust-vs-rpm', fig)!;
+    assert.match(fixed.holdNote!, /400 readings from its final 2 s/);
+    const mixed = publishedCard(index, 'openmotor-hold-pack-voltage', fig)!;
+    assert.match(mixed.holdNote!, /final 2 s/);
+    assert.doesNotMatch(mixed.holdNote!, /400 readings/);
+    assert.equal(publishedCard(index, 'openesc-shunt-vs-clamp', fig)!.holdNote, null);
+  });
+
   it('every figure has a setup chip and its run is known', () => {
     for (const [id, s] of Object.entries(index.figures)) {
       assert.ok(s.chip.trim().length > 0, id);

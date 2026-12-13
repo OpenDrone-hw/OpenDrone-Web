@@ -1,6 +1,5 @@
 import {previewFigure} from './decimate.ts';
 import {featuredIds} from './select.ts';
-import {numberFigures} from './layout.ts';
 import type {Fig, TestingIndex} from './types.ts';
 
 /**
@@ -25,41 +24,50 @@ export function getIndex(): TestingIndex {
   return load<TestingIndex>('index.json') ?? EMPTY;
 }
 
-export function getFigure(id: string): Fig | undefined {
+function getFigure(id: string): Fig | undefined {
   return load<Fig>(`fig/${id}.json`);
 }
 
-/** Every figure thinned for server-rendered SVG, keyed by id. */
-export function getPreviews(maxPoints: number, ids?: string[]): Record<string, Fig> {
-  const index = getIndex();
-  const out: Record<string, Fig> = {};
-  for (const id of ids ?? Object.keys(index.figures)) {
-    const fig = getFigure(id);
-    if (fig) out[id] = previewFigure(fig, maxPoints);
-  }
-  return out;
+/** Read the released index first. Never combine a new finding with an older figure. */
+export function releasedFigure(index: TestingIndex, id: string, read = getFigure) {
+  if (!Object.hasOwn(index.figures, id)) return null;
+  const summary = index.figures[id]!;
+  const run = index.runs[summary.runId];
+  const fig = read(id);
+  if (!run || !fig || fig.id !== id || fig.runId !== summary.runId ||
+    fig.title !== summary.title || fig.finding !== summary.finding) return null;
+  return {summary, run, fig};
 }
 
-/** Cards for a product page: its featured figures, thinned, with run and chip. */
+/** Stand holds have an explicit time window in the exporter's series suffix.
+ * The bench's settled-window reduction also produces holds, without this suffix. */
+function holdNote(fig: Fig) {
+  const count = fig.holds?.[0]?.n;
+  if (!count) return null;
+  const series = fig.series.filter((s) => s.kind === 'hold');
+  const windows = new Set(series.map((s) => /, hold median, last (\d+(?:\.\d+)?) s$/.exec(s.label)?.[1]));
+  const [seconds] = windows;
+  if (!seconds || windows.size !== 1) return null;
+  const samples = fig.holds!.every((h) => h.n === count) ? `${count} readings from ` : '';
+  return `Each throttle step shows the median of ${samples}its final ${seconds} s.`;
+}
+
+export function publishedCard(index: TestingIndex, id: string, read = getFigure) {
+  const released = releasedFigure(index, id, read);
+  if (!released) return null;
+  const {summary, run, fig} = released;
+  return {
+    id,
+    summary,
+    date: run.date,
+    holdNote: holdNote(fig),
+    state: run.setup.find((line) => line.startsWith('Run state:')) ?? null,
+    fig: previewFigure(fig, 160),
+  };
+}
+export type ProductCard = NonNullable<ReturnType<typeof publishedCard>>;
+
 export function getProductCards(handle: string) {
   const index = getIndex();
-  const ids = featuredIds(index, handle);
-  const previews = getPreviews(160, ids);
-  const all = numberFigures(index, (id) => Boolean(getFigure(id)));
-  return ids
-    .filter((id) => previews[id])
-    .map((id) => ({
-      id,
-      /** The figure's number in the test report, which the card links to. */
-      no: all.find((n) => n.id === (index.figures[id]!.duplicateOf ?? id))?.no ?? null,
-      summary: index.figures[id]!,
-      date: index.runs[index.figures[id]!.runId]?.date ?? '',
-      state:
-        index.runs[index.figures[id]!.runId]?.setup
-          .find((l) => l.startsWith('Run state:'))
-          ?.replace(/^Run state: /, '')
-          .replace(/\.$/, '') ?? null,
-      fig: previews[id]!,
-    }));
+  return featuredIds(index, handle).map((id) => publishedCard(index, id)).filter((card) => card !== null);
 }
-export type ProductCard = ReturnType<typeof getProductCards>[number];

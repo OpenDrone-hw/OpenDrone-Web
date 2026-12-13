@@ -1,0 +1,156 @@
+.testing-card {
+  --tf-ink: var(--color-text);
+  --tf-muted: var(--color-text-muted);
+  --tf-grid: color-mix(in srgb, var(--color-text) 14%, transparent);
+  --tf-surface: transparent;
+  color-scheme: dark;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border)
+}
+.testing-card figure {
+  margin: 0
+}
+.testing-card-svg {
+  display: block;
+  width: 100%;
+  height: auto
+}
+.testing-card-svg-narrow {
+  display: none
+}
+.testing-card-finding {
+  margin: 12px 0 0;
+  max-width: 72ch;
+  font-size: 15px;
+  color: var(--color-text)
+}
+.testing-card-finding p + p, .testing-card-note {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--color-text-muted)
+}
+.testing-card-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--color-text-muted)
+}
+.testing-card-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px
+}
+.testing-card-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 10px;
+  color: var(--color-text)
+}
+.testing-card-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px
+}
+.testing-card-link:hover {
+  color: var(--color-gold-text-hover)
+}
+@media (max-width: 680px) {
+  .testing-card-svg-wide {
+    display: none
+  }
+  .testing-card-svg-narrow {
+    max-width: 450px;
+    margin-inline: auto;
+    display: block
+  }
+}
+.testing-main {
+  width: min(100% - 32px, 1000px);
+  margin: 0 auto;
+  padding-bottom: 48px;
+  overflow-wrap: anywhere;
+}
+.testing-main nav, .testing-source, .testing-index a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.testing-main nav {
+  padding: 28px 0;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--color-border);
+}
+.testing-main nav .testing-card-link {
+  margin-top: 0;
+}
+.testing-logo {
+  width: 140px;
+}
+.testing-source {
+  justify-content: start;
+  font: 13px/1.5 var(--font-mono);
+  color: var(--color-text-muted);
+}
+.testing-main h1 {
+  margin-block: 8px 18px;
+  font-size: clamp(26px, 4vw, 42px);
+  text-wrap: balance;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  font-weight: 600;
+}
+.testing-main h2, .testing-main summary {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.testing-main .testing-card-finding p:first-child {
+  font-size: 19px;
+  text-wrap: pretty;
+}
+.testing-main .testing-card {
+  margin-block: 24px;
+}
+.testing-context, .testing-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+.testing-context, .testing-index span {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+.testing-context p {
+  margin-top: 8px;
+}
+.testing-context summary {
+  cursor: pointer;
+}
+.testing-context .testing-card-link {
+  display: block;
+  width: fit-content;
+}
+.testing-cite {
+  font: 12px/1.6 var(--font-mono);
+}
+.testing-index a {
+  padding-block: 10px;
+}
+.testing-index a:hover, .testing-source a:hover {
+  text-decoration: underline;
+}

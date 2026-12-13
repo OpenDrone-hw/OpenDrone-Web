@@ -1,26 +1,42 @@
 import type {ProductCard as CardData} from '~/lib/testing/data.server';
 import {fitShort, markLines} from '~/lib/testing/geometry';
 import {assignStyles} from '~/lib/testing/palette';
+import {caveatFlagged, caveatText} from '~/lib/testing/types';
 import {StaticFigure} from './StaticFigure';
+import '~/styles/routes/testing.css';
 
-/**
- * The product-page entry: the plot full width as a static SVG, its key, and
- * one line with the finding and a link that opens the view in the explorer.
- * No script. A narrower drawing is swapped in below 560 px so tick labels
- * stay legible.
- */
+/** Put the calculation beside the finding, including the time window for holds. */
+export function Finding({card}: {card: CardData}) {
+  const {fig, summary, state} = card;
+  return (
+    <div className="testing-card-finding">
+      <p>{summary.finding}</p>
+      {(card.holdNote || fig.reduction) && <p>{card.holdNote ?? fig.reduction}</p>}
+      {state && <p>{state}</p>}
+    </div>
+  );
+}
+
+export function Plot({fig}: {fig: CardData['fig']}) {
+  return (
+    <figure>
+      <StaticFigure fig={fig} width={1000} height={355} compact className="testing-card-svg testing-card-svg-wide" />
+      <StaticFigure fig={fig} width={340} height={270} compact className="testing-card-svg testing-card-svg-narrow" />
+      <CardKey fig={fig} />
+    </figure>
+  );
+}
+
 export function ProductCard({card}: {card: CardData}) {
   const {id, summary, fig} = card;
+  const flagged = fig.caveats.find(caveatFlagged);
+  const caveat = fig.cardCaveat ?? (flagged && caveatText(flagged));
   return (
     <aside className="testing-card" aria-label={summary.title}>
-      <figure>
-        <StaticFigure fig={fig} width={1200} height={380} compact className="testing-card-svg testing-card-svg-wide" />
-        <StaticFigure fig={fig} width={340} height={270} compact className="testing-card-svg testing-card-svg-narrow" />
-        <CardKey fig={fig} />
-      </figure>
-      <p className="testing-card-finding">
-        {summary.finding} <a className="testing-card-link" href={`/testing#/analyse/${id}`}>Explore the recordings</a>
-      </p>
+      <Plot fig={fig} />
+      <Finding card={card} />
+      {caveat && <p className="testing-card-note">{caveat}</p>}
+      <a className="testing-card-link" href={`/testing?figure=${id}`}>See setup and recordings</a>
     </aside>
   );
 }
@@ -33,9 +49,9 @@ function CardKey({fig}: {fig: CardData['fig']}) {
   // One run: name the reduction, not the run, which the caption already names.
   const oneRun = new Set(fig.series.map((s) => s.label.split(',')[0])).size === 1;
   const name = (s: (typeof order)[number]) =>
-    oneRun && s.kind === 'frames' ? 'Every recorded sample'
+    oneRun && s.kind === 'frames' ? 'Sampled readings'
     : oneRun && s.kind === 'hold' ? 'Median per throttle hold'
-    : s.kind === 'frames' ? `${s.label}, every recorded sample`
+    : s.kind === 'frames' ? `${s.label}, sampled readings`
     : s.label;
   if (order.length < 2 && !fig.fit && !marks.length) return null;
   return (
