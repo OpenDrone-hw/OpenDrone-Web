@@ -27,6 +27,7 @@ brand. This repository is MIT; the hardware repositories are CERN-OHL-S.
 | [docs/deploy.md](docs/deploy.md) | hosting, staging, D1 migrations, environment variables |
 | [docs/product-status.md](docs/product-status.md) | roadmap display and checkout gates |
 | [docs/hero-studio.md](docs/hero-studio.md) | the homepage 3D pipeline |
+| [docs/hero-performance.md](docs/hero-performance.md) | hero load and render measurements, loading schedule |
 | [docs/growth-architecture.md](docs/growth-architecture.md) | analytics, attribution, mail |
 | [docs/wholesale.md](docs/wholesale.md) | retailer onboarding and wholesale codes |
 | [docs/store-compliance.md](docs/store-compliance.md) | storefront acceptance evidence |

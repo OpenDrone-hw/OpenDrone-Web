@@ -22,7 +22,6 @@ import {PREVIEW_CSS, STUDIO_CSS} from '~/studio/studio-css';
 import {StudioTokens} from '~/studio/StudioTokens';
 import {StudioChapters} from '~/studio/StudioChapters';
 import {StudioGoals} from '~/studio/StudioGoals';
-import {StudioHero} from '~/studio/StudioHero';
 import {StudioMedia} from '~/studio/StudioMedia';
 import {StudioDocs} from '~/studio/StudioDocs';
 import {StudioData} from '~/studio/StudioData';
@@ -37,7 +36,7 @@ export const meta: MetaFunction = () => [
 ];
 
 type CopyFile = Record<string, unknown>;
-type Tab = 'words' | 'chapters' | 'goals' | 'design' | 'media' | 'docs' | 'data' | 'hero';
+type Tab = 'words' | 'chapters' | 'goals' | 'design' | 'media' | 'docs' | 'data';
 
 /** Handles that have editorial content, so a chapter list means something. */
 const PRODUCT_HANDLES = Object.keys(PRODUCT_CONTENT).sort();
@@ -334,13 +333,6 @@ export default function Studio() {
           >
             Data
           </button>
-          <button
-            type="button"
-            className={tab === 'hero' ? 'is-on' : undefined}
-            onClick={() => setTab('hero')}
-          >
-            Hero
-          </button>
         </nav>
         <span className="studio-status">{status}</span>
         {/* Words saves here; every other tab carries its own Save. */}
@@ -365,8 +357,6 @@ export default function Studio() {
         <StudioData setStatus={setStatus} />
       ) : tab === 'media' ? (
         <StudioMedia setStatus={setStatus} />
-      ) : tab === 'hero' ? (
-        <StudioHero setStatus={setStatus} />
       ) : tab === 'design' ? (
         <StudioTokens frame={frame} route={route} setStatus={setStatus} />
       ) : tab === 'chapters' ? (

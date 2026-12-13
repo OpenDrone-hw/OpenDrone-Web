@@ -1,0 +1,927 @@
+/* Hero lab: through the goggles. */
+
+/* The goggles own the top of the page; the header pill floats over them. */
+.site-main:has(.fpv) {
+  padding-top: 0;
+}
+
+.fpv {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  background: #0b0a09;
+  color: #f4f1ea;
+  isolation: isolate;
+}
+.fpv-skip {
+  position: absolute;
+  left: 1rem;
+  top: calc(var(--header-height, 72px) + 0.5rem);
+  z-index: 20;
+  transform: translateY(-300%);
+  background: var(--color-gold);
+  color: #0b0a09;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.fpv-skip:focus-visible {
+  transform: none;
+}
+
+/* ------------------------------------------------------------ the view */
+.fpv-view {
+  position: absolute;
+  inset: 0;
+}
+.fpv-view[hidden] {
+  display: none;
+}
+/* Painted dusk under the canvas: the first paint, and the whole picture
+   without a GPU. */
+.fpv-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    #0a0d1c 0%,
+    #251d33 34%,
+    #6b3a35 56%,
+    #e0782f 69%,
+    #f2a14a 70.5%,
+    #141008 71%
+  );
+}
+.fpv-sky svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fpv-canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.fpv-canvas[data-ready] {
+  opacity: 1;
+}
+.fpv-sky:has(+ .fpv-canvas[data-ready]) svg {
+  visibility: hidden;
+}
+/* Goggle lens edge: a soft dark rim, as the eye sees a goggle screen. */
+.fpv-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 80% at 50% 50%, transparent 62%, rgb(0 0 0 / 0.45) 100%);
+}
+
+/* ------------------------------------------------------------- the OSD */
+.fpv-osd {
+  --osd: clamp(0.72rem, 0.55rem + 0.35vw, 0.98rem);
+  --osd-pad-x: clamp(1rem, 4.2vw, 4.5rem);
+  --osd-top: calc(var(--header-height, 72px) + clamp(0.5rem, 2.5vh, 1.6rem));
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: var(--osd);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  color: #f6f3ec;
+  /* OSD glyphs: white with a hard black outline, readable on any sky. */
+  text-shadow:
+    1px 0 0 #000,
+    -1px 0 0 #000,
+    0 1px 0 #000,
+    0 -1px 0 #000,
+    0 0 6px rgb(0 0 0 / 0.5);
+}
+.fpv-osd p {
+  margin: 0;
+}
+.fpv-osd__dim {
+  color: rgb(246 243 236 / 0.62);
+}
+.fpv-osd__sim {
+  font-size: 0.62em;
+  margin-left: 0.3em;
+  color: var(--color-gold);
+  vertical-align: 0.6em;
+}
+.fpv-osd__label {
+  color: rgb(246 243 236 / 0.62);
+  margin-right: 0.6em;
+}
+
+.fpv-osd__tl,
+.fpv-osd__tr {
+  position: absolute;
+  top: var(--osd-top);
+}
+.fpv-osd__tl {
+  left: var(--osd-pad-x);
+}
+.fpv-osd__tr {
+  right: var(--osd-pad-x);
+  text-align: right;
+}
+.fpv-osd__batt {
+  font-size: 1.45em;
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+.fpv-osd__batt .fpv-osd__dim {
+  font-size: 0.7em;
+}
+.fpv-osd__icon {
+  color: var(--color-gold);
+  font-size: 0.8em;
+}
+
+.fpv-osd__mark {
+  position: absolute;
+  top: var(--osd-top);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fpv-osd__mark h1 {
+  margin: 0;
+  line-height: 0;
+  filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.45));
+}
+.fpv-osd__mark .hero-wordmark-svg {
+  height: clamp(2.6rem, 6.2vw, 6rem);
+}
+.fpv-osd__craft {
+  margin-top: 0.7rem !important;
+  letter-spacing: 0.18em;
+  font-size: 0.86em;
+}
+
+.fpv-osd__specs {
+  position: absolute;
+  left: var(--osd-pad-x);
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86em;
+  line-height: 1.6;
+}
+.fpv-osd__specs .fpv-osd__dim {
+  display: inline-block;
+  width: 3.2em;
+}
+
+/* Centre: horizon and crosshair, then the warnings line with ARM. */
+.fpv-ahi {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(32rem, 60vw);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  fill: none;
+  stroke: #f6f3ec;
+  stroke-width: 2.4;
+  stroke-linecap: square;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+  pointer-events: none;
+}
+.fpv-ahi g {
+  opacity: 0.85;
+}
+.fpv-ahi__cross {
+  stroke-width: 2;
+}
+.fpv[data-phase='osd'] .fpv-ahi g {
+  opacity: 0.4;
+}
+
+.fpv-osd__warn {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(2.4rem, 6vh, 4rem);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  text-align: center;
+  isolation: isolate;
+}
+/* A soft dark pool behind the centre block, so its text reads on any sky. */
+.fpv-osd__warn::before {
+  content: '';
+  position: absolute;
+  inset: -2.5rem -6rem -1.5rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), transparent);
+  pointer-events: none;
+}
+.fpv-osd__state {
+  font-size: 1.15em;
+  letter-spacing: 0.2em;
+  min-height: 1.35em;
+}
+.fpv-osd__state.is-armed {
+  font-size: 1.9em;
+  animation: fpv-armed 1.6s steps(1) both;
+}
+@keyframes fpv-armed {
+  0%, 20%, 40% { opacity: 1; }
+  10%, 30% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.fpv-osd__ctas {
+  display: flex;
+  gap: 0.8rem;
+}
+/* ARM and the parts list: the same weight, side by side. */
+.fpv-cta {
+  font: inherit;
+  font-size: 1.25em;
+  letter-spacing: 0.14em;
+  min-width: 9.5em;
+  padding: 0.85em 1.3em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  color: #0b0a09;
+  background: var(--color-gold);
+  border: 0;
+  border-radius: 0.22em;
+  text-shadow: none;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 2px #000,
+    0 10px 30px rgb(0 0 0 / 0.4);
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.2s ease;
+}
+.fpv-cta--arm {
+  letter-spacing: 0.4em;
+  padding-left: 1.7em;
+}
+.fpv-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+.fpv-cta:active {
+  transform: translateY(1px);
+}
+.fpv-cta:focus-visible {
+  outline: 2px solid #f6f3ec;
+  outline-offset: 5px;
+}
+.fpv-osd__hint {
+  font-size: 0.78em;
+  letter-spacing: 0.12em;
+  color: rgb(246 243 236 / 0.82);
+}
+
+.fpv-osd__bl,
+.fpv-osd__bc,
+.fpv-osd__br,
+.fpv-osd__legend {
+  position: absolute;
+}
+.fpv-osd__bl {
+  left: var(--osd-pad-x);
+  bottom: clamp(2.6rem, 7vh, 4.4rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.fpv-osd__mode {
+  font-size: 1.15em;
+}
+.fpv-osd__picker {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.fpv-osd__picker .fpv-size {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  background: rgb(0 0 0 / 0.18);
+  border: 1.5px solid rgb(246 243 236 / 0.5);
+  border-radius: 0.2em;
+  padding: 0.3em 0.65em;
+  cursor: pointer;
+}
+.fpv-osd__picker .fpv-size.is-active {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.fpv-osd__picker .fpv-size:focus-visible,
+.fpv-osd__btn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.fpv-osd__timer {
+  font-size: 1.05em;
+}
+
+.fpv-osd__br {
+  right: var(--osd-pad-x);
+  bottom: clamp(2.6rem, 7vh, 4.4rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+  text-align: right;
+}
+.fpv-osd__btn {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  text-decoration: none;
+  background: rgb(0 0 0 / 0.18);
+  border: 1.5px solid rgb(246 243 236 / 0.6);
+  border-radius: 0.2em;
+  padding: 0.45em 0.8em;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.fpv-osd__btn:hover {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.fpv-osd__br .fpv-osd__dim {
+  font-size: 0.78em;
+  margin-top: 0.15rem;
+}
+
+.fpv-osd__flight {
+  position: absolute;
+  top: 50%;
+  right: var(--osd-pad-x);
+  transform: translateY(-50%);
+  text-align: right;
+  font-size: 1.1em;
+  opacity: 0;
+}
+.fpv-osd__fly {
+  opacity: 0;
+}
+.fpv[data-phase='flying'] .fpv-osd__flight,
+.fpv[data-phase='flying'] .fpv-osd__fly {
+  opacity: 1;
+}
+.fpv[data-phase='flying'] .fpv-osd__specs {
+  opacity: 0;
+}
+
+.fpv-osd__legend {
+  left: 50%;
+  bottom: clamp(0.8rem, 2.2vh, 1.4rem);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.66em;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: rgb(246 243 236 / 0.55);
+}
+.fpv-osd__legend b {
+  color: var(--color-gold);
+  font-weight: 600;
+}
+
+/* ----------------------------------------------------------- the bench */
+.fpv-bench[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.fpv-bench {
+  position: absolute;
+  inset: 0;
+  background: #0b0a09;
+}
+.fpv-bench__traces {
+  position: absolute;
+  inset: 0;
+  background: url('/hero/traces.svg') center / cover no-repeat;
+  opacity: 0.18;
+  pointer-events: none;
+}
+.fpv-bench__canvas {
+  position: absolute;
+  inset: 0;
+}
+.fpv-bench__mark {
+  position: absolute;
+  top: calc(var(--header-height, 72px) + clamp(0.5rem, 2.5vh, 1.6rem));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+  transition:
+    opacity 0.6s ease,
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fpv-bench__mark h2 {
+  margin: 0;
+  line-height: 0;
+}
+.fpv-bench__mark .hero-wordmark-svg {
+  height: clamp(4rem, 8.6vw, 8.6rem);
+}
+.fpv-bench__mark p {
+  margin: 0.7rem 0 0;
+  font-size: clamp(0.95rem, 1.1vw, 1.15rem);
+  color: rgb(244 241 234 / 0.72);
+}
+.fpv-bench::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(44rem, 52vw);
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(11 10 9 / 0.88) 0%, rgb(11 10 9 / 0.6) 55%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.fpv-bench.has-part::after {
+  opacity: 1;
+}
+.fpv-bench.has-part .fpv-bench__mark {
+  opacity: 0;
+  transform: translate(-50%, -1.2rem);
+}
+
+.fpv-panel {
+  position: absolute;
+  left: clamp(1.5rem, 5vw, 5rem);
+  top: calc(var(--header-height, 72px) + 1.5rem);
+  bottom: 8.5rem;
+  width: min(25rem, 34vw);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.85rem;
+  z-index: 3;
+  animation: fpv-panel-in 0.7s 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes fpv-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(-1.4rem);
+  }
+}
+.fpv-panel__back {
+  align-self: flex-start;
+  font: inherit;
+  font-size: 0.85rem;
+  color: rgb(244 241 234 / 0.7);
+  background: none;
+  border: 0;
+  padding: 0.2rem 0;
+  cursor: pointer;
+}
+.fpv-panel__back:hover {
+  color: var(--color-gold);
+}
+.fpv-panel__img {
+  width: 100%;
+  max-height: 14rem;
+  object-fit: contain;
+}
+.fpv-panel__eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+.fpv-panel__title {
+  margin: 0;
+  font-size: clamp(1.7rem, 2.5vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.fpv-panel__pitch {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: rgb(244 241 234 / 0.8);
+}
+.fpv-panel__features {
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+.fpv-panel__features li {
+  display: grid;
+  gap: 0.1rem;
+  padding-left: 0.85rem;
+  border-left: 2px solid rgb(251 182 0 / 0.55);
+}
+.fpv-panel__features strong {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.fpv-panel__features span {
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: rgb(244 241 234 / 0.66);
+}
+.fpv-panel__note {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: rgb(244 241 234 / 0.6);
+}
+.fpv-panel__buy {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
+}
+.fpv-panel__out {
+  color: rgb(244 241 234 / 0.6);
+}
+
+.fpv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #0b0a09;
+  background: var(--color-gold);
+  border: 0;
+  border-radius: 999px;
+  padding: 0.7rem 1.25rem;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+.fpv-btn:hover {
+  filter: brightness(1.08);
+}
+.fpv-btn:focus-visible {
+  outline: 2px solid #f4f1ea;
+  outline-offset: 3px;
+}
+.fpv-btn__meta {
+  font-weight: 500;
+  opacity: 0.78;
+}
+.fpv-link {
+  font: inherit;
+  font-size: 0.92rem;
+  color: rgb(244 241 234 / 0.82);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fpv-link:hover {
+  color: var(--color-gold);
+}
+
+.fpv-rail {
+  position: absolute;
+  left: clamp(1.5rem, 5vw, 5rem);
+  right: clamp(1.5rem, 5vw, 5rem);
+  bottom: clamp(1.2rem, 3.5vh, 2.2rem);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: end;
+  gap: 0.9rem 2rem;
+  z-index: 4;
+}
+.fpv-rail__parts {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.fpv-rail__part {
+  font: inherit;
+  text-align: left;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.9rem 0.65rem;
+  min-width: 8.5rem;
+  color: #f4f1ea;
+  background: rgb(20 18 16 / 0.55);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgb(244 241 234 / 0.12);
+  border-radius: 0.6rem;
+  cursor: pointer;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+.fpv-rail__part:hover {
+  border-color: rgb(251 182 0 / 0.5);
+}
+.fpv-rail__part.is-active {
+  border-color: var(--color-gold);
+  background: rgb(251 182 0 / 0.1);
+}
+.fpv-rail__part:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.fpv-rail__part:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.fpv-rail__name {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.fpv-rail__note {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  color: rgb(244 241 234 / 0.55);
+  white-space: nowrap;
+}
+.fpv-rail__buy {
+  grid-row: 1;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+.fpv-rail__only {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgb(244 241 234 / 0.6);
+}
+.fpv-rail__meta {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.fpv-rail__sizes,
+.fpv-kit__sizes {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgb(244 241 234 / 0.07);
+  border: 1px solid rgb(244 241 234 / 0.1);
+}
+.fpv-rail__sizes .fpv-size,
+.fpv-kit__sizes .fpv-size {
+  white-space: nowrap;
+  font: inherit;
+  font-size: 0.85rem;
+  color: rgb(244 241 234 / 0.7);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+}
+.fpv-rail__sizes .fpv-size.is-active,
+.fpv-kit__sizes .fpv-size.is-active {
+  background: #f4f1ea;
+  color: #0b0a09;
+}
+
+/* Static bench (no GPU, or the model failed): the copy carries it. */
+.fpv-bench.is-static .fpv-bench__mark {
+  top: 32%;
+}
+.fpv-bench.is-static.has-part .fpv-panel {
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(34rem, 86vw);
+}
+
+/* -------------------------------------------------------------- the kit */
+.fpv-kit {
+  background: #0b0a09;
+  padding: clamp(3rem, 8vh, 6rem) clamp(1.5rem, 5vw, 5rem) 3rem;
+  display: grid;
+  grid-template-columns: minmax(14rem, 22rem) minmax(0, 40rem);
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  justify-content: center;
+  scroll-margin-top: var(--header-height, 72px);
+}
+.fpv-kit__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.fpv-kit__head h2 {
+  margin: 0;
+  font-size: clamp(2rem, 3.2vw, 3.1rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+.fpv-kit__head h2:focus {
+  outline: none;
+}
+.fpv-kit__only {
+  margin: 0;
+  color: rgb(244 241 234 / 0.66);
+}
+
+/* ------------------------------------------------------------- phones */
+@media (max-width: 768px) {
+  .fpv-osd {
+    --osd: 0.7rem;
+    --osd-pad-x: 1rem;
+  }
+  .fpv-osd__specs,
+  .fpv-osd__flight,
+  .fpv-osd__bl > p {
+    display: none;
+  }
+  .fpv-osd__mark {
+    top: calc(var(--osd-top) + 5.2rem);
+  }
+  .fpv-osd__mark .hero-wordmark-svg {
+    height: 3.1rem;
+  }
+  .fpv-osd__craft {
+    letter-spacing: 0.1em;
+  }
+  .fpv-osd__warn {
+    bottom: 4.6rem;
+    width: calc(100% - 2rem);
+  }
+  .fpv-osd__ctas {
+    width: 100%;
+  }
+  .fpv-cta {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.05em;
+    padding: 0.9em 0.6em;
+    letter-spacing: 0.08em;
+  }
+  .fpv-cta--arm {
+    letter-spacing: 0.3em;
+  }
+  .fpv-osd__bl {
+    bottom: 11.2rem;
+  }
+  .fpv-osd__br {
+    left: var(--osd-pad-x);
+    right: var(--osd-pad-x);
+    bottom: 1.7rem;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fpv-osd__br .fpv-osd__btn {
+    padding: 0.3em 0.6em;
+  }
+  .fpv-osd__legend {
+    bottom: 0.55rem;
+    font-size: 0.56em;
+    white-space: normal;
+    width: 92%;
+    text-align: center;
+  }
+  .fpv-ahi {
+    width: 86vw;
+  }
+
+  .fpv-bench__mark {
+    width: 100%;
+    padding: 0 1rem;
+  }
+  .fpv-bench__mark .hero-wordmark-svg {
+    height: 3.4rem;
+  }
+  .fpv-bench__mark p {
+    font-size: 0.88rem;
+  }
+  .fpv-bench.has-part .fpv-bench__canvas {
+    bottom: 48%;
+  }
+  .fpv-bench::after {
+    inset: auto 0 0 0;
+    width: auto;
+    height: 62%;
+    background: linear-gradient(0deg, rgb(11 10 9 / 0.92) 60%, transparent 100%);
+  }
+  .fpv-panel {
+    left: 1rem;
+    right: 1rem;
+    top: auto;
+    bottom: 12.6rem;
+    width: auto;
+    max-height: 38%;
+    overflow-y: auto;
+    justify-content: flex-start;
+    gap: 0.5rem;
+  }
+  .fpv-panel__features,
+  .fpv-panel__img {
+    display: none;
+  }
+  .fpv-panel__title {
+    font-size: 1.4rem;
+  }
+  .fpv-panel__pitch {
+    font-size: 0.92rem;
+  }
+  .fpv-rail {
+    left: 0;
+    right: 0;
+    bottom: 1rem;
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  .fpv-rail__parts {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 1rem;
+    scrollbar-width: none;
+  }
+  .fpv-rail__part {
+    min-width: 7.2rem;
+    padding: 0.5rem 0.7rem;
+  }
+  .fpv-rail__buy {
+    grid-row: auto;
+    grid-column: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem;
+  }
+  .fpv-rail__meta {
+    padding: 0 1rem;
+    justify-content: space-between;
+  }
+  .fpv-kit {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fpv-panel,
+  .fpv-osd__state.is-armed {
+    animation: none;
+  }
+  .fpv-bench__mark,
+  .fpv-canvas {
+    transition: none;
+  }
+}
+
+/* In flight the wordmark steps back to craft-name size: the view is the show. */
+.fpv-osd__mark {
+  transform-origin: 50% 0;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+}
+.fpv[data-phase='flying'] .fpv-osd__mark {
+  transform: translateX(-50%) scale(0.36);
+  opacity: 0.9;
+}
+.fpv[data-phase='flying'] .fpv-osd__craft {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fpv-osd__mark {
+    transition: none;
+  }
+}

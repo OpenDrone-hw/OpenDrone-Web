@@ -1,0 +1,363 @@
+/* Hero lab "signal": from stick to thrust. Builds on home.css's .film rules. */
+
+/* One stop per gesture while the film is mounted (SignalHero toggles the class). */
+html.sig-snap {
+  scroll-snap-type: y mandatory;
+  /* The site pads scroll targets for its fixed header; the stage is full screen. */
+  scroll-padding-top: 0;
+}
+.sig-snap-pt {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 100vh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  pointer-events: none;
+}
+html.sig-snap .film-after {
+  scroll-snap-align: start;
+}
+html.sig-snap footer {
+  scroll-snap-align: end;
+}
+
+/* The board traces behind the drone, a touch more present: this film is about what runs on them. */
+/* A faint clue only: a third of the homepage's, and gone towards the centre. */
+.film-traces.sig-traces {
+  opacity: 0.016;
+  -webkit-mask-image: url('/hero/traces.svg'), radial-gradient(ellipse 80% 75% at 50% 50%, transparent 45%, #000 100%);
+  mask-image: url('/hero/traces.svg'), radial-gradient(ellipse 80% 75% at 50% 50%, transparent 45%, #000 100%);
+}
+
+/* While the shop is not selling, a per-part "Unavailable" reads as a broken
+   shop: the rows keep their names, the one launch-news button speaks for all. */
+.sig-soon .hero-build-price {
+  visibility: hidden;
+}
+
+.sig-sub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0.1rem;
+  /* The drone may run under the wordmark (the brand cover), never under the small text. */
+  padding: 0.35rem 1.5rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(11, 10, 9, 0.88);
+  box-shadow: 0 0 36px 26px rgba(11, 10, 9, 0.88);
+}
+.sig-sub .film-open__line {
+  margin-top: 0;
+}
+.sig-sub .sig-cue {
+  margin-top: 0.55rem;
+}
+.sig-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text) 78%, transparent);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.sig-cue:hover {
+  color: var(--color-text);
+}
+.sig-cue:focus-visible,
+.sig-rail button:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+}
+.sig-cue__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 60%, transparent);
+  animation: sig-beacon 2.6s ease-out 1.2s 3;
+}
+@keyframes sig-beacon {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 12px transparent; }
+}
+
+/* A soft shade under the words, so the glass behind them never competes. */
+.sig-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(11, 10, 9, 0.82) 0%, rgba(11, 10, 9, 0.62) 26%, rgba(11, 10, 9, 0) 46%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.sig-scrim.is-on {
+  opacity: 1;
+}
+
+/* One caption per stop, left, vertically centred. It arrives after the camera
+   has mostly landed and leaves at once. */
+.sig-caption {
+  position: absolute;
+  z-index: 3;
+  left: clamp(1.5rem, 6vw, 6rem);
+  top: 50%;
+  width: min(25rem, 32vw);
+  translate: 0 -50%;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+.sig-caption.is-on {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.6s ease 0.35s, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s;
+  pointer-events: auto;
+}
+.sig-caption__title {
+  margin: 0;
+  font-size: clamp(1.9rem, 2.8vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.sig-caption__line {
+  margin: 0.95rem 0 0;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--color-text) 80%, transparent);
+  text-wrap: pretty;
+}
+.sig-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+}
+.sig-chips li {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--color-text) 88%, transparent);
+  white-space: nowrap;
+}
+.sig-caption .sig-chips li {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.sig-caption.is-on .sig-chips li {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s ease calc(0.75s + var(--i, 0) * 0.08s), transform 0.5s ease calc(0.75s + var(--i, 0) * 0.08s);
+}
+.sig-buy {
+  margin-top: 1.35rem;
+}
+
+/* The signal rail: the path as six stations along the bottom; here gold, the
+   way already travelled a thin gold line. */
+.sig-rail {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: clamp(1.4rem, 4.2vh, 2.6rem);
+  translate: -50% 0;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  pointer-events: none;
+}
+.sig-rail.is-on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.sig-rail ol {
+  list-style: none;
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+.sig-rail li {
+  position: relative;
+}
+.sig-rail li + li::before {
+  content: '';
+  position: absolute;
+  top: 0.6rem;
+  right: 50%;
+  width: 100%;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-text) 18%, transparent);
+  transition: background 0.5s ease;
+}
+.sig-rail li.is-past + li::before,
+.sig-rail li.is-past + li.is-here::before {
+  background: color-mix(in srgb, var(--color-gold) 70%, transparent);
+}
+.sig-rail button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  width: clamp(5.5rem, 8.5vw, 8rem);
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.sig-rail__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-text) 40%, transparent);
+  background: #0b0a09;
+  transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+.sig-rail li.is-past .sig-rail__dot {
+  border-color: color-mix(in srgb, var(--color-gold) 70%, transparent);
+  background: color-mix(in srgb, var(--color-gold) 45%, #0b0a09);
+}
+.sig-rail li.is-here .sig-rail__dot {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--color-gold) 45%, transparent);
+}
+.sig-rail__label {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-text) 50%, transparent);
+  transition: color 0.3s ease;
+}
+.sig-rail li.is-here .sig-rail__label,
+.sig-rail button:hover .sig-rail__label {
+  color: var(--color-text);
+}
+
+/* The end: the kit beside the drone. */
+.sig-end {
+  gap: 0.9rem;
+}
+.sig-end .film-caption__eyebrow {
+  margin: 0;
+}
+.sig-end__line {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--color-text) 72%, transparent);
+}
+
+/* ---------------------------------------------------------------- column
+   The still version (phone, reduced motion, no GPU): the same stops as a
+   column on one gold line. */
+.sig-col {
+  background: #0b0a09;
+  padding: calc(var(--header-height, 72px) + 1.5rem) clamp(1.25rem, 5vw, 3rem) 3rem;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+.sig-col__head {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.4rem;
+  padding-bottom: 2.5rem;
+}
+.sig-col__mark {
+  margin: 0;
+  line-height: 0;
+}
+.sig-col__mark .hero-wordmark-svg {
+  width: min(100%, 26rem);
+  height: auto;
+}
+.sig-col__sizes {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+.sig-col__intro {
+  padding: 0 0 1.5rem;
+}
+.sig-col__path {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.6rem;
+  border-left: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+  display: grid;
+  gap: 2.75rem;
+}
+.sig-col__stop {
+  position: relative;
+}
+.sig-col__node {
+  position: absolute;
+  left: calc(-1.6rem - 5px);
+  top: 0.1rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+.sig-col__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 1.2rem;
+  border-radius: 0.6rem;
+}
+.sig-col__hero {
+  display: block;
+  width: calc(100% + 2.5rem);
+  max-width: none;
+  height: auto;
+  margin: 0.5rem -1.25rem 0;
+}
+.sig-col__kit {
+  margin-top: 3rem;
+  width: auto;
+  max-width: none;
+  pointer-events: auto;
+}
+.sig-col__kit .film-end__title {
+  margin-bottom: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sig-caption,
+  .sig-caption.is-on,
+  .sig-chips li,
+  .sig-rail {
+    transition: none !important;
+  }
+  .sig-cue__dot {
+    animation: none;
+  }
+}
+
+.sig-col .film-btn {
+  white-space: nowrap;
+}

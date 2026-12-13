@@ -194,6 +194,18 @@ export default defineConfig({
       ],
     },
   },
+  // Dev only: three and every addon the hero and the simulator use are
+  // pre-bundled together on the first start. Discovered late (the simulator's
+  // chunk loads after the film), they would trigger a re-optimisation that
+  // hands the page a second copy of three ("Multiple instances of Three.js").
+  optimizeDeps: {
+    include: [
+      'three',
+      'three/addons/libs/meshopt_decoder.module.js',
+      'three/addons/loaders/GLTFLoader.js',
+      'three/addons/utils/BufferGeometryUtils.js',
+    ],
+  },
   server: {
     port: 3000,
     watch: {

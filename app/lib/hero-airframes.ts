@@ -4,8 +4,7 @@
  * The truth now lives in the builder parts registry
  * (`app/lib/builder/registry.ts` - AIRFRAMES / SLOTS / PART_CATALOG /
  * HERO_DEFAULT_BUILDS); this module only reshapes it into the exact exports
- * the hero has always consumed, so every existing consumer (routes/_index,
- * HeroScene, HeroSizeSlider) keeps compiling and behaving unchanged.
+ * the homepage and the build card consume.
  *
  * Adding a drone size is STILL config-only - add an AirframeDef + the per-size
  * PartDefs/GLBs + HERO_DEFAULT_BUILDS entry in the registry, and the matching

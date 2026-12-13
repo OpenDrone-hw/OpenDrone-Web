@@ -17,6 +17,7 @@ import {HeroStackOffer} from '~/components/HeroStackOffer';
 import type {HeroBuild} from '~/lib/hero-build';
 import {HERO_AIRFRAMES, DEFAULT_HERO_SIZE, airframeLabel, buildSizeFromSearch} from '~/lib/hero-airframes';
 import {CommunitySection} from '~/components/Discord';
+import {Socials} from '~/components/Socials';
 import type {DiscordCounts} from '~/lib/discord-community';
 
 // Downscaled WebP thumbnails written by scripts/export-board-art.mjs next to
@@ -60,8 +61,9 @@ const HOME_LEDGER: Array<{key: string; value?: string; countUp?: boolean}> = [
 ];
 
 /**
- * Phone homepage (≤768px). The desktop homepage IS the WebGL hero scene +
- * scroll-pinned choreography (DesktopHome in routes/_index.tsx) - ~6.3 MB of
+ * Phone homepage (≤768px), also the static homepage for desktops without a
+ * hardware GPU or with reduced motion. The desktop homepage is the WebGL
+ * film (components/hero/HomeFilm) - several MB of
  * GLBs and a scroll story tuned for a mouse, deliberately never loaded on a
  * phone. This is the mobile counterpart: not a plain fallback but a hero in its
  * own right - the animated wordmark, a floating "stack" of the real board
@@ -202,51 +204,7 @@ export function MobileHome({
         </Suspense>
       )}
 
-      {/* Open-hardware index - spec-table rows (hairline rules, mono keys,
-          right-aligned values) with count-ups on the numerals. Reuses the
-          PDP's .spec-table so the band IS the house datasheet language. */}
-      <section
-        className="home-mobile-ledger"
-        aria-label={copyText('home.m_ledger_aria') ?? 'Open hardware index'}
-      >
-        <Txt id="home.m_ledger_label" as="p" className="section-label" />
-        <dl className="spec-table">
-          {HOME_LEDGER.map(({key, value, countUp}) => (
-            <div key={key}>
-              <Txt id={`home.m_ledger_${key}_label`} as="dt" />
-              <dd>
-                {value === undefined ? (
-                  <Txt id={`home.m_ledger_${key}_value`} />
-                ) : countUp ? (
-                  <AnimatedNumber value={value} />
-                ) : (
-                  value
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <a
-          href={GITHUB_ORG}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="home-mobile-ledger-link"
-        >
-          <Txt id="home.m_ledger_github" />
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            aria-hidden="true"
-          >
-            <line x1="7" y1="17" x2="17" y2="7" />
-            <polyline points="8 7 17 7 17 16" />
-          </svg>
-        </a>
-      </section>
+      <OpenHardwareLedger />
 
       <Link
         prefetch="intent"
@@ -268,6 +226,7 @@ export function MobileHome({
       </Link>
 
       <CommunitySection counts={discord} />
+      <Socials />
     </div>
   );
 }
@@ -298,5 +257,59 @@ function FeaturedGrid({items: all}: {items: CollectionItemFragment[]}) {
         ))}
       </div>
     </section>
+  );
+}
+
+/** The open-hardware index: design count, licence, source format, origin and
+ *  the GitHub link. Shared by the phone and desktop homepages. */
+export function OpenHardwareLedger({className = 'home-mobile-ledger'}: {className?: string}) {
+  return (
+    <>
+    {/* Open-hardware index - spec-table rows (hairline rules, mono keys,
+        right-aligned values) with count-ups on the numerals. Reuses the
+        PDP's .spec-table so the band IS the house datasheet language. */}
+    <section
+      className={className}
+      aria-label={copyText('home.m_ledger_aria') ?? 'Open hardware index'}
+    >
+      <Txt id="home.m_ledger_label" as="p" className="section-label" />
+      <dl className="spec-table">
+        {HOME_LEDGER.map(({key, value, countUp}) => (
+          <div key={key}>
+            <Txt id={`home.m_ledger_${key}_label`} as="dt" />
+            <dd>
+              {value === undefined ? (
+                <Txt id={`home.m_ledger_${key}_value`} />
+              ) : countUp ? (
+                <AnimatedNumber value={value} />
+              ) : (
+                value
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <a
+        href={GITHUB_ORG}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="home-mobile-ledger-link"
+      >
+        <Txt id="home.m_ledger_github" />
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          aria-hidden="true"
+        >
+          <line x1="7" y1="17" x2="17" y2="7" />
+          <polyline points="8 7 17 7 17 16" />
+        </svg>
+      </a>
+    </section>
+    </>
   );
 }

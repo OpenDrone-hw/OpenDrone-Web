@@ -1,6 +1,6 @@
 /**
  * Cooperative main-thread scheduling primitives shared by the heavy client
- * pipelines (HeroScene GLB build, FrameViewer edge extraction, viewer
+ * pipelines (FrameViewer edge extraction, viewer
  * warm-ups). One home for the yield strategy and its tuning constants so a
  * fix or retune reaches every consumer.
  */
