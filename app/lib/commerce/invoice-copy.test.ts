@@ -6,10 +6,9 @@ const INV = {number: 'OD-2026-0101', issued_at: '2026-12-01'};
 const correction = (then: 'correct' | 'cancel', corrected?: string) => ({number: 'ODC-2026-0011', issued_at: '2026-12-02', reason: 'correction' as const, then, corrected});
 const approved = {status: 'approved' as const, at: '2026-12-02', invoice_number: INV.number};
 
-it('says the invoice comes within about an hour of payment, or once the order ships', () => {
-  assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'paid'}), 'Your invoice appears here within about an hour of payment.');
+it('distinguishes payment from shipment and offers help for a late invoice', () => {
+  assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'paid'}), 'Your invoice will appear here once issued.');
   assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'shipped'}), 'Your invoice appears here once your order ships.');
-  // Paid days ago and still no invoice: no more "within an hour", the way to ask instead.
   assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'paid'}, true), LATE_INVOICE);
   assert.equal(invoiceNote({invoice: null, canceled: false, invoice_expected: 'shipped'}, true), 'Your invoice appears here once your order ships.');
   assert.equal(invoiceNote({invoice: INV, canceled: false, invoice_expected: 'paid'}), null);
@@ -20,7 +19,6 @@ it('says why an order gets no invoice instead of promising one', () => {
   assert.equal(invoiceNote({...none, no_invoice_reason: 'refunded'}), NO_INVOICE.refunded);
   assert.equal(invoiceNote({...none, no_invoice_reason: 'before_invoicing'}, true), NO_INVOICE.before_invoicing);
   assert.match(invoiceNote({...none, no_invoice_reason: 'elsewhere'}) ?? '', /Ask us through support\./);
-  // A test order, or a reason this site does not know yet: nothing, never "within about an hour".
   assert.equal(invoiceNote({...none, no_invoice_reason: 'test'}), null);
   assert.equal(invoiceNote(none), null);
   for (const text of Object.values(NO_INVOICE)) assert.match(text, /\.$/);

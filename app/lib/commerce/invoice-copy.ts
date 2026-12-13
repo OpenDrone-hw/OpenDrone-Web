@@ -17,7 +17,6 @@ export const LEFT_CREDITED = 'Your invoice was credited and no corrected invoice
 /** The words the account turns into a link to the support form. */
 export const ASK_SUPPORT = 'Ask us through support';
 
-/** An order paid days ago that still has no invoice: the hour has passed, so the page no longer promises it. */
 export const LATE_INVOICE = 'Your invoice is not ready yet. Need it now? Ask us through support.';
 
 /** Why an order gets no invoice (invoice_expected none), per no_invoice_reason; a test order says nothing. */
@@ -29,12 +28,7 @@ export const NO_INVOICE: Record<string, string> = {
   before_invoicing: 'This order is from before invoices were shown in your account. Need an invoice? Ask us through support.',
 };
 
-/**
- * When the invoice comes, while the order has none; null when nothing is to be said. `late`: the order was paid days ago
- * (the hour has passed), so the page says it is not ready yet and where to ask. The app issues invoices from its
- * copy of the orders, which the shop import refreshes every hour. An order whose invoice was credited is past that:
- * the billing change explains itself, else the correction says whether a new invoice follows.
- */
+/** A correction or a billing request takes precedence over the order's normal invoice timing. */
 export function invoiceNote(
   o: Pick<OrderInvoice, 'invoice' | 'canceled' | 'invoice_expected'> & Partial<Pick<OrderInvoice, 'credit_notes' | 'billing_request' | 'no_invoice_reason'>>,
   late = false,
@@ -50,7 +44,7 @@ export function invoiceNote(
     return null;
   }
   if (o.invoice_expected === 'shipped') return 'Your invoice appears here once your order ships.';
-  return late ? LATE_INVOICE : 'Your invoice appears here within about an hour of payment.';
+  return late ? LATE_INVOICE : 'Your invoice will appear here once issued.';
 }
 
 /**
@@ -74,7 +68,7 @@ export function billingRequestText(o: Pick<OrderInvoice, 'invoice' | 'billing_re
   return 'Your change is approved. We are checking your new details, then the corrected invoice follows here.';
 }
 
-export const BILLING_REQUESTED = 'We are checking your change. A corrected invoice follows once it is approved.';
+export const BILLING_REQUESTED = 'We’re reviewing your request. If approved, the corrected invoice will appear here.';
 
 /** The line after the billing form was sent. A change request shows once: the reloaded order already carries it. */
 export function billingSentText(sent: 'saved' | 'requested' | undefined, o: Pick<OrderInvoice, 'billing_request'>, cleared = false): string | null {

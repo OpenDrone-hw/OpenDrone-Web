@@ -175,9 +175,9 @@ function BillingDetails({o}: {o: InvoiceParts}) {
           <input type="hidden" name="number" value={o.number} />
           <p className="co-quiet">
             {r?.status === 'requested'
-              ? 'These details replace the change you sent. We check them, then the corrected invoice appears here.'
+              ? 'These details replace your previous request. You can follow the review here.'
               : o.invoice
-                ? 'We check your change, then the corrected invoice appears here.'
+                ? 'We’ll review your request. You can check its status here.'
                 : 'We will put these on your invoice.'}
           </p>
           {f.data?.problem ? <p role="alert" className="app-shop-problem">{f.data.problem}</p> : null}
