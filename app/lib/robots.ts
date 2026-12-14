@@ -12,9 +12,7 @@ export function robotsTxtData({url}: {url?: string}) {
 User-agent: *
 ${generalDisallowRules({sitemapUrl})}
 
-# AI search and assistant crawlers: welcome, under the same rules as
-# everyone. Each is named so a blanket bot block upstream cannot be
-# mistaken for this site's choice.
+# AI crawlers: allowed, same rules as everyone.
 ${AI_CRAWLERS.map((agent) => `User-agent: ${agent}`).join('\n')}
 ${generalDisallowRules({sitemapUrl})}
 
@@ -42,11 +40,7 @@ Crawl-delay: 1
 `.trim();
 }
 
-/**
- * The robots.txt tokens of the AI crawlers this site allows: search and
- * answer engines (OpenAI, Anthropic, Perplexity, Apple, Google, Meta,
- * Amazon, DuckDuckGo, Mistral) and Common Crawl, the corpus most models read.
- */
+/** robots.txt tokens of the AI crawlers this site allows. */
 const AI_CRAWLERS = [
   'GPTBot',
   'OAI-SearchBot',
