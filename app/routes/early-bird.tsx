@@ -53,6 +53,8 @@ export const meta: Route.MetaFunction = () =>
     title: 'Early Bird on Discord',
     description: 'Every paid OpenDrone preorder unlocks the Early Bird role and the private #early-birds channel on the OpenDrone Discord.',
     canonical: `${SITE_ORIGIN}/early-bird`,
+    // A signed-in claim page: nothing to show in search.
+    robots: 'noindex',
   });
 
 export function headers() {

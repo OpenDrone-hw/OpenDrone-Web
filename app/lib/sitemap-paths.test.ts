@@ -39,10 +39,9 @@ const DYNAMIC: Record<string, string> = {
 /**
  * Page routes kept out of the sitemap, each with the reason the test checks:
  * `noindex` (the file sets it), `robots` (robots.txt disallows the path),
- * `redirect` (the loader redirects), `session` (a signed-in visitor's own
- * page that reads the session).
+ * `redirect` (the loader redirects).
  */
-const EXCLUDED: Record<string, 'noindex' | 'robots' | 'redirect' | 'session'> = {
+const EXCLUDED: Record<string, 'noindex' | 'robots' | 'redirect'> = {
   '/*': 'redirect',
   '/account': 'noindex',
   '/account/login': 'noindex',
@@ -54,7 +53,7 @@ const EXCLUDED: Record<string, 'noindex' | 'robots' | 'redirect' | 'session'> = 
   '/contributing': 'redirect',
   '/doc': 'noindex',
   '/doc/:sku': 'noindex',
-  '/early-bird': 'session',
+  '/early-bird': 'noindex',
   '/hero-preview': 'noindex',
   '/incutec': 'redirect',
   '/learn': 'noindex',
@@ -102,7 +101,6 @@ describe('sitemap coverage', () => {
       }
       if (reason === 'noindex') assert.ok(/noindex/.test(route.src), `${path} sets no noindex`);
       if (reason === 'redirect') assert.ok(/redirect\(|redirectTo\(|status: 30[1278]/.test(route.src), `${path} does not redirect`);
-      if (reason === 'session') assert.ok(/readSession|readAccount/.test(route.src), `${path} reads no session`);
       if (reason === 'robots') assert.ok(ROBOTS_DISALLOWED.some((p) => path.startsWith(p)), path);
     }
     const robots = fs.readFileSync(new URL('robots.ts', import.meta.url), 'utf8');
