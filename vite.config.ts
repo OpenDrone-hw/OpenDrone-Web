@@ -1,5 +1,5 @@
 import {execSync} from 'node:child_process';
-import {existsSync, readFileSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {defineConfig, type Plugin} from 'vite';
 import {cloudflare} from '@cloudflare/vite-plugin';
@@ -11,6 +11,7 @@ import {
   studioPlugin,
 } from './studio/vite-plugin-studio';
 import {isContentJson, stripContent} from './app/lib/content-strip';
+import {copyPagesPrelude, copyUsesIn, parseCopySubset} from './app/lib/copy-pages.ts';
 import {buildManifest} from './app/lib/editorial/manifest.ts';
 import {salesModel} from './app/lib/sales-model.ts';
 import {
@@ -31,6 +32,56 @@ function contentStripPlugin(): Plugin {
     transform(code, id) {
       if (!isContentJson(id)) return null;
       return {code: JSON.stringify(stripContent(JSON.parse(code))), map: null};
+    },
+  };
+}
+
+// Each module that names a copy id (`'home.hero_line1'`) imports the strings
+// it names from content/copy/<page>.json and registers them
+// (app/lib/copy-pages.ts), so a route's chunks carry the strings of the
+// modules it loads instead of one chunk with every page. The build imports
+// only the keys a module writes out in full; the dev server imports whole
+// files, so a studio save reloads through the file itself.
+function copyPagesPlugin(): Plugin {
+  const copyModule = resolve('app/lib/copy.ts');
+  const appDir = `${resolve('app')}/`;
+  const copyDir = resolve('content/copy');
+  let subsets = false;
+  const readPage = (page: string) =>
+    stripContent(JSON.parse(readFileSync(join(copyDir, `${page}.json`), 'utf8'))) as Record<string, unknown>;
+  // Read once per build; the dev server rereads, since the studio adds keys and pages.
+  let cached: Record<string, string[]> | null = null;
+  const files = () =>
+    (subsets && cached) ||
+    (cached = Object.fromEntries(
+      readdirSync(copyDir)
+        .filter((f) => f.endsWith('.json'))
+        .sort()
+        .map((f) => {
+          const page = f.slice(0, -'.json'.length);
+          return [page, Object.keys(readPage(page))];
+        }),
+    ));
+  return {
+    name: 'opendrone:copy-pages',
+    enforce: 'pre',
+    configResolved(config) {
+      subsets = config.command === 'build';
+    },
+    // `content/copy/<page>.json?keys=[...]`: the page's file cut to those
+    // keys, handed on as JSON (Vite's JSON plugin turns it into a module).
+    load(id) {
+      const subset = parseCopySubset(id);
+      if (!subset) return null;
+      this.addWatchFile(subset.file);
+      const page = stripContent(JSON.parse(readFileSync(subset.file, 'utf8'))) as Record<string, unknown>;
+      return JSON.stringify(Object.fromEntries(subset.keys.filter((k) => k in page).map((k) => [k, page[k]])));
+    },
+    transform(code, id) {
+      const file = id.split('?')[0] ?? '';
+      if (!file.startsWith(appDir) || !/\.(ts|tsx)$/.test(file) || /\.test\.ts$/.test(file) || file === copyModule) return null;
+      const prelude = copyPagesPrelude(copyUsesIn(code, files()), copyModule, subsets);
+      return prelude ? {code: prelude + code, map: null} : null;
     },
   };
 }
@@ -154,6 +205,7 @@ export default defineConfig({
     // in publicDir, so Vite would otherwise serve it at a public URL.
     heroStudioExcludePlugin(),
     contentStripPlugin(),
+    copyPagesPlugin(),
     salesModelCheckPlugin(),
     editorialManifestPlugin(),
     tailwindcss(),

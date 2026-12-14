@@ -1,12 +1,15 @@
 /**
  * The site's words, as data.
  *
- * Every editable string lives in `content/copy/<page>.json` and is loaded here
- * at build time by `import.meta.glob({eager: true})`. That matters for two
- * reasons: the Oxygen worker has no filesystem, so the files have to be bundled
- * rather than read; and Vite tracks the glob as a real dependency, so saving a
- * file in the studio invalidates the module and hot-reloads the page. Live
- * preview is a side effect of doing the boring thing correctly.
+ * Every editable string lives in `content/copy/<page>.json`. The build hands
+ * each page to the modules that name it: a module that writes an id such as
+ * `'home.hero_line1'` gets an import of `content/copy/home.json` and a
+ * `registerCopy('home', ...)` call prepended (`copyPagesPlugin` in
+ * vite.config.ts, the scan in app/lib/copy-pages.ts). A route therefore ships
+ * the strings of the modules it loads, not every page's, and the Worker, which
+ * has no filesystem, still gets them bundled. Vite tracks the JSON imports as
+ * real dependencies, so saving a file in the studio reloads the page that shows
+ * it.
  *
  * This replaced a hand-synced markdown mirror in which a human edited a file
  * and an agent copied the change back into the source. Nothing read that
@@ -20,25 +23,17 @@ import {fillSalesTokens} from './sales-model.ts';
 export type CopyValue = string | string[];
 export type CopyFile = Record<string, CopyValue>;
 
-// Absolute-from-repo-root glob. `content/` sits outside `app/`, so the `~`
-// alias cannot reach it; Vite resolves a leading slash against the project root.
-/**
- * Guarded so the module can also be imported by the node:test suites, which run
- * the TypeScript directly with no bundler and have no `import.meta.glob`. Vite
- * still rewrites the call itself, so the real build is unaffected.
- */
-const FILES = import.meta.env
-  ? import.meta.glob<{default: CopyFile}>('/content/copy/*.json', {eager: true})
-  : {};
-
-/** `/content/copy/home.json` -> `home` */
-function pageOf(filePath: string): string {
-  return filePath.slice(filePath.lastIndexOf('/') + 1, -'.json'.length);
-}
-
 const PAGES: Record<string, CopyFile> = {};
-for (const [filePath, mod] of Object.entries(FILES)) {
-  PAGES[pageOf(filePath)] = mod.default ?? {};
+
+/**
+ * Called by the code the build prepends to a module that names `page`
+ * (app/lib/copy-pages.ts), with the keys that module needs or the whole file.
+ * Calls merge, and a later value wins, which is what a studio save does in
+ * dev. The node:test suites run without the bundler, so nothing registers
+ * there and lookups return `undefined`, as before.
+ */
+export function registerCopy(page: string, file: CopyFile | undefined): void {
+  PAGES[page] = {...PAGES[page], ...file};
 }
 
 /**
@@ -59,6 +54,12 @@ export function splitId(id: string): {page: string; key: string} {
  */
 export function copy(id: string): CopyValue | undefined {
   const {page, key} = splitId(id);
+  if (import.meta.env?.DEV && !(page in PAGES)) {
+    // The module that built this id never named the page as a literal, so the
+    // build gave it no import (app/lib/copy-pages.ts): say so in dev rather
+    // than render a blank.
+    console.warn(`[copy] page "${page}" is not loaded for "${id}"; write the id as a literal in the module that uses it`);
+  }
   return filled(PAGES[page]?.[key]);
 }
 
@@ -79,21 +80,6 @@ export function copyText(id: string): string | undefined {
   const v = copy(id);
   if (v === undefined) return undefined;
   return Array.isArray(v) ? v[0] : v;
-}
-
-/** Every page name that has a copy file. Drives the studio's page tree. */
-export function copyPages(): string[] {
-  return Object.keys(PAGES).sort();
-}
-
-/** One page's whole record, for the studio inspector. */
-export function copyPage(page: string): CopyFile | undefined {
-  return PAGES[page];
-}
-
-/** Every id on a page, sorted. */
-export function copyKeys(page: string): string[] {
-  return Object.keys(PAGES[page] ?? {}).sort();
 }
 
 /**
