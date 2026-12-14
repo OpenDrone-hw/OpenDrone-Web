@@ -654,6 +654,15 @@ export function mapProductOptions(
   }));
 }
 
+/** Write an option using the same case-insensitive names that resolveVariant reads. */
+export function setVariantOption(query: URLSearchParams, name: string, value: string) {
+  const axis = name.trim().toLowerCase();
+  for (const key of [...query.keys()]) {
+    if (key !== name && key.trim().toLowerCase() === axis) query.delete(key);
+  }
+  query.set(name, value);
+}
+
 /** Option values from the request URL, e.g. `?Model=Gemini`. */
 export function selectedOptionsFromRequest(
   request: Request,

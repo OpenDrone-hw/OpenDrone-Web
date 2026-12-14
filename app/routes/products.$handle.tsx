@@ -28,6 +28,7 @@ import {
   bySku,
   mapProductOptions,
   resolveVariant,
+  setVariantOption,
   selectedOptionsFromRequest,
   formatPrice,
   thirdPartyBrand,
@@ -251,9 +252,12 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const axis = PRODUCT_CONTENT[handle]?.optionAxis;
   if (axis) {
     const url = new URL(request.url);
-    const canonical = canonicalOptionValue(handle, url.searchParams.get(axis));
+    const names = [...url.searchParams.keys()].filter(
+      (key) => key.trim().toLowerCase() === axis.toLowerCase(),
+    );
+    const canonical = names.length === 1 && canonicalOptionValue(handle, url.searchParams.get(names[0]));
     if (canonical) {
-      url.searchParams.set(axis, canonical);
+      setVariantOption(url.searchParams, axis, canonical);
       throw redirect(`${url.pathname}?${url.searchParams.toString()}${url.hash}`, 301);
     }
   }
@@ -1981,19 +1985,30 @@ function ProductPage() {
       ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Pre-order terms')}
       : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'Terms of sale')};
   const railBuyModule = alternatives && !soon && !isBundle ? (
-    <div className="product-options-grid">
-      {alternatives.map((v) => (
-        <Link
-          key={v.id}
-          className="product-options-item link"
-          to={`?${new URLSearchParams(v.selectedOptions.map((o) => [o.name, o.value]))}`}
-          replace
-          preventScrollReset
-        >
-          {v.selectedOptions.map((o) => o.value).join(' / ')}
-        </Link>
-      ))}
-    </div>
+    <fieldset className="product-options">
+      <legend className="mb-3">{say('product-chrome.choose_option', 'Choose an option')}</legend>
+      <div className="product-options-grid">
+        {alternatives.map((v) => {
+          const query = new URLSearchParams(searchKey);
+          for (const {name, value} of v.selectedOptions) setVariantOption(query, name, value);
+          return (
+            <Link
+              key={v.id}
+              className="product-options-item link"
+              to={`?${query}`}
+              replace
+              preventScrollReset
+            >
+              {v.selectedOptions.map((o) => o.value).join(' / ')}
+              {' · '}
+              {v.availableForSale
+                ? formatPrice(v.price.amount, v.price.currencyCode)
+                : say('product-chrome.ladder_flag_sold_out', 'Sold out')}
+            </Link>
+          );
+        })}
+      </div>
+    </fieldset>
   ) : (
     <div
       className={`product-buy buybox is-${state.kind}${status === 'idea' ? ' is-idea' : ''}`}
@@ -3331,7 +3346,7 @@ function ProductPage() {
 
           {/* The compact bar, portaled to <body> so the fixed overlay escapes
               the hero's stacking context. Coming soon: the chips alone. */}
-          {railPinned && !footerInView && typeof document !== 'undefined'
+          {railPinned && !alternatives && !footerInView && typeof document !== 'undefined'
             ? createPortal(
                 <CartPlacementProvider value="sticky_bar">
                 <div
