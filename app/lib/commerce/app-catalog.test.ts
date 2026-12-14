@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {afterEach, describe, it} from 'node:test';
-import {byHandle, bySku, thirdPartyBrand, toCards, toProduct, selectedOptionsFromRequest} from '../catalog.ts';
+import {byHandle, bySku, resolveVariant, thirdPartyBrand, toCards, toProduct, selectedOptionsFromRequest} from '../catalog.ts';
 import {clearCatalogMemo} from '../catalog-memo.ts';
 import {readOptions} from './app-cart-options.ts';
 import {appCartSummary, handleAppCartAction, handleAppCartLoader, linesFromForm} from './app-cart.ts';
@@ -90,6 +90,8 @@ const OPTION_WIRE: AppCatalogWire = {
         {id: 's2', sku: 'ACC-FRM-ARM-5', price_minor: 600, available: true, options: {Part: 'Arm', Size: '5"'}},
         {id: 's3', sku: 'ACC-FRM-TOP-3', price_minor: 450, available: true, options: {Part: 'Top plate', Size: '3"'}},
         {id: 's4', sku: 'ACC-FRM-TOP-5', price_minor: 450, available: true, options: {Part: 'Top plate', Size: '5"'}},
+        {id: 's5', sku: 'PAD-3', price_minor: 100, available: true, options: {Part: 'Battery pad', Size: '3"'}},
+        {id: 's6', sku: 'PAD-5', price_minor: 100, available: true, options: {Part: 'Battery pad', Size: '5"'}},
       ],
     },
   ],
@@ -119,10 +121,27 @@ describe('product page option params in app mode', () => {
     assert.equal(pick('openframe-spares', '?Part=Arm&Size=3%22'), 'ACC-FRM-ARM-3');
   });
 
-  it('falls back to the default variant, never a 404, for an unknown value or an unrelated param', () => {
+  it('keeps defaults for one unknown value, unrelated params and partial selections', () => {
     assert.equal(pick('openframe', '?Model=9%22%20Nope'), 'OPENFRAME-5');
     assert.equal(pick('openframe', '?image=2&country=BE'), 'OPENFRAME-5');
-    assert.equal(pick('openframe-spares', '?Part=Arm&Size=9%22'), 'ACC-FRM-ARM-3');
+    assert.equal(pick('openframe-spares', '?Part=Battery+pad'), 'PAD-3');
+    assert.equal(pick('openframe-spares', '?Size=5%22'), 'ACC-FRM-ARM-5');
+  });
+
+  it('requires a new size for a retired combination instead of adding the first part', () => {
+    const request = new Request('https://shop.example/products/openframe-spares?size=3%22+and+5%22&Part=Battery+pad');
+    const wanted = selectedOptionsFromRequest(request);
+    const product = toProduct(catalog, byHandle(catalog, 'openframe-spares')!, wanted);
+    assert.equal(product.selectedOrFirstAvailableVariant, null);
+    const {alternatives} = resolveVariant(product.variants.nodes, wanted);
+    assert.deepEqual(alternatives?.map((v) => v.sku), ['PAD-3', 'PAD-5']);
+    for (const v of alternatives!) {
+      const query = new URLSearchParams(v.selectedOptions.map((o) => [o.name, o.value]));
+      assert.equal(pick(product.handle, `?${query}`), v.sku);
+      assert.equal(new URL(v.cartAddUrl, request.url).searchParams.get('sku'), v.sku);
+    }
+    assert.equal(pick('openframe-spares', '?Part=Arm&Size=9%22'), undefined);
+    assert.equal(pick('openframe-spares', '?Size=3%22+and+5%22'), undefined);
   });
 
   it('every variant resolves from the option query its own selector writes', () => {

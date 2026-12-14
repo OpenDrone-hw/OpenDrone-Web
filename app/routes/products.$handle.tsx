@@ -27,7 +27,7 @@ import {
   byHandle,
   bySku,
   mapProductOptions,
-  selectVariant,
+  resolveVariant,
   selectedOptionsFromRequest,
   formatPrice,
   thirdPartyBrand,
@@ -869,7 +869,7 @@ function ProductPage() {
   // and fall back to the server's default variant when no options are set.
   const [searchParams] = useSearchParams();
   const searchKey = searchParams.toString();
-  const pickedVariant = useMemo(() => {
+  const {variant: pickedVariant, alternatives} = useMemo(() => {
     const params = new URLSearchParams(searchKey);
     const wanted = [...params].map(([name, value]) => ({name, value}));
     // A flattened picker (two option axes as one row of cards) opens on its
@@ -879,13 +879,10 @@ function ProductPage() {
       const optionNames = [flat.optionAxis, flat.secondAxis].map((n) => n.trim().toLowerCase());
       if (!wanted.some((o) => o.value && optionNames.includes(o.name.trim().toLowerCase()))) {
         const first = flatChoices(flat, product.variants.nodes)[0]?.variant;
-        if (first) return first;
+        if (first) return {variant: first};
       }
     }
-    return (
-      selectVariant(product.variants.nodes, wanted) ??
-      product.selectedOrFirstAvailableVariant
-    );
+    return resolveVariant(product.variants.nodes, wanted);
   }, [searchKey, product]);
   // A board with both offers is sold from stock: the buyer is not asked to
   // choose, Buy now wins while it is available. Pre-order is the lane only
@@ -1983,7 +1980,21 @@ function ProductPage() {
     : state.kind === 'preorder'
       ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Pre-order terms')}
       : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'Terms of sale')};
-  const railBuyModule = (
+  const railBuyModule = alternatives && !soon && !isBundle ? (
+    <div className="product-options-grid">
+      {alternatives.map((v) => (
+        <Link
+          key={v.id}
+          className="product-options-item link"
+          to={`?${new URLSearchParams(v.selectedOptions.map((o) => [o.name, o.value]))}`}
+          replace
+          preventScrollReset
+        >
+          {v.selectedOptions.map((o) => o.value).join(' / ')}
+        </Link>
+      ))}
+    </div>
+  ) : (
     <div
       className={`product-buy buybox is-${state.kind}${status === 'idea' ? ' is-idea' : ''}`}
       data-buy-module
