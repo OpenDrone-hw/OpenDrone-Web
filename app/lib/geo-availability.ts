@@ -94,6 +94,10 @@ function stockFromPhrase(locale: Locale, model: SalesModel = SALES): string {
   return locale === 'fr' ? model.stockFrom.frFrom : locale === 'nl' ? `vanuit ${model.stockFrom.nl}` : `from ${model.stockFrom.en}`;
 }
 
+/** The stock line's "ships within a week" in days: the handling time the
+ *  product structured data publishes for an in-stock EU offer. */
+export const STOCK_SHIPS_WITHIN_DAYS = 7;
+
 /** The line a visitor reads instead of the batch 1 promise, per locale:
  *  `eu` is the stock line, the others the pre-order line of that region. */
 export function geoAvailabilityCopy(model: SalesModel = SALES): Record<Locale, Record<KnownGeoRegion, string>> {

@@ -1,4 +1,5 @@
 import {DISCORD_INVITE_URL, type CompanyIdentity} from '~/lib/company';
+import {returnPolicies, returnPolicyRefs} from '~/lib/offer-policies';
 import preorders from '../../content/preorders.json';
 
 const STORE_NAME = 'OpenDrone';
@@ -175,12 +176,20 @@ export function buildSeoMeta({
  * the selling entity (Incutec BV) for search engines, not the OpenDrone
  * product brand. We deliberately omit `email`: scrapers harvest it from
  * JSON-LD as readily as from a mailto. Customers reach us via /support.
+ * It holds the return policy every product Offer points at by `@id`
+ * (app/lib/offer-policies.ts); `usShippingRate` is null while US sales
+ * are closed, which leaves the US out.
  */
-export function buildOrgJsonLd(company: CompanyIdentity, siteUrl?: string) {
+export function buildOrgJsonLd(
+  company: CompanyIdentity,
+  usShippingRate: number | null = null,
+  siteUrl?: string,
+) {
   const url = (siteUrl || SITE_ORIGIN).replace(/\/$/, '');
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': `${SITE_ORIGIN}/#organization`,
     name: company.name,
     url,
     contactPoint: {
@@ -207,6 +216,7 @@ export function buildOrgJsonLd(company: CompanyIdentity, siteUrl?: string) {
     },
     logo: `${url}/opendrone-wordmark-1200.png`,
     sameAs: [...ORG_PROFILES],
+    hasMerchantReturnPolicy: returnPolicies(usShippingRate),
   };
 }
 
@@ -242,6 +252,9 @@ type ProductJsonLdInput = {
    * malformed structured data. Null/undefined skips the block entirely.
    */
   rating?: {value: number; count: number} | null;
+  /** The US flat rate while US sales are open, else null: decides which
+   *  of the Organization's return policies the offer points at. */
+  usShippingRate?: number | null;
 };
 
 export function buildProductJsonLd(input: ProductJsonLdInput) {
@@ -282,14 +295,8 @@ export function buildProductJsonLd(input: ProductJsonLdInput) {
           ? 'https://schema.org/PreOrder'
           : 'https://schema.org/InStock',
       priceValidUntil: input.preorder ? CAMPAIGN_END_ISO : nextYearIso(),
-      // The statutory 14-day EU withdrawal period, returned by post.
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'BE',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 14,
-        returnMethod: 'https://schema.org/ReturnByMail',
-      },
+      // The Organization's return policies (root layout), by reference.
+      hasMerchantReturnPolicy: returnPolicyRefs(input.usShippingRate ?? null),
     };
   }
   return product;

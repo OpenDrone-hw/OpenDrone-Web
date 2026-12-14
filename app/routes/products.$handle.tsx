@@ -114,6 +114,7 @@ import {fetchStatusFlagsFast, statusForHandle} from '~/lib/roadmap-data';
 import {parseCampaignConfig, priceLadder, promiseBatchMonth, tiersFor} from '~/lib/preorder-campaign';
 import {reachableSteps, stepBarView} from '~/lib/preorder-meter';
 import {paysEuVat} from '~/lib/visitor-country';
+import {offerShippingDetails} from '~/lib/offer-policies';
 import {geoOfferAvailability, geoShipText, hasBatchOne, offerAvailability, offerRegionRestriction} from '~/lib/geo-availability';
 import {isInternationalQuote, notSoldDirect, shippingQuote} from '~/lib/shipping-rates';
 import {registrationNumbers} from '~/lib/registrations';
@@ -1697,6 +1698,7 @@ function ProductPage() {
     // same gate as the visible stars, so the structured data never claims
     // ratings the page doesn't show.
     rating: reviewAggregate,
+    usShippingRate: rootData?.usShippingRate ?? null,
   });
   // Structured data for the whole product, not only the selected variant:
   // the canonical URL carries no ?Model=, so a multi-variant product
@@ -1751,6 +1753,20 @@ function ProductPage() {
     };
     delete productJsonLd.sku;
   }
+  // Flat shipping rates for the market the offers are priced in, with the
+  // stock line's handling time on an in-stock offer (offer-policies.ts).
+  const shipTo = (offer: Record<string, unknown>) => {
+    const shipping = offerShippingDetails({
+      currency: offer.priceCurrency as string | undefined,
+      country: rootData?.geo?.country ?? null,
+      usRate: rootData?.usShippingRate ?? null,
+      inStock: offer.availability === 'https://schema.org/InStock',
+    });
+    if (shipping.length) offer.shippingDetails = shipping;
+  };
+  const jsonLdOffers = productJsonLd.offers as {offers?: Array<Record<string, unknown>>} | undefined;
+  if (jsonLdOffers?.offers) jsonLdOffers.offers.forEach(shipTo);
+  else if (offerBase) shipTo(offerBase);
 
   // The ladder + buy module, rendered once in the hero in normal flow.
   // Ladder clicks are the PDP's main variant switch: track them as
