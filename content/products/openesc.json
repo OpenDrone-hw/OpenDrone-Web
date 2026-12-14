@@ -742,16 +742,16 @@
       ],
       "specsExtra": [
         [
+          "Frame fit",
+          "30.5 × 30.5 mm stack frames, such as OpenFrame 5\""
+        ],
+        [
           "Input",
           "8S max (33.6 V)"
         ],
         [
           "Current sense",
           "10 mV/A nominal"
-        ],
-        [
-          "Frame fit",
-          "30.5 × 30.5 mm stack frames, such as OpenFrame 5\""
         ],
         [
           "Weight",
