@@ -37,13 +37,55 @@ describe('published figures', () => {
     const html = fs.readFileSync(new URL('../testing-explorer/index.html', DIR), 'utf8');
     const data = /^const data=(\{"files":.+\});$/m.exec(html);
     assert.ok(data, 'explorer fixture');
-    const {files} = JSON.parse(data[1]!) as {
-      files: Record<string, {id: string}> & {'index.json': {views: Record<string, string>}};
-    };
-    const views = files['index.json'].views;
+    type Source = {ref: string};
+    type View = {id: string; sources: Source[]; notes?: unknown[]; measurements?: unknown[]};
+    const {files} = JSON.parse(data[1]!) as {files: Record<string, View> & {
+      'index.json': {views: Record<string, string>; fields: Record<string, string>};
+      'views.json': {id: string; publish: string}[];
+      'sources.json': {captures: Source[]; flights: Source[]};
+      'customer-findings.json': unknown[];
+      'settings.json': {operator: string};
+      'health.json': {repo: string};
+    }};
+    const {views, fields} = files['index.json'];
     const ids = recordingIds(index, fig);
     assert.deepEqual(ids, Object.keys(index.figures));
-    for (const id of ids) assert.equal(files[views[id]!]?.id, id);
+
+    // The explorer also packages customer work. Check the actual files as well as the links.
+    const listing = files['views.json'];
+    assert.equal(listing.length, ids.length);
+    assert.equal(Object.keys(views).length, ids.length);
+    assert.equal(files['customer-findings.json'].length, 0);
+    assert.ok(!files['settings.json'].operator && files['health.json'].repo === '.');
+    const sourceId = (ref: string) => ref.split(/[?#]/, 1)[0]!;
+    const sources = new Set<string>();
+    for (const id of ids) {
+      assert.ok(listing.some((row) => row.id === id && row.publish === 'publish'), id);
+      const view = files[views[id]!];
+      assert.ok(views[id]!.startsWith('views/') && view?.id === id, id);
+      // The public labels are annotations. Notes and measurements belong to the operator.
+      for (const items of [view.notes, view.measurements]) {
+        assert.ok(items == null || (Array.isArray(items) && !items.length), id);
+      }
+      for (const {ref} of view.sources) sources.add(sourceId(ref));
+    }
+    const {captures, flights} = files['sources.json'];
+    for (const {ref} of [...captures, ...flights]) assert.ok(sources.has(sourceId(ref)));
+    assert.ok(Object.keys(fields).every((ref) => sources.has(sourceId(ref))));
+    for (const ref of sources) assert.ok(fields[ref]?.startsWith('fields/') && files[fields[ref]!]);
+    const paths = new Set([...Object.values(views), ...Object.values(fields)]);
+    for (const [file, body] of Object.entries(files)) {
+      if (/^(views|fields)\//.test(file)) assert.ok(paths.has(file));
+      if (/^(views|fields|sources|index)[./]/.test(file)) assert.ok(publicMetadata(body));
+    }
+
+    function publicMetadata(value: unknown): boolean {
+      if (typeof value === 'string') return !/\bprivate\b/i.test(value);
+      if (!value || typeof value !== 'object') return true;
+      return Object.entries(value).every(([key, item]) =>
+        key === 'private' ? item === false : publicMetadata(key) && publicMetadata(item),
+      );
+    }
   });
 
   it('refuses missing or inconsistent recordings', () => {
