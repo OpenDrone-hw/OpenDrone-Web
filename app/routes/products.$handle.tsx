@@ -3119,6 +3119,10 @@ function ProductPage() {
                 /guides/flash has its own Permissions-Policy, so this is a
                 full document load. */}
             {product.handle === 'openfc-lite' || product.handle === 'openesc' ? (
+              <>
+                <Link to={product.handle === 'openesc' ? '/guides/flash-openesc/connect' : '/guides/flash-openfc/boot-mode'}>
+                  {say('product-chrome.firmware_guide', '{project} guide', {project: content.firmware.project})}
+                </Link>
                 <Link
                   prefetch="none"
                   reloadDocument
@@ -3136,6 +3140,7 @@ function ProductPage() {
                     />
                   )}
                 </Link>
+              </>
             ) : null}
             </p>
           </div>
