@@ -1,6 +1,7 @@
 import type {Route} from './+types/roadmap';
 import {Fragment} from 'react';
-import {Link} from 'react-router';
+import {Link, useRouteLoaderData} from 'react-router';
+import type {RootLoader} from '~/root';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {EditorialShell, SeriesRail} from '~/components/EditorialShell';
 import {Txt} from '~/components/Txt';
@@ -14,7 +15,7 @@ import {
   type RoadmapItem,
 } from '~/lib/roadmap-data';
 import {voteShares, voteTally} from '~/lib/votes';
-import {launchedStatusFlags} from '~/lib/launched-roadmap';
+import {launchedStatusFlags, roadmapProductUrl} from '~/lib/launched-roadmap';
 import {CAMPAIGN} from '~/lib/catalog-client';
 import {comingSoonFlag} from '~/lib/coming-soon';
 import {shopShownOpen} from '~/lib/shopify-cart-action';
@@ -164,6 +165,7 @@ function VotesSection({roadmap}: {roadmap: RoadmapItem[]}) {
 
 
 export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
+  const products = useRouteLoaderData<RootLoader>('root')?.familyProducts ?? [];
   // Board reads top-to-bottom as the product's LIFE reads: planned first,
   // launched last. Products flow DOWN the page through the gates.
   const columns = [...STATUS_ORDER].reverse().map((status) => ({
@@ -236,15 +238,7 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
                 <Txt id="roadmap.kanban_empty" as="p" className="kanban-empty" />
               ) : (
                 col.items.flatMap((r) => {
-                  // One card per BOARD: an entry with variants (OpenRX) fans
-                  // out, everything else is its own card. Visual first: the
-                  // render is the card, the name is the caption, and the whole
-                  // card is the link. From alpha on there is a product page
-                  // worth landing on; before that the design source is the
-                  // truth, so the card goes to GitHub.
-                  const toProduct =
-                    STATUS_ORDER.indexOf(r.status) <=
-                      STATUS_ORDER.indexOf('alpha') && r.productPath;
+                  const productUrl = roadmapProductUrl(r, products);
                   const cards = r.variants ?? [{id: r.id, image: r.image}];
                   return cards.map((card) => {
                     const body = (
@@ -281,11 +275,11 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
                         ) : null}
                       </>
                     );
-                    if (toProduct) {
+                    if (productUrl) {
                       return (
                         <Link
                           prefetch="viewport"
-                          to={r.productPath as string}
+                          to={productUrl}
                           className="kanban-card is-linked"
                           key={card.id}
                         >
