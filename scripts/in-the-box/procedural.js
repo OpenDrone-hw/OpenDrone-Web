@@ -923,12 +923,19 @@ async function boardCard(p, ctx) {
 // Black socket-head cap screw (ISO 4762) lying on its side, head toward +Z
 // (the camera), resting on head rim and thread tip. Head d x k: M2 3.8 x 2,
 // M3 5.5 x 3; hex socket 1.5 / 2.5 mm; thread as rolled ridges at the pitch.
+// `head: "button"` gives a socket button head (ISO 7380-1) instead: domed
+// head d x k M2 3.5 x 1.1, M3 5.7 x 1.65; hex socket 1.3 / 2 mm.
 function screw(p, ctx) {
   const d = p.d ?? 3;
   const L = p.len ?? 8;
-  const dk = d === 2 ? 3.8 : d === 2.5 ? 4.5 : d === 3 ? 5.5 : 1.83 * d;
-  const k = d;
-  const sAF = d === 2 ? 1.5 : d === 2.5 ? 2 : d === 3 ? 2.5 : 0.8 * d;
+  const button = p.head === 'button';
+  const dk = button
+    ? (d === 2 ? 3.5 : d === 2.5 ? 4.4 : d === 3 ? 5.7 : 1.9 * d)
+    : (d === 2 ? 3.8 : d === 2.5 ? 4.5 : d === 3 ? 5.5 : 1.83 * d);
+  const k = button ? (d === 2 ? 1.1 : d === 2.5 ? 1.375 : d === 3 ? 1.65 : 0.55 * d) : d;
+  const sAF = button
+    ? (d === 2 ? 1.3 : d === 2.5 ? 1.5 : d === 3 ? 2 : 0.67 * d)
+    : (d === 2 ? 1.5 : d === 2.5 ? 2 : d === 3 ? 2.5 : 0.8 * d);
   const pitch = d === 2 ? 0.4 : d === 2.5 ? 0.45 : d === 3 ? 0.5 : 0.15 * d;
   const steel = ctx.material('steel', '#2e3136');
   // Shank profile along +Y: tip chamfer, thread ridges, head underside at L.
@@ -949,13 +956,33 @@ function screw(p, ctx) {
     else hex.moveTo(r * Math.cos(a), r * Math.sin(a));
   }
   outer.holes.push(hex);
-  const headGeo = new THREE.ExtrudeGeometry(outer, {depth: k - 0.2, bevelEnabled: true, bevelThickness: 0.2,
-    bevelSize: 0.2, bevelSegments: 3, curveSegments: 40});
-  headGeo.rotateX(-Math.PI / 2);
-  const head = mesh(headGeo, steel);
-  head.position.y = L;
-  const floor = mesh(new THREE.CylinderGeometry(sAF / 2, sAF / 2, 0.1, 6), ctx.material('plastic', '#0c0d0f'));
-  floor.position.y = L + k * 0.45;
+  let head;
+  let floor;
+  if (button) {
+    // Dome: a short cylindrical rim, then a spherical cap down to the flat
+    // top around the socket.
+    const rim = 0.15 * k;
+    const top = sAF / 2 + 0.25;
+    const dome = [new THREE.Vector2(0, 0), new THREE.Vector2(dk / 2, 0), new THREE.Vector2(dk / 2, rim)];
+    for (let i = 1; i <= 16; i++) {
+      const t = i / 16;
+      dome.push(new THREE.Vector2(dk / 2 - (dk / 2 - top) * (1 - Math.cos((t * Math.PI) / 2)),
+        rim + (k - rim) * Math.sin((t * Math.PI) / 2)));
+    }
+    dome.push(new THREE.Vector2(0, k));
+    head = mesh(new THREE.LatheGeometry(dome, 40), steel);
+    head.position.y = L;
+    floor = mesh(new THREE.CylinderGeometry(sAF / 2, sAF / 2, 0.06, 6), ctx.material('plastic', '#0c0d0f'));
+    floor.position.y = L + k + 0.01;
+  } else {
+    const headGeo = new THREE.ExtrudeGeometry(outer, {depth: k - 0.2, bevelEnabled: true, bevelThickness: 0.2,
+      bevelSize: 0.2, bevelSegments: 3, curveSegments: 40});
+    headGeo.rotateX(-Math.PI / 2);
+    head = mesh(headGeo, steel);
+    head.position.y = L;
+    floor = mesh(new THREE.CylinderGeometry(sAF / 2, sAF / 2, 0.1, 6), ctx.material('plastic', '#0c0d0f'));
+    floor.position.y = L + k * 0.45;
+  }
   const g = new THREE.Group();
   g.add(shank, head, floor);
   // Axis along +Z with the head at +Z, then the rest tilt on head rim + tip.

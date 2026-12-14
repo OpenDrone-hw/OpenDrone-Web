@@ -38,7 +38,8 @@
       "procedural": {
         "kind": "screw",
         "d": 2,
-        "len": 6
+        "len": 6,
+        "head": "button"
       },
       "count": 4,
       "perRow": 4,
@@ -50,11 +51,12 @@
       "procedural": {
         "kind": "screw",
         "d": 2,
-        "len": 7
+        "len": 7,
+        "head": "button"
       },
-      "count": 4,
-      "perRow": 4,
-      "item": "Mounting screws, M2 × 7 mm",
+      "count": 2,
+      "perRow": 2,
+      "item": "Prop screws, M2 × 7 mm",
       "below": "M2x6 screws"
     }
   ],
