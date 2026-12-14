@@ -75,8 +75,8 @@ export type HeroDroneSceneProps = {
   onBeats?: (beats: HeroBeat[]) => void;
   /** Fires as the model streams in, for the splash progress. */
   onLoad?: (state: HeroLoadState) => void;
-  /** Fires once the model is on screen. */
-  onReady?: () => void;
+  /** Release the splash and use the matching still if the model failed. */
+  onReady?: (loaded: boolean) => void;
   onBuilding?: (building: boolean) => void;
   /** Handed a jump function once ready, so the rail dots can seek. */
   onSeeker?: (goTo: (i: number) => void) => void;
@@ -1981,7 +1981,7 @@ export function HeroDroneScene({
         }).catch(() => {});
       }
       onBuilding?.(false);
-      onReady?.();
+      onReady?.(true);
     })().catch((e: unknown) => {
       if (disposed) return;
       console.error('[hero]', e);
@@ -1989,7 +1989,7 @@ export function HeroDroneScene({
       onBuilding?.(false);
       // Always release the splash, or a 404 leaves the page reading LOADING
       // forever behind a dim layer.
-      onReady?.();
+      onReady?.(false);
     });
 
     return () => {

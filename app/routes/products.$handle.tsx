@@ -53,9 +53,8 @@ import {BuildWithThis} from '~/components/BuildWithThis';
 import {CartPlacementProvider, notSoldNote} from '~/components/AddToCartButton';
 import {parseBuilds} from '~/lib/build-recommendations';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
-import {boardExpressLines, buildAddonTotal, buildAddonUrl, buildForPart, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer} from '~/lib/hero-build';
+import {boardExpressLines, buildAddonTotal, buildAddonUrl, buildForPart, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
-import {buildForProduct} from '~/lib/related-parts';
 import buildsJson from '../../content/builds.json';
 import {FirmwareSupport} from '~/components/FirmwareSupport';
 import {OptionChips} from '~/components/OptionChips';
@@ -755,7 +754,7 @@ function ProductPage() {
   const {
     product,
     bundleProducts,
-    builds,
+    builds: recipes,
     retailBySku,
     recommendations,
     contributors,
@@ -896,6 +895,7 @@ function ProductPage() {
   // when nothing is in stock (`soloPreorder`).
   const offerChoice = pickedVariant?.preorderOffer ? {buyNow: pickedVariant, preorder: pickedVariant.preorderOffer} : null;
   const selectedVariant = pickedVariant;
+  const builds = useMemo(() => withBuildMotor(recipes, pickedVariant?.sku), [recipes, pickedVariant?.sku]);
   // The Buy now lane sells this board. The stack (this board and its
   // partner of the same size) is an optional add-on, unticked by default,
   // offered only while both are in stock for this buyer. Either way it is
@@ -908,7 +908,7 @@ function ProductPage() {
   const [withStack, setWithStack] = useState(false);
   // The build this part belongs to (the home block's), for the partner
   // board's tick row and the "See the full build" link.
-  const build = useMemo(() => buildForPart(builds, pickedVariant?.sku, product.handle), [builds, pickedVariant?.sku, product.handle]);
+  const build = useMemo(() => buildForPart(BUILDS, builds, pickedVariant?.sku, product.handle), [builds, pickedVariant?.sku, product.handle]);
   // A new size starts on this part alone.
   useEffect(() => {
     setWithStack(false);
@@ -2139,7 +2139,7 @@ function ProductPage() {
             </a>
           ) : null}
           {!later && build ? (
-            <Link prefetch="intent" to={fullBuildHref(build.size)} className="product-buy-terms-link" data-full-build-link>
+            <Link prefetch="intent" to={fullBuildHref(build.size, build.motorSku)} className="product-buy-terms-link" data-full-build-link>
               {rootData?.buildDiscount
                 ? say('product-chrome.full_build_link_discount', 'Full {size}-inch build, {percent}% off', {size: build.size, percent: Math.round(BUILD_DISCOUNT_OFF * 100)})
                 : say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
@@ -2417,7 +2417,7 @@ function ProductPage() {
             {!preview && !alternatives ? (
               <BuildWithThis
                 builds={builds}
-                selectedBuild={buildForProduct(BUILDS, product.handle, selectedVariant?.sku)}
+                selectedBuild={build?.id ?? null}
               />
             ) : null}
             <div className="build-chapter-bring">

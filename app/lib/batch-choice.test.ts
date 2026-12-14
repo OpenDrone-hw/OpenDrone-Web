@@ -530,7 +530,7 @@ describe('buy now lane: an express checkout of in-stock boards, never the cart',
     });
 
     it('one tick row, the partner board at the chosen lane price; pre-order adds both boards as pre-orders in one add', () => {
-      const build = buildForPart(resolveHeroBuilds(builds, live(), true), FC, 'openfc-lite')!;
+      const build = buildForPart(builds, resolveHeroBuilds(builds, live(), true), FC, 'openfc-lite')!;
       assert.equal(partnerBoard(build, FC, 'buy_now')?.sku, ESC);
       const pre = partnerBoard(build, FC, 'preorder')!;
       assert.equal(pre.sku, ESC);
@@ -546,14 +546,14 @@ describe('buy now lane: an express checkout of in-stock boards, never the cart',
 
     it('no tick row on a frame page, and no partner the region cannot buy', () => {
       const all = resolveHeroBuilds(builds, live(), true);
-      const frame = buildForPart(all, 'OPENFRAME-3', 'openframe')!;
+      const frame = buildForPart(builds, all, 'OPENFRAME-3', 'openframe')!;
       assert.equal(partnerBoard(frame, 'OPENFRAME-3', 'preorder'), null);
       // US: no Buy now lane, so no stack; the pre-order partner stays.
-      const us = buildForPart(resolveHeroBuilds(builds, live({}, 'US'), true), FC, 'openfc-lite')!;
+      const us = buildForPart(builds, resolveHeroBuilds(builds, live({}, 'US'), true), FC, 'openfc-lite')!;
       assert.equal(partnerBoard(us, FC, 'buy_now'), null);
       assert.equal(partnerBoard(us, FC, 'preorder')?.sku, ESC);
       // EU, ESC batch 1 gone: Buy now has no partner, pre-order still does.
-      const gone = buildForPart(resolveHeroBuilds(builds, live({[ESC]: 220}), true), FC, 'openfc-lite')!;
+      const gone = buildForPart(builds, resolveHeroBuilds(builds, live({[ESC]: 220}), true), FC, 'openfc-lite')!;
       assert.equal(partnerBoard(gone, FC, 'buy_now'), null);
       assert.equal(partnerBoard(gone, FC, 'preorder')?.sku, ESC);
     });

@@ -8,12 +8,13 @@
  *
  * Rendering rules live here rather than in the scene: the 3D is skipped under
  * 768px or `prefers-reduced-motion`, matching the policy the rest of the
- * homepage uses, and in that case the fallback list becomes the actual content
- * instead of being visually hidden.
+ * homepage uses. On desktop without 3D, the matching still accompanies
+ * the build card's direct product links.
  */
 import {Suspense, useCallback, useEffect, useRef, useState} from 'react';
 import {Await, Link} from 'react-router';
 import {MOBILE_HOME_QUERY} from '~/lib/hero-airframes';
+import {assetUrl} from '~/lib/asset-url';
 import {BUILD_ROLES, type HeroBuild} from '~/lib/hero-build';
 import {ArrowUpRight} from 'lucide-react';
 import type {
@@ -158,25 +159,27 @@ export function HeroDroneStage({
   const folder = `/public/models/${requestedFolder}/studio.json` in assemblies
     ? requestedFolder
     : 'od3';
-  const [use3D, setUse3D] = useState(false);
-  const [Scene, setScene] = useState<React.ComponentType<HeroDroneSceneProps> | null>(
-    null,
-  );
+  // Wait for the capability check before fetching either the still or the scene.
+  const [Scene, setScene] = useState<React.ComponentType<HeroDroneSceneProps> | 'still' | null>(null);
+  const use3D = Scene !== null && Scene !== 'still';
+  const handleReady = useCallback((loaded: boolean) => {
+    if (!loaded) setScene('still');
+    onReady?.();
+  }, [onReady]);
   useEffect(() => {
     if (!shouldLoad3D()) {
       // Tell the route now, or it sits behind the splash's dim layer waiting out
       // the safety timeout on a machine that will never show a drone.
-      onReady?.();
+      handleReady(false);
       return;
     }
-    setUse3D(true);
     (scenePromise ?? loadScene())
       .then((m) => setScene(() => m.HeroDroneScene))
       .catch((err) => {
         console.error('[hero] failed to load the 3D scene chunk:', err);
-        onReady?.();
+        handleReady(false);
       });
-  }, [onReady]);
+  }, [handleReady]);
 
   const [beats, setBeats] = useState<HeroBeat[]>([]);
   const [active, setActive] = useState(0);
@@ -242,7 +245,9 @@ export function HeroDroneStage({
 
   return (
     <div className="hp-stage">
-      {Scene ? (
+      {Scene === 'still' ? (
+        <img className="hp-still" src={assetUrl(`/models/${folder}/assembly.webp`)} alt="" />
+      ) : Scene ? (
         <Scene
           model={folder}
           onModel={setResolvedModel}
@@ -250,7 +255,7 @@ export function HeroDroneStage({
           onBeats={handleBeats}
           onProgress={handleProgress}
           onLoad={onLoad}
-          onReady={onReady}
+          onReady={handleReady}
           onBuilding={handleBuilding}
           onSeeker={handleSeeker}
         />

@@ -25,7 +25,7 @@ export type BuildsConfig = {
     label: string;
     /** `handle` names the product when the role has none of its own (each
      *  prop set is its own product). */
-    parts: Array<{role: BuildRole; sku: string; quantity: number; handle?: string}>;
+    parts: Array<{role: BuildRole; sku: string; quantity: number; handle?: string; alternatives?: string[]}>;
   }>;
   /** Spares and accessories, offered once the cart holds a `with` SKU. */
   extras?: Array<{

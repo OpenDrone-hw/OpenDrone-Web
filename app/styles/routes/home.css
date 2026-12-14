@@ -278,6 +278,22 @@
 .hero-scroll-hint svg {
   color: var(--color-gold)
 }
+.hp-still {
+  position: absolute;
+  top: 20%;
+  left: calc((100% - var(--rail-width)) / 2);
+  width: calc(var(--rail-width) - 432px);
+  height: 64%;
+  object-fit: contain;
+  pointer-events: none;
+}
+@media (orientation: portrait) and (min-height: 920px) {
+  .hp-still {
+    top: 164px;
+    width: var(--rail-width);
+    height: calc(100% - 692px);
+  }
+}
 .hero-scene-glow {
   background: radial-gradient(
     ellipse at 50% 45%,

@@ -7,13 +7,14 @@ import type {RootLoader} from '~/root';
 import {Link} from '~/components/nav';
 import {AddToCartButton} from '~/components/AddToCartButton';
 import {HeroBuildHelp} from '~/components/HeroBuildHelp';
+import {useBuildParts} from '~/components/HeroBuildGuide';
 import {Txt} from '~/components/Txt';
 import {useGeoShipLine} from '~/components/ShipChip';
 import {copyFill, copyText} from '~/lib/copy';
 import {useProductStatusResolver} from '~/lib/coming-soon';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
-import {BUILD_ROLES, buildModes, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild} from '~/lib/hero-build';
+import {BUILD_ROLES, buildModes, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {shortCampaignDate} from '~/lib/preorder-campaign';
@@ -52,10 +53,10 @@ export function HeroBuildChoice({
   // (or its tag) switches the block to the pre-order build.
   const inMode = new Map(shown.parts.map((part) => [part.sku, part]));
   const rows = modes.preorder.parts.map((part) => ({part: inMode.get(part.sku) ?? part, later: !inMode.has(part.sku)}));
-  const [selected, setSelected] = useState(() => new Set(build.parts.map((part) => part.sku)));
-  const preorderPart = (sku: string) => {
+  const {selected, include} = useBuildParts(build);
+  const preorderPart = (part: HeroBuildPart) => {
     setWanted('preorder');
-    setSelected((previous) => new Set(previous).add(sku));
+    include(part, true);
   };
   const status = useProductStatusResolver();
   const sellable = (handle: string) => isPurchasableStatus(status(handle));
@@ -164,16 +165,7 @@ export function HeroBuildChoice({
                   type="checkbox"
                   checked={included}
                   aria-label={copyFill('home.build_include_aria', 'Include {part}', {part: part.title})}
-                  onChange={() =>
-                    later
-                      ? preorderPart(part.sku)
-                      : setSelected((previous) => {
-                      const next = new Set(previous);
-                      if (next.has(part.sku)) next.delete(part.sku);
-                      else next.add(part.sku);
-                      return next;
-                    })
-                  }
+                  onChange={(event) => later ? preorderPart(part) : include(part, event.currentTarget.checked)}
                 />
                 <span aria-hidden="true" />
               </label>
@@ -193,7 +185,7 @@ export function HeroBuildChoice({
               )}
               <span className="hero-build-price">
                 {later ? (
-                  <button type="button" className="hero-build-later" onClick={() => preorderPart(part.sku)}>
+                  <button type="button" className="hero-build-later" onClick={() => preorderPart(part)}>
                     {say('choice_later', 'Pre-order')}
                   </button>
                 ) : !available ? (

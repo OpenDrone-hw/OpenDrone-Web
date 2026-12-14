@@ -1,4 +1,4 @@
-import {Await, useLoaderData} from 'react-router';
+import {Await, useLoaderData, type ShouldRevalidateFunctionArgs} from 'react-router';
 import {Link} from '~/components/nav';
 import type {Route} from './+types/_index';
 import {
@@ -15,13 +15,13 @@ import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {HeroDroneStage} from '~/components/HeroDroneStage';
 import type {HeroLoadState} from '~/components/HeroDroneScene';
 import {HeroWordmark} from '~/components/HeroWordmark';
-import {HeroSizeSlider} from '~/components/HeroSizeSlider';
-import {DEFAULT_HERO_SIZE, MOBILE_HOME_QUERY, buildSizeFromSearch} from '~/lib/hero-airframes';
+import {HeroSizeSlider, useHeroSize} from '~/components/HeroSizeSlider';
+import {MOBILE_HOME_QUERY} from '~/lib/hero-airframes';
 import {HeroBuildGuide} from '~/components/HeroBuildGuide';
 import {HeroBuildChoice} from '~/components/HeroBuildChoice';
 import {HeroStackOffer} from '~/components/HeroStackOffer';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
-import {resolveHeroBuilds, type HeroBuild} from '~/lib/hero-build';
+import {resolveHeroBuilds, withBuildMotor, type HeroBuild} from '~/lib/hero-build';
 import {parseBuilds} from '~/lib/build-recommendations';
 import buildsJson from '../../content/builds.json';
 import {MobileHome} from '~/components/MobileHome';
@@ -60,6 +60,17 @@ type HomeFeaturedResult = {
 
 const BUILDS = parseBuilds(buildsJson);
 
+/** Both builds are already in the loader result. Changing size needs no catalog round trip. */
+export function shouldRevalidate({currentUrl, nextUrl, formAction, defaultShouldRevalidate}: ShouldRevalidateFunctionArgs) {
+  if (formAction || currentUrl.pathname !== nextUrl.pathname || currentUrl.search === nextUrl.search) return defaultShouldRevalidate;
+  const withoutBuild = (url: URL) => {
+    const params = new URLSearchParams(url.search);
+    params.delete('build');
+    return params.toString();
+  };
+  return withoutBuild(currentUrl) !== withoutBuild(nextUrl) && defaultShouldRevalidate;
+}
+
 export async function loader({request, context}: Route.LoaderArgs) {
   // UA hint picks the SSR layout so a phone gets the static MobileHome on
   // first paint instead of rendering the desktop 3D tree (and its
@@ -95,7 +106,10 @@ export async function loader({request, context}: Route.LoaderArgs) {
         // OpenStack is intentionally NOT here - it's just the FC + ESC bundled,
         // surfaced as a note on the showcase, not as a separate flagship slot.
         featured: [d.fc, d.esc, d.rx, d.motor, d.frame].filter(keep),
-        heroBuilds: resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env)),
+        heroBuilds: withBuildMotor(
+          resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env)),
+          new URL(request.url).searchParams.get('motor'),
+        ),
       };
     })
     .catch(() => ({featured: [], heroBuilds: []}));
@@ -184,19 +198,14 @@ function DesktopHome({
   const heroVarRef = useRef<HTMLDivElement | null>(null);
   // Which airframe the hero shows - 5-inch or 3-inch. Toggling swaps the
   // GLB trio loaded by HeroScene.
-  const [heroSize, setHeroSize] = useState<string>(DEFAULT_HERO_SIZE);
+  const [heroSize, setHeroSize] = useHeroSize();
   const [activePart, setActivePart] = useState<string | null>(null);
   // The new size's scene starts at its intro and never reports "no beat", so
   // the build card would keep the old size's highlighted part: clear it here.
   const changeHeroSize = useCallback((next: string) => {
     setHeroSize(next);
     setActivePart(null);
-  }, []);
-  // "See the full 3-inch build" from a product page: open on that size.
-  useEffect(() => {
-    const asked = buildSizeFromSearch(window.location.search);
-    if (asked) setHeroSize(asked);
-  }, []);
+  }, [setHeroSize]);
   const inspectPart = useRef<((id: string) => void) | null>(null);
   const [canInspect, setCanInspect] = useState(false);
   const handleSeeker = useCallback((seek: ((id: string) => void) | null) => {

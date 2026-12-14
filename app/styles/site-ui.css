@@ -1454,18 +1454,18 @@ a.hero-build-add { text-decoration: none; }
   :is(.home-mobile-build, .pdp-build) .hero-build-later { position: relative; z-index: 2; }
 }
 @media (max-width: 480px) {
-  .home-mobile-build .hero-build-buyrow .hero-build-add { padding: 4px 8px; }
-  .home-mobile-build .hero-build-add .btn-label { flex-wrap: wrap; justify-content: center; gap: 1px 6px; white-space: nowrap; }
-  .home-mobile-build .hero-build-total { margin-left: 0; }
+  :is(.home-mobile-build, .pdp-build) .hero-build-buyrow .hero-build-add { padding: 4px 8px; }
+  :is(.home-mobile-build, .pdp-build) .hero-build-add .btn-label { flex-wrap: wrap; justify-content: center; gap: 1px 6px; white-space: nowrap; }
+  :is(.home-mobile-build, .pdp-build) .hero-build-total { margin-left: 0; }
 }
 @media (max-width: 380px) {
   .home-mobile-build { margin-inline: -12px; }
-  .home-mobile-build .hero-build-part { gap: 4px; }
-  .home-mobile-build .hero-build-inspect { gap: 6px; }
+  :is(.home-mobile-build, .pdp-build) .hero-build-part { gap: 4px; }
+  :is(.home-mobile-build, .pdp-build) .hero-build-inspect { gap: 6px; }
   .home-mobile-build .hero-build-heading .info-hint-trigger { white-space: nowrap; }
 }
 @media (max-width: 350px) {
-  .home-mobile-build .hero-build-choice .hero-build-thumb { display: none; }
+  :is(.home-mobile-build, .pdp-build) .hero-build-choice .hero-build-thumb { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-build-guide { animation: none; }
