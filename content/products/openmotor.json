@@ -34,7 +34,7 @@
       },
       {
         "ref": "③",
-        "part": "Base: 9 × 9 mm M2 mount"
+        "part": "Base: 4 × M2 mount, 9 mm bolt circle"
       }
     ],
     "frameViewer": {
@@ -68,7 +68,7 @@
     ],
     [
       "Mount",
-      "9 × 9 mm, M2"
+      "4 × M2, 9 mm bolt circle"
     ],
     [
       "Weight",
@@ -255,7 +255,7 @@
         ],
         [
           "Mount",
-          "16 × 16 mm, M3"
+          "4 × M3, 16 mm bolt circle"
         ],
         [
           "Weight",

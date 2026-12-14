@@ -304,7 +304,7 @@ describe('openmotor 5-inch variant', () => {
       assert.ok(v.specs?.some(([k, val]) => k === key && val === null), key);
     }
     assert.ok(v.specs?.some(([k, val]) => k === 'Shaft' && val === 'M5'));
-    assert.ok(v.specs?.some(([k, val]) => k === 'Mount' && val === '16 × 16 mm, M3'));
+    assert.ok(v.specs?.some(([k, val]) => k === 'Mount' && val === '4 × M3, 16 mm bolt circle'));
     assert.equal(isPlaceholderSpec(content, '1604', 'KV'), false);
     assert.ok(!v.highlights.some(([k]) => k === 'KV'));
     assert.ok(!JSON.stringify(PRODUCT_CONTENT.openmotor).includes('22 × 7'));

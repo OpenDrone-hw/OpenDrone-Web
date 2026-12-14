@@ -102,9 +102,9 @@ const MOUNT_TEXT: Record<StackMount | MotorMount, string> = {
   '20x20': '20 × 20 mm',
   '25.5x25.5': '25.5 × 25.5 mm',
   '30.5x30.5': '30.5 × 30.5 mm',
-  '9x9': '9 × 9 mm',
-  '12x12': '12 × 12 mm',
-  '16x16': '16 × 16 mm',
+  '9x9': '9 mm bolt circle',
+  '12x12': '12 mm bolt circle',
+  '16x16': '16 mm bolt circle',
 };
 const BAND_TEXT: Record<Band, string> = {'2.4GHz': '2.4 GHz', '868MHz': '868 MHz', '915MHz': '915 MHz'};
 const SHAFT_TEXT: Record<PropShaft, string> = {'1.5mm': '1.5 mm (T-mount)', '5mm': '5 mm'};
