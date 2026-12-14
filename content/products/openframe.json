@@ -16,17 +16,17 @@
     "lead": ""
   },
   "whatIsThis": {
-    "intro": "A freestyle frame in T700 carbon, in two sizes: 3-inch (141 mm wheelbase) and 5-inch (226 mm). The stack mounts in the middle, the motors at the arm tips, and the camera in an aluminium mount at the front. TPU inserts slide into that mount and hold the camera; one insert for each common camera size is in the box. The 3-inch and 5-inch frames use the same insert size, so a camera and its insert move between them. A stiff frame vibrates less, which gives the flight controller a cleaner gyro signal. The 20 × 20 OpenFC Lite and OpenESC fit both sizes. The 30 × 30 versions fit the 5-inch frame only.",
+    "intro": "OpenFrame comes in two sizes. The 3″ frame has a 141 mm wheelbase and takes a 20 × 20 mm stack. The 5″ frame has a 226 mm wheelbase and comes with hardware for a 30.5 × 30.5 mm stack. Both use replaceable carbon arms and a pair of TPU inserts for the DJI O4 Pro camera.",
     "needs": [
-      "A flight controller and ESC stack bolted in the middle",
-      "Four motors and props at the arm tips",
-      "A receiver, camera and VTX",
-      "A LiPo and a battery strap",
-      "A radio and goggles on the ground"
+      "A flight controller and ESC stack",
+      "Four motors and props",
+      "A receiver, camera and video transmitter",
+      "A LiPo battery",
+      "A radio and goggles"
     ],
-    "fit": "Everything else bolts onto it.",
+    "fit": "Match the stack to the frame size.",
     "chain": "frame",
-    "hero": "T700 carbon. Holds the stack, motors and camera, and takes the crashes."
+    "hero": "T700 carbon with four individually replaceable arms."
   },
   "firmware": {
     "project": "-"
@@ -75,7 +75,7 @@
       },
       {
         "ref": "⑩",
-        "part": "TPU camera inserts for every camera size, arm boots, VTX mount and antenna mount: printed by Incutec, included",
+        "part": "TPU camera inserts, arm boots, bumper, VTX mount and antenna mount",
         "cost": "set"
       }
     ],
@@ -98,7 +98,7 @@
     },
     {
       "qty": "1×",
-      "item": "TPU parts set: camera inserts for every camera size, arm boots, VTX mount, antenna mount (printed by Incutec)"
+      "item": "TPU parts set with camera inserts, arm boots, bumper, VTX mount and antenna mount"
     },
     {
       "qty": "1×",
@@ -146,7 +146,11 @@
     ],
     [
       "Stack mount",
-      "30.5x30.5 M3, 20x20"
+      "30.5 × 30.5 mm M3 inserts"
+    ],
+    [
+      "Extra holes",
+      "20 × 20 mm, Ø3.1 mm. Separate hardware required."
     ],
     [
       "Motor mount",
@@ -161,8 +165,8 @@
       "20 mm max"
     ],
     [
-      "Cam inserts (TPU)",
-      "Analog, DJI, Walksnail, HDZero, all included"
+      "Camera inserts",
+      "One TPU pair for DJI O4 Pro"
     ],
     [
       "Material",
@@ -180,15 +184,15 @@
   "optionAxis": "Model",
   "variants": {
     "5\" Freestyle": {
-      "subtitle": "5\" freestyle, 226 mm, 6 mm arms, 30x30 / 20x20",
+      "subtitle": "5\" freestyle, 226 mm wheelbase, 6 mm arms",
       "highlights": [
         [
           "Wheelbase",
           "226 mm"
         ],
         [
-          "Stack mounts",
-          "30.5 or 20 mm"
+          "Stack hardware",
+          "30.5 mm M3"
         ]
       ],
       "frameViewer": {
@@ -298,15 +302,15 @@
       "repoUrl": "https://github.com/OpenDrone-hw/OpenFrame-5F"
     },
     "3\" Freestyle": {
-      "subtitle": "3\" freestyle, 141 mm, 4 mm arms, 25.5 / 20x20",
+      "subtitle": "3\" freestyle, 141 mm wheelbase, 4 mm arms",
       "highlights": [
         [
           "Wheelbase",
           "141 mm"
         ],
         [
-          "Stack mounts",
-          "25.5 or 20 mm"
+          "Stack hardware",
+          "20 mm M2"
         ]
       ],
       "specs": [
@@ -328,7 +332,11 @@
         ],
         [
           "Stack mount",
-          "25.5x25.5, 20x20, M2"
+          "20 × 20 mm M2 inserts"
+        ],
+        [
+          "Extra holes",
+          "25.5 × 25.5 mm, Ø2.1 mm"
         ],
         [
           "Motor mount",
@@ -385,7 +393,7 @@
         },
         {
           "ref": "⑩",
-          "part": "TPU camera inserts for every camera size, arm boots, VTX mount and antenna mount: printed by Incutec, included",
+          "part": "TPU camera inserts, arm boots, bumper, VTX mount, antenna mount and XT30 mount",
           "cost": "set"
         }
       ],

@@ -439,6 +439,14 @@ describe('spec sheet', () => {
     assert.equal(terseSpecValue('Mounting', '20 × 20 mm, 3.0 mm holes', box), '20x20, M2');
     assert.equal(terseSpecValue('Mounting', '20 × 20 mm, 3.0 mm holes'), '20x20');
   });
+  it('shows the mounting hardware requirement on both board spec sheets', () => {
+    for (const handle of ['openfc-lite', 'openesc']) {
+      const {columns, rows} = specSheet(PRODUCT_CONTENT[handle]!);
+      const fit = rows.find((row) => row.key === 'Frame fit');
+      assert.match(fit?.values[columns.indexOf('20×20')] ?? '', /5″ needs separate hardware/);
+      assert.equal(fit?.values[columns.indexOf('30×30')], 'OpenFrame 5″');
+    }
+  });
   it('puts one column per variant and drops rows with no value', () => {
     const sheet = specSheet({
       specs: [['Barometer', 'None'], ['Input', '3–8S LiPo'], ['IMU', 'BMI270'], ['KV', '2850']],

@@ -76,8 +76,31 @@ describe('findConflicts', () => {
     assert.equal(c.alt, 'OPENFC-LITE-2020');
   });
 
-  it('lets a 20x20 stack into the 5" frame', () => {
-    assert.deepEqual(findConflicts(['OPENFC-LITE-2020', 'OPENESC-2020', 'OPENFRAME-5'], 'BE'), []);
+  it('distinguishes the hole pattern from the mounting hardware in the 5" kit', () => {
+    const mini = ['OPENFC-LITE-2020', 'OPENESC-2020'];
+    assert.deepEqual(findConflicts([...mini, 'OPENFRAME-5'], 'BE'), []);
+    for (const locale of COMPAT_LOCALES) {
+      for (const boards of [[mini[0]], [mini[1]], mini, [...mini, mini[0]]]) {
+        const {issues} = cartCompatAlert(['OPENFRAME-5', ...boards], 'BE', locale);
+        assert.equal(issues.length, 1);
+        assert.match(issues[0].problem, /30[.,]5/);
+        assert.match(issues[0].fix, /20 × 20/);
+        assert.equal(issues[0].link.href, '/products/openframe?Model=5%22%20Freestyle#specs');
+      }
+      for (const cart of [mini, ['OPENFRAME-5'], ['OPENFRAME-3', ...mini], ['OPENFRAME-3', 'OPENFRAME-5', ...mini], ['OPENFRAME-5', 'OPENESC-3030', 'OPENFC-LITE-3030']]) {
+        assert.deepEqual(cartCompatAlert(cart, 'BE', locale).issues, []);
+      }
+    }
+  });
+
+  it('resolves a mixed stack toward the supplied hardware', () => {
+    for (const skus of [['OPENFC-LITE-3030', 'OPENESC-2020'], ['OPENFC-LITE-2020', 'OPENESC-3030']]) {
+      for (const locale of COMPAT_LOCALES) {
+        const {issues} = cartCompatAlert(['OPENFRAME-5', ...skus], 'BE', locale);
+        assert.equal(issues.length, 1);
+        assert.match(issues[0].fix, /30×30/);
+      }
+    }
   });
 
   it('flags a flight controller and ESC that do not stack', () => {

@@ -332,9 +332,21 @@ export const COMPAT_RULES: readonly CompatRule[] = [
   },
 ];
 
+/** The 5" plate has a second set of holes. Its kit supplies screws for the larger pattern. */
+export function needsMiniStackHardware(skus: readonly string[]): boolean {
+  return skus.includes('OPENFRAME-5') && !skus.includes('OPENFRAME-3') &&
+    (skus.includes('OPENFC-LITE-2020') || skus.includes('OPENESC-2020'));
+}
+
+export const MINI_STACK: Record<CompatLocale, Message & {label: string}> = {
+  en: {problem: 'The OpenFrame 5″ comes with screws for a 30.5 × 30.5 mm stack.', fix: 'A 20 × 20 mm stack needs separate mounting hardware.', label: 'Frame specs'},
+  nl: {problem: 'Bij de OpenFrame 5″ zitten schroeven voor een stack van 30,5 × 30,5 mm.', fix: 'Voor een stack van 20 × 20 mm heb je apart montagemateriaal nodig.', label: 'Specificaties van het frame'},
+  fr: {problem: 'Les vis de l’OpenFrame 5″ sont prévues pour un entraxe de 30,5 × 30,5 mm.', fix: 'Pour un entraxe de 20 × 20 mm, prévoyez des fixations séparées.', label: 'Dimensions du châssis'},
+};
+
 /** The alert's own words. */
 export const COMPAT_UI: Record<CompatLocale, {heading: string; note: string; swap: string; see: string}> = {
-  en: {heading: 'Check these parts work together', note: 'This is a heads-up only: you can still check out.', swap: 'Choose the {alt} instead.', see: 'See the {name}'},
-  nl: {heading: 'Controleer of deze onderdelen samenwerken', note: 'Dit is alleen een waarschuwing: je kunt gewoon afrekenen.', swap: 'Kies in plaats daarvan {alt}.', see: 'Bekijk {name}'},
-  fr: {heading: 'Vérifiez que ces pièces vont ensemble', note: 'Ceci n’est qu’un avertissement : vous pouvez quand même commander.', swap: 'Choisissez plutôt {alt}.', see: 'Voir {name}'},
+  en: {heading: 'Check these parts work together', note: 'You can still check out.', swap: 'Choose the {alt} instead.', see: 'See the {name}'},
+  nl: {heading: 'Controleer of deze onderdelen samenwerken', note: 'Je kunt gewoon afrekenen.', swap: 'Kies in plaats daarvan {alt}.', see: 'Bekijk {name}'},
+  fr: {heading: 'Vérifiez que ces pièces vont ensemble', note: 'Vous pouvez passer commande.', swap: 'Choisissez plutôt {alt}.', see: 'Voir {name}'},
 };

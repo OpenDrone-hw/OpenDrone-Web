@@ -11,6 +11,8 @@ import {
   COMPAT_PARTS,
   COMPAT_RULES,
   COMPAT_UI,
+  MINI_STACK,
+  needsMiniStackHardware,
   SUB_GHZ_BY_COUNTRY,
   type Band,
   type CompatLocale,
@@ -51,7 +53,9 @@ function swapFor(rule: CompatRule, sku: string, other: CompatPart | Band, asPart
   const candidates = Object.entries(ctx.catalog).filter(([candidate, p]) => {
     if (ctx.skus.includes(candidate) || p.kind !== part.kind || p.paused) return false;
     if ((asPartner ? rule.fits(other as CompatPart, p) : rule.fits(p, other)) !== true) return false;
-    return !conflicts({...ctx, skus: [...rest, candidate]}, false).some((c) => c.a === candidate || c.b === candidate);
+    const skus = [...rest, candidate];
+    if ((p.kind === 'fc' || p.kind === 'esc' || p.kind === 'frame') && needsMiniStackHardware(skus)) return false;
+    return !conflicts({...ctx, skus}, false).some((c) => c.a === candidate || c.b === candidate);
   });
   candidates.sort(([, x], [, y]) => likeness(y, part) - likeness(x, part));
   return candidates[0]?.[0] ?? null;
@@ -145,7 +149,13 @@ export function explainConflicts(conflicts: readonly CompatConflict[], locale: C
 
 /** The cart's alert for these SKUs and this ship-to country. */
 export function cartCompatAlert(skus: readonly string[], country: string | null, locale: CompatLocale): CompatAlert {
-  return explainConflicts(findConflicts(skus, country), locale);
+  const found = findConflicts(skus, country);
+  const alert = explainConflicts(found, locale);
+  if (needsMiniStackHardware(skus) && !found.some((c) => c.rule === 'stack-pair')) {
+    const {problem, fix, label} = MINI_STACK[locale];
+    alert.issues.push({key: 'mini-stack', problem, fix, link: {href: '/products/openframe?Model=5%22%20Freestyle#specs', label}});
+  }
+  return alert;
 }
 
 /** The same alert for a cart whose lines carry a `sku` (the Shopify cart on /cart, the app cart on /shop/cart). Never throws: a cart page must render without it. */
