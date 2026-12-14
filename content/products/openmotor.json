@@ -162,8 +162,8 @@
           "item": "Mounting screws, M2 × 6 mm"
         },
         {
-          "qty": "4×",
-          "item": "Mounting screws, M2 × 7 mm"
+          "qty": "2×",
+          "item": "Prop screws, M2 × 7 mm"
         }
       ],
       "bySecond": {
@@ -251,11 +251,11 @@
         ],
         [
           "Shaft",
-          null
+          "M5"
         ],
         [
           "Mount",
-          null
+          "16 × 16 mm, M3"
         ],
         [
           "Weight",

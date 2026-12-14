@@ -293,15 +293,17 @@ describe('hiddenWhileSoldOut', () => {
 });
 
 describe('openmotor 5-inch variant', () => {
-  it('names the 2306 stator, keeps the unconfirmed KV a placeholder and hides unevidenced rows', () => {
+  it('names the 2306 stator, keeps the unconfirmed KV a placeholder, shows the drawn shaft and mount and hides unevidenced rows', () => {
     const content = PRODUCT_CONTENT.openmotor;
     const v = content?.variants?.['2306'];
     assert.ok(content && v);
     assert.equal(isPlaceholderSpec(content, '2306', 'Stator'), false);
     assert.equal(isPlaceholderSpec(content, '2306', 'KV'), true);
-    for (const key of ['Weight', 'Max current', 'Max power', 'Shaft', 'Mount', 'Rated cells']) {
+    for (const key of ['Weight', 'Max current', 'Max power', 'Rated cells']) {
       assert.ok(v.specs?.some(([k, val]) => k === key && val === null), key);
     }
+    assert.ok(v.specs?.some(([k, val]) => k === 'Shaft' && val === 'M5'));
+    assert.ok(v.specs?.some(([k, val]) => k === 'Mount' && val === '16 × 16 mm, M3'));
     assert.equal(isPlaceholderSpec(content, '1604', 'KV'), false);
     assert.ok(!v.highlights.some(([k]) => k === 'KV'));
     assert.ok(!JSON.stringify(PRODUCT_CONTENT.openmotor).includes('22 × 7'));
