@@ -26,11 +26,11 @@ export function loader({request}: Route.LoaderArgs) {
       if (summary?.product !== handle) return [];
       return [{id, title: summary.title, tier: summary.tier}];
     }),
-  }));
+  })).filter((group) => group.graphs.length);
   const card = id && publishedCard(index, id);
   const product = card && groups.find((p) => p.graphs.some((g) => g.id === id));
   const result = card && product
-    ? {card, product, run: index.runs[card.summary.runId]!}
+    ? {card, product, run: index.runs[card.summary.runId]!, built: index.built}
     : null;
   const missing = id !== null && !result;
   return data({groups, result, missing}, {status: missing ? 404 : 200});
@@ -76,12 +76,15 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
               <details>
                 <summary>Setup and source</summary>
                 {card.holdNote && <p>{card.fig.reduction}</p>}
-                {result.run.table?.map(([label, value]) => <p key={label}><b>{label}</b> {value}</p>)}
+                {result.run.table?.length
+                  ? result.run.table.map(([label, value]) => <p key={label}><b>{label}</b> {value}</p>)
+                  : result.run.setup.map((line) => <p key={line}>{line}</p>)}
                 {card.fig.cite && <p className="testing-cite">{card.fig.cite}</p>}
+                <p>Figure exported <time dateTime={result.built}>{result.built}</time></p>
               </details>
               <a className="testing-card-link" download href={`/testing/fig/${card.id}.json`}>Download figure data (JSON)</a>
               <a className="testing-card-link" href={`/testing-explorer/index.html#/analyse/${card.id}`}>Explore raw recordings</a>
-              <p>Large download.{card.holdNote && ' The explorer uses a different window for throttle holds.'}</p>
+              <p>Large download. The explorer can use different units, bins and time windows. Use the JSON for the values in this figure.</p>
             </div>
           </div>
         </article>

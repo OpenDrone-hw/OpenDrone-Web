@@ -1,13 +1,13 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {holdNote, publishedCard} from './data.server.ts';
 import {decimateSeries} from './decimate.ts';
 import {buildGeometry, placeLabels} from './geometry.ts';
 import {alignSeries, figureDomains, fmtTickSet, niceTicks, unitLabel} from './scale.ts';
 import {matchesSelection, normalizeTier, pickFeatured, summarize} from './select.ts';
 import {numberFigures} from './layout.ts';
 import type {Fig, TestingIndex} from './types.ts';
-import {publishedCard} from './data.server.ts';
 
 // Run with:
 //   node --experimental-strip-types --test app/lib/testing/testing.test.ts
@@ -18,7 +18,8 @@ const fig = (id: string) => JSON.parse(fs.readFileSync(new URL(`fig/${id}.json`,
 
 describe('published figures', () => {
   it('never reads an unlisted graph or mixes up a result and its source', () => {
-    const id = 'openmotor-thrust-vs-rpm';
+    const id = 'openesc-die-temp-ramp';
+    assert.ok(publishedCard(index, id, fig));
     for (const hidden of ['not-released', 'toString', '../other']) {
       assert.equal(publishedCard(index, hidden, () => assert.fail('unlisted file read')), null);
     }
@@ -26,13 +27,27 @@ describe('published figures', () => {
     assert.equal(publishedCard(index, id, () => ({...fig(id), finding: 'old result'})), null);
     assert.equal(publishedCard(index, id, () => fig('openmotor-hold-rpm')), null);
     assert.equal(publishedCard(index, id, () => ({...fig(id), runId: 'other'})), null);
+    assert.equal(publishedCard(index, id, () => ({...fig(id), tier: '30x30'})), null);
+    assert.equal(publishedCard(index, id, () => ({...fig(id), caveats: []})), null);
+    assert.equal(publishedCard(index, id, () => ({...fig(id), cite: ''})), null);
+    assert.equal(publishedCard({...index, products: []}, id, fig), null);
   });
 
-  it('keeps the run state, time window and source beside each thinned graph', () => {
+  it('holds draft runs and disputed captions back from cards and graph links', () => {
+    const draft = Object.keys(index.figures).filter((id) =>
+      index.runs[index.figures[id]!.runId]!.setup.some((s) => s.startsWith('Run state: draft')),
+    );
+    for (const id of [...draft, 'openesc-30-four-motors', 'openfc-lite-flight-die-temp']) {
+      assert.equal(publishedCard(index, id, () => assert.fail('withheld file read')), null);
+    }
+    assert.deepEqual(publishedCard(index, 'openesc-die-temp-ramp', fig)!.gaps, ['Continuous current rating']);
+  });
+
+  it('keeps the method, limits and source beside each released graph', () => {
     for (const id of Object.keys(index.figures)) {
       const raw = fig(id);
-      const card = publishedCard(index, id, fig)!;
-      assert.equal(card.state, index.runs[raw.runId]!.setup.find((s) => s.startsWith('Run state:')) ?? null);
+      const card = publishedCard(index, id, fig);
+      if (!card) continue;
       assert.equal(card.fig.reduction, raw.reduction);
       assert.equal(card.fig.cite, raw.cite);
       assert.deepEqual(card.fig.holds, raw.holds);
@@ -41,12 +56,29 @@ describe('published figures', () => {
   });
 
   it('distinguishes fixed-window medians, mixed sample counts and settled holds', () => {
-    const fixed = publishedCard(index, 'openmotor-thrust-vs-rpm', fig)!;
-    assert.match(fixed.holdNote!, /400 readings from its final 2 s/);
-    const mixed = publishedCard(index, 'openmotor-hold-pack-voltage', fig)!;
-    assert.match(mixed.holdNote!, /final 2 s/);
-    assert.doesNotMatch(mixed.holdNote!, /400 readings/);
+    assert.match(holdNote(fig('openmotor-thrust-vs-rpm'))!, /400 readings from its final 2 s/);
+    const mixed = holdNote(fig('openmotor-hold-pack-voltage'))!;
+    assert.match(mixed, /final 2 s/);
+    assert.doesNotMatch(mixed, /400 readings/);
     assert.equal(publishedCard(index, 'openesc-shunt-vs-clamp', fig)!.holdNote, null);
+  });
+
+  it('draws the reported quartiles on binned traces and keeps them paired when thinned', () => {
+    const card = publishedCard(index, 'openrx-lq-vs-distance', fig)!;
+    const raw = card.fig.series[0]!;
+    assert.equal(buildGeometry(card.fig, {w: 340, h: 270}).series[0]!.bars.length, raw.x.length);
+    const small = decimateSeries(raw, 12);
+    assert.ok(small.x.length < raw.x.length);
+    assert.deepEqual(small.lo, small.x.map((x) => raw.lo![raw.x.indexOf(x)]));
+    assert.deepEqual(small.hi, small.x.map((x) => raw.hi![raw.x.indexOf(x)]));
+  });
+
+  it('keeps adjacent event numbers clear of the data and one another on a phone', () => {
+    const card = publishedCard(index, 'openesc-die-temp-ramp', fig)!;
+    const {lines, plot} = buildGeometry(card.fig, {w: 340, h: 270, narrow: true, compact: true});
+    assert.ok(lines[0]!.x < lines[1]!.x);
+    assert.ok(lines[0]!.y + 16 <= lines[1]!.y);
+    assert.ok(lines[1]!.y + 8 < plot.y0);
   });
 
   it('every figure has a setup chip and its run is known', () => {

@@ -110,8 +110,14 @@ export function StaticFigure({
               strokeLinecap="round"
             />
           ) : null}
-          {s.bars.filter(([, lo, hi]) => Math.abs(hi - lo) > 3).map(([x, lo, hi], i) => (
-            <path key={`b${i}`} d={`M${x} ${lo}V${hi}M${x - 3} ${lo}H${x + 3}M${x - 3} ${hi}H${x + 3}`} strokeWidth={1} strokeOpacity={0.9} />
+          {s.bars.map(([x, lo, hi]) => (
+            <path
+              key={x}
+              d={s.kind === 'hold'
+                ? `M${x} ${lo}V${hi}M${x - 3} ${lo}H${x + 3}M${x - 3} ${hi}H${x + 3}`
+                : `M${x} ${lo}V${hi}`}
+              strokeOpacity={s.kind === 'hold' ? 0.9 : 0.65}
+            />
           ))}
           {s.kind === 'frames' ? (
             <g clipPath={`url(#${clip}-plot)`} fill={colorOf(s)} fillOpacity={0.4} stroke="none">
@@ -132,11 +138,11 @@ export function StaticFigure({
         </g>
       ))}
       {g.fit ? <path d={g.fit} clipPath={`url(#${clip}-plot)`} fill="none" stroke={ink} strokeWidth={1.75} strokeDasharray="7 4" /> : null}
-      {g.lines.map((l, li) => (
-        <g key={`ml${li}`}>
-          <line x1={l.x} x2={l.x} y1={g.plot.y1} y2={g.plot.y0} stroke={ink} strokeOpacity={0.5} strokeWidth={1} strokeDasharray="3 3" />
-          <circle cx={l.x} cy={g.plot.y0 + 9} r={7.5} fill={surface} stroke={ink} strokeWidth={1} />
-          <text x={l.x} y={g.plot.y0 + 13} textAnchor="middle" fontSize={11} fontWeight={500} fill={ink}>
+      {g.lines.map((l) => (
+        <g key={l.text}>
+          <line x1={l.x} x2={l.x} y1={g.plot.y1} y2={l.y + 8} stroke={ink} strokeOpacity={0.5} strokeWidth={1} strokeDasharray="3 3" />
+          <circle cx={l.x} cy={l.y} r={7.5} fill={surface} stroke={ink} strokeWidth={1} />
+          <text x={l.x} y={l.y + 4} textAnchor="middle" fontSize={11} fontWeight={500} fill={ink}>
             {l.text}
           </text>
         </g>

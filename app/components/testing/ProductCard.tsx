@@ -7,12 +7,16 @@ import '~/styles/routes/testing.css';
 
 /** Put the calculation beside the finding, including the time window for holds. */
 export function Finding({card}: {card: CardData}) {
-  const {fig, summary, state} = card;
+  const {fig, summary} = card;
   return (
     <div className="testing-card-finding">
       <p>{summary.finding}</p>
-      {(card.holdNote || fig.reduction) && <p>{card.holdNote ?? fig.reduction}</p>}
-      {state && <p>{state}</p>}
+      <p>{fig.chip}</p>
+      <p>
+        {card.holdNote ?? fig.reduction?.replace('; the band is', '. Bars show')}
+        {card.thinned && ' The plot keeps the low and high readings in each interval.'}
+      </p>
+      {card.gaps?.map((gap) => <p key={gap}>{gap} remains unverified.</p>)}
     </div>
   );
 }

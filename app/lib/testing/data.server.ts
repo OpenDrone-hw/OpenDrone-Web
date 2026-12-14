@@ -5,8 +5,7 @@ import type {Fig, TestingIndex} from './types.ts';
 /**
  * Reads the files `npm run sync:testing` wrote to `public/testing/`. Only a
  * route loader imports this: the `.server` suffix keeps it, and the figure data
- * it bundles, out of the browser build. The browser fetches single figures from
- * `/testing/fig/<id>.json` instead.
+ * it bundles, out of the browser build.
  */
 
 const FILES: Record<string, {default: unknown}> = import.meta.env
@@ -28,20 +27,35 @@ function getFigure(id: string): Fig | undefined {
   return load<Fig>(`fig/${id}.json`);
 }
 
-/** Read the released index first. Never combine a new finding with an older figure. */
+// These captions disagree with the accompanying traces. Keep the original
+// exports intact until the graph owners correct and republish them.
+const withheld = new Set([
+  'openesc-30-four-motors', // A binned ratio is described as applying to every sample.
+  'openfc-lite-flight-die-temp', // Flight maxima are described as the entire temperature range.
+]);
+
+/** Match both parts of the release. A published view can still use a draft run. */
 export function releasedFigure(index: TestingIndex, id: string, read = getFigure) {
-  if (!Object.hasOwn(index.figures, id)) return null;
+  if (!Object.hasOwn(index.figures, id) || withheld.has(id)) return null;
   const summary = index.figures[id]!;
+  const product = index.products.find((p) => p.handle === summary.product && p.figures.includes(id));
   const run = index.runs[summary.runId];
+  if (!product || !run?.setup?.length || run.chip !== summary.chip) return null;
+  for (const line of run.setup) {
+    const state = /^\s*Run state:\s*(.*)/i.exec(line);
+    if (state && !/^validated\.?$/i.test(state[1]!.trim())) return null;
+  }
   const fig = read(id);
-  if (!run || !fig || fig.id !== id || fig.runId !== summary.runId ||
+  if (!fig?.series?.length || !fig.cite || !fig.reduction || fig.id !== id || fig.runId !== summary.runId ||
+    fig.product !== summary.product || fig.tier !== summary.tier ||
+    fig.chip !== summary.chip || fig.caveats?.length !== summary.caveats ||
     fig.title !== summary.title || fig.finding !== summary.finding) return null;
-  return {summary, run, fig};
+  return {summary, run, fig, product};
 }
 
 /** Stand holds have an explicit time window in the exporter's series suffix.
  * The bench's settled-window reduction also produces holds, without this suffix. */
-function holdNote(fig: Fig) {
+export function holdNote(fig: Fig) {
   const count = fig.holds?.[0]?.n;
   if (!count) return null;
   const series = fig.series.filter((s) => s.kind === 'hold');
@@ -55,14 +69,16 @@ function holdNote(fig: Fig) {
 export function publishedCard(index: TestingIndex, id: string, read = getFigure) {
   const released = releasedFigure(index, id, read);
   if (!released) return null;
-  const {summary, run, fig} = released;
+  const {summary, run, fig, product} = released;
+  const preview = previewFigure(fig, 160);
   return {
     id,
     summary,
     date: run.date,
     holdNote: holdNote(fig),
-    state: run.setup.find((line) => line.startsWith('Run state:')) ?? null,
-    fig: previewFigure(fig, 160),
+    gaps: product.coverage?.gaps,
+    thinned: preview.series.some((s, i) => s.x.length < fig.series[i]!.x.length),
+    fig: preview,
   };
 }
 export type ProductCard = NonNullable<ReturnType<typeof publishedCard>>;

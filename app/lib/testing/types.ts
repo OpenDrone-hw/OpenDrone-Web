@@ -22,7 +22,7 @@ export type FigSeries = {
   /** `null` is a missing reading and is never interpolated. */
   x: Array<number | null>;
   y: Array<number | null>;
-  /** Hold series only: 25th and 75th percentile of the last 2 s. */
+  /** 25th and 75th percentiles within each hold or bin. */
   lo?: Array<number | null>;
   hi?: Array<number | null>;
 };
