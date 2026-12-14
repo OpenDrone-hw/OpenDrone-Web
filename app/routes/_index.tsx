@@ -331,6 +331,11 @@ function DesktopHome({
   }, []);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setSplashSettled(true);
+      setHeaderIn(true);
+      return;
+    }
     // Minimum splash duration - wordmark always gets this long to read.
     const minT = window.setTimeout(() => setMinWaitElapsed(true), 600);
     // Safety cap - if the 3D scene never reports ready (failed fetch,
@@ -772,7 +777,7 @@ function DesktopHome({
           {/* Drag-to-view hint - appears a few seconds in if the visitor hasn't
             touched the drone yet, dismissed on first drag/scroll. */}
           <div
-            className={`hero-drag-hint${showDragHint ? ' is-visible' : ''}`}
+            className={`hero-drag-hint${showDragHint && canInspect ? ' is-visible' : ''}`}
             aria-hidden="true"
           >
             <svg
@@ -794,7 +799,7 @@ function DesktopHome({
             drag hint's lifecycle (fades in a few seconds in, dismissed on the
             first drag/scroll). */}
           <div
-            className={`hero-scroll-hint${showDragHint ? ' is-visible' : ''}`}
+            className={`hero-scroll-hint${showDragHint && canInspect ? ' is-visible' : ''}`}
             aria-hidden="true"
           >
             <Txt id="home.scroll_hint" />

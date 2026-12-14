@@ -260,7 +260,20 @@
     font-size: 0.7rem
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .homepage :is(.hero-github, .hero-buy).is-visible {
+    animation-delay: 0.5s;
+  }
+  .homepage :is(.hero-github, .hero-buy).is-visible:focus-within {
+    animation: none;
+    transform: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .hero-wordmark {
+    transform: none !important;
+    transition: none;
+  }
   .hero-load-overflow {
     animation: none;
     opacity: 1
@@ -277,6 +290,60 @@
 }
 .hero-scroll-hint svg {
   color: var(--color-gold)
+}
+/* Frame the camera in the space beside the parts list. The canvas and
+   gesture surface stay full size. The featured part swings out to the left. */
+.homepage {
+  --hp-width: min(100vw - var(--rail-gutter) - 400px, 50vw + 320px);
+  --hp-height: min(100svh - 260px, var(--hp-width) * .59);
+  --hp-mid: calc(var(--hp-width) / 2);
+}
+.hp-framing {
+  position: absolute;
+  visibility: hidden;
+  width: var(--hp-width);
+  height: var(--hp-height);
+  top: calc(50% - var(--hp-height) * .425);
+}
+.homepage .hero-drag-hint {
+  top: calc(50% + var(--hp-height) * .4);
+  left: var(--hp-mid);
+  white-space: nowrap;
+}
+.homepage:has(.hero-build-guide) .hp-stage .hp-copy {
+  top: calc(var(--header-height) + 3rem);
+}
+@media (max-width: 1023px) {
+  .homepage { --hp-width: calc(100vw - 394px); }
+  .homepage .hero-size-slider { margin-top: 24px; }
+}
+@media (max-width: 1120px) {
+  .homepage .hero-scroll-hint { left: var(--hp-mid); bottom: 115px; }
+  .homepage .hero-drag-hint { top: auto; bottom: 158px; }
+}
+@media (max-width: 1120px) and (max-height: 610px) {
+  .homepage .hero-scroll-hint { display: none; }
+  .homepage .hero-drag-hint { bottom: 115px; }
+}
+@media (orientation: portrait) and (min-height: 920px) {
+  .homepage {
+    --hp-width: 100vw;
+    --hp-height: min(100svh - 656px, 59vw);
+    --hp-mid: calc((100% - 394px) / 2);
+  }
+  .hp-framing { top: 184px; }
+  .homepage .hero-drag-hint { top: auto; bottom: 335px; }
+  .homepage .hero-scroll-hint { left: var(--hp-mid); bottom: 278px; }
+  .homepage:has(.hero-build-guide) .hp-stage .hp-copy {
+    inset: auto auto 205px 24px;
+    width: calc(100% - 458px);
+  }
+}
+@media (min-width: 1024px) {
+  .homepage .hp-rail {
+    --hero-brand-right: calc((100% - var(--rail-width)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem + 64px);
+    --hp-rail-w: min(27.5rem, var(--hp-width) - var(--hero-brand-right) - 3rem);
+  }
 }
 .hp-still {
   position: absolute;

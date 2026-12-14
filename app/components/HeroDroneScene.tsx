@@ -11,7 +11,7 @@
  * writes. Structure (which parts form a beat, the teardown choreography) is
  * still in code here; see that file's _status field.
  */
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
 import {ModelLoader as GLTFLoader} from '~/lib/model-loader';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -149,16 +149,24 @@ export function HeroDroneScene({
   onSeeker,
 }: HeroDroneSceneProps) {
   const host = useRef<HTMLDivElement>(null);
+  const framing = useRef<HTMLDivElement>(null);
   const snapshot = useRef<HTMLCanvasElement>(null);
   const snapshotFade = useRef<Animation | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const el = host.current;
+    const viewBox = framing.current;
     if (!el) return;
     let disposed = false;
     let capture: (() => void) | null = null;
-    setError(null);
+    const showStill = () => {
+      if (disposed) return;
+      capture = null;
+      onBeats?.([]);
+      onBeat?.(null, -1);
+      onBuilding?.(false);
+      onReady?.(false);
+    };
     onBuilding?.(true);
     const cleanup: Array<() => void> = [];
     const controller = new AbortController();
@@ -207,6 +215,9 @@ export function HeroDroneScene({
         renderer.domElement.remove();
       });
 
+      renderer.domElement.addEventListener('webglcontextlost', showStill);
+      cleanup.push(() => renderer.domElement.removeEventListener('webglcontextlost', showStill));
+
       const scene = new THREE.Scene();
       const pmrem = new THREE.PMREMGenerator(renderer);
       const room = new RoomEnvironment();
@@ -231,16 +242,20 @@ export function HeroDroneScene({
         const w = Math.round(el.clientWidth);
         const h = Math.round(el.clientHeight);
         if (!w || !h) return;
-        const key = `${w}x${h}@${dpr}`;
+        const fw = viewBox?.offsetWidth || w;
+        const fh = viewBox?.offsetHeight || h;
+        const top = viewBox?.offsetTop ?? 0;
+        const key = `${w}x${h}@${dpr}/${fw}/${fh}/${top}`;
         if (key === sizedTo) return;
         sizedTo = key;
         renderer.setPixelRatio(dpr);
         renderer.setSize(w, h, true);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        // Keep the entire canvas available for dragging and ray picking.
+        camera.setViewOffset(fw, fh, 0, -top, w, h);
       };
       const resizeObserver = new ResizeObserver(() => { needsResize = true; });
       resizeObserver.observe(el);
+      if (viewBox) resizeObserver.observe(viewBox);
       cleanup.push(() => resizeObserver.disconnect());
 
       const aim = (l: THREE.DirectionalLight, az: number, elv: number) => {
@@ -1607,20 +1622,6 @@ export function HeroDroneScene({
       cleanup.push(() => document.removeEventListener('keydown', onDocKey));
 
       /* ------------------------------------------------------------- loop */
-      // A GPU reset or a backgrounded mobile tab kills the context. Without
-      // this the hero is permanently blank with no signal.
-      const onLost = (ev: Event) => {
-        ev.preventDefault();
-        setError('graphics context lost, reloading the view');
-      };
-      const onRestored = () => setError(null);
-      renderer.domElement.addEventListener('webglcontextlost', onLost);
-      renderer.domElement.addEventListener('webglcontextrestored', onRestored);
-      cleanup.push(() => {
-        renderer.domElement.removeEventListener('webglcontextlost', onLost);
-        renderer.domElement.removeEventListener('webglcontextrestored', onRestored);
-      });
-
       const clock = new THREE.Clock();
       let lastBeat = -1;
       let lastDimBeat = -1;
@@ -1888,13 +1889,14 @@ export function HeroDroneScene({
         batches?.update();
 
         renderer.render(scene, camera);
+        loopErrors = 0;
        } catch (err) {
         // One throw in here would otherwise repeat 60 times a second forever
         // with nothing visible to the reader.
         if (loopErrors++ < 3) console.error('[hero] render loop:', err);
         if (loopErrors === 3) {
           renderer.setAnimationLoop(null);
-          setError('animation stopped');
+          showStill();
         }
        }
       };
@@ -1985,16 +1987,13 @@ export function HeroDroneScene({
     })().catch((e: unknown) => {
       if (disposed) return;
       console.error('[hero]', e);
-      setError(e instanceof Error ? e.message : String(e));
-      onBuilding?.(false);
-      // Always release the splash, or a 404 leaves the page reading LOADING
-      // forever behind a dim layer.
-      onReady?.(false);
+      showStill();
     });
 
     return () => {
-      capture?.();
       disposed = true;
+      // A crossfade is optional. Cleanup still has to run if drawing fails.
+      try { capture?.(); } catch { /* No outgoing frame. */ }
       for (const fn of cleanup.reverse()) fn();
       // Belt and braces: if an in-flight instance still managed to append, do
       // not leave a dead canvas stacked over the live one.
@@ -2008,11 +2007,7 @@ export function HeroDroneScene({
     // no semantics and is not a tab stop.
     <>
     <div ref={host} aria-hidden="true" style={{position: 'absolute', inset: 0}}>
-      {error ? (
-        <div style={{position: 'absolute', left: 16, bottom: 16, color: '#ff8574', font: '12px ui-monospace'}}>
-          hero: {error}
-        </div>
-      ) : null}
+      <div ref={framing} className="hp-framing" />
     </div>
     <canvas ref={snapshot} data-hero-snapshot="" width={0} height={0} aria-hidden="true" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 1, display: 'none'}} />
     </>
