@@ -78,7 +78,7 @@ describe('links to the flasher', () => {
     '../routes/products.$handle.tsx',
     '../routes/guides._index.tsx',
     '../routes/guides.$family.$step.tsx',
-    '../routes/[llms.txt].tsx',
+    './llms-feed.ts',
     './guides.ts',
   ];
 

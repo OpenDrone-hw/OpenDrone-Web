@@ -19,7 +19,7 @@
 import {useCallback, useState} from 'react';
 import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/guides.flash';
-import {buildBreadcrumbJsonLd, buildSeoMeta} from '~/lib/seo';
+import {buildBreadcrumbJsonLd, buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {ESC_FIRMWARE, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
@@ -31,6 +31,8 @@ export const meta: Route.MetaFunction = () =>
   buildSeoMeta({
     title: 'Update firmware',
     description: 'The checked Betaflight file for the OpenFC Lite 30×30 and 20×20, and how to change the AM32 settings of an OpenESC.',
+    // One canonical for every ?board= view of the page.
+    canonical: `${SITE_ORIGIN}/guides/flash`,
   });
 
 type Board = {

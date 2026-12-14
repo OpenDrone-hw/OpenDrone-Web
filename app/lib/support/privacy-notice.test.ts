@@ -16,7 +16,7 @@ import {scrubForPublic} from './scrubber.ts';
  * pins the corrected wording against the two content sources
  * (`content/copy/chrome.json`, `content/copy/support.json`) and the code
  * fallbacks that render when a copy id is somehow missing (`ChatFpvWidget.tsx`,
- * `AskChatFPV.tsx`, `[llms.txt].tsx`), so the three can never drift back
+ * `AskChatFPV.tsx`, `llms-feed.ts`), so the three can never drift back
  * apart, and against `scrubForPublic` itself, so a future change to the
  * scrubber's coverage would fail this test rather than silently make the
  * copy wrong again.
@@ -76,17 +76,17 @@ describe('ChatFPV privacy notice: no claim beyond what scrubbing actually does',
 });
 
 describe('ChatFPV privacy notice: single source, no silent drift', () => {
-  it('ChatFpvWidget.tsx and [llms.txt].tsx fall back to the exact chrome.json widget notice', () => {
+  it('ChatFpvWidget.tsx and llms-feed.ts fall back to the exact chrome.json widget notice', () => {
     const widget = fs.readFileSync(new URL('../../components/ChatFpvWidget.tsx', import.meta.url), 'utf8');
-    const llms = fs.readFileSync(new URL('../../routes/[llms.txt].tsx', import.meta.url), 'utf8');
+    const llms = fs.readFileSync(new URL('../llms-feed.ts', import.meta.url), 'utf8');
     assert.ok(widget.includes(WIDGET_NOTICE), 'ChatFpvWidget.tsx PRIVACY_NOTICE_FALLBACK must match chrome.json chatfpv_widget_privacy_notice');
-    assert.ok(llms.includes(WIDGET_NOTICE), '[llms.txt].tsx widget fallback must match chrome.json chatfpv_widget_privacy_notice');
+    assert.ok(llms.includes(WIDGET_NOTICE), 'llms-feed.ts widget fallback must match chrome.json chatfpv_widget_privacy_notice');
   });
 
-  it('AskChatFPV.tsx and [llms.txt].tsx fall back to the exact support.json ask notice', () => {
+  it('AskChatFPV.tsx and llms-feed.ts fall back to the exact support.json ask notice', () => {
     const ask = fs.readFileSync(new URL('../../components/support/AskChatFPV.tsx', import.meta.url), 'utf8');
-    const llms = fs.readFileSync(new URL('../../routes/[llms.txt].tsx', import.meta.url), 'utf8');
+    const llms = fs.readFileSync(new URL('../llms-feed.ts', import.meta.url), 'utf8');
     assert.ok(ask.includes(ASK_NOTICE), 'AskChatFPV.tsx fallback must match support.json ask_privacy_notice');
-    assert.ok(llms.includes(ASK_NOTICE), '[llms.txt].tsx support fallback must match support.json ask_privacy_notice');
+    assert.ok(llms.includes(ASK_NOTICE), 'llms-feed.ts support fallback must match support.json ask_privacy_notice');
   });
 });
