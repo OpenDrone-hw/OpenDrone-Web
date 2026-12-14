@@ -208,6 +208,7 @@ export function CountryPicker({
         }}
       >
         <span className="country-picker-value">{variant === 'header' ? pill : fieldText}</span>
+        {variant === 'header' && !current ? <span className="country-picker-short">Country</span> : null}
         <svg width="8" height="8" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <path d="M2 3.5 5 6.5 8 3.5" />
         </svg>
