@@ -38,15 +38,21 @@ describe('noticeFor (when the location notice shows)', () => {
 });
 
 describe('noticeText', () => {
-  it('names the country and its full line, duties note included', () => {
-    assert.equal(noticeText('BE', 'en'), 'Shipping to Belgium: In stock in Belgium, ships within a week.');
+  it('names the destination without inferring stock or pre-orders', () => {
+    assert.equal(noticeText('BE', 'en'), 'Shipping to Belgium.');
+    assert.equal(noticeText('JP', 'en'), 'Shipping to Japan.');
+    assert.equal(noticeText('US', 'en', true), 'Shipping to United States.');
     assert.equal(
       noticeText('GB', 'en'),
-      'Shipping to United Kingdom: Pre-order, ships March 2027. Import VAT and duties: paid by you on delivery, unless collected at checkout.',
+      'Shipping to United Kingdom. Import VAT and duties: paid by you on delivery, unless collected at checkout.',
     );
-    assert.equal(noticeText('JP', 'en'), 'Shipping to Japan: Pre-order, ships March 2027.');
-    assert.equal(noticeText('US', 'en'), 'Shipping to United States: Not shipping to the US yet.');
-    assert.equal(noticeText('US', 'en', true), 'Shipping to United States: Pre-order, ships March 2027.');
+    assert.equal(noticeText('GB', 'en', true, true), 'Shipping to United Kingdom.');
+  });
+  it('makes no shipping announcement for a blocked or unserved country', () => {
+    assert.equal(noticeText('US', 'en', false), null);
+    assert.equal(noticeText('PR', 'en'), null);
+    assert.equal(noticeText('RU', 'en', true), null);
+    assert.equal(noticeText('RU', 'en', true, true), null);
   });
   it('on a cart with lines names only the destination, never the region stock line', () => {
     assert.equal(noticeText('DE', 'en', false, true), 'Shipping to Germany.');
@@ -56,7 +62,7 @@ describe('noticeText', () => {
   });
   it('has copy in every locale', () => {
     for (const locale of ['en', 'nl', 'fr'] as const) {
-      assert.match(GEO_NOTICE_COPY[locale].line, /\{country\}.*\{line\}/);
+      assert.match(GEO_NOTICE_COPY[locale].destination, /\{country\}/);
       assert.ok(GEO_NOTICE_COPY[locale].dismiss);
       assert.ok(noticeText('DE', locale));
     }
@@ -107,7 +113,13 @@ describe('wiring', () => {
     assert.doesNotMatch(src, /autoFocus/);
     assert.equal(src.match(/\.focus\(/g)?.length, 2);
     assert.match(src, /function restoreFocus\(/);
-    assert.match(src, /\[current, cartCountry, locale, usOpen\]/);
+    assert.match(src, /\[current, cartCountry, locale, usOpen, onMarkets\]/);
+  });
+  it('lets the markets page announce its own destination once', () => {
+    const src = read('../components/LocationNotice.tsx');
+    assert.match(src, /useMatch\(MARKETS_PATH\)/);
+    assert.match(src, /if \(onMarkets\) return null;/);
+    assert.match(read('../routes/markets.tsx'), /className="markets-lead" role="status"/);
   });
   it('dismissing hands focus back (the trigger, else main), never to body; no double announce with the cart alert', () => {
     const src = read('../components/LocationNotice.tsx');

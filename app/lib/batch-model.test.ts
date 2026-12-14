@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {describe, it} from 'node:test';
-import {bySku, catalogHasPreorders, withoutBuyNow, type Catalog} from './catalog.ts';
+import {bySku, catalogHasPreorders, toCards, withoutBuyNow, type Catalog} from './catalog.ts';
 import {applyCampaign, parseCampaignConfig, type CampaignConfig} from './preorder-campaign.ts';
 import {mapShopifyCatalog} from './shopify-storefront.ts';
 import {choiceCatalogData, CHOICE_IDS, CHOICE_POLICY} from './batch-choice-fixture.ts';
 import {regionFor} from './region.ts';
 import {paidBatchMessage} from './shopify-cart-action.ts';
-import {geoBarText, type GeoAvailabilityRegion} from './geo-availability.ts';
+import {barOffers, geoBarText, type GeoAvailabilityRegion} from './geo-availability.ts';
 import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 /**
@@ -59,19 +59,38 @@ describe('batch model: offers follow region.lanes', () => {
 });
 
 describe('batch model: the ordinary shop names no batch', () => {
-  it('the bar reads stock, never a pre-order or a batch month, in every region and locale', () => {
+  it('the bar names no pre-order or batch month for a stock-only catalog', () => {
     for (const locale of ['en', 'nl', 'fr'] as const) {
       for (const region of ['eu', 'import', 'intl', 'us', 'fallback'] as GeoAvailabilityRegion[]) {
         for (const short of [false, true]) {
-          const text = geoBarText(region, locale, short, true);
+          const text = geoBarText(region, locale, short, 'stock');
           assert.ok(text.length > 0);
           assert.doesNotMatch(text, /pre-?order|précommande|2027|march|maart|mars|batch/i, `${locale} ${region} ${short}`);
         }
       }
     }
   });
-  it('the bar keeps the current lines while anything is pre-order', () => {
-    assert.match(geoBarText('intl', 'en', false), /Pre-order/);
+});
+
+describe('availability bar follows the offers the buyer can see', () => {
+  it('checks both offers on one board and scopes the line to the product page', () => {
+    const cards = toCards(live());
+    assert.equal(barOffers(cards), 'mixed');
+    assert.equal(barOffers(cards, 'openfc-lite'), 'mixed');
+    assert.equal(barOffers(cards, 'openmotor'), 'preorder');
+    assert.equal(barOffers(toCards(withoutBuyNow(live()))), 'preorder');
+    assert.equal(barOffers(cards, 'unknown'), null);
+  });
+
+  it('never promotes an unavailable variant or an empty catalog', () => {
+    const board = toCards(live()).find((p) => p.handle === 'openfc-lite')!;
+    for (const variant of board.variants.nodes) variant.preorderOffer = null;
+    assert.equal(barOffers([board]), 'stock');
+    board.variants.nodes[0].availableForSale = false;
+    assert.equal(barOffers([board], board.handle), null);
+    for (const variant of board.variants.nodes) variant.campaign!.paidLeft = 0;
+    assert.equal(barOffers([board]), null);
+    assert.equal(barOffers([]), null);
   });
 });
 
@@ -107,6 +126,12 @@ describe('batch model: failures read as what they are', () => {
     const root = fs.readFileSync(new URL('../root.tsx', import.meta.url), 'utf8');
     assert.match(root, /errorStatus === 503 && errorMessage \?/);
   });
+  it('only a visit to /markets tolerates an unavailable header catalog (source guard)', () => {
+    const root = fs.readFileSync(new URL('../root.tsx', import.meta.url), 'utf8');
+    assert.match(root, /request\.method !== 'GET' \|\| !onMarkets\(new URL\(request\.url\)\) \|\| error instanceof Response\) throw error/);
+    assert.match(root, /onMarkets\(currentUrl\) !== onMarkets\(nextUrl\)\) return true/);
+    assert.match(root, /familyProducts: catalog \? toCards\(catalog\) : \[\]/);
+  });
 });
 
 describe('batch model: flag off is the page it was', () => {
@@ -125,6 +150,6 @@ describe('batch model: ordinary shop chrome (source guards; the browser suite re
     assert.match(hero, /ordinary \? say\('choice_add_in_stock'/);
     assert.match(hero, /ordinary\s+\? say\('choice_status_in_stock'/);
     assert.match(read('../routes/preorder.tsx'), /!catalogHasPreorders\(catalog\)\) throw redirect\('\/products', 302\)/);
-    assert.match(read('../root.tsx'), /ordinaryShop: batchChoiceOn\(context\.env\) && catalog\.products\.length > 0 && !catalogHasPreorders\(catalog\)/);
+    assert.match(read('../root.tsx'), /ordinaryShop: batchChoiceOn\(context\.env\) && catalog !== null && catalog\.products\.length > 0 && !catalogHasPreorders\(catalog\)/);
   });
 });

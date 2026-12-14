@@ -16,7 +16,7 @@ export type CommerceHandoff = {
 };
 
 export function commerceHandoff(
-  catalog: Catalog,
+  catalog: Pick<Catalog, 'add_url'>,
   hasShopifyCart = false,
 ): CommerceHandoff {
   if (catalog.add_url !== SHOPIFY_CART_PATH) {

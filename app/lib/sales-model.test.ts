@@ -168,7 +168,7 @@ describe('sales model: a product moves from preorder to in stock', () => {
   it('with no stock left in the model, the stock region reads the pre-order line', () => {
     const none = {...SALES, stockProducts: []};
     assert.equal(stockRegionIn('eu', none), false);
-    assert.equal(geoBarText('eu', 'en', false, false, none), 'Pre-order, ships by 31 March 2027');
+    assert.equal(geoBarText('eu', 'en', false, 'mixed', none), 'Pre-orders ship by 31 March 2027');
     assert.equal(geoShipText('eu', 'en', none), 'Pre-order, ships March 2027.');
   });
 });
@@ -243,7 +243,7 @@ describe('sales model: a preorder gets a new ship date', () => {
     assert.equal(salesTokens(model).preorder_month, 'May 2027', 'copy');
     assert.equal(salesTokens(model).preorder_ships_by, '31 May 2027', 'copy');
     assert.equal(shipByDate('nl', 'long', model), '31 mei 2027');
-    assert.equal(geoBarText('intl', 'en', false, false, model), 'Pre-order, ships by 31 May 2027', 'availability bar');
+    assert.equal(geoBarText('intl', 'en', false, 'preorder', model), 'Pre-orders ship by 31 May 2027', 'availability bar');
     assert.equal(geoAvailabilityCopy(model).fr.intl, 'Précommande, expédition en mai 2027.', 'product page line');
     const other = surfaces(moved, OTHER);
     assert.equal(other.promise, 'ships by 31 May 2027', 'cart line and checkout property');
@@ -256,7 +256,7 @@ describe('sales model: a preorder gets a new ship date', () => {
     assert.equal(surfaces(own, OTHER).promise, 'ships by 31 March 2027');
     const model = salesModel(own);
     assert.equal(model.shipsBy, '2027-06-30');
-    assert.equal(geoBarText('intl', 'en', false, false, model), 'Pre-order, ships by 30 June 2027');
+    assert.equal(geoBarText('intl', 'en', false, 'preorder', model), 'Pre-orders ship by 30 June 2027');
   });
 });
 

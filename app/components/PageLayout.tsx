@@ -1,5 +1,5 @@
 import {useEffect} from 'react';
-import {useLocation, useRouteLoaderData} from 'react-router';
+import {useLocation, useMatch, useRouteLoaderData} from 'react-router';
 import {MotionConfig} from 'motion/react';
 import type {CompanyIdentity} from '~/lib/company';
 import {Aside} from '~/components/Aside';
@@ -18,7 +18,9 @@ import {AvailabilityBar} from '~/components/AvailabilityBanner';
 import {notSoldNote} from '~/components/AddToCartButton';
 import {useShipGeo} from '~/components/ShipChip';
 import {reconcilePendingShipTo} from '~/lib/pending-ship-to';
-import {availabilityBannerHiddenOn, type GeoAvailabilityRegion} from '~/lib/geo-availability';
+import type {RootLoader} from '~/root';
+import {isPurchasableStatus} from '~/lib/product-content';
+import {availabilityBannerHiddenOn, barOffers, type GeoAvailabilityRegion} from '~/lib/geo-availability';
 import type {Locale} from '~/lib/i18n';
 
 interface PageLayoutProps {
@@ -49,7 +51,12 @@ export function PageLayout({
   // The bar follows a Ship to switch at once (lib/pending-ship-to.ts); the
   // pending country clears when the root loader returns new data.
   const shipGeo = useShipGeo();
-  const rootData = useRouteLoaderData('root');
+  const rootData = useRouteLoaderData<RootLoader>('root');
+  const handle = useMatch('/products/:handle')?.params.handle;
+  // The cart has its own shipping estimate. A destination change needs its own catalog.
+  const offers = rootData?.geo?.country && rootData.geo.country === shipGeo?.country && !/^\/(shop\/)?cart(\/|$)/.test(pathname)
+    ? barOffers(rootData.familyProducts.filter((p) => isPurchasableStatus(rootData.productStatuses[p.handle])), handle)
+    : null;
   useEffect(() => reconcilePendingShipTo(rootData), [rootData]);
 
   return (
@@ -59,7 +66,7 @@ export function PageLayout({
             is its own overlay, opened by every AddToCartButton. */}
         <MobileMenuAside accountUrl={accountUrl} />
         <CartAddedDialog />
-        {/* The ship time for a new destination, once per change: a fixed
+        {/* The new destination, once per change: a fixed
             toast, out of the flow, filled from an effect (no CLS, no
             hydration mismatch). Only while ordering is open, as the bar. */}
         {shopOpen ? <LocationNotice /> : null}
@@ -71,13 +78,12 @@ export function PageLayout({
           </a>
           <RouteProgress />
           <RouteAnnouncer />
-          {/* Ordering is open: the batch line for the visitor's country, a bar at the very top (under the
-              staging strip on staging). Never on /flash or /guides/*. */}
+          {/* Keep the shipping link below the staging strip. */}
           {shopOpen && !availabilityBannerHiddenOn(pathname) ? <AvailabilityBar
               geo={shipGeo ?? geo}
-              ordinary={Boolean((rootData as {ordinaryShop?: boolean} | undefined)?.ordinaryShop)}
+              offers={offers}
               // A country the shop cannot sell to reads the buy box's own words, never a ship date.
-              note={(shipGeo ?? geo)?.region === 'us' ? null : notSoldNote(((shipGeo ?? geo) as {country?: string | null} | null | undefined)?.country ?? null, (rootData as {usShippingRate?: number} | undefined)?.usShippingRate ?? null)}
+              note={(shipGeo ?? geo)?.region === 'us' ? null : notSoldNote(shipGeo?.country ?? null, rootData?.usShippingRate ?? null)}
             /> : null}
           <Header
             commerceHandoff={commerceHandoff}

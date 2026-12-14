@@ -5,25 +5,33 @@ import {availabilityBannerHiddenOn, geoBarText} from './geo-availability.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
-test('the availability bar is server-rendered on every page except /flash and /guides/*', () => {
+test('the availability bar skips tools, guides and its own destination pages', () => {
   const layout = read('../components/PageLayout.tsx');
   assert.match(layout, /\{shopOpen && !availabilityBannerHiddenOn\(pathname\) \? \(?\s*<AvailabilityBar\s+geo=\{shipGeo \?\? geo\}[\s\S]*?\/>\s*\)? : null\}/);
   for (const p of ['/', '/products/openesc', '/support', '/cart', '/nl/products/openfc-lite']) assert.equal(availabilityBannerHiddenOn(p), false, p);
-  for (const p of ['/guides', '/guides/flash', '/flash', '/fr/guides/flash-openfc/flash']) assert.equal(availabilityBannerHiddenOn(p), true, p);
+  for (const p of ['/guides', '/guides/flash', '/flash', '/fr/guides/flash-openfc/flash', '/markets', '/en/shipping', '/nl/shipping?country=NL']) assert.equal(availabilityBannerHiddenOn(p), true, p);
   const banner = read('../components/AvailabilityBanner.tsx');
   assert.match(banner, /className="top-strip avail-bar"/);
 });
 
 test('bar text: one availability line for the visitor, no market label or tax sentence, a shorter phone line', () => {
-  assert.equal(geoBarText('eu', 'en', false), 'In stock in Belgium, ships in days');
-  assert.equal(geoBarText('eu', 'en', true), 'In stock, ships in days');
-  for (const region of ['import', 'intl', 'fallback'] as const) {
-    assert.equal(geoBarText(region, 'en', false), 'Pre-order, ships by 31 March 2027', region);
-    assert.equal(geoBarText(region, 'en', true), 'Pre-order, ships by 31 Mar 2027', region);
+  assert.equal(geoBarText('eu', 'en', false, 'stock'), 'Orders from stock ship in days');
+  assert.equal(geoBarText('eu', 'en', true, 'stock'), 'In-stock orders ship in days');
+  assert.equal(geoBarText('eu', 'en', false, 'mixed'), 'In-stock orders ship in days · Pre-orders ship by 31 March 2027');
+  const banner = read('../components/AvailabilityBanner.tsx');
+  assert.match(banner, /<Link [^>]*to=\{shipping\}/);
+  assert.match(banner, /MARKETS_PATH .*\{geo.locale\}\/shipping/);
+  for (const region of ['eu', 'import', 'intl'] as const) {
+    assert.equal(geoBarText(region, 'en', false, 'preorder'), 'Pre-orders ship by 31 March 2027', region);
+    assert.equal(geoBarText(region, 'en', true, 'preorder'), 'Pre-orders ship by 31 Mar 2027', region);
+    assert.equal(geoBarText(region, 'en', false, null), 'Shipping by destination', region);
   }
-  assert.doesNotMatch(geoBarText('import', 'en', false), /duties|VAT|UK, CH, NO|:/);
-  assert.ok(geoBarText('eu', 'en', true).length < geoBarText('eu', 'en', false).length);
+  for (const region of ['import', 'intl', 'fallback'] as const) {
+    assert.equal(geoBarText(region, 'en', false, 'stock'), 'Shipping by destination', region);
+    assert.doesNotMatch(geoBarText(region, 'en', false, 'mixed'), /stock|duties|VAT|UK, CH, NO|:/i);
+  }
   const css = read('../styles/site-ui.css');
+  assert.match(css, /\.avail-bar \.avail-bar-text \{\s+color: inherit;/, 'Keep dark text over gold on hover');
   assert.match(css, /\.avail-bar-short \{ display: none; \}/);
   assert.match(css, /@media \(max-width: 768px\) \{\s+\.avail-bar-long \{ display: none; \}\s+\.avail-bar-short \{ display: inline; \}/);
 });

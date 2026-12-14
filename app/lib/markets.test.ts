@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
-import {MARKET_COLUMNS, marketRows} from './markets.ts';
+import {MARKET_COLUMNS, marketDispatch, marketRows} from './markets.ts';
 import {PREORDER_SHIPS_BY, shipByDate} from './geo-availability.ts';
 import {regionFor} from './region.ts';
 
@@ -11,25 +11,26 @@ const table = (rows: ReturnType<typeof marketRows>) => rows.map((r) => [r.market
 /**
  * /markets ("Where we ship") is generated from the region resolver and the
  * shipping data. The snapshot below is what the page says today; a change to
- * a market, a tax rule, a lane or a rate shows up here first.
+ * a market, a tax rule or a rate shows up here first.
  */
 describe('/markets: generated from the region data', () => {
-  it('snapshot while pre-orders are open and the US is sold direct', () => {
+  it('the table compares rates without promising inventory across markets', () => {
+    assert.deepEqual(MARKET_COLUMNS.map(([, title]) => title), ['Destination', 'Currency', 'Taxes', 'Shipping']);
     assert.deepEqual(table(marketRows(9.95)), [
-      ['eu', 'EU countries (27)', 'EUR', 'VAT included', 'Yes', 'Yes', 'From Belgium, €8.50 to €39.95; in stock ships in days, pre-orders ship by 31 March 2027'],
-      ['us', 'United States', 'USD', 'Duties included', 'No', 'Yes', 'Flat US$9.95; pre-orders ship by 31 March 2027'],
-      ['import', 'United Kingdom, Switzerland and Norway', 'EUR', 'Base price, no EU VAT; import taxes on delivery', 'No', 'Yes', 'From Belgium, rate at checkout; pre-orders ship by 31 March 2027'],
-      ['world', 'Rest of the world (181 countries)', 'EUR', 'Base price, no EU VAT; import taxes on delivery', 'No', 'Yes', 'From Belgium, rate at checkout; pre-orders ship by 31 March 2027'],
-      ['none', 'Countries not served yet (31)', '-', '-', 'No', 'No', 'Not yet'],
+      ['eu', 'EU countries (27)', 'EUR', 'VAT included', 'From Belgium, €8.50 to €39.95'],
+      ['us', 'United States', 'USD', 'Duties included', 'Flat US$9.95'],
+      ['import', 'United Kingdom, Switzerland and Norway', 'EUR', 'No EU VAT. Import taxes may apply on delivery.', 'From Belgium, rate at checkout'],
+      ['world', 'Other destinations (181 countries)', 'EUR', 'No EU VAT. Import taxes may apply on delivery.', 'From Belgium, rate at checkout'],
+      ['none', 'Countries not served yet (31)', '-', '-', 'Not yet'],
     ]);
   });
 
-  it('snapshot of the ordinary shop (batch 2 landed, US closed): stock everywhere, no pre-order', () => {
-    assert.deepEqual(table(marketRows(null, true)), [
-      ['eu', 'EU countries (27)', 'EUR', 'VAT included', 'Yes', 'No', 'From Belgium, €8.50 to €39.95; in stock ships in days'],
-      ['import', 'United Kingdom, Switzerland and Norway', 'EUR', 'Base price, no EU VAT; import taxes on delivery', 'Yes', 'No', 'From Belgium, rate at checkout; ships from stock'],
-      ['world', 'Rest of the world (181 countries)', 'EUR', 'Base price, no EU VAT; import taxes on delivery', 'Yes', 'No', 'From Belgium, rate at checkout; ships from stock'],
-      ['none', 'Countries not served yet (32)', '-', '-', 'No', 'No', 'Not yet'],
+  it('the US row drops out while sales are closed', () => {
+    assert.deepEqual(table(marketRows(null)), [
+      ['eu', 'EU countries (27)', 'EUR', 'VAT included', 'From Belgium, €8.50 to €39.95'],
+      ['import', 'United Kingdom, Switzerland and Norway', 'EUR', 'No EU VAT. Import taxes may apply on delivery.', 'From Belgium, rate at checkout'],
+      ['world', 'Other destinations (181 countries)', 'EUR', 'No EU VAT. Import taxes may apply on delivery.', 'From Belgium, rate at checkout'],
+      ['none', 'Countries not served yet (32)', '-', '-', 'Not yet'],
     ]);
   });
 
@@ -40,16 +41,34 @@ describe('/markets: generated from the region data', () => {
       const region = regionFor(sample[row.market], 'choice', true);
       assert.equal(region.market, row.market);
       assert.equal(row.currency, region.currency);
-      assert.equal(row.inStock, region.lanes.buyNow ? 'Yes' : 'No');
-      assert.equal(row.preorder, region.lanes.preorder ? 'Yes' : 'No');
     }
   });
 
   it('an EU country not approved for sale moves to "not served yet"', () => {
     // An empty registrations file: no EU country is approved for consumer sale.
-    const rows = marketRows(9.95, false, {});
+    const rows = marketRows(9.95, {});
     assert.equal(rows.find((r) => r.market === 'eu'), undefined);
     assert.equal(rows.find((r) => r.market === 'none')!.who, 'Countries not served yet (58)');
+  });
+
+  it('limits dispatch times to eligible offers in the selected country', () => {
+    const be = regionFor('BE', 'choice', true);
+    assert.deepEqual(marketDispatch(be, 'stock'), {text: 'Orders from stock ship in days.', preorder: false});
+    assert.equal(marketDispatch(be, 'preorder')?.text, 'Pre-orders ship by 31 March 2027.');
+    assert.equal(marketDispatch(be, 'mixed')?.text, 'Orders from stock ship in days. With a pre-order, we ship by 31 March 2027.');
+    for (const country of ['GB', 'US', 'AU']) {
+      const region = regionFor(country, 'choice', true);
+      assert.equal(marketDispatch(region, 'stock'), null);
+      assert.equal(marketDispatch(region, 'mixed')?.text, 'Pre-orders ship by 31 March 2027.');
+    }
+  });
+
+  it('makes no dispatch promise for unavailable offers or destinations', () => {
+    assert.equal(marketDispatch(regionFor('BE', 'choice', true), null), null);
+    for (const country of ['RU', 'US', 'PR', null]) {
+      assert.equal(marketDispatch(regionFor(country, 'choice', false), 'mixed'), null);
+    }
+    assert.equal(marketDispatch(regionFor('DE', 'choice', true, {}), 'mixed'), null);
   });
 
   it('the ship-by date is the campaign one', () => {
@@ -62,15 +81,15 @@ describe('/markets: generated from the region data', () => {
 describe('/markets: wired into the site', () => {
   const page = read('../routes/markets.tsx');
   it('renders the generated rows, the wholesale line, the pre-order terms and the launch-list form', () => {
-    assert.match(page, /const rows = marketRows\(usRate, ordinary\);/);
+    assert.match(page, /const rows = marketRows\(usRate\);/);
+    assert.doesNotMatch(page, /ordinaryShop/);
     assert.match(page, /to="\/wholesale"/);
     assert.match(page, /to="\/preorder"/);
     assert.match(page, /<NewsletterSignup/);
     const copy = JSON.parse(read('../../content/copy/markets.json')) as Record<string, string>;
     assert.equal(copy.title, 'Where we ship');
     // States only what stays true: shops can apply, the link goes to /wholesale. No stock or ship claim.
-    assert.equal(copy.wholesale, 'Shops and dealers can apply for wholesale.');
-    assert.match(page, /to="\/wholesale"/);
+    assert.equal(copy.wholesale_link, 'Apply for wholesale pricing');
     assert.equal(copy.notify_title, 'Not shipping to your country yet? Get notified.');
     for (const v of Object.values(copy)) assert.doesNotMatch(v, /—/, 'no em dashes');
   });
