@@ -873,7 +873,7 @@ function ProductPage() {
   // and fall back to the server's default variant when no options are set.
   const [searchParams] = useSearchParams();
   const searchKey = searchParams.toString();
-  const {variant: pickedVariant, alternatives} = useMemo(() => {
+  const {variant: pickedVariant, alternatives, preview} = useMemo(() => {
     const params = new URLSearchParams(searchKey);
     const wanted = [...params].map(([name, value]) => ({name, value}));
     // A flattened picker (two option axes as one row of cards) opens on its
@@ -1010,7 +1010,7 @@ function ProductPage() {
         (o) =>
           o.name.trim().toLowerCase() ===
           content.optionAxis!.trim().toLowerCase(),
-      )?.value
+      )?.value ?? preview
     : undefined;
   const [activeTier, setActiveTier] = useState(
     matchKey(catalogAxisValue) ?? variantKeys[0] ?? '',
@@ -1705,6 +1705,12 @@ function ProductPage() {
   // re-syncs go through setActiveTier directly and stay silent). Only an
   // actual change counts: the ladder fires onSelect for clicks on the
   // already-active tier too, and re-clicks are not selections.
+  const tierOption = (value: string) => {
+    const norm = (s: string) => s.trim().toLowerCase();
+    return productOptions
+      .find((o) => norm(o.name) === norm(content.optionAxis ?? ''))
+      ?.optionValues.find((v) => norm(v.name) === norm(value));
+  };
   const selectTier = (value: string) => {
     if (value !== activeTier) {
       trackEvent('Variant Select', {
@@ -1714,6 +1720,11 @@ function ProductPage() {
           ...attributionProps(),
         },
       });
+    }
+    if (content.optionAxis && !content.secondAxis && !tierOption(value)) {
+      const query = new URLSearchParams(searchKey);
+      setVariantOption(query, content.optionAxis, value);
+      void navigate(`?${query}`, {replace: true, preventScrollReset: true});
     }
     setActiveTier(value);
   };
@@ -1752,10 +1763,7 @@ function ProductPage() {
   const pickTier = (value: string) => {
     if (content.variants?.[value]?.comingSoon) return;
     selectTier(value);
-    const norm = (s: string) => s.trim().toLowerCase();
-    const option = productOptions
-      .find((o) => norm(o.name) === norm(content.optionAxis ?? ''))
-      ?.optionValues.find((v) => norm(v.name) === norm(value));
+    const option = tierOption(value);
     if (option?.variantUriQuery && !option.selected) {
       void navigate(`?${option.variantUriQuery}`, {replace: true, preventScrollReset: true});
     }
@@ -1787,7 +1795,7 @@ function ProductPage() {
   // withdrawn. Only an absent key falls back.
   // A closed shop (coming soon or checkout closed) shows no ship promise.
   const shipPromise = shipPromiseFor(
-    selectedVariant?.shipPromise,
+    preview ? null : selectedVariant?.shipPromise,
     content.statusNote,
     rootData?.shopOpen ?? false,
   );
@@ -2015,7 +2023,7 @@ function ProductPage() {
       data-buy-module
       data-buy-state={later ? state.reason : state.kind}
     >
-      {priceShown ? (
+      {priceShown && buyPrice ? (
         <div className="product-buy-price buybox-price">
           {/* Price + "incl. VAT" (art. VI.45 WER pre-contractual info). */}
           <span className="product-buy-amount">

@@ -116,6 +116,17 @@ describe('product page option params in app mode', () => {
     assert.equal(pick('openframe', '?model=3%22+freestyle'), 'OPENFRAME-3');
   });
 
+  it('keeps the linked model for preview if only its sibling is for sale', () => {
+    const frame = byHandle(catalog, 'openframe')!;
+    const request = new Request('https://shop.example/products/openframe?model=3%22+freestyle&country=BE');
+    const wanted = selectedOptionsFromRequest(request);
+    const product = toProduct(catalog, {...frame, variants: [frame.variants[0]]}, wanted);
+    assert.equal(product.selectedOrFirstAvailableVariant, null);
+    assert.deepEqual(resolveVariant(product.variants.nodes, wanted), {variant: null, preview: '3" Freestyle'});
+    const chosen = resolveVariant(product.variants.nodes, [{name: 'Model', value: '5" Freestyle'}]);
+    assert.equal(chosen.variant?.sku, 'OPENFRAME-5');
+  });
+
   it('selects the variant a two-option link names', () => {
     assert.equal(pick('openframe-spares', '?Part=Top%20plate&Size=5%22'), 'ACC-FRM-TOP-5');
     assert.equal(pick('openframe-spares', '?Part=Arm&Size=3%22'), 'ACC-FRM-ARM-3');

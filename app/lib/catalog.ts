@@ -437,7 +437,7 @@ export function selectVariant(
 export function resolveVariant(
   variants: ProductVariantFragment[],
   selectedOptions: SelectedOption[],
-): {variant: ProductVariantFragment | null; alternatives?: ProductVariantFragment[]} {
+): {variant: ProductVariantFragment | null; alternatives?: ProductVariantFragment[]; preview?: string} {
   const norm = (s: string) => s.trim().toLowerCase();
   // Only real option names count: other query params on the page URL
   // (?image=1 from the gallery, ?country=US) must not void the match.
@@ -458,6 +458,15 @@ export function resolveVariant(
       const related = first && variants.filter((v) => matches(v, first));
       return {variant: null, alternatives: related?.length ? related : variants};
     }
+  }
+  // A printed link can outlive a catalog listing. Keep a known model's
+  // specs visible without offering its sibling for purchase.
+  const content = variants[0] && PRODUCT_CONTENT[variants[0].product.handle];
+  if (content?.optionAxis && !content.secondAxis) {
+    const axis = norm(content.optionAxis);
+    const value = selectedOptions.find((o) => norm(o.name) === axis)?.value;
+    const preview = value && Object.keys(content.variants ?? {}).find((k) => norm(k) === norm(value));
+    if (preview) return {variant: null, preview};
   }
   return {variant: variants.find((v) => v.availableForSale) ?? variants[0] ?? null};
 }
