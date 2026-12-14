@@ -161,7 +161,7 @@ export async function loader(args: Route.LoaderArgs) {
   // status cache).
   const [criticalData, liveFlags] = await Promise.all([
     loadCriticalData(args),
-    fetchStatusFlagsFast(env.GITHUB_STATUS_TOKEN, 400, args.context.waitUntil),
+    args.context.timing.time('status', fetchStatusFlagsFast(env.GITHUB_STATUS_TOKEN, 400, args.context.waitUntil)),
   ]);
 
   const company = getCompanyIdentity(env as unknown as Record<string, string | undefined>);

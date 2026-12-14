@@ -1,6 +1,7 @@
 import {AppSession} from '~/lib/session';
 import {createCatalogClient, type CatalogClient} from '~/lib/catalog-client';
 import {DEALER_SESSION_KEY} from '~/lib/wholesale-codes';
+import {createTimings, type Timings} from '~/lib/server-timing';
 
 /**
  * The request context: env, the session cookie, the worker cache, the
@@ -12,6 +13,8 @@ export type AppLoadContext = {
   cache: Cache;
   waitUntil: (p: Promise<unknown>) => void;
   catalog: CatalogClient;
+  /** This request's Server-Timing (app/lib/server-timing.ts). */
+  timing: Timings;
 };
 
 declare module 'react-router' {
@@ -21,6 +24,7 @@ declare module 'react-router' {
     cache: Cache;
     waitUntil: (p: Promise<unknown>) => void;
     catalog: CatalogClient;
+    timing: Timings;
   }
 }
 
@@ -28,6 +32,7 @@ export async function createAppLoadContext(
   request: Request,
   env: Env,
   executionContext: ExecutionContext,
+  timing: Timings = createTimings(),
 ): Promise<AppLoadContext> {
   if (!env?.SESSION_SECRET) {
     throw new Error('SESSION_SECRET environment variable is not set');
@@ -44,6 +49,7 @@ export async function createAppLoadContext(
     session,
     cache,
     waitUntil,
-    catalog: createCatalogClient({env, request, dealer: Boolean(session.get(DEALER_SESSION_KEY)), waitUntil}),
+    catalog: createCatalogClient({env, request, dealer: Boolean(session.get(DEALER_SESSION_KEY)), waitUntil, timing}),
+    timing,
   };
 }
