@@ -19,11 +19,12 @@
 import {useCallback, useState} from 'react';
 import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/guides.flash';
-import {buildBreadcrumbJsonLd, buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
+import {buildBreadcrumbJsonLd, buildSeoMeta} from '~/lib/seo';
 import {ESC_FIRMWARE, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
 import {saveBytes} from '~/lib/flasher/ui/status';
+import {SITE_ORIGIN} from '~/lib/seo';
 import '../styles/routes/guides.css';
 import '../styles/routes/guides-flash.css';
 
