@@ -293,12 +293,13 @@ describe('hiddenWhileSoldOut', () => {
 });
 
 describe('openmotor 5-inch variant', () => {
-  it('names the 2306 stator, keeps the unconfirmed KV a placeholder, shows the drawn shaft and mount and hides unevidenced rows', () => {
+  it('names the 2306 stator, shows the confirmed KV and the drawn shaft and mount, and hides unevidenced rows', () => {
     const content = PRODUCT_CONTENT.openmotor;
     const v = content?.variants?.['2306'];
     assert.ok(content && v);
     assert.equal(isPlaceholderSpec(content, '2306', 'Stator'), false);
-    assert.equal(isPlaceholderSpec(content, '2306', 'KV'), true);
+    assert.equal(isPlaceholderSpec(content, '2306', 'KV'), false);
+    assert.equal(isPlaceholderSpec(content, '1604', 'Shaft'), false);
     for (const key of ['Weight', 'Max current', 'Max power', 'Rated cells']) {
       assert.ok(v.specs?.some(([k, val]) => k === key && val === null), key);
     }
@@ -333,8 +334,8 @@ describe('openmotor 4S and 6S windings', () => {
     assert.deepEqual(content.secondOrder, ['6S', '4S']);
   });
   it('carries the quoted KV per size and winding', () => {
-    assert.deepEqual(cell(specSheet(content, '6S'), 'KV'), ['2850', '1950 (est.)']);
-    assert.deepEqual(cell(specSheet(content, '4S'), 'KV'), ['3800', '2550 (est.)']);
+    assert.deepEqual(cell(specSheet(content, '6S'), 'KV'), ['2850', '1950']);
+    assert.deepEqual(cell(specSheet(content, '4S'), 'KV'), ['3800', '2550']);
     assert.deepEqual(cell(specSheet(content, '4S'), 'Rated cells'), ['4S', '4S']);
     assert.deepEqual(cell(specSheet(content, '6S'), 'Rated cells'), ['6S', '6S']);
   });

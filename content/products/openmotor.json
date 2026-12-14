@@ -303,9 +303,6 @@
         "5-inch",
         "2207"
       ],
-      "placeholders": [
-        "KV"
-      ],
       "inTheBoxImage": {
         "src": "/boxes/openmotor/2306.png",
         "width": 1600,
@@ -370,9 +367,6 @@
               "Rated cells",
               "6S"
             ]
-          ],
-          "placeholders": [
-            "KV"
           ]
         },
         "4S": {
@@ -388,9 +382,6 @@
               "Rated cells",
               "4S"
             ]
-          ],
-          "placeholders": [
-            "KV"
           ]
         }
       }
@@ -402,8 +393,5 @@
     "4s",
     "6s"
   ],
-  "setOf": 4,
-  "placeholders": [
-    "Shaft"
-  ]
+  "setOf": 4
 }
