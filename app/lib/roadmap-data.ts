@@ -207,8 +207,8 @@ export const STATUS_ORDER: ProductStatus[] = [
  * (see hardware/README.md in the working container). This pulls the topics
  * at request time so every consumer (kanban, ballot, standings) mirrors the
  * repos; the static status in ROADMAP is the fallback for products without a
- * public repo and for API failures. In-memory cache, 10 minutes per worker
- * isolate: statuses now gate SALES (see docs/product-status.md), so a flip
+ * public repo and for API failures. Cached 10 minutes per worker isolate
+ * and per location (Cache API): statuses now gate SALES (see docs/product-status.md), so a flip
  * must land within minutes, not an hour. With GITHUB_STATUS_TOKEN set the
  * rate budget is 5000/h; without it, stay aware that 11 repos every 10
  * minutes approaches the unauthenticated 60/h ceiling.
@@ -227,14 +227,43 @@ let topicCache: {at: number; map: Record<string, ProductStatus>} | null = null;
 // in a second.
 let topicInflight: Promise<Record<string, ProductStatus>> | null = null;
 
+const TOPIC_TTL_MS = 600_000;
+// The location's copy (Cache API), so a new isolate there answers with the
+// flags another one read in the last 10 minutes instead of the GitHub fan-out.
+const TOPIC_SHARED_URL = 'https://status-flags.opendrone.internal/v1';
+
+function sharedStore(): Cache | null {
+  return (globalThis as {caches?: {default?: Cache}}).caches?.default ?? null;
+}
+
+async function readSharedFlags(): Promise<{at: number; map: Record<string, ProductStatus>} | null> {
+  try {
+    const hit = await sharedStore()?.match(TOPIC_SHARED_URL);
+    if (!hit) return null;
+    const kept = (await hit.json()) as {at?: unknown; map?: unknown};
+    return typeof kept.at === 'number' && kept.map && typeof kept.map === 'object'
+      ? {at: kept.at, map: kept.map as Record<string, ProductStatus>}
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function fetchStatusFlags(
   token?: string,
 ): Promise<Record<string, ProductStatus>> {
-  if (topicCache && Date.now() - topicCache.at < 600_000) {
+  if (topicCache && Date.now() - topicCache.at < TOPIC_TTL_MS) {
     return Promise.resolve(topicCache.map);
   }
   if (!topicInflight) {
-    topicInflight = fetchStatusFlagsUncached(token).finally(() => {
+    topicInflight = (async () => {
+      const kept = await readSharedFlags();
+      if (kept && Date.now() - kept.at < TOPIC_TTL_MS) {
+        topicCache = kept;
+        return kept.map;
+      }
+      return fetchStatusFlagsUncached(token);
+    })().finally(() => {
       topicInflight = null;
     });
   }
@@ -274,6 +303,16 @@ async function fetchStatusFlagsUncached(
     }),
   );
   topicCache = {at: Date.now(), map};
+  // An empty answer is a failed fan-out: kept by this isolate only, never shared.
+  if (!Object.keys(map).length) return map;
+  try {
+    await sharedStore()?.put(
+      TOPIC_SHARED_URL,
+      new Response(JSON.stringify(topicCache), {headers: {'Cache-Control': `max-age=${TOPIC_TTL_MS / 1000}`}}),
+    );
+  } catch {
+    // Best effort: this isolate still has its own copy.
+  }
   return map;
 }
 
