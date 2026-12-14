@@ -1,9 +1,11 @@
-.testing-card {
+.testing-card, .testing-preview {
   --tf-ink: var(--color-text);
   --tf-muted: var(--color-text-muted);
   --tf-grid: color-mix(in srgb, var(--color-text) 14%, transparent);
   --tf-surface: transparent;
   color-scheme: dark;
+}
+.testing-card {
   padding-top: 14px;
   border-top: 1px solid var(--color-border)
 }
@@ -81,7 +83,7 @@
   padding-bottom: 48px;
   overflow-wrap: anywhere;
 }
-.testing-main nav, .testing-source, .testing-index a {
+.testing-main nav, .testing-source, .testing-heading, .testing-index header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -124,14 +126,12 @@
 .testing-main .testing-card {
   margin-block: 24px;
 }
-.testing-context, .testing-index {
+.testing-context {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 24px 48px;
   padding-top: 20px;
   border-top: 1px solid var(--color-border);
-}
-.testing-context, .testing-index span {
   font-size: 14px;
   color: var(--color-text-muted);
 }
@@ -148,9 +148,84 @@
 .testing-cite {
   font: 12px/1.6 var(--font-mono);
 }
-.testing-index a {
-  padding-block: 10px;
-}
-.testing-index a:hover, .testing-source a:hover {
+.testing-source a:hover {
   text-decoration: underline;
+}
+.testing-heading h1, .testing-index h2, .testing-preview li {
+  margin: 0;
+}
+.testing-heading a {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 2px 6px;
+  color: var(--color-gold-text);
+}
+.testing-heading a:hover, .testing-index a:hover h3, .testing-index a:focus-visible h3 {
+  color: var(--color-gold-text-hover);
+}
+.testing-heading small, .testing-index time {
+  font: 12px/1.5 var(--font-mono);
+  color: var(--color-text-muted);
+}
+.testing-heading small {
+  grid-column: 1 / -1;
+}
+.testing-index section {
+  display: grid;
+  gap: 18px 32px;
+  margin-top: 24px;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--color-border);
+}
+@media (min-width: 940px) {
+  .testing-index section {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
+  .testing-index header {
+    display: grid;
+    align-self: start;
+  }
+}
+.testing-graphs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 316px), 1fr));
+  gap: 20px 36px;
+}
+.testing-index h2 {
+  font-size: 20px;
+  letter-spacing: -.025em;
+}
+.testing-index a {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.testing-index h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.testing-index h3 svg {
+  flex: none;
+  color: var(--color-gold-text);
+}
+.testing-preview {
+  flex: 1;
+  margin: 0;
+  display: grid;
+  align-content: space-between;
+  gap: 4px;
+}
+.testing-preview .testing-card-key {
+  margin-top: 4px;
+  gap: 0 10px;
+  font-size: 12px;
+}
+.testing-preview [data-axis="y2"] {
+  margin-inline-start: auto;
 }

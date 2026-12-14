@@ -1,13 +1,19 @@
 import {useEffect} from 'react';
+import {ArrowRight, ArrowUpRight} from 'lucide-react';
 import {data, useLocation, useNavigate} from 'react-router';
 import type {Route} from './+types/testing';
 import {SiteWordmark} from '~/components/SiteWordmark';
 import {Finding, Plot} from '~/components/testing/ProductCard';
+import {StaticFigure} from '~/components/testing/StaticFigure';
 import {copyText} from '~/lib/copy';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {getIndex, publishedCard, releasedFigure} from '~/lib/testing/data.server';
+import {previewFigure} from '~/lib/testing/decimate';
+import {plainLabel} from '~/lib/testing/labels';
 import {sourceLine} from '~/lib/testing/layout';
-import {caveatText} from '~/lib/testing/types';
+import {assignStyles} from '~/lib/testing/palette';
+import {unitLabel} from '~/lib/testing/scale';
+import {caveatText, type Fig} from '~/lib/testing/types';
 
 export const meta: Route.MetaFunction = () =>
   buildSeoMeta({
@@ -19,21 +25,48 @@ export const meta: Route.MetaFunction = () =>
 export function loader({request}: Route.LoaderArgs) {
   const index = getIndex();
   const id = new URL(request.url).searchParams.get('figure');
+  const card = id && publishedCard(index, id);
   const groups = index.products.map(({name, handle, figures}) => ({
     name, handle,
     graphs: figures.flatMap((id) => {
-      const summary = releasedFigure(index, id)?.summary;
-      if (summary?.product !== handle) return [];
-      return [{id, title: summary.title, tier: summary.tier}];
+      const released = releasedFigure(index, id);
+      if (released?.summary.product !== handle) return [];
+      const {summary, run, fig} = released;
+      // The report carries the annotations. A thumbnail keeps the range and gaps.
+      const preview = card ? null : previewFigure({...fig, marks: [], caveats: []}, 72);
+      return [{id, title: summary.title, tier: summary.tier, date: run.date, preview}];
     }),
   })).filter((group) => group.graphs.length);
-  const card = id && publishedCard(index, id);
   const product = card && groups.find((p) => p.graphs.some((g) => g.id === id));
   const result = card && product
     ? {card, product, run: index.runs[card.summary.runId]!, built: index.built}
     : null;
   const missing = id !== null && !result;
   return data({groups, result, missing}, {status: missing ? 404 : 200});
+}
+
+function Preview({fig, product}: {fig: Fig; product: string}) {
+  const styles = assignStyles(fig.series, 'dark');
+  return (
+    <figure className="testing-preview" aria-hidden="true">
+      <ul className="testing-card-key">
+        {fig.series.map((s) => {
+          const style = styles[s.id]!;
+          const label = fig.series.length === 1 && s.pack ? s.pack : plainLabel(s.label, s.short).replace(`${product}-`, '');
+          const axis = fig.axes[s.axis ?? 'y'] ?? fig.axes.y;
+          return (
+            <li key={s.id} data-axis={s.axis}>
+              <svg width="16" height="8">
+                <path d="M0 4H16" stroke={style.colorCss} strokeWidth="2" strokeDasharray={style.dash.join(' ') || undefined} />
+              </svg>
+              {label} ({unitLabel(axis.unit)})
+            </li>
+          );
+        })}
+      </ul>
+      <StaticFigure fig={fig} width={338} height={144} compact titles={false} className="testing-card-svg" />
+    </figure>
+  );
 }
 
 export default function TestingRoute({loaderData}: Route.ComponentProps) {
@@ -49,6 +82,7 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
   }, [legacy, released, navigate]);
 
   const card = result?.card;
+  const firstFigure = groups[0]?.graphs[0]?.id;
   return (
     <main className="testing-main" id="main-content">
       <nav aria-label="Testing">
@@ -90,17 +124,40 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
         </article>
       ) : (
         <>
-          <h1>Test results</h1>
+          <div className="testing-heading">
+            <h1>Test results</h1>
+            {firstFigure && (
+              <a href={`/testing-explorer/index.html#/analyse/${firstFigure}`}>
+                Explore raw recordings <ArrowUpRight size={17} aria-hidden="true" />
+                <small>Large download<noscript>. Requires JavaScript.</noscript></small>
+              </a>
+            )}
+          </div>
           {missing && <p>This result is unavailable in the public collection.</p>}
           <div className="testing-index">
-            {groups.map((group) => (
-              <section key={group.handle}>
-                <h2>{group.name}</h2>
-                {group.graphs.map(({id, title, tier}) => (
-                  <a key={id} href={`/testing?figure=${id}`}>{title} <span>{tier}</span></a>
-                ))}
-              </section>
-            ))}
+            {groups.map(({name, handle, graphs}) => {
+              const {date, tier} = graphs[0]!;
+              const sameDate = graphs.every((g) => g.date === date);
+              const sameTier = graphs.every((g) => g.tier === tier);
+              return (
+                <section key={handle}>
+                  <header>
+                    <h2>{name} {sameTier && tier}</h2>
+                    {sameDate && <time dateTime={date}>{date}</time>}
+                  </header>
+                  <div className="testing-graphs">
+                    {graphs.map((graph) => (
+                      <a key={graph.id} href={`/testing?figure=${graph.id}`}>
+                        <h3>{graph.title} <ArrowRight size={17} aria-hidden="true" /></h3>
+                        {!sameTier && graph.tier}
+                        {!sameDate && <time dateTime={graph.date}>{graph.date}</time>}
+                        {graph.preview && <Preview fig={graph.preview} product={name} />}
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         </>
       )}
