@@ -1,7 +1,7 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {holdNote, publishedCard} from './data.server.ts';
+import {holdNote, publishedCard, recordingIds} from './data.server.ts';
 import {decimateSeries} from './decimate.ts';
 import {buildGeometry, placeLabels} from './geometry.ts';
 import {alignSeries, figureDomains, fmtTickSet, niceTicks, unitLabel} from './scale.ts';
@@ -33,7 +33,26 @@ describe('published figures', () => {
     assert.equal(publishedCard({...index, products: []}, id, fig), null);
   });
 
-  it('holds draft runs and disputed captions back from cards and graph links', () => {
+  it('matches old links to saved views in the shipped explorer, even without a report', () => {
+    const html = fs.readFileSync(new URL('../testing-explorer/index.html', DIR), 'utf8');
+    const data = /^const data=(\{"files":.+\});$/m.exec(html);
+    assert.ok(data, 'explorer fixture');
+    const {files} = JSON.parse(data[1]!) as {
+      files: Record<string, {id: string}> & {'index.json': {views: Record<string, string>}};
+    };
+    const views = files['index.json'].views;
+    const ids = recordingIds(index, fig);
+    assert.deepEqual(ids, Object.keys(index.figures));
+    for (const id of ids) assert.equal(files[views[id]!]?.id, id);
+  });
+
+  it('refuses missing or inconsistent recordings', () => {
+    assert.deepEqual(recordingIds({...index, products: []}, fig), []);
+    assert.deepEqual(recordingIds(index, () => undefined), []);
+    assert.deepEqual(recordingIds(index, (id) => ({...fig(id), runId: 'stale'})), []);
+  });
+
+  it('holds draft runs and disputed captions back from cards and reports', () => {
     const draft = Object.keys(index.figures).filter((id) =>
       index.runs[index.figures[id]!.runId]!.setup.some((s) => s.startsWith('Run state: draft')),
     );

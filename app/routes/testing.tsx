@@ -7,7 +7,7 @@ import {Finding, Plot} from '~/components/testing/ProductCard';
 import {StaticFigure} from '~/components/testing/StaticFigure';
 import {copyText} from '~/lib/copy';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
-import {getIndex, publishedCard, releasedFigure} from '~/lib/testing/data.server';
+import {getIndex, publishedCard, recordingIds, releasedFigure} from '~/lib/testing/data.server';
 import {previewFigure} from '~/lib/testing/decimate';
 import {plainLabel} from '~/lib/testing/labels';
 import {sourceLine} from '~/lib/testing/layout';
@@ -42,7 +42,7 @@ export function loader({request}: Route.LoaderArgs) {
     ? {card, product, run: index.runs[card.summary.runId]!, built: index.built}
     : null;
   const missing = id !== null && !result;
-  return data({groups, result, missing}, {status: missing ? 404 : 200});
+  return data({groups, result, missing, recordings: recordingIds(index)}, {status: missing ? 404 : 200});
 }
 
 function Preview({fig, product}: {fig: Fig; product: string}) {
@@ -70,16 +70,20 @@ function Preview({fig, product}: {fig: Fig; product: string}) {
 }
 
 export default function TestingRoute({loaderData}: Route.ComponentProps) {
-  const {groups, result, missing} = loaderData;
-  // Bench and older product links put the id in a fragment. Resolve it only
-  // against the released index, never hand arbitrary ids to the explorer.
+  const {groups, result, missing, recordings} = loaderData;
+  // Old links can point to a published recording without a storefront report.
   const {hash} = useLocation();
   const navigate = useNavigate();
   const legacy = hash.startsWith('#/analyse/') ? hash.slice('#/analyse/'.length) : '';
   const released = groups.some((p) => p.graphs.some((g) => g.id === legacy));
   useEffect(() => {
-    if (legacy) void navigate(`/testing?figure=${released ? legacy : ''}`, {replace: true});
-  }, [legacy, released, navigate]);
+    if (!legacy) return;
+    if (!released && recordings.includes(legacy)) {
+      window.location.replace(`/testing-explorer/index.html#/analyse/${legacy}`);
+      return;
+    }
+    void navigate(`/testing?figure=${released ? legacy : ''}`, {replace: true});
+  }, [legacy, released, recordings, navigate]);
 
   const card = result?.card;
   const firstFigure = groups[0]?.graphs[0]?.id;

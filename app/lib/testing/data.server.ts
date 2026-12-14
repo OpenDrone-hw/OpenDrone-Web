@@ -27,30 +27,38 @@ function getFigure(id: string): Fig | undefined {
   return load<Fig>(`fig/${id}.json`);
 }
 
-// These captions disagree with the accompanying traces. Keep the original
-// exports intact until the graph owners correct and republish them.
+// Saved recordings remain accessible even if their captions misstate the data.
 const withheld = new Set([
   'openesc-30-four-motors', // A binned ratio is described as applying to every sample.
   'openfc-lite-flight-die-temp', // Flight maxima are described as the entire temperature range.
 ]);
 
-/** Match both parts of the release. A published view can still use a draft run. */
-export function releasedFigure(index: TestingIndex, id: string, read = getFigure) {
-  if (!Object.hasOwn(index.figures, id) || withheld.has(id)) return null;
+function exportedView(index: TestingIndex, id: string, read: typeof getFigure) {
   const summary = index.figures[id]!;
   const product = index.products.find((p) => p.handle === summary.product && p.figures.includes(id));
   const run = index.runs[summary.runId];
   if (!product || !run?.setup?.length || run.chip !== summary.chip) return null;
-  for (const line of run.setup) {
-    const state = /^\s*Run state:\s*(.*)/i.exec(line);
-    if (state && !/^validated\.?$/i.test(state[1]!.trim())) return null;
-  }
   const fig = read(id);
   if (!fig?.series?.length || !fig.cite || !fig.reduction || fig.id !== id || fig.runId !== summary.runId ||
     fig.product !== summary.product || fig.tier !== summary.tier ||
     fig.chip !== summary.chip || fig.caveats?.length !== summary.caveats ||
     fig.title !== summary.title || fig.finding !== summary.finding) return null;
   return {summary, run, fig, product};
+}
+
+/** The public export names saved views. A recording alone does not qualify as a report. */
+export function recordingIds(index: TestingIndex, read = getFigure) {
+  return Object.keys(index.figures).filter((id) => /^[a-z0-9-]+$/.test(id) && exportedView(index, id, read));
+}
+
+export function releasedFigure(index: TestingIndex, id: string, read = getFigure) {
+  if (!Object.hasOwn(index.figures, id) || withheld.has(id)) return null;
+  const run = index.runs[index.figures[id]!.runId];
+  for (const line of run?.setup ?? []) {
+    const state = /^\s*Run state:\s*(.*)/i.exec(line);
+    if (state && !/^validated\.?$/i.test(state[1]!.trim())) return null;
+  }
+  return exportedView(index, id, read);
 }
 
 /** Stand holds have an explicit time window in the exporter's series suffix.
