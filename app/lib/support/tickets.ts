@@ -64,7 +64,7 @@ import {
   type OrderSummary,
   type ShopifyEnv,
 } from './shopify.ts';
-import type {StoredAttachment, SupportStore, Ticket, TicketMessage, TicketStatus, TicketTopic} from './store.ts';
+import {messageBody, type StoredAttachment, type SupportStore, type Ticket, type TicketMessage, type TicketStatus, type TicketTopic} from './store.ts';
 import {newTicketRef, parseTicketRef, resumeUrl, signResumeToken} from './tokens.ts';
 import {FIND_MISS_CAPACITY, FIND_MISS_DRAIN_MS, orderGuessAllowed, recordOrderMiss} from './limits.ts';
 import {LIMITS, TOPIC_FIELDS, TOPICS, normalizeText} from './form.ts';
@@ -164,7 +164,10 @@ export function parseNewTicket(
     product = cleanText(str(form, 'product', LIMITS.product)) || null;
     if (!product && fields.product === 'required') errors.product = 'required';
   }
-  const firmware = fields.firmware ? cleanText(str(form, 'firmware', LIMITS.firmware)) || null : null;
+  const firmware = fields.firmware
+    ? scrubForDiscord(str(form, 'firmware', LIMITS.firmware).replace(/\s+/g, ' ')).content
+        .slice(0, LIMITS.firmware).replace(/[\uD800-\uDBFF]$/, '') || null
+    : null;
 
   const rawMessage = normalizeText(String(form.get('message') ?? ''));
   let message = '';
@@ -424,7 +427,10 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
     lastCommunityAt: null,
   };
   await deps.store.insertTicket(ticket);
-  await deps.store.addMessage({ref, discordId: firstId, role: 'customer', author: firstName(input.name), body: input.message, attachments, createdAt: now});
+  const firmware = input.topic === 'product' && input.firmware ? input.firmware : undefined;
+  const suffix = firmware ? '\n\nFirmware: ' + firmware : '';
+  const body = suffix && input.message.endsWith(suffix) ? input.message.slice(0, -suffix.length) : input.message;
+  await deps.store.addMessage({ref, discordId: firstId, role: 'customer', author: firstName(input.name), body, firmware, attachments, createdAt: now});
 
   const metaChannel = crm ? undefined : deps.env.DISCORD_STAFF_METADATA_CHANNEL_ID;
   if (metaChannel) {
@@ -445,7 +451,7 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
     await run(deps, () => recordOnCustomer(deps.env, customerId, shopifyEntry(deps, ticket), {tag: true}, fetcher));
   }
   await run(deps, () => sendConfirmation(deps, ticket));
-  if (deps.chatfpv) await run(deps, () => requestDraft(deps, ticket, input.firmware));
+  if (deps.chatfpv) await run(deps, () => requestDraft(deps, ticket));
   return ticket;
 }
 
@@ -962,7 +968,7 @@ export function publicMessage(m: TicketMessage): PublicMessage {
     seq: m.seq,
     role: m.role,
     author: m.author,
-    body: m.body,
+    body: messageBody(m),
     attachments: m.attachments.map((a) => ({
       id: a.id,
       filename: a.filename,

@@ -10,7 +10,7 @@ import {addInternalNote, applyChanges, customerCard, parseChanges, sendStaffRepl
 import {fileResponse, isR2Attachment} from './files.ts';
 import {communityEnabled, crmEnabled, hasThread} from './flags.ts';
 import {authenticateStaff, type StaffAuthEnv} from './staff-auth.ts';
-import {PRIORITIES, type Priority, type ReplyKey, type Route, type Ticket, type TicketFilter, type TicketMessage, type TicketStatus} from './store.ts';
+import {messageBody, PRIORITIES, type Priority, type ReplyKey, type Route, type Ticket, type TicketFilter, type TicketMessage, type TicketStatus} from './store.ts';
 import {supportDeps, supportReady, type SupportWorkerEnv} from './server.ts';
 import {parseTicketRef} from './tokens.ts';
 import {TOPICS, normalizeText, sendConfirmation, type Deps} from './tickets.ts';
@@ -67,7 +67,7 @@ export function staffMessage(m: TicketMessage) {
     seq: m.seq,
     role: m.role,
     author: m.author,
-    body: m.body,
+    body: messageBody(m),
     at: m.createdAt,
     answer: m.answer,
     attachments: m.attachments.map((a) => ({

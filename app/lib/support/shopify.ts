@@ -144,6 +144,11 @@ type RawOrder = {
   };
 };
 
+// Staff details and the order list arrive separately. Never join two purchases by an ambiguous number.
+function unambiguous<T extends {name: string}>(orders: T[]): T[] {
+  return orders.filter(({name}) => orders.filter((o) => o.name === name).length === 1);
+}
+
 function summarize(o: RawOrder): OrderSummary {
   return {
     name: o.name,
@@ -197,7 +202,7 @@ export async function lookupCustomer(env: ShopifyEnv, email: string, fetcher: Fe
       match: 'matched',
       customerId: c.id,
       ordersCount: Number(c.numberOfOrders ?? 0),
-      orders: (c.orders?.nodes ?? []).map(summarize),
+      orders: unambiguous(c.orders?.nodes ?? []).map(summarize),
       tickets: parseEntries(c.metafield?.value),
     };
   } catch (err) {
@@ -227,7 +232,7 @@ export async function ownedOrder(
       {q: `name:"${name}"`},
       fetcher,
     );
-    const hit = data.orders.nodes.find(
+    const hit = unambiguous(data.orders.nodes).find(
       (o) =>
         o.name === name &&
         (((o.email ?? '').toLowerCase() === email.toLowerCase() && email.length > 0) ||
@@ -297,7 +302,7 @@ export async function staffOrderDetails(
     const c = data.customer;
     if (!c) return {contact: null, orders: {}};
     const orders: Record<string, StaffOrderDetails> = {};
-    for (const o of c.orders.nodes) {
+    for (const o of unambiguous(c.orders.nodes)) {
       if (!orderNames.includes(o.name)) continue;
       const m = o.currentTotalPriceSet?.shopMoney;
       orders[o.name] = {

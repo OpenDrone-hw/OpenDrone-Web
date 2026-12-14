@@ -71,6 +71,7 @@ export type TicketMessage = {
   role: MessageRole;
   author: string;
   body: string;
+  firmware?: string;
   attachments: StoredAttachment[];
   createdAt: number;
   /** A community reply a person marked as the answer. */
@@ -136,6 +137,7 @@ type MessageRow = {
   role: string;
   author: string;
   body: string;
+  firmware: string | null;
   attachments: string;
   created_at: number;
   answer: number;
@@ -203,6 +205,10 @@ function parseAttachments(s: string): StoredAttachment[] {
   }
 }
 
+export function messageBody(m: TicketMessage): string {
+  return m.firmware ? m.body + '\n\nFirmware: ' + m.firmware : m.body;
+}
+
 function toMessage(r: MessageRow): TicketMessage {
   return {
     seq: Number(r.seq),
@@ -211,6 +217,7 @@ function toMessage(r: MessageRow): TicketMessage {
     role: r.role as MessageRole,
     author: r.author,
     body: r.body,
+    ...(r.firmware ? {firmware: r.firmware} : {}),
     attachments: parseAttachments(r.attachments),
     createdAt: Number(r.created_at),
     answer: Number(r.answer) === 1,
@@ -450,10 +457,10 @@ export function createStore(db: D1Database) {
     async addMessage(m: NewMessage): Promise<boolean> {
       const res = await db
         .prepare(
-          `INSERT OR IGNORE INTO support_messages (ref, discord_id, role, author, body, attachments, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT OR IGNORE INTO support_messages (ref, discord_id, role, author, body, attachments, created_at, firmware)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .bind(m.ref, m.discordId, m.role, m.author, m.body, JSON.stringify(m.attachments), m.createdAt)
+        .bind(m.ref, m.discordId, m.role, m.author, m.body, JSON.stringify(m.attachments), m.createdAt, m.firmware ?? null)
         .run();
       return Number(res.meta?.changes ?? 1) > 0;
     },
