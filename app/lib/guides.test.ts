@@ -134,7 +134,7 @@ test('ESC pages say both sizes run the same AM32 build and never call the 30x30 
   assert.match(settings.title, /settings/i);
   const update = settings.troubleshooting.find((t) => t.problem.includes('firmware update'));
   assert.ok(update);
-  assert.ok(update.fix.includes('https://github.com/am32-firmware/AM32/releases/tag/v2.22'));
+  assert.doesNotMatch(update.fix, /https?:|\.hex\b|\.bin\b/i);
   assert.ok(update.fix.includes(ESC_FIRMWARE));
 });
 

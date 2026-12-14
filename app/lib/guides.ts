@@ -110,7 +110,7 @@ export const MINI_TARGET = MINI_PIN.source?.buildTarget ?? 'OPENFC_LITE_MINI_RP2
 export const FC_VERSION = LITE_PIN.version.replace(/^Betaflight\s+/, '');
 /** What every OpenESC ships with (QC record); both sizes run the same image. */
 export const ESC_FIRMWARE = 'AM32 2.21';
-export const ESC_UPDATE_NOTE = `Skip the update. [AM32 2.22](https://github.com/am32-firmware/AM32/releases/tag/v2.22) lists both OpenESC sizes. Keep the ${ESC_FIRMWARE} build supplied with your board.`;
+export const ESC_UPDATE_NOTE = `Keep the ${ESC_FIRMWARE} build supplied with your board. You can change settings without updating the firmware.`;
 
 const FC_SAFETY: Callout = {
   kind: 'safety',

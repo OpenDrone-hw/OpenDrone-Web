@@ -20,7 +20,6 @@ import {useCallback, useState} from 'react';
 import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/guides.flash';
 import {buildBreadcrumbJsonLd, buildSeoMeta} from '~/lib/seo';
-import {GuideText} from '~/components/GuideText';
 import {ESC_FIRMWARE, ESC_UPDATE_NOTE, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
@@ -319,7 +318,7 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
           <dt>Betaflight Configurator won&apos;t connect afterwards</dt>
           <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, plug USB back in.</dd>
           <dt>esc-configurator offers a firmware update</dt>
-          <dd><GuideText value={ESC_UPDATE_NOTE} /></dd>
+          <dd>{ESC_UPDATE_NOTE}</dd>
         </dl>
       </section>
     </>
