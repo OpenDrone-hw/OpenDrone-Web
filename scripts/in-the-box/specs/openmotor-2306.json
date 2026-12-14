@@ -38,7 +38,8 @@
       "procedural": {
         "kind": "screw",
         "d": 3,
-        "len": 8
+        "len": 8,
+        "head": "button"
       },
       "count": 4,
       "perRow": 4,
@@ -50,7 +51,8 @@
       "procedural": {
         "kind": "screw",
         "d": 3,
-        "len": 9
+        "len": 9,
+        "head": "button"
       },
       "count": 4,
       "perRow": 4,
