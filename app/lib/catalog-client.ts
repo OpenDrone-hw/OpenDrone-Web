@@ -29,7 +29,7 @@ import {
   parseCampaignConfig,
   type Region,
 } from './preorder-campaign.ts';
-import {paidUnitRuns} from './shopify-orders.ts';
+import {PAGE_COUNTS_MAX_MS, paidUnitRuns} from './shopify-orders.ts';
 import {isInternationalQuote, isUsQuote, shipCountryForRequest, shippingQuote} from './shipping-rates.ts';
 import {withInternationalPrices} from './international-prices.ts';
 import {usSalesRate, withMarketPrices} from './us-sales.ts';
@@ -74,11 +74,12 @@ async function withCampaign(
   dealer = false,
   waitUntil?: (p: Promise<unknown>) => void,
   timing?: Timings,
+  countsMaxAgeMs?: number,
 ): Promise<Catalog> {
   // A closed store has no campaign preorder variant and never calls the
   // Admin API. Its campaign SKUs still never show a compare-at price.
   if (!needsCampaignCounts(catalog, CAMPAIGN, region)) return {...catalog, campaign_skus: campaignSkus(CAMPAIGN)};
-  const counts = paidUnitRuns(env, CAMPAIGN.countFrom, CAMPAIGN_SKUS, fetch, Date.now, CAMPAIGN, waitUntil);
+  const counts = paidUnitRuns(env, CAMPAIGN.countFrom, CAMPAIGN_SKUS, fetch, Date.now, CAMPAIGN, waitUntil, countsMaxAgeMs);
   const units = await (timing ? timing.time('paid', counts) : counts).catch(
     (error: unknown) => {
       console.error(
@@ -147,6 +148,9 @@ export function createCatalogClient({
     ),
     waitUntil,
     timing,
+    // Pages may show paid counts up to PAGE_COUNTS_MAX_MS old, refreshed behind the response; fresh and recent
+    // (cart, checkout) use the one-minute counts.
+    PAGE_COUNTS_MAX_MS,
   );
   const read = (market = 'default') =>
     market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market);
@@ -164,10 +168,11 @@ function catalogReader(
   load: (market?: string) => Promise<Catalog>,
   waitUntil?: (p: Promise<unknown>) => void,
   timing?: Timings,
+  countsMaxAgeMs?: number,
 ): CatalogReader {
   const region = buyerRegion(request, env);
   const country = request ? shipCountryForRequest(request) ?? undefined : undefined;
-  const get = async () => withCampaign(env, await load('default'), 'EU', false, waitUntil, timing);
+  const get = async () => withCampaign(env, await load('default'), 'EU', false, waitUntil, timing, countsMaxAgeMs);
   // A wholesale buyer (`dealer`) outside the EU and the US buys from Belgian
   // stock too, on every surface that plans for a region: the cart page, the
   // add, the Ship to switch and checkout, not only the express Buy now.
@@ -184,7 +189,7 @@ function catalogReader(
         return null;
       }),
     ]);
-    const campaign = await withCampaign(env, catalog, target, exportStock && target !== 'US', waitUntil, timing);
+    const campaign = await withCampaign(env, catalog, target, exportStock && target !== 'US', waitUntil, timing, countsMaxAgeMs);
     return target === 'US' ? withMarketPrices(campaign, market, CAMPAIGN) : withInternationalPrices(campaign, market);
   };
   // The Buy now lane only where the visitor's region has it (region.ts

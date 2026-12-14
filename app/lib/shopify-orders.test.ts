@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {afterEach, describe, it} from 'node:test';
 import {campaignState, parseCampaignConfig, type UnitRuns} from './preorder-campaign.ts';
-import {LINE_ITEMS_PAGE, ORDERS_PAGE_SIZE, PAID_ORDERS_QUERY, fetchPaidUnitRuns, fetchPaidUnits, paidUnitRuns, paidUnits, resetPaidUnitsMemo} from './shopify-orders.ts';
+import {LINE_ITEMS_PAGE, ORDERS_PAGE_SIZE, PAID_ORDERS_QUERY, fetchPaidUnitRuns, fetchPaidUnits, PAGE_COUNTS_MAX_MS, paidUnitRuns, paidUnits, resetPaidUnitsMemo} from './shopify-orders.ts';
 
 afterEach(resetPaidUnitsMemo);
 
@@ -199,6 +199,23 @@ describe('paidUnitRuns refresh-ahead', () => {
     await Promise.all(pending);
     assert.equal(calls, 2);
     assert.notDeepEqual(await paidUnitRuns(ENV, '2026-09-21', SKUS, good, now, undefined, waitUntil), first);
+  });
+  it('lets a page show counts up to its window while the cart still reads after a minute', async () => {
+    let clock = 0;
+    const now = () => clock;
+    let calls = 0;
+    const good = async () => { calls += 1; return page([{displayFinancialStatus: 'PAID', lines: [['OPENESC-2020', calls]]}]); };
+    const pending: Promise<unknown>[] = [];
+    const waitUntil = (p: Promise<unknown>) => void pending.push(p);
+    const first = await paidUnitRuns(ENV, '2026-09-21', SKUS, good, now);
+    clock = 10 * 60_000;
+    assert.deepEqual(await paidUnitRuns(ENV, '2026-09-21', SKUS, good, now, undefined, waitUntil, PAGE_COUNTS_MAX_MS), first);
+    assert.equal(pending.length, 1, 'answered with the kept counts, refreshed behind the response');
+    await Promise.all(pending);
+    assert.equal(calls, 2);
+    clock = 10 * 60_000 + 61_000;
+    await paidUnitRuns(ENV, '2026-09-21', SKUS, good, now);
+    assert.equal(calls, 3, 'the cart read counts over a minute old again');
   });
   it('does not refresh without a waitUntil', async () => {
     let clock = 0;

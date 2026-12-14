@@ -45,8 +45,9 @@ const DEFAULT_ADMIN_API_VERSION = '2026-07';
 const FRESH_MS = 60_000;
 /** With a `waitUntil`, counts older than this (and still FRESH_MS-fresh) are
  *  served as they are while a background read replaces them, so the read
- *  finishes before the minute lapses and no visitor waits on it. The counts a
- *  page shows are never older than FRESH_MS, as before. The floor keeps busy
+ *  finishes before the minute lapses and no visitor waits on it. The cart and
+ *  checkout never use counts older than FRESH_MS; a page render may, up to
+ *  PAGE_COUNTS_MAX_MS. The floor keeps busy
  *  traffic from reading the Admin API back to back (one read in flight per
  *  isolate, one start per 5 s). */
 const REFRESH_AHEAD_MS = 5_000;
@@ -57,6 +58,10 @@ const STALE_MS = 15 * 60_000;
 /** After a failed read, this isolate does not ask the Admin API again for this long. */
 const FAILURE_COOLDOWN_MS = 30_000;
 const SHARED_CACHE_URL = 'https://paid-units.opendrone.internal/v1';
+/** How old the counts a page render (not the cart or checkout) may show while
+ *  a background read replaces them: a location the cron does not warm keeps
+ *  answering from its Cache API copy instead of waiting on the Admin API. */
+export const PAGE_COUNTS_MAX_MS = 15 * 60_000;
 export const ORDERS_PAGE_SIZE = 250;
 const PAGE_SIZE = ORDERS_PAGE_SIZE;
 /**
@@ -281,7 +286,10 @@ export async function paidUnitRuns(
   now: () => number = Date.now,
   config?: Pick<CampaignConfig, 'skus' | 'shipsWith' | 'choiceFrom'>,
   waitUntil?: (p: Promise<unknown>) => void,
+  maxAgeMs: number = FRESH_MS,
 ): Promise<Record<string, UnitRuns>> {
+  // Older than a minute only with a waitUntil to refresh behind the response.
+  const fresh = waitUntil ? Math.max(FRESH_MS, maxAgeMs) : FRESH_MS;
   // The key names the rule, so a result counted before it never serves a read that applies it.
   const key = `${env.SHOPIFY_STORE_DOMAIN ?? ''}|${countFrom}|${[...skus].sort().join(',')}|${config ? 'b1only' : 'plain'}`;
   // Refresh ahead: a still-fresh result past REFRESH_AHEAD_MS is answered now
@@ -308,14 +316,14 @@ export async function paidUnitRuns(
     );
   };
   const cached = memo.get(key);
-  if (cached && now() - cached.fetchedAt < FRESH_MS) {
+  if (cached && now() - cached.fetchedAt < fresh) {
     refreshAhead(cached);
     return cached.units;
   }
   const shared = await readShared(key);
   if (shared && (!cached || shared.fetchedAt > cached.fetchedAt)) memo.set(key, shared);
   const best = memo.get(key);
-  if (best && now() - best.fetchedAt < FRESH_MS) {
+  if (best && now() - best.fetchedAt < fresh) {
     refreshAhead(best);
     return best.units;
   }
