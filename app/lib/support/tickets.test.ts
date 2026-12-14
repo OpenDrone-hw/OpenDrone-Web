@@ -209,7 +209,7 @@ describe('createTicket', {skip}, () => {
     assert.match(thread.messages[0]!.content, new RegExp(t.ref));
     assert.match(plain(thread.messages[0]!.content), /email and order #1042 match \(not proof of identity\)/);
     assert.match(plain(thread.messages[0]!.content), /Do not change the address or refund on this ticket alone/);
-    assert.match(plain(thread.messages[0]!.content), /#1042 · 2026-08-02 · PAID · UNFULFILLED · preorder · batch 2 of OD-FC-F4/);
+    assert.match(plain(thread.messages[0]!.content), /#1042, 2026-08-02, PAID, UNFULFILLED, preorder, batch 2 of OD-FC-F4/);
     assert.doesNotMatch(thread.messages[0]!.content, /vip/);
     assert.match(thread.messages[1]!.content, /^\*\*Jan · customer\*\*\n>>> My preorder/);
     const msgs = await deps.store.messages(t.ref);
@@ -225,6 +225,25 @@ describe('createTicket', {skip}, () => {
     const t = await createTicket(deps, input());
     const card = plain(discord.threads.get(t.threadId)!.messages[0]!.content);
     assert.ok(card.includes('0x OpenMotor 2306 / 4S (M4) (was 4)'));
+  });
+
+  it('ends a long order before the first incomplete item', async () => {
+    const order = {...JAN_ORDER, lineItems: {nodes: [
+      ...JAN_ORDER.lineItems.nodes,
+      {sku: 'M4', title: 'Long item ' + 'x'.repeat(360), quantity: 1},
+    ]}};
+    const {deps, discord} = await setup({script: {...SCRIPT, orders: [order]}});
+    const t = await createTicket(deps, input());
+    const card = plain(discord.threads.get(t.threadId)!.messages[0]!.content);
+    assert.ok(card.includes('1x OpenFC F4 (OD-FC-F4), …'));
+    assert.doesNotMatch(card, /Long item/);
+  });
+
+  it('marks a partial list even if all the displayed items fit', async () => {
+    const order = {...JAN_ORDER, lineItems: {...JAN_ORDER.lineItems, pageInfo: {hasNextPage: true}}};
+    const {deps, discord} = await setup({script: {...SCRIPT, orders: [order]}});
+    const t = await createTicket(deps, input());
+    assert.match(plain(discord.threads.get(t.threadId)!.messages[0]!.content), /OD-FC-F4\), …/);
   });
 
   it('records the ticket on the matched Shopify customer: tag and metafield', async () => {

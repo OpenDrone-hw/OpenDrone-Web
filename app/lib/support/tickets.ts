@@ -214,19 +214,22 @@ export function humanTag(tag: string): string {
 }
 
 function orderLine(o: OrderSummary): string {
+  const summary = [o.name, o.createdAt.slice(0, 10), o.financial, o.fulfillment, ...o.batchTags.map(humanTag)].filter(Boolean);
+  const items: string[] = [];
+  let remaining = 400 - escapeDiscord(summary.join(', ')).length;
+  for (const {sku, title, quantity, originalQuantity} of o.items) {
+    const history = originalQuantity != null && originalQuantity !== quantity ? ` (was ${originalQuantity})` : '';
+    const item = `${quantity}x ${title}${sku ? ` (${sku})` : ''}${history}`;
+    remaining -= 2 + escapeDiscord(item).length;
+    // Keep each variant with its count and leave room for “, …” when more follow.
+    if (remaining < (o.itemsTruncated || items.length + 1 < o.items.length ? 3 : 0)) break;
+    items.push(item);
+  }
   const bits = [
-    o.name,
-    o.createdAt.slice(0, 10),
-    o.financial ?? '',
-    o.fulfillment ?? '',
-    ...o.batchTags.map(humanTag),
-    o.items.map(({sku, title, quantity, originalQuantity}) => {
-      const history = originalQuantity != null && originalQuantity !== quantity ? ` (was ${originalQuantity})` : '';
-      return `${quantity}x ${title}${sku ? ` (${sku})` : ''}${history}`;
-    }).join(', '),
+    ...summary, ...items,
+    o.itemsTruncated || items.length < o.items.length ? '…' : '',
   ].filter(Boolean);
-  const line = escapeDiscord(bits.join(' · '));
-  return line.length > 400 || o.itemsTruncated ? line.slice(0, 399) + '…' : line;
+  return escapeDiscord(bits.join(', ')).slice(0, 400);
 }
 
 function identityLine(customer: CustomerContext, verifiedBy: string | null): string {
