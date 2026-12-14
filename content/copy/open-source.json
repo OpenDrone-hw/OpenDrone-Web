@@ -2,10 +2,10 @@
   "$route": "/open-source",
   "$title": "Open Source",
   "meta_title": "Open Source: OpenDrone and Incutec",
-  "meta_description": "OpenDrone is a community project, Incutec is a Belgian startup that started the initiative and hosts this website, sells the products here, and does what the community can't do on their own. Why everything is Open Source, and how the bills get paid.",
+  "meta_description": "Where to find OpenDrone designs on GitHub, how to contribute and what Incutec does when you order a part.",
   "eyebrow": "Open Source",
   "title": "We sell hardware. The designs are yours.",
-  "lead": "Every OpenDrone board and frame is published on GitHub (the motors are OEM parts, not open hardware), and Incutec, the Belgian startup that started the project, hosts this site and sells the products.",
+  "lead": "You can download the board and frame designs from GitHub. Incutec, the Belgian company that started OpenDrone, runs this shop.",
   "s1_title": "Job one: the community designs it",
   "s1_body": [
     "The community designs, reviews, tests and decides where OpenDrone goes, and Incutec supports it.",
@@ -14,7 +14,7 @@
   "s2_title": "Job two: Incutec brings it to market",
   "s2_body": [
     "Incutec does what cannot be forked: production, quality control, distribution and the legal responsibility for what is sold.",
-    "The company earns from the products alone: no ads, affiliate trackers, resold analytics, bundled apps or firmware keys, cookieless analytics (Plausible), and the product works without this store."
+    "The hardware works without a shop account, a paid app or a firmware key. The shop uses Plausible for cookieless statistics."
   ],
   "s3_title": "Why a company is in the loop",
   "s3_body": [
