@@ -67,11 +67,13 @@ export function sourceLines(handle: string): string[] {
   const content: ProductContent | undefined = PRODUCT_CONTENT[handle];
   if (!content || content.editorial === false) return [];
   const variants = Object.entries(content.variants ?? {});
+  // The organisation page is not a design repository.
+  const own = (repo: string | undefined) => (repo && repo !== 'https://github.com/OpenDrone-hw' ? repo : undefined);
   const line = (name: string | null, repo: string | undefined, uid: string | undefined) =>
     [name ? `${name}:` : null, repo, uid ? `(OSHWA ${uid})` : null].filter(Boolean).join(' ');
-  if (!variants.length) return content.repoUrl ? [line(null, content.repoUrl, content.oshwaUid)] : [];
+  if (!variants.length) return own(content.repoUrl) ? [line(null, content.repoUrl, content.oshwaUid)] : [];
   const lines = variants.map(([key, v]) => {
-    const repo = v.repoUrl ?? content.repoUrl;
+    const repo = own(v.repoUrl ?? content.repoUrl);
     return repo ? line(variantDisplayName(handle, key), repo, v.oshwaUid ?? content.oshwaUid) : '';
   });
   return lines.filter(Boolean);
