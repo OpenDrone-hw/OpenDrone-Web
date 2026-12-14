@@ -27,6 +27,64 @@
   margin-bottom: var(--sp-4);
 }
 
+.gd-index > .page-title {
+  margin-block: var(--sp-5) 0;
+}
+
+.gd-index .gd-section {
+  margin-top: var(--sp-6);
+  padding: 0;
+}
+
+.gd-kits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+
+.gd-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: baseline;
+  color: inherit;
+  text-decoration: none;
+}
+
+.gd-guide .gd-board-photo {
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  border-radius: var(--r-md);
+}
+
+.gd-guide .gd-board-photo img {
+  width: 90%;
+  height: 86%;
+  mix-blend-mode: multiply;
+}
+
+.gd-files {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--sp-4);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.gd-files a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.gd-guide:hover,
+.gd-files a:hover {
+  color: var(--color-gold-text);
+}
+
 /* Board cards: a photo on the site's paper colour, the name, one quiet line. */
 .gd-boards {
   display: grid;

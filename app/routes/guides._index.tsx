@@ -7,8 +7,8 @@ import '../styles/routes/guides.css';
 
 /** OpenFrame build guides: static PDFs in public/build-guides/, built in the production repo (frames/OpenFrame/reviewer-guide). */
 const BUILD_GUIDES = [
-  {slug: 'openframe-3', title: 'OpenFrame 3″', photo: '/boxes/openframe/3in-w528.webp'},
-  {slug: 'openframe-5', title: 'OpenFrame 5″', photo: '/boxes/openframe/5in-w528.webp'},
+  {slug: 'openframe-3', title: 'OpenFrame 3″', parts: 'https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.3'},
+  {slug: 'openframe-5', title: 'OpenFrame 5″', parts: 'https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.3'},
 ];
 
 /**
@@ -21,7 +21,7 @@ export const meta: Route.MetaFunction = () =>
     title: copyText('guides.meta_title') ?? 'Guides',
     description:
       copyText('guides.meta_description') ??
-      'Build guides for the OpenFrame kits and firmware guides for the OpenFC and OpenESC.',
+      'Build the OpenFrame prototype kits, update Betaflight on an OpenFC or change AM32 settings on an OpenESC.',
     type: 'article',
     canonical: `${SITE_ORIGIN}/guides`,
   });
@@ -44,44 +44,36 @@ export default function GuidesIndex() {
           ),
         }}
       />
-      <div className="gd-column">
-        <header className="page-header">
-          <p className="page-eyebrow">{copyText('guides.eyebrow') ?? 'Guides'}</p>
-          <h1 className="page-title">{copyText('guides.title') ?? 'Guides'}</h1>
-          <p className="gd-lead">{copyText('guides.lead') ?? 'Build your kit, then keep its firmware up to date.'}</p>
-        </header>
+      <div className="gd-column gd-index">
+        <h1 className="page-title">{copyText('guides.title') ?? 'Guides'}</h1>
 
         <section className="gd-section" aria-labelledby="gd-build">
           <h2 id="gd-build" className="gd-section-title">
-            {copyText('guides.build_heading') ?? 'Build'}
+            {copyText('guides.build_heading') ?? 'Prototype kits'}
           </h2>
-          <div className="gd-boards">
+          <div className="gd-kits">
             {BUILD_GUIDES.map((g) => (
-              <a key={g.slug} className="gd-board" href={`/build-guides/${g.slug}.pdf`}>
-                <span className="gd-board-photo">
-                  <img src={g.photo} alt="" width={400} height={400} loading="lazy" decoding="async" />
-                </span>
-                <span className="gd-board-text">
-                  <span className="gd-board-name block">{g.title}</span>
-                  <span className="gd-board-meta block">{copyText('guides.build_read') ?? 'Build guide, PDF'}</span>
-                </span>
-              </a>
+              <div key={g.slug}>
+                <a className="gd-guide" href={`/build-guides/${g.slug}.pdf`}>
+                  <span className="gd-board-photo">
+                    <img src={`/build-guides/${g.slug}.webp`} alt="" width={800} height={480} decoding="async" />
+                  </span>
+                  <span className="gd-board-name">{g.title}</span>
+                  <span className="gd-board-meta">PDF</span>
+                </a>
+                <div className="gd-files">
+                  <a href={`/build-guides/${g.slug}-booklet-a4.pdf`}>
+                    <span className="sr-only">{g.title} </span>{copyText('guides.booklet') ?? 'A4 booklet'}
+                  </a>
+                  <a href={g.parts}>
+                    <span className="sr-only">{g.title} </span>{copyText('guides.parts') ?? 'TPU files'}
+                  </a>
+                </div>
+              </div>
             ))}
           </div>
           <p className="gd-note">
-            {copyText('guides.build_print_lead') ?? 'To print:'}{' '}
-            {BUILD_GUIDES.map((g, i) => (
-              <span key={g.slug}>
-                {i ? ', ' : ''}
-                <a href={`/build-guides/${g.slug}-booklet-a4.pdf`}>{g.title} booklet</a>
-              </span>
-            ))}
-            {copyText('guides.build_print_tail') ?? '. A4, double-sided on the long edge, folded to A5.'}
-          </p>
-          <p className="gd-note">
-            {copyText('guides.build_stl_lead') ?? 'Printed parts (STL):'}{' '}
-            <a href="https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.3">OpenFrame 3″</a>,{' '}
-            <a href="https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.3">OpenFrame 5″</a>.{' '}
+            {copyText('guides.print') ?? 'Print double-sided on the long edge and fold to A5.'}{' '}
             <a href="/changes">{copyText('guides.changes_link') ?? 'What changes next'}</a>
           </p>
         </section>
