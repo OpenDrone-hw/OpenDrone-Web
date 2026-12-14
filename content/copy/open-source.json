@@ -5,7 +5,7 @@
   "meta_description": "OpenDrone is a community project, Incutec is a Belgian startup that started the initiative and hosts this website, sells the products here, and does what the community can't do on their own. Why everything is Open Source, and how the bills get paid.",
   "eyebrow": "Open Source",
   "title": "We sell hardware. The designs are yours.",
-  "lead": "We publish the designs for every OpenDrone board and frame on GitHub. Incutec, the Belgian company that started the project, runs the shop.",
+  "lead": "Every OpenDrone board and frame is published on GitHub (the motors are OEM parts, not open hardware), and Incutec, the Belgian startup that started the project, hosts this site and sells the products.",
   "s1_title": "Job one: the community designs it",
   "s1_body": [
     "The community designs, reviews, tests and decides where OpenDrone goes, and Incutec supports it.",

@@ -2,7 +2,7 @@
   "$route": "/",
   "$title": "Home",
   "meta_title": "Open Source Drone Parts",
-  "meta_description": "Open-source flight controllers, ESCs, receivers and frames, plus brushless motors for 3″ and 5″ builds. Designed in Belgium.",
+  "meta_description": "Open Source flight controllers, ESCs, receivers, motors and frames for FPV drones. Designed in Belgium.",
   "shop": "Shop",
   "build_title": "build, parts only",
   "build_help": "These are parts, not a ready-to-fly drone: you solder the quad together and set it up on a computer with Betaflight. The list is every OpenDrone part for one quad: frame, four motors, four propeller sets, flight controller, ESC and receiver. Untick anything you already own. You still need a radio, a camera and video transmitter, goggles, LiPo batteries and a charger, which OpenDrone does not sell. Adds the parts as separate products. Not a toy. Not for persons under 14; minors only under adult supervision. OpenDrone does not sell a drone kit; you design and build your own aircraft.",

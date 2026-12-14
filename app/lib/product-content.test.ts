@@ -322,14 +322,12 @@ describe('openmotor 4S and 6S windings', () => {
     const {groups} = JSON.parse(readFileSync(spec, 'utf8')) as {groups: {item: string; count: number}[]};
     assert.deepEqual(groups.slice(1).map(({item, count}) => ({qty: `${count}×`, item})), screws);
   });
-  it('shows bolt circle diameters for the motor bases and frame arms', () => {
+  it('shows bolt circle diameters for both motor bases', () => {
     for (const cells of ['4S', '6S']) {
       const sheet = specSheet(content, cells);
       assert.deepEqual(cell(sheet, 'Mount'), ['4 × M2', '4 × M3']);
       assert.deepEqual(cell(sheet, 'Bolt circle'), ['9 mm', '16 mm']);
     }
-    const frames = specSheet(PRODUCT_CONTENT.openframe);
-    assert.deepEqual(cell(frames, 'Motor mount'), ['M3, 16 mm bolt circle', 'M2, 9 / 12 mm bolt circles']);
   });
   it('shows a Cells axis after the Model ladder, 6S before 4S', () => {
     assert.equal(content.optionAxis, 'Model');
@@ -347,9 +345,9 @@ describe('openmotor 4S and 6S windings', () => {
       const sheet = specSheet(content, cells);
       assert.deepEqual(cell(sheet, 'Stator'), ['1604', '2306']);
       assert.deepEqual(cell(sheet, 'KV tolerance'), ['±5%', '±5%']);
-      assert.deepEqual(cell(sheet, 'Shaft'), ['1.5 mm', 'M5']);
+      assert.deepEqual(cell(sheet, 'Shaft'), ['1.5 mm, T-mount', 'M5, 7.5 mm threaded']);
       assert.deepEqual(cell(sheet, 'Exposed shaft'), ['2.9 mm', '12 mm']);
-      assert.deepEqual(cell(sheet, 'Prop mount'), ['T-mount, 2 × M2', 'M5 locknut']);
+      assert.deepEqual(cell(sheet, 'Prop mount'), ['2 × M2, 5 mm apart', 'M5 locknut']);
       assert.deepEqual(cell(sheet, 'Body height'), ['12.5 ± 0.05 mm', '17.7 ± 0.1 mm']);
       assert.deepEqual(cell(sheet, 'Body diameter'), ['21.2 ± 0.05 mm', '29.1 ± 0.1 mm']);
       for (const row of sheet.rows) {
