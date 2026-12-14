@@ -76,9 +76,13 @@ describe('offerShippingDetails', () => {
 });
 
 describe('STOCK_SHIPS_WITHIN_DAYS', () => {
-  it('is the week of the stock line', () => {
+  it('is the week of the stock line, the same promise in every locale', () => {
     assert.equal(STOCK_SHIPS_WITHIN_DAYS, 7);
+    const preorders = fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8');
+    assert.match(preorders, /ships to EU addresses within a week/);
     assert.match(GEO_AVAILABILITY_COPY.en.eu, /ships within a week/);
+    assert.match(GEO_AVAILABILITY_COPY.nl.eu, /binnen een week verzonden/);
+    assert.match(GEO_AVAILABILITY_COPY.fr.eu, /expédié sous une semaine/);
   });
 });
 

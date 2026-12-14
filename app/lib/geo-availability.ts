@@ -109,13 +109,13 @@ export function geoAvailabilityCopy(model: SalesModel = SALES): Record<Locale, R
       us: 'Not shipping to the US yet.',
     },
     nl: {
-      eu: `Op voorraad ${stockIn('nl', model)}, wordt binnen enkele werkdagen verzonden.`,
+      eu: `Op voorraad ${stockIn('nl', model)}, wordt binnen een week verzonden.`,
       import: `Pre-order, verzending in ${shipMonth('nl', 'long', model)}.`,
       intl: `Pre-order, verzending in ${shipMonth('nl', 'long', model)}.`,
       us: 'Nog geen verzending naar de VS.',
     },
     fr: {
-      eu: `En stock ${stockIn('fr', model)}, expédié sous quelques jours ouvrables.`,
+      eu: `En stock ${stockIn('fr', model)}, expédié sous une semaine.`,
       import: `Précommande, expédition en ${shipMonth('fr', 'long', model)}.`,
       intl: `Précommande, expédition en ${shipMonth('fr', 'long', model)}.`,
       us: 'Pas encore de livraison aux États-Unis.',
