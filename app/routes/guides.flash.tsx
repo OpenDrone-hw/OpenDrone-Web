@@ -4,7 +4,7 @@
  *   - OpenFC Lite 30x30 and 20x20 (Betaflight): download the checked .uf2
  *     (app/lib/flasher/fc-download.ts), then back up, boot mode, drag the file onto
  *     the RP2350 drive, restore, check. Works in every browser.
- *   - OpenESC 20x20 and 30x30 (AM32 2.21, no newer build): change settings in
+ *   - OpenESC 20x20 and 30x30 (AM32 2.21): change settings in
  *     esc-configurator through the flight controller.
  *
  * The one-button installer (FcFlasher) is not on the page: it is hardware-proven only
@@ -20,7 +20,8 @@ import {useCallback, useState} from 'react';
 import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/guides.flash';
 import {buildBreadcrumbJsonLd, buildSeoMeta} from '~/lib/seo';
-import {ESC_FIRMWARE, jsonLd} from '~/lib/guides';
+import {GuideText} from '~/components/GuideText';
+import {ESC_FIRMWARE, ESC_UPDATE_NOTE, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
 import {saveBytes} from '~/lib/flasher/ui/status';
@@ -137,7 +138,7 @@ export default function FlashRoute() {
 function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
   const release = board.fc ? publishedRelease(board.fc) : null;
   const [status, setStatus] = useState<Status>({tone: 'idle', text: ''});
-  const thirty = board.fc === 'OPENFC_LITE_RP2350B';
+  const alternateName = board.fc === 'OPENFC_LITE_RP2350B' ? 'OPENFC_LITE_RP2350B' : 'OPENFC_LITE_MINI';
 
   const download = async () => {
     if (!board.fc) return;
@@ -203,14 +204,9 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
         <li>
           <p className="gd-step-title">Restore your settings</p>
           <p className="gd-step-text">
-            {thirty ? (
-              <>
-                Open your saved file in a text editor and delete the <code>board_name</code> and{' '}
-                <code>manufacturer_id</code> lines. This firmware has a new board name and refuses the old one.{' '}
-              </>
-            ) : null}
-            Connect in Betaflight Configurator, paste {thirty ? 'the rest' : 'your saved file'} into the CLI, press Enter and
-            type <code>save</code>.
+            Use only a backup from this board. If it names <code>{alternateName}</code>, leave out the{' '}
+            <code>board_name</code> and <code>manufacturer_id</code> lines. Paste the settings into the CLI and type{' '}
+            <code>save</code>.
           </p>
         </li>
         <li>
@@ -240,8 +236,7 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
             Settings are gone after <code>save</code>
           </dt>
           <dd>
-            The paste was refused.{thirty ? ' Check that the board_name and manufacturer_id lines are gone.' : ''} Paste again
-            and type <code>save</code>.
+            Check the board name in your backup against step 4 and review any errors in the CLI before trying again.
           </dd>
           <dt>Betaflight Configurator doesn&apos;t see the board</dt>
           <dd>Use Chrome or Edge, try another USB port, and close any other tab or app using the board.</dd>
@@ -272,8 +267,8 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
         {ESC_FIRMWARE} for {board.name} {board.size}
       </h2>
       <p className="gd-panel-sub">
-        Your ESC already runs the latest firmware for it. Here is how to change its settings, such as motor direction. You
-        need Chrome or Edge, your flight controller on USB and a charged battery.
+        You can change motor direction without installing firmware. You need Chrome or Edge, your flight controller on USB
+        and a charged battery.
       </p>
 
       <ol className="gd-steps">
@@ -307,8 +302,7 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
         <li>
           <p className="gd-step-title">Disconnect and test</p>
           <p className="gd-step-text">
-            Click Disconnect and unplug the battery. In Betaflight Configurator, open the Motors tab and spin each motor at
-            low throttle to check the direction.
+            Click Disconnect and unplug the battery. Then <Link to="/guides/flash-openesc/verify">check motor direction</Link>.
           </p>
         </li>
       </ol>
@@ -325,7 +319,7 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
           <dt>Betaflight Configurator won&apos;t connect afterwards</dt>
           <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, plug USB back in.</dd>
           <dt>esc-configurator offers a firmware update</dt>
-          <dd>Skip it. Other AM32 files are not made for this board.</dd>
+          <dd><GuideText value={ESC_UPDATE_NOTE} /></dd>
         </dl>
       </section>
     </>

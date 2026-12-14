@@ -22,13 +22,12 @@
  * served from public/firmware/ by Workers assets. The file in public/ must
  * hash to the pinned SHA-256 (firmware-publish.test.ts checks it).
  *
- * Status (2026-12-04):
  *   - OpenFC Lite 30x30 and 20x20: PINNED, same-origin, Betaflight 2026.6.3 with
  *     the images that passed FC QC (LITE_PIN: ODRO OPENFC_LITE; MINI_PIN: OPDR
  *     OPENFC_LITE_MINI_RP2350A).
  *     Download and copy only: no one-button evidence for these SHAs yet.
- *   - OpenESC 20x20 and 30x30: no public AM32 build. Both sizes ship AM32 2.21
- *     OPENESC_20_F421 (QC record); there is no OPENESC_30 AM32 target.
+ *   - Both OpenESC sizes use the checked AM32 2.21 OPENESC_20_F421 image.
+ *     Upstream 2.22 has separate targets. Neither is pinned here.
  */
 
 import {
@@ -78,13 +77,13 @@ const BOARDS = {
     kind: 'am32-hex',
     firmware: 'AM32 (OpenDrone fork, OPENESC_20_F421)',
     channelWhileUnpinned: 'stable',
-    notes: 'No public AM32 build for OpenESC-20x20 yet.',
+    notes: 'Settings only for OpenESC-20x20. Keep the supplied AM32 2.21 build.',
   },
   OPENESC_30X30: {
     kind: 'am32-hex',
     firmware: 'AM32 (OpenDrone fork, OPENESC_20_F421, same image as the 20x20)',
     channelWhileUnpinned: 'stable',
-    notes: 'No public AM32 build for OpenESC-30x30 yet.',
+    notes: 'Settings only for OpenESC-30x30. Keep the supplied AM32 2.21 build.',
   },
 } as const satisfies Record<string, BoardFirmware>;
 
@@ -101,12 +100,9 @@ export type PinnedTarget = keyof typeof BOARDS;
  *     upstream config PR (betaflight/config#1284, OPENFC_LITE, config 3b9d568).
  *   - 20x20: f5f05a4 + OPDR config 673b338, target OPENFC_LITE_MINI_RP2350A
  *     (the build the Mini passed QC with; the ODRO Mini build was never QC'd).
- * The release policy is
- * OpenDrone .github RELEASES.md "Firmware": a target not yet in an upstream
- * release ships as that release's tag built with the board's target files.
- * Channel beta: a Betaflight release built with a board target that is not
- * upstream yet. Neither SHA has one-button evidence (DIRECT_INSTALL_VERIFIED), so the page
- * offers the verified download and the copy method.
+ * The upstream ODRO targets (https://github.com/betaflight/config/pull/1284)
+ * do not change these pins. Neither SHA has one-button evidence
+ * (DIRECT_INSTALL_VERIFIED), so the page offers the verified download and copy method.
  */
 const SOURCE_2026_6_3 = {
   firmwareUrl: 'https://github.com/OpenDrone-hw/betaflight/tree/d6939ca84d',

@@ -64,14 +64,10 @@ export function targetByName(name: string): FlasherTarget | undefined {
  * built app, and EEPROM bytes 5..16 are settings in EEPROM v4. Source: OpenDrone
  * AM32 fork (branch feat/openesc-20-target, Inc/targets.h, OPENESC_20_F421).
  *
- * OpenESC-30x30 has no AM32 target of its own. Its QC bed flashed the same
- * three images as the 20x20 (bootloader V17, AM32 2.21 OPENESC_20_F421, EEPROM
- * v4 defaults; esc-qc.csv, 2026-10-31), so it runs OPENESC_20_F421 and its name
- * slot reads exactly that. `OPENESC_30X30` is a page key only, not an AM32
- * target. The flasher therefore CANNOT tell a 20x20 from a 30x30: same MCU,
- * same bootloader signature, same name slot. Choosing the wrong one installs
- * the identical image, which is harmless while both share it. Give the 30x30
- * its own firmwareName once it gets its own AM32 target.
+ * Both sizes passed QC with the same bootloader V17, AM32 2.21
+ * OPENESC_20_F421 and EEPROM v4 defaults. The name slot cannot tell them apart.
+ * `OPENESC_30X30` is a page key. Upstream's OPENESC_30_F421 belongs to a
+ * different build: https://github.com/am32-firmware/AM32/blob/v2.22/Inc/targets.h#L2239-L2257
  */
 export type EscMcu = 'AT32F421';
 

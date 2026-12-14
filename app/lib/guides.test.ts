@@ -128,10 +128,14 @@ test('ESC pages say both sizes run the same AM32 build and never call the 30x30 
   assert.ok(esc);
   const text = JSON.stringify(esc);
   assert.match(text, new RegExp(ESC_FIRMWARE));
-  assert.doesNotMatch(text, /coming after bench verification|not listed yet|coming soon/i);
+  assert.doesNotMatch(text, /coming after bench verification|not listed yet|coming soon|no newer build|latest firmware/i);
   const settings: GuidePage | undefined = esc.pages.find((p) => p.slug === 'flash');
   assert.ok(settings);
   assert.match(settings.title, /settings/i);
+  const update = settings.troubleshooting.find((t) => t.problem.includes('firmware update'));
+  assert.ok(update);
+  assert.ok(update.fix.includes('https://github.com/am32-firmware/AM32/releases/tag/v2.22'));
+  assert.ok(update.fix.includes(ESC_FIRMWARE));
 });
 
 test('ESC guides never tell a beginner to flash with our tool or a third-party file', () => {
@@ -149,6 +153,9 @@ test('FC guides: both sizes are published; no stale "not published", "later" or 
   const loc = findGuide('flash-openfc', 'flash');
   assert.ok(loc);
   assert.match(loc.page.intro.join(' '), /30×30 and the 20×20/);
+  const names = loc.page.sections?.flatMap((s) => s.paragraphs ?? []).join(' ');
+  assert.ok(names?.includes(`\`${LITE_TARGET}\``));
+  assert.ok(names?.includes(`\`${MINI_TARGET}\``));
 });
 
 test('HowTo JSON-LD is kept for the actionable FC pages', () => {
