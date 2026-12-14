@@ -217,9 +217,13 @@ function orderLine(o: OrderSummary): string {
     o.financial ?? '',
     o.fulfillment ?? '',
     ...o.batchTags.map(humanTag),
-    o.items.map((i) => `${i.quantity}x ${i.title}${i.sku ? ` (${i.sku})` : ''}`).join(', '),
+    o.items.map(({sku, title, quantity, originalQuantity}) => {
+      const history = originalQuantity != null && originalQuantity !== quantity ? ` (was ${originalQuantity})` : '';
+      return `${quantity}x ${title}${sku ? ` (${sku})` : ''}${history}`;
+    }).join(', '),
   ].filter(Boolean);
-  return escapeDiscord(bits.join(' · ')).slice(0, 400);
+  const line = escapeDiscord(bits.join(' · '));
+  return line.length > 400 || o.itemsTruncated ? line.slice(0, 399) + '…' : line;
 }
 
 function identityLine(customer: CustomerContext, verifiedBy: string | null): string {

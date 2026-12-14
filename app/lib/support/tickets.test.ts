@@ -217,6 +217,16 @@ describe('createTicket', {skip}, () => {
     assert.equal(msgs[0]!.role, 'customer');
   });
 
+  it('shows a changed count on the staff thread without guessing why', async () => {
+    const order = {...JAN_ORDER, lineItems: {nodes: [
+      {sku: 'M4', title: 'OpenMotor', variantTitle: '2306 / 4S', quantity: 4, currentQuantity: 0},
+    ]}};
+    const {deps, discord} = await setup({script: {...SCRIPT, orders: [order]}});
+    const t = await createTicket(deps, input());
+    const card = plain(discord.threads.get(t.threadId)!.messages[0]!.content);
+    assert.ok(card.includes('0x OpenMotor 2306 / 4S (M4) (was 4)'));
+  });
+
   it('records the ticket on the matched Shopify customer: tag and metafield', async () => {
     const {deps, shopify} = await setup();
     const t = await createTicket(deps, input());

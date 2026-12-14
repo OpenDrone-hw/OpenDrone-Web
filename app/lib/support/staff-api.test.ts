@@ -568,6 +568,38 @@ describe('community tickets in the staff API', {skip}, () => {
 });
 
 describe('customer card', {skip}, () => {
+  it('distinguishes windings and keeps both order counts, including zero and older responses', async () => {
+    const {deps, call} = await setup({SUPPORT_EMAIL_NOTIFY_ENABLED: '0'});
+    const order = {...JAN_ORDER, lineItems: {pageInfo: {hasNextPage: true}, nodes: [
+      {sku: 'M4', title: 'OpenMotor', variantTitle: '2306 / 4S', quantity: 4, currentQuantity: 0},
+      {sku: 'M6', title: 'OpenMotor', variantTitle: '2306 / 6S', quantity: 4, currentQuantity: 2},
+      {sku: null, title: 'Strap', variantTitle: 'Default Title', quantity: 1, currentQuantity: 1},
+      {sku: 'P', title: 'Pad', quantity: 2},
+    ]}};
+    const shop = fakeShopify({customers: [{...SCRIPT.customers[0]!, orders: [order]}], orders: [order]});
+    const queries: string[] = [];
+    deps.fetcher = async (url, init) => {
+      const {query} = JSON.parse(String(init?.body)) as {query: string};
+      if (/query Support(Customer|Order)\b/.test(query)) queries.push(query);
+      return shop.fetcher(url, init);
+    };
+    const ticket = await createTicket(deps, input());
+    const card = (await call('GET', `/tickets/${ticket.ref}/customer`)).json.customer;
+    assert.equal(card.orders[0].itemsTruncated, true);
+    assert.deepEqual(card.orders[0].items, [
+      {sku: 'M4', title: 'OpenMotor 2306 / 4S', quantity: 0, originalQuantity: 4},
+      {sku: 'M6', title: 'OpenMotor 2306 / 6S', quantity: 2, originalQuantity: 4},
+      {sku: null, title: 'Strap', quantity: 1, originalQuantity: 1},
+      {sku: 'P', title: 'Pad', quantity: 2},
+    ]);
+    assert.ok(queries.some((q) => q.includes('SupportOrder')) && queries.some((q) => q.includes('SupportCustomer')));
+    for (const q of queries) {
+      assert.match(q, /\bcurrentQuantity\b/);
+      assert.match(q, /\bvariantTitle\b/);
+      assert.match(q, /lineItems\(first: 25\).*hasNextPage/);
+    }
+  });
+
   it('shows orders, the preorder batch and the unmasked contact and shipping details', async () => {
     const { deps, call } = await setup();
     const matched = await createTicket(deps, input());

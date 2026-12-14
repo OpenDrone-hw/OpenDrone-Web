@@ -35,7 +35,9 @@ export type OrderSummary = {
   financial: string | null;
   fulfillment: string | null;
   batchTags: string[];
-  items: Array<{sku: string | null; title: string; quantity: number}>;
+  /** Current order count, including fulfilled units. Older summaries only have the ordered count. */
+  items: Array<{sku: string | null; title: string; quantity: number; originalQuantity?: number}>;
+  itemsTruncated?: boolean;
 };
 
 export type CustomerContext =
@@ -108,7 +110,7 @@ export function normalizeOrderNumber(input: string | null | undefined): string |
 }
 
 const ORDER_FIELDS = `name createdAt displayFinancialStatus displayFulfillmentStatus tags
-  lineItems(first: 10) { nodes { sku title quantity } }`;
+  lineItems(first: 25) { nodes { sku title variantTitle quantity currentQuantity } pageInfo { hasNextPage } }`;
 
 const CUSTOMER_QUERY = `query SupportCustomer($q: String!) {
   customers(first: 5, query: $q) {
@@ -130,7 +132,16 @@ type RawOrder = {
   displayFinancialStatus?: string | null;
   displayFulfillmentStatus?: string | null;
   tags?: string[];
-  lineItems?: {nodes: Array<{sku: string | null; title: string; quantity: number}>};
+  lineItems?: {
+    pageInfo?: {hasNextPage: boolean};
+    nodes: Array<{
+      sku: string | null;
+      title: string;
+      variantTitle?: string | null;
+      quantity: number;
+      currentQuantity?: number | null;
+    }>;
+  };
 };
 
 function summarize(o: RawOrder): OrderSummary {
@@ -140,7 +151,16 @@ function summarize(o: RawOrder): OrderSummary {
     financial: o.displayFinancialStatus ?? null,
     fulfillment: o.displayFulfillmentStatus ?? null,
     batchTags: (o.tags ?? []).filter((t) => /^(batch:|preorder)/i.test(t)),
-    items: (o.lineItems?.nodes ?? []).map((l) => ({sku: l.sku, title: l.title, quantity: l.quantity})),
+    ...(o.lineItems?.pageInfo?.hasNextPage ? {itemsTruncated: true} : {}),
+    items: (o.lineItems?.nodes ?? []).map(({sku, title, variantTitle, quantity, currentQuantity}) => {
+      const variant = variantTitle?.trim();
+      return {
+        sku,
+        title: variant && variant !== 'Default Title' && !title.endsWith(variant) ? `${title} ${variant}` : title,
+        quantity: currentQuantity ?? quantity,
+        ...(currentQuantity != null ? {originalQuantity: quantity} : {}),
+      };
+    }),
   };
 }
 
