@@ -439,6 +439,11 @@ describe('spec sheet', () => {
     assert.equal(terseSpecValue('Mounting', '20 × 20 mm, 3.0 mm holes', box), '20x20, M2');
     assert.equal(terseSpecValue('Mounting', '20 × 20 mm, 3.0 mm holes'), '20x20');
   });
+  it('gives motor bolt circles for each frame size', () => {
+    const {rows} = specSheet(PRODUCT_CONTENT.openframe);
+    const mounts = rows.find((row) => row.key === 'Motor mount');
+    assert.deepEqual(mounts?.values, ['M3, 16 mm bolt circle', 'M2, 9 / 12 mm bolt circles']);
+  });
   it('shows the mounting hardware requirement on both board spec sheets', () => {
     for (const handle of ['openfc-lite', 'openesc']) {
       const {columns, rows} = specSheet(PRODUCT_CONTENT[handle]!);
