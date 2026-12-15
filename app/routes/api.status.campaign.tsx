@@ -9,6 +9,7 @@ import {appCommerceEnabled} from '~/lib/commerce/app-api';
 import {appCampaignStatus} from '~/lib/commerce/app-campaign-status';
 import {priceTierWritesEnabled, syncPriceTiers} from '~/lib/shopify-price-tier';
 import {constantTimeEqual} from '~/lib/support/tokens';
+import {campaignHttpStatus, skuHealth} from '~/lib/campaign-health';
 
 /**
  * Campaign health for an uptime monitor: `GET /api/status/campaign`.
@@ -16,7 +17,9 @@ import {constantTimeEqual} from '~/lib/support/tokens';
  * - `skus`: per campaign SKU, whether the storefront sells it (`open`) and
  *   its availability word. A SKU closes when the paid counts cannot be read
  *   or Shopify still prices it under its step, so `closed` on a SKU that
- *   should sell is the thing to alert on (`allOpen: false`).
+ *   should sell is the thing to alert on (`allOpen: false`). A cancelled SKU
+ *   (`cancelled` in `content/preorders.json`) is still listed, marked
+ *   `cancelled: true`, but never makes `allOpen` false.
  * - `paidCounts`: whether the Admin API answered, read now.
  * - `priceSync`: whether the Worker writes steps, and the SKUs whose Shopify
  *   price is not yet at its step (a dry run, read now).
@@ -33,7 +36,7 @@ import {constantTimeEqual} from '~/lib/support/tokens';
  * figures: the body above needs `Authorization: Bearer
  * <CAMPAIGN_STATUS_TOKEN>`. Without it (or with the secret unset) the answer
  * is only `checkedAt` and `allOpen`, with the same status code. Never
- * cached by the browser; the hold check is reused for a minute per isolate. Answers 200 when every SKU is open and `holdsOk`, and 503
+ * cached by the browser; the hold check is reused for a minute per isolate. Answers 200 when every live SKU is open and `holdsOk`, and 503
  * otherwise, so a plain HTTP check can alert on it without the token.
  */
 
@@ -72,9 +75,10 @@ async function campaignStatus(context: Route.LoaderArgs['context']) {
   const env = context.env;
   const checkedAt = new Date().toISOString();
   const skus = Object.keys(CAMPAIGN.skus);
+  const cancelled = CAMPAIGN.cancelled ?? [];
 
   // App mode (COMMERCE_SOURCE=app): report from the app's catalog snapshot and never call Shopify. The holds and the
-  // price dry run are Shopify-only and say so. 503 only when a SKU is not open, which includes the app not answering.
+  // price dry run are Shopify-only and say so. 503 only when a live SKU is not open, which includes the app not answering.
   if (appCommerceEnabled(env)) {
     let catalog = null;
     let error: string | null = null;
@@ -83,7 +87,7 @@ async function campaignStatus(context: Route.LoaderArgs['context']) {
     } catch (e) {
       error = message(e);
     }
-    const status = appCampaignStatus(catalog, error, skus);
+    const status = appCampaignStatus(catalog, error, skus, cancelled);
     return Response.json(
       {
         checkedAt,
@@ -97,7 +101,7 @@ async function campaignStatus(context: Route.LoaderArgs['context']) {
         holds: {notUsed: 'not used in app mode'},
         lastRuns: opsStatus(),
       },
-      {status: status.allOpen ? 200 : 503, headers: NO_STORE},
+      {status: campaignHttpStatus(status.allOpen, true), headers: NO_STORE},
     );
   }
 
@@ -148,20 +152,10 @@ async function campaignStatus(context: Route.LoaderArgs['context']) {
   }
   const holdsOk = holdsError === null && unheld === 0 && overfull.length === 0;
 
-  const skuStatus = Object.fromEntries(
-    skus.map((sku) => {
-      const word = availability.get(sku) ?? null;
-      return [
-        sku,
-        {
-          open: word === 'preorder' || word === 'in_stock',
-          availability: word ?? 'not on the storefront',
-          ordered: units ? (units[sku] ?? 0) : null,
-        },
-      ];
-    }),
-  );
-  const allOpen = Object.values(skuStatus).every((s) => s.open);
+  const {skus: skuStatus, allOpen} = skuHealth(skus, cancelled, (sku) => ({
+    word: availability.get(sku) ?? null,
+    ordered: units ? (units[sku] ?? 0) : null,
+  }));
 
   return Response.json(
     {
@@ -175,6 +169,6 @@ async function campaignStatus(context: Route.LoaderArgs['context']) {
       holds: {enabled: preorderHoldsEnabled(env), unheld, overfull, error: holdsError},
       lastRuns: opsStatus(),
     },
-    {status: allOpen && holdsOk ? 200 : 503, headers: NO_STORE},
+    {status: campaignHttpStatus(allOpen, holdsOk), headers: NO_STORE},
   );
 }
