@@ -16,7 +16,7 @@
 
 import {isConceptStatus, ROADMAP, STATUS_ORDER, type ProductStatus, type RoadmapItem} from './roadmap-data.ts';
 import type {CampaignConfig} from './preorder-campaign.ts';
-import type {ProductCardFragment} from './product-shapes.ts';
+import type {ProductVariantFragment} from './product-shapes.ts';
 
 /** The Shopify SKU each board on the roadmap sells as. */
 export const ROADMAP_SKUS: Record<string, string> = {
@@ -36,8 +36,13 @@ const CARD_SKUS: Record<string, string> = {
   openframe_5: 'OPENFRAME-5',
 };
 
+type RoadmapCard = {
+  handle: string;
+  variants: {nodes: Pick<ProductVariantFragment, 'sku' | 'selectedOptions'>[]};
+};
+
 /** Missing models go to their design instead of the shop's first available size. */
-export function roadmapProductUrl(item: RoadmapItem, cards: ProductCardFragment[]): string | null {
+export function roadmapProductUrl(item: RoadmapItem, cards: readonly RoadmapCard[]): string | null {
   if (!item.productPath || isConceptStatus(item.status)) return null;
   const sku = CARD_SKUS[item.id];
   if (!sku) return item.productPath;
