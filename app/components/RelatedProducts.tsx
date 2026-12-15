@@ -197,7 +197,7 @@ function RelatedCard({
   const comingSoon = useComingSoon(product.handle);
   const status = useProductStatus(product.handle);
   const priceUnit = PRODUCT_CONTENT[product.handle]?.priceUnit;
-  const image = product.featuredImage;
+  const image = variant?.image ?? product.featuredImage;
   const min = product.priceRange.minVariantPrice;
   const max = product.priceRange.maxVariantPrice;
   const priced = parseFloat(min.amount) > 0;

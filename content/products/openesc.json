@@ -109,7 +109,7 @@
         "ref": "⑤",
         "part": "0.2 mΩ current shunt",
         "refs": [
-          "Rsense1"
+          "Rsense2"
         ]
       },
       {
