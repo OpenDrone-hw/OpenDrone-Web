@@ -23,7 +23,7 @@ import {shopShownOpen} from '~/lib/shopify-cart-action';
 import {fetchStatusFlagsFast} from '~/lib/roadmap-data';
 import {launchedStatusFlags} from '~/lib/launched-roadmap';
 import {CAMPAIGN} from '~/lib/catalog-client';
-import {toCards} from '~/lib/catalog';
+import {toRootCards} from '~/lib/catalog';
 import {buyerCountry, geoCountryForRequest, isIsoCountry} from '~/lib/shipping-rates';
 import {resolveRegion} from '~/lib/region';
 import {DEALER_SESSION_KEY} from '~/lib/wholesale-codes';
@@ -290,7 +290,7 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
     accountSignedIn: !appMode && accountsEnabled(context.env) && hasSessionCookie(request),
     appAccounts: appAccountsEnabled(context.env),
     appSignedIn: appAccountsEnabled(context.env) && hasAppSessionCookie(request),
-    familyProducts: toCards(catalog),
+    familyProducts: toRootCards(catalog),
     catalogCurrency: catalog.currency,
     availability: Object.fromEntries(
       catalog.products.map((p) => [

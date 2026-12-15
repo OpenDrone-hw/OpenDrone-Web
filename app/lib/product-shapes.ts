@@ -74,6 +74,37 @@ export type ProductCardFragment = {
   variants: {nodes: ProductVariantFragment[]};
 };
 
+/**
+ * The fields of a variant the root loader sends with every page: what the
+ * header pods, the early price cue, the cart's build suggestions and the
+ * availability words read. The full campaign state, shop links and later
+ * prices stay on the product page's own data, so they do not ride in every
+ * page's HTML.
+ */
+export type RootCardVariant = Pick<
+  ProductVariantFragment,
+  | 'id'
+  | 'sku'
+  | 'title'
+  | 'availableForSale'
+  | 'price'
+  | 'image'
+  | 'selectedOptions'
+  | 'cartAddUrl'
+  | 'shipPromise'
+  | 'earlyPrice'
+  | 'availability'
+  | 'offer'
+> & {
+  /** Whether the next unit comes out of paid stock, and how many are left there. */
+  campaign: Pick<CampaignState, 'paidStock' | 'paidLeft'> | null;
+  /** The pre-order offer beside a buy-now board: only whether it sells. */
+  preorderOffer?: {availableForSale: boolean} | null;
+};
+
+/** A product card as the root loader sends it (`familyProducts`). */
+export type RootCard = Omit<ProductCardFragment, 'variants'> & {variants: {nodes: RootCardVariant[]}};
+
 /** One option axis with its values, as the pill grid and ladder read it. */
 export type ProductOptionFragment = {
   name: string;

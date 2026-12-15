@@ -7,7 +7,7 @@
  * build data is passed in.
  */
 
-import type {ProductCardFragment, ProductVariantFragment} from './product-shapes.ts';
+import type {RootCard, RootCardVariant} from './product-shapes.ts';
 
 export type BuildRole =
   | 'flight-controller'
@@ -55,8 +55,8 @@ export function partHandle(
 export type BuildPart = {role: BuildRole | 'extra'; handle: string; sku: string; quantity: number};
 
 export type BuildSuggestion = BuildPart & {
-  product: ProductCardFragment;
-  variant: ProductVariantFragment;
+  product: RootCard;
+  variant: RootCardVariant;
 };
 
 type CartLine = {sku: string | null; handle: string; variantTitle?: string; quantity?: number};
@@ -199,9 +199,9 @@ export function extraSuggestionSpecs(
  * and can be sold right now (`sellable` applies the storefront status gate).
  */
 export function resolveBuildSuggestions(
-  products: readonly ProductCardFragment[],
+  products: readonly RootCard[],
   specs: ReadonlyArray<BuildPart>,
-  sellable: (handle: string, variant: ProductVariantFragment) => boolean,
+  sellable: (handle: string, variant: RootCardVariant) => boolean,
 ): BuildSuggestion[] {
   return specs.flatMap((spec) => {
     const product = products.find((p) => p.handle === spec.handle);

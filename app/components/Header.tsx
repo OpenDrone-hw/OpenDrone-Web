@@ -36,10 +36,7 @@ import {
 import {FAMILIES} from '~/lib/families';
 import {stackDiscountedPrice} from '~/lib/stack-discount';
 import {buyUrl, type CommerceHandoff} from '~/lib/shop-links';
-import type {
-  ProductCardFragment,
-  ProductVariantFragment,
-} from '~/lib/product-shapes';
+import type {RootCard, RootCardVariant} from '~/lib/product-shapes';
 
 /** Retire the hero "Who's incutec?" hint: persist the dismissal and pull the
  *  class so it can't flash on a same-session SPA return to the homepage. */
@@ -53,8 +50,8 @@ function dismissIncutecHint() {
 }
 
 /** A product as the header reads it: a catalog card. */
-export type HeaderFamilyVariant = ProductVariantFragment;
-export type HeaderFamilyProduct = ProductCardFragment;
+export type HeaderFamilyVariant = RootCardVariant;
+export type HeaderFamilyProduct = RootCard;
 
 interface HeaderProps {
   commerceHandoff: CommerceHandoff;

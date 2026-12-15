@@ -19,6 +19,7 @@ import type {
   EarlyPrice,
   MoneyV2,
   ProductCardFragment,
+  RootCard,
   ProductFragment,
   ProductImage,
   ProductVariantFragment,
@@ -542,6 +543,31 @@ export function toCard(
 /** Every product as a card, in catalog order. */
 export function toCards(catalog: Catalog): ProductCardFragment[] {
   return catalog.products.map((p) => toCard(catalog, p));
+}
+
+/** Every product as the root loader's card (`RootCard`): the variant fields every page reads, no more. */
+export function toRootCards(catalog: Catalog): RootCard[] {
+  return toCards(catalog).map((card) => ({
+    ...card,
+    variants: {
+      nodes: card.variants.nodes.map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        title: v.title,
+        availableForSale: v.availableForSale,
+        price: v.price,
+        image: v.image,
+        selectedOptions: v.selectedOptions,
+        cartAddUrl: v.cartAddUrl,
+        shipPromise: v.shipPromise,
+        earlyPrice: v.earlyPrice,
+        availability: v.availability,
+        offer: v.offer ?? null,
+        campaign: v.campaign ? {paidStock: v.campaign.paidStock, paidLeft: v.campaign.paidLeft} : null,
+        preorderOffer: v.preorderOffer ? {availableForSale: v.preorderOffer.availableForSale} : null,
+      })),
+    },
+  }));
 }
 
 /**
