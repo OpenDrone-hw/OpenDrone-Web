@@ -214,7 +214,10 @@ export async function codeAction(request: Request, env: AccountEnv): Promise<Res
   }
   if (!session) return {sent: true, email, problem: 'That code did not work. It may have expired or been used. Check the latest mail, or go back and ask for a new one.'};
   const to = safeReturnTo(String(form.get('return_to') ?? '/account'));
-  return new Response(null, {status: 303, headers: {...NO_STORE, Location: to, 'Set-Cookie': await sessionCookie(env).serialize(session)}});
+  // An invoice is a PDF, not a route with data: the browser must load it as a document (redirectDocument), or React
+  // Router fetches its .data and shows an empty page.
+  const reload: Record<string, string> = to.startsWith('/account/invoices/') ? {'X-Remix-Reload-Document': 'true'} : {};
+  return new Response(null, {status: 303, headers: {...NO_STORE, ...reload, Location: to, 'Set-Cookie': await sessionCookie(env).serialize(session)}});
 }
 
 /** The sign-in page that comes back to this invoice: a mail or QR link opened while signed out lands here. */
@@ -276,6 +279,14 @@ export function invoiceProblem(status: 404 | 503): Response {
     status,
     headers: {...INVOICE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"},
   });
+}
+
+/** The invoice link of an order: the app's own invoices (OD/ODC) by document number; an older invoice by its order
+ * number, because the app finds those only through the order. */
+export function invoiceHref(o: Pick<AccountOrder, 'number' | 'invoice'>): string | null {
+  if (!o.invoice) return null;
+  const doc = /^ODC?\d{4}-\d{5}$/.test(o.invoice.number) ? o.invoice.number : o.number.replace(/^#/, '');
+  return `/account/invoices/${encodeURIComponent(doc)}`;
 }
 
 /** What /account/invoices/<doc> accepts: an order number (with or without '#'), an invoice (OD...) or a credit note (ODC...). */

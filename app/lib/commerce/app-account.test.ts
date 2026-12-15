@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {appAccountsEnabled, codeAction, invoiceRoute, orderBreakdown, orderStatus, readAccount, reorderRoute, requestLink, sessionCookie, verifyCode, verifyLink, verifyUrl, type AccountEnv} from './app-account.ts';
+import {appAccountsEnabled, codeAction, invoiceHref, invoiceRoute, orderBreakdown, orderStatus, readAccount, reorderRoute, requestLink, sessionCookie, verifyCode, verifyLink, verifyUrl, type AccountEnv} from './app-account.ts';
 
 const ENV: AccountEnv = {
   COMMERCE_SOURCE: 'app',
@@ -89,6 +89,22 @@ describe('app account sign-in by code', () => {
     assert.ok(!(foreign instanceof Response) && foreign.problem);
   });
 
+  it('codeAction comes back to an invoice as a document load, to other pages as a normal redirect', async () => {
+    const real = globalThis.fetch;
+    globalThis.fetch = (async () => json({ok: true, data: {session: 's'.repeat(43)}})) as unknown as typeof fetch;
+    try {
+      const inv = await codeAction(post({email: 'a@b.co', code: '123456', return_to: '/account/invoices/1595'}), ENV);
+      assert.ok(inv instanceof Response);
+      assert.equal(inv.headers.get('Location'), '/account/invoices/1595');
+      assert.equal(inv.headers.get('X-Remix-Reload-Document'), 'true');
+      const acct = await codeAction(post({email: 'a@b.co', code: '123456', return_to: '/account'}), ENV);
+      assert.ok(acct instanceof Response);
+      assert.equal(acct.headers.get('X-Remix-Reload-Document'), null);
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
+
   it('invoiceRoute sends a signed-out visitor to sign-in and back, serves the PDF only through the app, never a probe', async () => {
     const out = await invoiceRoute(new Request('https://shop.example/account/invoices/1595'), ENV, '1595');
     assert.equal(out.status, 303);
@@ -149,6 +165,12 @@ describe('app account sign-in by code', () => {
     assert.equal(stale.status, 303);
     assert.equal(stale.headers.get('Location'), '/account/login?return_to=%2Faccount%2Finvoices%2F1595');
     assert.match(stale.headers.get('Set-Cookie') ?? '', /Max-Age=0/i);
+  });
+
+  it('invoiceHref links app invoices by document number and older invoices by order number', () => {
+    assert.equal(invoiceHref({number: '#1595', invoice: {number: 'OD2026-00001', issued_at: ''}}), '/account/invoices/OD2026-00001');
+    assert.equal(invoiceHref({number: '#1595', invoice: {number: 'INV-2026-0007', issued_at: ''}}), '/account/invoices/1595');
+    assert.equal(invoiceHref({number: '1595', invoice: null}), null);
   });
 
   it('invoiceRoute and reorderRoute need a session; reorder skips lines that are gone and merges into the cart', async () => {
