@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {PRODUCT_CONTENT} from './product-content.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const home = JSON.parse(read('../../content/copy/home.json')) as Record<string, string>;
 
-test('each OpenESC scene gives the same input ceiling as its product page', () => {
-  for (const [model, tier, limit] of [['od3', '20×20', '25.2 V'], ['od5', '30×30', '33.6 V']]) {
-    const {beats} = JSON.parse(read(`../../public/models/${model}/studio.json`)) as {beats: Array<{id: string; note: string}>};
-    const note = beats.find((beat) => beat.id === 'esc')?.note;
-    assert.equal(note, `4-in-1, AM32, ${limit} max`);
-    assert.equal(PRODUCT_CONTENT.openesc.variants?.[tier].subtitle, `${note}, ${tier.replace('×', 'x')}`);
-  }
+test('the 5-inch scene names the OpenESC-30x30 rating: 60 A per motor', () => {
+  const studio = read('../../public/models/od5/studio.json');
+  assert.match(studio, /"note": "4in1, AM32, 60A per motor"/);
+  const esc = read('../../content/products/openesc.json');
+  assert.match(esc, /"subtitle": "4in1, AM32, 60A, 2-8S, 30x30"/, 'source of the figure');
+  assert.match(read('../../public/models/od3/studio.json'), /"note": "4in1, AM32, 40A"/, '3-inch (20x20) unchanged');
 });
 
 test('the build card shows "parts, not a drone" in words taken from build_help', () => {
