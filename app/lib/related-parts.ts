@@ -53,7 +53,7 @@ export function buildForProduct(
 ): string | null {
   const own = config.builds.filter((b) => b.parts.some((p) => partHandle(config, p) === handle));
   if (sku) {
-    const exact = own.find((b) => b.parts.some((p) => p.sku === sku));
+    const exact = own.find((b) => b.parts.some((p) => p.sku === sku || p.alternatives?.includes(sku)));
     if (exact) return exact.id;
     const variant = own.find((b) =>
       b.parts.some((p) => partHandle(config, p) === handle && sku.startsWith(`${p.sku}-`)),

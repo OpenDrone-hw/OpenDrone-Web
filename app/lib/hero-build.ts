@@ -5,6 +5,7 @@ import {
   type BuildRole,
 } from './build-recommendations.ts';
 import {lineDisplayName, shortShipPromise} from './product-content.ts';
+import {buildForProduct} from './related-parts.ts';
 import {BUILD_DISCOUNT_OFF, buildDiscountRoles, completeBuild} from './build-discount.ts';
 
 export const BUILD_ROLES: Record<BuildRole, {label: string; beat: string}> = {
@@ -46,6 +47,8 @@ export type HeroBuild = {
   id: string;
   size: string;
   parts: HeroBuildPart[];
+  motorOptions?: HeroBuildPart[];
+  motorSku?: string;
   addUrl: string;
   /** Buy now or pre-order is on (`BATCH_CHOICE`): the home shows this build
    *  as one block with the two modes ({@link buildModes}). */
@@ -58,12 +61,8 @@ export function resolveHeroBuilds(
   catalog: Catalog,
   choice = false,
 ): HeroBuild[] {
-  return config.builds.map((build) => ({
-    id: build.id,
-    ...(choice ? {choice} : {}),
-    size: build.id.replace(/-inch$/, ''),
-    addUrl: catalog.add_url,
-    parts: build.parts.map((part) => {
+  return config.builds.map((build) => {
+    const resolve = (part: typeof build.parts[number]): HeroBuildPart => {
       const handle = partHandle(config, part);
       const match = bySku(catalog, part.sku);
       const product = match?.product.handle === handle ? match.product : null;
@@ -92,8 +91,27 @@ export function resolveHeroBuilds(
           ? {preorder: {price: variant.preorder_offer.price, shipPromise: variant.preorder_offer.ship_promise}}
           : {}),
       };
-    }),
-  }));
+    };
+    const motor = build.parts.find((part) => part.role === 'motors');
+    return {
+      id: build.id,
+      ...(choice ? {choice} : {}),
+      size: build.id.replace(/-inch$/, ''),
+      addUrl: catalog.add_url,
+      parts: build.parts.map(resolve),
+      motorOptions: motor?.alternatives?.map((sku) => resolve({...motor, sku})),
+    };
+  });
+}
+
+/** Carry a selected winding only into the build that lists it. */
+export function withBuildMotor(builds: HeroBuild[], sku?: string | null): HeroBuild[] {
+  if (!sku) return builds;
+  return builds.map((build) => {
+    const motor = build.motorOptions?.find((part) => part.sku === sku);
+    if (!motor) return build;
+    return {...build, motorSku: motor.sku, parts: build.parts.map((part) => part.role === 'motors' ? motor : part)};
+  });
 }
 
 /**
@@ -247,13 +265,10 @@ export function boardExpressLines(
   return withStack && stack ? stack.lines.map((line) => ({...line})) : [{sku, quantity: 1}];
 }
 
-/**
- * The build a product page's part belongs to: the build listing this SKU,
- * else the first build listing the product (a motor winding or receiver
- * that no build names by SKU).
- */
-export function buildForPart(builds: ReadonlyArray<HeroBuild>, sku: string | null | undefined, handle: string): HeroBuild | null {
-  return builds.find((build) => build.parts.some((part) => part.sku === sku)) ?? builds.find((build) => build.parts.some((part) => part.handle === handle)) ?? null;
+/** Share the product card's size selection, including alternative motor windings. */
+export function buildForPart(config: BuildsConfig, builds: ReadonlyArray<HeroBuild>, sku: string | null | undefined, handle: string): HeroBuild | null {
+  const id = buildForProduct(config, handle, sku);
+  return builds.find((build) => build.id === id) ?? null;
 }
 
 /**
@@ -271,8 +286,10 @@ export function partnerBoard(build: HeroBuild, sku: string | null | undefined, m
 }
 
 /** The home page's build block for this size: `/?build=3#build`. */
-export function fullBuildHref(size: string): string {
-  return `/?build=${encodeURIComponent(size)}#build`;
+export function fullBuildHref(size: string, motorSku?: string): string {
+  const params = new URLSearchParams({build: size});
+  if (motorSku) params.set('motor', motorSku);
+  return `/?${params}#build`;
 }
 
 /** One add of this part and the ticked parts, every line a pre-order, each times the quantity. */

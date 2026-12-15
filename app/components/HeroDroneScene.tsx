@@ -11,7 +11,7 @@
  * writes. Structure (which parts form a beat, the teardown choreography) is
  * still in code here; see that file's _status field.
  */
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef} from 'react';
 import * as THREE from 'three';
 import {ModelLoader as GLTFLoader} from '~/lib/model-loader';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -75,8 +75,8 @@ export type HeroDroneSceneProps = {
   onBeats?: (beats: HeroBeat[]) => void;
   /** Fires as the model streams in, for the splash progress. */
   onLoad?: (state: HeroLoadState) => void;
-  /** Fires once the model is on screen. */
-  onReady?: () => void;
+  /** Release the splash and use the matching still if the model failed. */
+  onReady?: (loaded: boolean) => void;
   onBuilding?: (building: boolean) => void;
   /** Handed a jump function once ready, so the rail dots can seek. */
   onSeeker?: (goTo: (i: number) => void) => void;
@@ -149,16 +149,24 @@ export function HeroDroneScene({
   onSeeker,
 }: HeroDroneSceneProps) {
   const host = useRef<HTMLDivElement>(null);
+  const framing = useRef<HTMLDivElement>(null);
   const snapshot = useRef<HTMLCanvasElement>(null);
   const snapshotFade = useRef<Animation | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const el = host.current;
+    const viewBox = framing.current;
     if (!el) return;
     let disposed = false;
     let capture: (() => void) | null = null;
-    setError(null);
+    const showStill = () => {
+      if (disposed) return;
+      capture = null;
+      onBeats?.([]);
+      onBeat?.(null, -1);
+      onBuilding?.(false);
+      onReady?.(false);
+    };
     onBuilding?.(true);
     const cleanup: Array<() => void> = [];
     const controller = new AbortController();
@@ -207,6 +215,9 @@ export function HeroDroneScene({
         renderer.domElement.remove();
       });
 
+      renderer.domElement.addEventListener('webglcontextlost', showStill);
+      cleanup.push(() => renderer.domElement.removeEventListener('webglcontextlost', showStill));
+
       const scene = new THREE.Scene();
       const pmrem = new THREE.PMREMGenerator(renderer);
       const room = new RoomEnvironment();
@@ -231,16 +242,20 @@ export function HeroDroneScene({
         const w = Math.round(el.clientWidth);
         const h = Math.round(el.clientHeight);
         if (!w || !h) return;
-        const key = `${w}x${h}@${dpr}`;
+        const fw = viewBox?.offsetWidth || w;
+        const fh = viewBox?.offsetHeight || h;
+        const top = viewBox?.offsetTop ?? 0;
+        const key = `${w}x${h}@${dpr}/${fw}/${fh}/${top}`;
         if (key === sizedTo) return;
         sizedTo = key;
         renderer.setPixelRatio(dpr);
         renderer.setSize(w, h, true);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        // Keep the entire canvas available for dragging and ray picking.
+        camera.setViewOffset(fw, fh, 0, -top, w, h);
       };
       const resizeObserver = new ResizeObserver(() => { needsResize = true; });
       resizeObserver.observe(el);
+      if (viewBox) resizeObserver.observe(viewBox);
       cleanup.push(() => resizeObserver.disconnect());
 
       const aim = (l: THREE.DirectionalLight, az: number, elv: number) => {
@@ -755,12 +770,12 @@ export function HeroDroneScene({
       // hub, so the pivot is placed on the motor's own axis instead. The spinner
       // is a child of the pivot so a beat moving the pivot cannot cancel the spin.
       const propPivots: THREE.Group[] = [];
+      const motorNodes = topLevel(pick(new RegExp(cfg.motorMatch ?? '^Admi', 'i')));
       {
         scene.updateMatrixWorld(true);
         const motors: THREE.Vector3[] = [];
-        const motorPattern = new RegExp(cfg.motorMatch ?? '^Admi', 'i');
         const propPattern = cfg.propMatch ? new RegExp(cfg.propMatch, 'i') : null;
-        for (const b of topLevel(pick(motorPattern))) {
+        for (const b of motorNodes) {
           const c = new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3());
           const hit = motors.find((m) => Math.hypot(m.x - c.x, m.z - c.z) < 0.015);
           if (!hit) motors.push(c);
@@ -823,7 +838,7 @@ export function HeroDroneScene({
         // on its spinner.
         scene.updateMatrixWorld(true);
         const byMotor = new Map<number, Array<{node: THREE.Object3D; vol: number; size: THREE.Vector3}>>();
-        for (const n of topLevel(pick(motorPattern))) {
+        for (const n of motorNodes) {
           const bb = new THREE.Box3().setFromObject(n);
           const c = bb.getCenter(new THREE.Vector3());
           const mi = motors.findIndex((m) => Math.hypot(m.x - c.x, m.z - c.z) < 0.015);
@@ -1044,9 +1059,24 @@ export function HeroDroneScene({
       await yieldToMain();
       if (disposed) return;
 
+      // Each spinner and motor belongs to the same inspection as the
+      // representative pair in the tour. Keep the original rigid owners:
+      // batching hides their meshes but still updates their world matrices.
+      const inspection = new Map<THREE.Object3D, number>();
+      BEATS.forEach((beat, index) => {
+        for (const {node} of beat.nodes) {
+          if (!VIDEO_RE.test(tidy(node.name))) inspection.set(node, index);
+        }
+        if (beat.id === 'motor') {
+          for (const node of [...propPivots, ...motorNodes])
+            inspection.set(node, index);
+        }
+      });
       const moving = new Set<THREE.Object3D>([pivot]);
       for (const b of BEATS) for (const p of b.nodes) moving.add(p.node);
       for (const p of propPivots) moving.add(p.userData.spin);
+      // Every motor keeps its own batch, so a click on any of the four finds its inspection.
+      for (const node of motorNodes) moving.add(node);
       cleanup.push(mergeHeroGeometry(droneRoot, moving));
       for (const node of moving) node.matrixAutoUpdate = false;
       world.updateMatrix();
@@ -1457,18 +1487,48 @@ export function HeroDroneScene({
        * write. Vertical page scrolling is untouched: this is pointer input, the
        * wheel handler above is separate.
        */
+      // Raycast only on release. The full assembly occludes the parts
+      // behind it, including accessories without an inspection of their own.
+      const inspectAt = (event: PointerEvent) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const point = new THREE.Vector2(
+          ((event.clientX - rect.left) / rect.width) * 2 - 1,
+          1 - ((event.clientY - rect.top) / rect.height) * 2,
+        );
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(point, camera);
+        const [hit] = ray.intersectObject(droneRoot);
+        for (let node: THREE.Object3D | null = hit?.object; node; node = node.parent) {
+          const index = inspection.get(node);
+          if (index !== undefined) {
+            goTo(index === beatIdx && lastBeat >= 0 ? 0 : index);
+            return;
+          }
+        }
+      };
+      let tap: PointerEvent | null = null;
+      const isTap = (e: PointerEvent) =>
+        tap?.pointerId === e.pointerId &&
+        Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) <= 5;
       let dragging = false;
       let dragTilt = 0;
       let lastPtr = {x: 0, y: 0};
       const onPtrDown = (e: PointerEvent) => {
         // Left button / touch / pen only, and never on the rail's buttons.
+        if (!e.isPrimary) {
+          tap = null;
+          return;
+        }
         if (e.button !== 0) return;
+        tap = e;
         dragging = true;
         lastPtr = {x: e.clientX, y: e.clientY};
         el.setPointerCapture?.(e.pointerId);
       };
       const onPtrMove = (e: PointerEvent) => {
-        if (!dragging) return;
+        if (!dragging || !e.isPrimary) return;
+        if (tap && !isTap(e)) tap = null;
         const dx = e.clientX - lastPtr.x;
         const dy = e.clientY - lastPtr.y;
         lastPtr = {x: e.clientX, y: e.clientY};
@@ -1482,8 +1542,11 @@ export function HeroDroneScene({
         // the asymptote comfortably away.
         dragTilt = THREE.MathUtils.clamp(dragTilt + dy * 0.007, -2.5, 2.5);
       };
-      const onPtrUp = () => {
+      const onPtrUp = (e: PointerEvent) => {
+        if (!e.isPrimary) return;
         dragging = false;
+        if (e.type === 'pointerup' && isTap(e)) inspectAt(e);
+        tap = null;
       };
       el.addEventListener('pointerdown', onPtrDown);
       window.addEventListener('pointermove', onPtrMove);
@@ -1561,20 +1624,6 @@ export function HeroDroneScene({
       cleanup.push(() => document.removeEventListener('keydown', onDocKey));
 
       /* ------------------------------------------------------------- loop */
-      // A GPU reset or a backgrounded mobile tab kills the context. Without
-      // this the hero is permanently blank with no signal.
-      const onLost = (ev: Event) => {
-        ev.preventDefault();
-        setError('graphics context lost, reloading the view');
-      };
-      const onRestored = () => setError(null);
-      renderer.domElement.addEventListener('webglcontextlost', onLost);
-      renderer.domElement.addEventListener('webglcontextrestored', onRestored);
-      cleanup.push(() => {
-        renderer.domElement.removeEventListener('webglcontextlost', onLost);
-        renderer.domElement.removeEventListener('webglcontextrestored', onRestored);
-      });
-
       const clock = new THREE.Clock();
       let lastBeat = -1;
       let lastDimBeat = -1;
@@ -1842,13 +1891,14 @@ export function HeroDroneScene({
         batches?.update();
 
         renderer.render(scene, camera);
+        loopErrors = 0;
        } catch (err) {
         // One throw in here would otherwise repeat 60 times a second forever
         // with nothing visible to the reader.
         if (loopErrors++ < 3) console.error('[hero] render loop:', err);
         if (loopErrors === 3) {
           renderer.setAnimationLoop(null);
-          setError('animation stopped');
+          showStill();
         }
        }
       };
@@ -1935,20 +1985,17 @@ export function HeroDroneScene({
         }).catch(() => {});
       }
       onBuilding?.(false);
-      onReady?.();
+      onReady?.(true);
     })().catch((e: unknown) => {
       if (disposed) return;
       console.error('[hero]', e);
-      setError(e instanceof Error ? e.message : String(e));
-      onBuilding?.(false);
-      // Always release the splash, or a 404 leaves the page reading LOADING
-      // forever behind a dim layer.
-      onReady?.();
+      showStill();
     });
 
     return () => {
-      capture?.();
       disposed = true;
+      // A crossfade is optional. Cleanup still has to run if drawing fails.
+      try { capture?.(); } catch { /* No outgoing frame. */ }
       for (const fn of cleanup.reverse()) fn();
       // Belt and braces: if an in-flight instance still managed to append, do
       // not leave a dead canvas stacked over the live one.
@@ -1962,11 +2009,7 @@ export function HeroDroneScene({
     // no semantics and is not a tab stop.
     <>
     <div ref={host} aria-hidden="true" style={{position: 'absolute', inset: 0}}>
-      {error ? (
-        <div style={{position: 'absolute', left: 16, bottom: 16, color: '#ff8574', font: '12px ui-monospace'}}>
-          hero: {error}
-        </div>
-      ) : null}
+      <div ref={framing} className="hp-framing" />
     </div>
     <canvas ref={snapshot} data-hero-snapshot="" width={0} height={0} aria-hidden="true" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 1, display: 'none'}} />
     </>

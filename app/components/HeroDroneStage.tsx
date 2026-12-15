@@ -8,11 +8,15 @@
  *
  * Rendering rules live here rather than in the scene: the 3D is skipped under
  * 768px or `prefers-reduced-motion`, matching the policy the rest of the
- * homepage uses, and in that case the fallback list becomes the actual content
- * instead of being visually hidden.
+ * homepage uses. On desktop without 3D, the matching still accompanies
+ * the build card's direct product links.
  */
-import {useCallback, useEffect, useRef, useState} from 'react';
-import {Link} from 'react-router';
+import {Suspense, useCallback, useEffect, useRef, useState} from 'react';
+import {Await, Link} from 'react-router';
+import {MOBILE_HOME_QUERY} from '~/lib/hero-airframes';
+import {assetUrl} from '~/lib/asset-url';
+import {BUILD_ROLES, type HeroBuild} from '~/lib/hero-build';
+import {ArrowUpRight} from 'lucide-react';
 import type {
   HeroBeat,
   HeroDroneSceneProps,
@@ -48,7 +52,7 @@ function hasHardwareWebGL() {
 function shouldLoad3D() {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  if (window.innerWidth < 768) return false;
+  if (window.matchMedia(MOBILE_HOME_QUERY).matches) return false;
   return hasHardwareWebGL();
 }
 
@@ -56,10 +60,8 @@ function shouldLoad3D() {
 // instead, so this must stay a dynamic import or every phone downloads a
 // renderer it never uses. Started at module eval rather than in an effect so it
 // races hydration; the type-only import above adds no runtime dependency.
-const scenePromise =
-  typeof window !== 'undefined' && shouldLoad3D()
-    ? import('~/components/HeroDroneScene')
-    : null;
+const loadScene = () => import('~/components/HeroDroneScene');
+const scenePromise = shouldLoad3D() ? loadScene() : null;
 
 // Resolve packaged assemblies before mounting the renderer. Sizes sharing an
 // assembly keep its GPU resources and inspection pose when the SKU changes.
@@ -75,7 +77,55 @@ function BeatLinkLabel({href}: {href: string}) {
   );
 }
 
+/** The motor inspection includes its propeller. Keep each product's
+ * own variant URL and only carry the chapter onto its original product. */
+function PartLinks({
+  builds,
+  model,
+  beat,
+  href,
+}: {
+  builds?: HeroBuild[] | Promise<HeroBuild[]>;
+  model: string | null;
+  beat: string;
+  href: string;
+}) {
+  const fallback = (
+    <Link className="hp-copy-link" to={href} prefetch="intent">
+      <BeatLinkLabel href={href} />
+      <ArrowUpRight size={14} aria-hidden="true" />
+    </Link>
+  );
+  if (!builds) return fallback;
+  const [id] = beat.split(':');
+  return (
+    <Suspense fallback={fallback}>
+      <Await resolve={builds} errorElement={fallback}>
+        {(recipes: HeroBuild[]) => {
+          const build = recipes.find((item) => `od${item.size}` === model);
+          const parts = build?.parts.filter((part) => BUILD_ROLES[part.role].beat === id);
+          if (!parts?.length) return fallback;
+          return parts.map((part) => {
+            const chapter = href === `/products/${part.handle}#${WHAT_IS_THIS_ID}`;
+            return (
+              <Link
+                key={part.sku}
+                className="hp-copy-link"
+                to={chapter ? `${part.url}#${WHAT_IS_THIS_ID}` : part.url}
+                prefetch="intent"
+              >
+                {part.title} <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            );
+          });
+        }}
+      </Await>
+    </Suspense>
+  );
+}
+
 export function HeroDroneStage({
+  builds,
   model,
   size,
   onLoad,
@@ -86,6 +136,7 @@ export function HeroDroneStage({
   onBeats,
   onSeeker,
 }: {
+  builds?: HeroBuild[] | Promise<HeroBuild[]>;
   model?: string;
   size?: string;
   /** Model download progress, for the route's splash. */
@@ -108,25 +159,31 @@ export function HeroDroneStage({
   const folder = `/public/models/${requestedFolder}/studio.json` in assemblies
     ? requestedFolder
     : 'od3';
-  const [use3D, setUse3D] = useState(false);
-  const [Scene, setScene] = useState<React.ComponentType<HeroDroneSceneProps> | null>(
-    null,
-  );
+  // Wait for the capability check before fetching either the still or the scene.
+  const [Scene, setScene] = useState<React.ComponentType<HeroDroneSceneProps> | 'still' | null>(null);
+  const use3D = Scene !== null && Scene !== 'still';
+  const handleReady = useCallback((loaded: boolean) => {
+    if (!loaded) {
+      // Drop the dead scene's seek closure so its resources can be collected.
+      seek.current = null;
+      setScene('still');
+    }
+    onReady?.();
+  }, [onReady]);
   useEffect(() => {
-    if (!shouldLoad3D() || !scenePromise) {
+    if (!shouldLoad3D()) {
       // Tell the route now, or it sits behind the splash's dim layer waiting out
       // the safety timeout on a machine that will never show a drone.
-      onReady?.();
+      handleReady(false);
       return;
     }
-    setUse3D(true);
-    scenePromise
+    (scenePromise ?? loadScene())
       .then((m) => setScene(() => m.HeroDroneScene))
       .catch((err) => {
         console.error('[hero] failed to load the 3D scene chunk:', err);
-        onReady?.();
+        handleReady(false);
       });
-  }, [onReady]);
+  }, [handleReady]);
 
   const [beats, setBeats] = useState<HeroBeat[]>([]);
   const [active, setActive] = useState(0);
@@ -192,7 +249,9 @@ export function HeroDroneStage({
 
   return (
     <div className="hp-stage">
-      {Scene ? (
+      {Scene === 'still' ? (
+        <img className="hp-still" src={assetUrl(`/models/${folder}/assembly.webp`)} alt="" />
+      ) : Scene ? (
         <Scene
           model={folder}
           onModel={setResolvedModel}
@@ -200,7 +259,7 @@ export function HeroDroneStage({
           onBeats={handleBeats}
           onProgress={handleProgress}
           onLoad={onLoad}
-          onReady={onReady}
+          onReady={handleReady}
           onBuilding={handleBuilding}
           onSeeker={handleSeeker}
         />
@@ -248,21 +307,7 @@ export function HeroDroneStage({
           {shown.caption ? <p className="hp-explain">{shown.caption}</p> : null}
           {shown.hint ? <p className="hp-connect">{shown.hint}</p> : null}
           {shown.href ? (
-            <Link className="hp-copy-link" to={shown.href} prefetch="intent">
-              <BeatLinkLabel href={shown.href} />
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                aria-hidden="true"
-              >
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" />
-              </svg>
-            </Link>
+            <PartLinks builds={builds} model={requestedFolder} beat={shown.id} href={shown.href} />
           ) : null}
         </div>
       ) : null}

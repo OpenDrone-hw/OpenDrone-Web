@@ -1,4 +1,4 @@
-import {Await, useLoaderData} from 'react-router';
+import {Await, useLoaderData, type ShouldRevalidateFunctionArgs} from 'react-router';
 import {Link} from '~/components/nav';
 import type {Route} from './+types/_index';
 import {
@@ -15,13 +15,13 @@ import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {HeroDroneStage} from '~/components/HeroDroneStage';
 import type {HeroLoadState} from '~/components/HeroDroneScene';
 import {HeroWordmark} from '~/components/HeroWordmark';
-import {HeroSizeSlider} from '~/components/HeroSizeSlider';
-import {DEFAULT_HERO_SIZE, buildSizeFromSearch} from '~/lib/hero-airframes';
+import {HeroSizeSlider, useHeroSize} from '~/components/HeroSizeSlider';
+import {MOBILE_HOME_QUERY} from '~/lib/hero-airframes';
 import {HeroBuildGuide} from '~/components/HeroBuildGuide';
 import {HeroBuildChoice} from '~/components/HeroBuildChoice';
 import {HeroStackOffer} from '~/components/HeroStackOffer';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
-import {resolveHeroBuilds, type HeroBuild} from '~/lib/hero-build';
+import {resolveHeroBuilds, withBuildMotor, type HeroBuild} from '~/lib/hero-build';
 import {parseBuilds} from '~/lib/build-recommendations';
 import buildsJson from '../../content/builds.json';
 import {MobileHome} from '~/components/MobileHome';
@@ -60,12 +60,16 @@ type HomeFeaturedResult = {
 
 const BUILDS = parseBuilds(buildsJson);
 
-/**
- * Phone layout: a narrow window, or a short landscape one (a phone on its
- * side is 844px wide but only 390px tall, too short for the pinned hero).
- */
-const MOBILE_HOME_QUERY =
-  '(max-width: 768px), (max-height: 500px) and (orientation: landscape)';
+/** Both builds are already in the loader result. Changing size needs no catalog round trip. */
+export function shouldRevalidate({currentUrl, nextUrl, formAction, defaultShouldRevalidate}: ShouldRevalidateFunctionArgs) {
+  if (formAction || currentUrl.pathname !== nextUrl.pathname || currentUrl.search === nextUrl.search) return defaultShouldRevalidate;
+  const withoutBuild = (url: URL) => {
+    const params = new URLSearchParams(url.search);
+    params.delete('build');
+    return params.toString();
+  };
+  return withoutBuild(currentUrl) !== withoutBuild(nextUrl) && defaultShouldRevalidate;
+}
 
 export async function loader({request, context}: Route.LoaderArgs) {
   // UA hint picks the SSR layout so a phone gets the static MobileHome on
@@ -102,7 +106,10 @@ export async function loader({request, context}: Route.LoaderArgs) {
         // OpenStack is intentionally NOT here - it's just the FC + ESC bundled,
         // surfaced as a note on the showcase, not as a separate flagship slot.
         featured: [d.fc, d.esc, d.rx, d.motor, d.frame].filter(keep),
-        heroBuilds: resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env)),
+        heroBuilds: withBuildMotor(
+          resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env)),
+          new URL(request.url).searchParams.get('motor'),
+        ),
       };
     })
     .catch(() => ({featured: [], heroBuilds: []}));
@@ -191,19 +198,14 @@ function DesktopHome({
   const heroVarRef = useRef<HTMLDivElement | null>(null);
   // Which airframe the hero shows - 5-inch or 3-inch. Toggling swaps the
   // GLB trio loaded by HeroScene.
-  const [heroSize, setHeroSize] = useState<string>(DEFAULT_HERO_SIZE);
+  const [heroSize, setHeroSize] = useHeroSize();
   const [activePart, setActivePart] = useState<string | null>(null);
   // The new size's scene starts at its intro and never reports "no beat", so
   // the build card would keep the old size's highlighted part: clear it here.
   const changeHeroSize = useCallback((next: string) => {
     setHeroSize(next);
     setActivePart(null);
-  }, []);
-  // "See the full 3-inch build" from a product page: open on that size.
-  useEffect(() => {
-    const asked = buildSizeFromSearch(window.location.search);
-    if (asked) setHeroSize(asked);
-  }, []);
+  }, [setHeroSize]);
   const inspectPart = useRef<((id: string) => void) | null>(null);
   const [canInspect, setCanInspect] = useState(false);
   const handleSeeker = useCallback((seek: ((id: string) => void) | null) => {
@@ -329,6 +331,11 @@ function DesktopHome({
   }, []);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setSplashSettled(true);
+      setHeaderIn(true);
+      return;
+    }
     // Minimum splash duration - wordmark always gets this long to read.
     const minT = window.setTimeout(() => setMinWaitElapsed(true), 600);
     // Safety cap - if the 3D scene never reports ready (failed fetch,
@@ -449,15 +456,15 @@ function DesktopHome({
   // Arm the drag hint ~4s after the splash settles, unless the visitor has
   // already interacted (dragged or scrolled).
   useEffect(() => {
-    if (!splashSettled || interacted) return;
+    if (!splashSettled || interacted || !canInspect) return;
     const t = window.setTimeout(() => setShowDragHint(true), 4000);
     return () => window.clearTimeout(t);
-  }, [splashSettled, interacted]);
+  }, [splashSettled, interacted, canInspect]);
 
   // First drag (pointerdown anywhere) or first real scroll dismisses the hint
   // for good.
   useEffect(() => {
-    if (!splashSettled || interacted) return;
+    if (!splashSettled || interacted || !canInspect) return;
     const done = () => {
       setInteracted(true);
       setShowDragHint(false);
@@ -471,7 +478,7 @@ function DesktopHome({
       window.removeEventListener('pointerdown', done);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [splashSettled, interacted]);
+  }, [splashSettled, interacted, canInspect]);
 
   // Bring the top header bar in 1s after the splash settles, or immediately if
   // the visitor starts scrolling. Once in, it stays in (and the class persists
@@ -585,6 +592,7 @@ function DesktopHome({
                   back at either end. That is why the old window-level scroll
                   stepper is gone - two things cannot own the wheel. */}
               <HeroDroneStage
+                builds={heroBuilds}
                 size={heroSize}
                 onLoad={handleModelLoad}
                 onReady={handleSceneReady}
@@ -769,7 +777,7 @@ function DesktopHome({
           {/* Drag-to-view hint - appears a few seconds in if the visitor hasn't
             touched the drone yet, dismissed on first drag/scroll. */}
           <div
-            className={`hero-drag-hint${showDragHint ? ' is-visible' : ''}`}
+            className={`hero-drag-hint${showDragHint && canInspect ? ' is-visible' : ''}`}
             aria-hidden="true"
           >
             <svg
@@ -791,7 +799,7 @@ function DesktopHome({
             drag hint's lifecycle (fades in a few seconds in, dismissed on the
             first drag/scroll). */}
           <div
-            className={`hero-scroll-hint${showDragHint ? ' is-visible' : ''}`}
+            className={`hero-scroll-hint${showDragHint && canInspect ? ' is-visible' : ''}`}
             aria-hidden="true"
           >
             <Txt id="home.scroll_hint" />

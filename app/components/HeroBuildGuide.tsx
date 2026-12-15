@@ -11,7 +11,7 @@ import {
 import type {RootLoader} from '~/root';
 import {Link} from '~/components/nav';
 import {AddToCartButton} from '~/components/AddToCartButton';
-import {InfoHint} from '~/components/InfoHint';
+import {HeroBuildHelp} from '~/components/HeroBuildHelp';
 import {EarlyBirdNote} from '~/components/EarlyPriceCue';
 import {Txt} from '~/components/Txt';
 import {copyFill, copyText} from '~/lib/copy';
@@ -22,11 +22,28 @@ import {
   BUILD_ROLES,
   heroBuildSelection,
   type HeroBuild,
+  type HeroBuildPart,
 } from '~/lib/hero-build';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {shortCampaignDate} from '~/lib/preorder-campaign';
 import {parcelPromise, shipChipText, useGeoShipLine} from '~/components/ShipChip';
 import {SALES, salesDay} from '~/lib/sales-model';
+
+/** Switching windings keeps the motor row checked (or unchecked) and updates its SKU. */
+export function useBuildParts(build: HeroBuild) {
+  const [excluded, setExcluded] = useState(() => new Set<string>());
+  const key = (part: HeroBuildPart) => part.role === 'motors' ? part.role : part.sku;
+  const selected = new Set(build.parts.filter((part) => !excluded.has(key(part))).map((part) => part.sku));
+  const include = (part: HeroBuildPart, checked: boolean) => {
+    setExcluded((previous) => {
+      const next = new Set(previous);
+      if (checked) next.delete(key(part));
+      else next.add(key(part));
+      return next;
+    });
+  };
+  return {selected, include};
+}
 
 /**
  * The line under the build's button: when the parcel ships, one date. A
@@ -57,9 +74,7 @@ export function HeroBuildGuide({
   onInspect?: (beat: string) => void;
   activePart?: string | null;
 }) {
-  const [selected, setSelected] = useState(
-    () => new Set(build.parts.map((part) => part.sku)),
-  );
+  const {selected, include} = useBuildParts(build);
   const status = useProductStatusResolver();
   const sellable = (handle: string) => isPurchasableStatus(status(handle));
   // Global PUBLIC_COMING_SOON gate; fail closed when root data is missing.
@@ -79,9 +94,7 @@ export function HeroBuildGuide({
         <h2>
           {build.size}″ <Txt id="home.build_title" />
         </h2>
-        <InfoHint label={copyText('home.build_help_label') ?? 'About this build'} iconOnly>
-          <Txt id="home.build_help" />
-        </InfoHint>
+        <HeroBuildHelp build={build} canInspect={Boolean(onInspect)} />
       </div>
       {/* The one-line answer to "is this a drone?", visible without opening the info hint (words from build_help). */}
       <Txt id="home.build_note" as="p" className="hero-build-ship" />
@@ -132,14 +145,7 @@ export function HeroBuildGuide({
                   type="checkbox"
                   checked={included}
                   aria-label={copyFill('home.build_include_aria', 'Include {part}', {part: part.title})}
-                  onChange={() =>
-                    setSelected((previous) => {
-                      const next = new Set(previous);
-                      if (next.has(part.sku)) next.delete(part.sku);
-                      else next.add(part.sku);
-                      return next;
-                    })
-                  }
+                  onChange={(event) => include(part, event.currentTarget.checked)}
                 />
                 <span aria-hidden="true" />
               </label>

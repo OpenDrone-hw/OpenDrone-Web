@@ -23,7 +23,8 @@ export function BuildWithThis({
   selectedBuild: string | null;
 }) {
   const [shown, setShown] = useState(selectedBuild);
-  useEffect(() => setShown(selectedBuild), [selectedBuild]);
+  const motorSku = builds.find((b) => b.id === selectedBuild)?.motorSku;
+  useEffect(() => setShown(selectedBuild), [selectedBuild, motorSku]);
   const build = builds.find((b) => b.id === shown) ?? builds[0];
   if (!build) return null;
   return (

@@ -1,6 +1,7 @@
-import {useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {useLocation, useNavigate} from 'react-router';
 import {animate, motion, useMotionValue, useReducedMotion} from 'motion/react';
-import {HERO_AIRFRAMES, airframeLabel} from '~/lib/hero-airframes';
+import {DEFAULT_HERO_SIZE, HERO_AIRFRAMES, airframeLabel, buildSizeFromSearch} from '~/lib/hero-airframes';
 import {copyText} from '~/lib/copy';
 
 // Sizes + labels come from the single hero registry (app/lib/hero-airframes.ts)
@@ -8,6 +9,21 @@ import {copyText} from '~/lib/copy';
 type Size = string;
 const SIZES: Size[] = HERO_AIRFRAMES.map((a) => a.key);
 const sizeLabel = airframeLabel;
+
+/** Back from a part, a shared link and a switch to the phone layout all keep the same build. */
+export function useHeroSize() {
+  const {search} = useLocation();
+  const navigate = useNavigate();
+  const size = buildSizeFromSearch(search) ?? DEFAULT_HERO_SIZE;
+  const change = useCallback((next: string) => {
+    if (next === size) return;
+    const params = new URLSearchParams(search);
+    params.set('build', next);
+    // No #build here: React Router scrolls to a hash before it honours preventScrollReset.
+    void navigate({search: params.toString()}, {replace: true, preventScrollReset: true});
+  }, [navigate, search, size]);
+  return [size, change] as const;
+}
 
 const PAD = 5; // px - must match .hero-size-slider padding in app.css
 // The "other" side for the 2-position drag. NOTE: the drag-scrub gesture is

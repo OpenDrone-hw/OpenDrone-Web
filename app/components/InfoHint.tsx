@@ -25,6 +25,9 @@ export function InfoHint({
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const pinned = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // Escape from a link inside the panel returns focus to the trigger without reopening it.
+  const refocus = useRef(false);
   const [open, setOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [placement, setPlacement] = useState({above: false, maxHeight: 400});
@@ -66,6 +69,11 @@ export function InfoHint({
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
+        if (panel.current?.contains(document.activeElement)) {
+          refocus.current = true;
+          trigger.current?.focus();
+          refocus.current = false;
+        }
         close();
       }
     };
@@ -94,13 +102,16 @@ export function InfoHint({
       }}
     >
       <button
+        ref={trigger}
         type="button"
         id={`${id}-label`}
         className={`info-hint-trigger${iconOnly ? ' info-hint-trigger--icon' : ''}`}
         aria-label={iconOnly ? label : undefined}
         aria-expanded={open}
         aria-controls={id}
-        onFocus={show}
+        onFocus={() => {
+          if (!refocus.current) show();
+        }}
         onClick={() => {
           if (pinned.current) close();
           else {
