@@ -7,8 +7,8 @@ import '../styles/routes/guides.css';
 
 /** OpenFrame build guides: static PDFs in public/build-guides/, built in the production repo (frames/OpenFrame/reviewer-guide). */
 const BUILD_GUIDES = [
-  {slug: 'openframe-3', title: 'OpenFrame 3″', parts: 'https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.3'},
-  {slug: 'openframe-5', title: 'OpenFrame 5″', parts: 'https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.3'},
+  {slug: 'openframe-3', title: 'OpenFrame 3″', height: 574, parts: 'https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.3'},
+  {slug: 'openframe-5', title: 'OpenFrame 5″', height: 446, parts: 'https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.3'},
 ];
 
 /**
@@ -56,7 +56,7 @@ export default function GuidesIndex() {
               <div key={g.slug}>
                 <a className="gd-guide" href={`/build-guides/${g.slug}.pdf`}>
                   <span className="gd-board-photo">
-                    <img src={`/build-guides/${g.slug}.webp`} alt="" width={800} height={480} decoding="async" />
+                    <img src={`/build-guides/${g.slug}.webp`} alt="" width={800} height={g.height} decoding="async" />
                   </span>
                   <span className="gd-board-name">{g.title}</span>
                   <span className="gd-board-meta">PDF</span>
