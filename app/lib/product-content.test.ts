@@ -493,17 +493,17 @@ describe('spec sheet', () => {
 });
 
 describe('EU launch claims', () => {
-  it('states the EU firmware cap, not the hardware maximum, on OpenRX', () => {
+  it('uses the EU firmware setting for each OpenRX model sold', () => {
     const c = PRODUCT_CONTENT.openrx;
-    const rows: Array<[string, string | null]> = [
-      ...(c.specs ?? []),
-      ...Object.values(c.variants ?? {}).flatMap((v) => [
-        ...((v.specs ?? []) as Array<[string, string | null]>),
-        ...(v.highlights ?? []),
-      ]),
-    ];
-    const power = rows.filter(([k]) => k === 'Telemetry power').map(([, v]) => v);
-    assert.ok(power.some((v) => v?.startsWith('20 dBm')));
+    for (const [model, power] of [
+      ['Lite-UFL', 'Fixed in EU firmware'],
+      ['Mono', 'Fixed per band in EU firmware'],
+    ] as const) {
+      const specs = new Map(columnSpecs(c, model));
+      assert.equal(specs.get('ELRS version'), '4.1.0+');
+      assert.equal(specs.get('Telemetry power'), power);
+      assert.equal(new Map(c.variants![model].highlights).get('Telemetry power'), power);
+    }
     assert.doesNotMatch(JSON.stringify(c), /22 dBm|158 mW/);
   });
 
