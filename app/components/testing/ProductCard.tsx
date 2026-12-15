@@ -16,7 +16,7 @@ export function Finding({card}: {card: CardData}) {
         {card.holdNote ?? fig.reduction?.replace('; the band is', '. Bars show')}
         {card.thinned && ' The plot keeps the low and high readings in each interval.'}
       </p>
-      {card.gaps?.map((gap) => <p key={gap}>{gap} remains unverified.</p>)}
+      {card.gaps?.length ? <p>More tests to come.</p> : null}
     </div>
   );
 }
