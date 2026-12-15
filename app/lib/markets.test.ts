@@ -76,7 +76,7 @@ describe('/markets: wired into the site', () => {
   });
   it('is linked from the footer next to Shipping, the sitemap, and the price line\'s tax wording', () => {
     assert.match(read('../components/Footer.tsx'), /\{to: '\/shipping', copy: 'nav_shipping'\},\s+\{to: '\/markets', copy: 'nav_markets'\}/);
-    assert.match(read('../routes/[sitemap.xml].tsx'), /'\/markets'/);
+    assert.match(read('./sitemap-paths.ts'), /'\/markets'/);
     assert.match(read('../routes/products.$handle.tsx'), /<Link prefetch="intent" to="\/markets" className="product-buy-vat product-buy-vat-link">\{vatNote\}<\/Link>/);
   });
 });

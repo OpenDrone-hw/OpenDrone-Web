@@ -115,6 +115,7 @@ import {parseCampaignConfig, priceLadder, promiseBatchMonth, tiersFor} from '~/l
 import {reachableSteps, stepBarView} from '~/lib/preorder-meter';
 import {paysEuVat} from '~/lib/visitor-country';
 import {offerShippingDetails} from '~/lib/offer-policies';
+import {hasPublicRepo, pageDescription} from '~/lib/product-summary';
 import {geoOfferAvailability, geoShipText, hasBatchOne, offerAvailability, offerRegionRestriction} from '~/lib/geo-availability';
 import {isInternationalQuote, notSoldDirect, shippingQuote} from '~/lib/shipping-rates';
 import {registrationNumbers} from '~/lib/registrations';
@@ -160,34 +161,6 @@ function say(id: string, fallback: string, vars: Record<string, string | number>
 
 /** Largest quantity one add may ask for: the cart action's per-line cap. */
 const MAX_LINE_QUANTITY = 50;
-
-/**
- * Whether a product's design files are public: an open-hardware content file
- * with a repo link on the product or on one of its variants. The frames are
- * open hardware whose repos are still private, so they are not.
- */
-function hasPublicRepo(handle: string | null | undefined): boolean {
-  const content = handle ? PRODUCT_CONTENT[handle] : undefined;
-  if (!content || content.editorial === false) return false;
-  return (
-    Boolean(content.repoUrl) ||
-    Object.values(content.variants ?? {}).some((v) => Boolean(v.repoUrl))
-  );
-}
-
-/** Use the page copy when a catalog description could imply a design licence. */
-function pageDescription(
-  handle: string | null | undefined,
-  shopify: string | null | undefined,
-): string | undefined {
-  const content = handle ? PRODUCT_CONTENT[handle] : undefined;
-  if (content && !hasPublicRepo(handle)) {
-    return content.whatIsThis?.intro || content.hero.lead || undefined;
-  }
-  const own = handle ? ACCESSORY_SPECS[handle]?.metaDescription : undefined;
-  if (own && (shopify?.trim().length ?? 0) < 70) return own;
-  return shopify || undefined;
-}
 
 export const meta: Route.MetaFunction = ({data, location}) =>
   buildSeoMeta({

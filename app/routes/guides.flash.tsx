@@ -24,6 +24,7 @@ import {ESC_FIRMWARE, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
 import {saveBytes} from '~/lib/flasher/ui/status';
+import {SITE_ORIGIN} from '~/lib/seo';
 import '../styles/routes/guides.css';
 import '../styles/routes/guides-flash.css';
 
@@ -31,6 +32,8 @@ export const meta: Route.MetaFunction = () =>
   buildSeoMeta({
     title: 'Update firmware',
     description: 'The checked Betaflight file for the OpenFC Lite 30×30 and 20×20, and how to change the AM32 settings of an OpenESC.',
+    // One canonical for every ?board= view of the page.
+    canonical: `${SITE_ORIGIN}/guides/flash`,
   });
 
 type Board = {
