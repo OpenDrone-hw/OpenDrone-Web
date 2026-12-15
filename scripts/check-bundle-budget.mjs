@@ -10,14 +10,15 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 
 const KB = 1000;
-// route ids (root first) -> budget for the route's JS in total and for its largest file
+// route ids (root first) -> budget for the route's JS in total, for its largest
+// file and for the stylesheets the routes add to the ones in ROOT_CSS
 const PAGES = {
-  '/': {routes: ['root', 'routes/_index'], js: 900 * KB, chunk: 230 * KB},
-  '/products/:handle': {routes: ['root', 'routes/products.$handle'], js: 1110 * KB, chunk: 230 * KB},
-  '/cart': {routes: ['root', 'routes/cart.$'], js: 850 * KB, chunk: 230 * KB},
+  '/': {routes: ['root', 'routes/_index'], js: 900 * KB, chunk: 230 * KB, css: 15 * KB},
+  '/products/:handle': {routes: ['root', 'routes/products.$handle'], js: 1110 * KB, chunk: 230 * KB, css: 40 * KB},
+  '/cart': {routes: ['root', 'routes/cart.$'], js: 850 * KB, chunk: 230 * KB, css: 15 * KB},
 };
 // The stylesheets root.tsx links on every page.
-const ROOT_CSS = {app: 290 * KB, 'site-ui': 95 * KB};
+const ROOT_CSS = {reset: 5 * KB, app: 290 * KB, 'site-ui': 95 * KB};
 
 const dir = process.argv[2] ?? 'dist/client';
 const assets = join(dir, 'assets');
@@ -41,17 +42,21 @@ const report = (ok, line) => {
 
 for (const [page, budget] of Object.entries(PAGES)) {
   const js = new Set([manifest.entry.module, ...manifest.entry.imports]);
+  const css = new Set();
   for (const id of budget.routes) {
     const route = manifest.routes[id];
     if (!route) throw new Error(`check:budget: no route ${id} in the manifest`);
     js.add(route.module);
     for (const f of route.imports ?? []) js.add(f);
+    for (const f of route.css ?? []) css.add(f);
   }
   const sizes = [...js].map((f) => [f, size(f)]).sort((a, b) => b[1] - a[1]);
   const total = sizes.reduce((sum, [, n]) => sum + n, 0);
   const [bigName, big] = sizes[0];
   report(total <= budget.js, `${page}: ${js.size} JS files, ${kb(total)} of ${kb(budget.js)}`);
   report(big <= budget.chunk, `${page}: largest ${bigName.replace('/assets/', '')} ${kb(big)} of ${kb(budget.chunk)}`);
+  const cssTotal = [...css].reduce((sum, f) => sum + size(f), 0);
+  report(cssTotal <= budget.css, `${page}: ${css.size} route CSS files, ${kb(cssTotal)} of ${kb(budget.css)}`);
 }
 for (const [name, limit] of Object.entries(ROOT_CSS)) {
   const file = files.find((f) => f.startsWith(`${name}-`) && f.endsWith('.css'));

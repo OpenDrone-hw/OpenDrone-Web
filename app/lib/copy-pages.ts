@@ -44,15 +44,24 @@ export function copyUsesIn(source: string, files: Record<string, readonly string
   const code = withoutCommentLines(source);
   const names = pages.map((p) => p.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')).join('|');
   const uses = new Map<string, Set<string> | null>();
-  // A quote or backtick, the page, a dot, then a key character or `${`.
-  for (const m of code.matchAll(new RegExp(`(['"\`])(${names})\\.(?=[\\w$])`, 'g'))) {
+  // A quote or backtick, the page, a dot, then a key character, `${` or the
+  // closing quote (`'cart.' + key`).
+  for (const m of code.matchAll(new RegExp(`(['"\`])(${names})\\.(?=[\\w$'"\`])`, 'g'))) {
     const quote = m[1]!;
     const page = m[2]!;
     const start = m.index + m[0].length;
     const end = code.indexOf(quote, start);
     const key = end < 0 ? '' : code.slice(start, end);
+    // `'cart.line' + n` is a prefix even when `line` is a key of its own.
+    const plus = /\s*\+/y;
+    plus.lastIndex = end + 1;
+    const joined = end >= 0 && plus.test(code);
     const exact =
-      key !== '' && !key.includes('\n') && !(quote === '`' && key.includes('${')) && files[page]!.includes(key);
+      key !== '' &&
+      !joined &&
+      !key.includes('\n') &&
+      !(quote === '`' && key.includes('${')) &&
+      files[page]!.includes(key);
     const seen = uses.get(page);
     if (!exact) uses.set(page, null);
     else if (seen !== null) uses.set(page, (seen ?? new Set<string>()).add(key));

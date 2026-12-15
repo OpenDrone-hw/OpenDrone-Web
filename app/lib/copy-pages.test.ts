@@ -14,6 +14,8 @@ describe('copy pages a module names', () => {
     assert.deepEqual(copyUsesIn('copyText(`home.hero_${n}`)', FILES), [{page: 'home', keys: null}]);
     assert.deepEqual(copyUsesIn(`copyText('home.hero_' + n)`, FILES), [{page: 'home', keys: null}]);
     assert.deepEqual(copyUsesIn(`copyText('home.hero_line1'); copyText('home.gone')`, FILES), [{page: 'home', keys: null}]);
+    assert.deepEqual(copyUsesIn(`copyText('home.' + key)`, FILES), [{page: 'home', keys: null}]);
+    assert.deepEqual(copyUsesIn(`copyText('chrome.nav_shop' + suffix)`, FILES), [{page: 'chrome', keys: null}]);
   });
 
   it('reads a page name with a hyphen and ignores doc comments', () => {
