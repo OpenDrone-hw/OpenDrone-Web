@@ -194,6 +194,10 @@ export type CampaignConfig = {
   /** Per SKU: its batches, and optionally its own price steps in place of
    *  the campaign's (`tiersFor`). */
   skus: Record<string, {batches: CampaignBatch[]; priceTiers?: PriceTier[]}>;
+  /** Campaign SKUs the shop no longer sells. They stay in `skus` because
+   *  existing orders and batch tags name them; only the campaign health check
+   *  (`/api/status/campaign`) reads this, to not alert on them. */
+  cancelled?: string[];
   /** SKUs that ship with a campaign SKU instead of running their own count:
    *  accessories and spares. Flat price (no steps), and their units do not
    *  count toward the lead's batches. With `batch` the SKU ships with that
@@ -458,6 +462,11 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
   }
   if (!c.skus || typeof c.skus !== 'object' || Array.isArray(c.skus)) {
     throw new Error('preorders: skus must be an object');
+  }
+  if (c.cancelled !== undefined) {
+    if (!Array.isArray(c.cancelled) || c.cancelled.some((sku) => typeof sku !== 'string')) {
+      throw new Error('preorders: cancelled must be a list of SKUs');
+    }
   }
   if (c.paidRegions !== undefined) {
     if (!Array.isArray(c.paidRegions) || !c.paidRegions.length || c.paidRegions.some((r) => !REGIONS.includes(r))) {
