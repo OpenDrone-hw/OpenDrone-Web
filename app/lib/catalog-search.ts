@@ -15,7 +15,7 @@ export function normalise(s: string): string {
 
 /** `5"`, `5 inch`, `5-inch` and `5in` all read as `5inch`. */
 export function sizes(s: string): string {
-  return s.replace(/(\d)\s*-?\s*(?:"|”|inch(?:es)?\b|in\b)/g, '$1inch');
+  return s.replace(/(\d)\s*-?\s*(?:"|”|″|inch(?:es)?\b|in\b)/g, '$1inch');
 }
 
 /**
@@ -49,6 +49,7 @@ export function translate(term: string): string {
  */
 export function termWords(term: string): string[] {
   return sizes(translate(normalise(term)))
+    .replace(/\bkv\s*(\d+)\b/g, '$1kv')
     .replace(/\b(?:868|915|900)\s*(?:mhz)?\b/g, 'sub-ghz')
     .split(/\s+/)
     .filter(Boolean);

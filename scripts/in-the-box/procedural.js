@@ -920,15 +920,18 @@ async function boardCard(p, ctx) {
   return wrap(...layers);
 }
 
-// Black socket-head cap screw (ISO 4762) lying on its side, head toward +Z
-// (the camera), resting on head rim and thread tip. Head d x k: M2 3.8 x 2,
-// M3 5.5 x 3; hex socket 1.5 / 2.5 mm; thread as rolled ridges at the pitch.
+// Socket screw on its side, head toward +Z. Nominal button head dimensions
+// for the motor hardware: diameter, height and socket across flats, in mm.
+const BUTTON_HEAD = {2: [3.5, 1.3, 1.3], 3: [5.7, 1.65, 2]};
 function screw(p, ctx) {
   const d = p.d ?? 3;
   const L = p.len ?? 8;
-  const dk = d === 2 ? 3.8 : d === 2.5 ? 4.5 : d === 3 ? 5.5 : 1.83 * d;
-  const k = d;
-  const sAF = d === 2 ? 1.5 : d === 2.5 ? 2 : d === 3 ? 2.5 : 0.8 * d;
+  const button = p.head === 'button';
+  const [dk, k, sAF] = button ? BUTTON_HEAD[d] : [
+    d === 2 ? 3.8 : d === 2.5 ? 4.5 : d === 3 ? 5.5 : 1.83 * d,
+    d,
+    d === 2 ? 1.5 : d === 2.5 ? 2 : d === 3 ? 2.5 : 0.8 * d,
+  ];
   const pitch = d === 2 ? 0.4 : d === 2.5 ? 0.45 : d === 3 ? 0.5 : 0.15 * d;
   const steel = ctx.material('steel', '#2e3136');
   // Shank profile along +Y: tip chamfer, thread ridges, head underside at L.
@@ -938,9 +941,10 @@ function screw(p, ctx) {
   }
   prof.push(new THREE.Vector2(d / 2 - 0.05, L), new THREE.Vector2(0, L));
   const shank = mesh(new THREE.LatheGeometry(prof, 28), steel);
-  // Head: cylinder with a hex socket, knurled-looking chamfer kept simple.
+  // The button curves down from a narrow flat around the hex socket.
+  const rim = button ? sAF / Math.sqrt(3) + d * 0.1 : dk / 2;
   const outer = new THREE.Shape();
-  outer.absarc(0, 0, dk / 2, 0, Math.PI * 2, false);
+  outer.absarc(0, 0, rim, 0, Math.PI * 2, false);
   const hex = new THREE.Path();
   for (let i = 0; i <= 6; i++) {
     const a = (i * Math.PI) / 3;
@@ -949,7 +953,8 @@ function screw(p, ctx) {
     else hex.moveTo(r * Math.cos(a), r * Math.sin(a));
   }
   outer.holes.push(hex);
-  const headGeo = new THREE.ExtrudeGeometry(outer, {depth: k - 0.2, bevelEnabled: true, bevelThickness: 0.2,
+  const headGeo = new THREE.ExtrudeGeometry(outer, button ? {depth: k, bevelEnabled: false, curveSegments: 40}
+    : {depth: k - 0.2, bevelEnabled: true, bevelThickness: 0.2,
     bevelSize: 0.2, bevelSegments: 3, curveSegments: 40});
   headGeo.rotateX(-Math.PI / 2);
   const head = mesh(headGeo, steel);
@@ -958,9 +963,16 @@ function screw(p, ctx) {
   floor.position.y = L + k * 0.45;
   const g = new THREE.Group();
   g.add(shank, head, floor);
+  if (button) {
+    const arc = new THREE.EllipseCurve(rim, k * 0.12, dk / 2 - rim, k * 0.88, 0, Math.PI / 2);
+    const profile = [new THREE.Vector2(rim, 0), new THREE.Vector2(dk / 2, 0), ...arc.getPoints(16)];
+    const crown = mesh(new THREE.LatheGeometry(profile, 80), steel);
+    crown.position.y = L;
+    g.add(crown);
+  }
   // Axis along +Z with the head at +Z, then the rest tilt on head rim + tip.
   g.rotation.x = Math.PI / 2;
-  const tilt = Math.atan2((dk - d) / 2, L + k / 2);
+  const tilt = Math.atan2((dk - d) / 2, L + k * (button ? 0.12 : 0.5));
   const outerG = new THREE.Group();
   outerG.add(g);
   outerG.rotation.x = -tilt;

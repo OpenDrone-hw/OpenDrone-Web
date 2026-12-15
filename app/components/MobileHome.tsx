@@ -38,7 +38,6 @@ const GITHUB_ORG = 'https://github.com/OpenDrone-hw';
  * the site (open-source page, PDP downloads); the design count is derived
  * from the product-content registry so it can't drift. */
 const OPEN_DESIGN_COUNT = Object.values(PRODUCT_CONTENT).filter(
-  // Resold parts (`editorial: false`) are catalog, not open designs.
   (c) => c.fileNumber !== '-' && c.editorial !== false,
 ).length;
 

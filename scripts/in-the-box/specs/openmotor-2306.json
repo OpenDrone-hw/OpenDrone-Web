@@ -37,6 +37,7 @@
       "label": "M3x8 screws",
       "procedural": {
         "kind": "screw",
+        "head": "button",
         "d": 3,
         "len": 8
       },
@@ -49,6 +50,7 @@
       "label": "M3x9 screws",
       "procedural": {
         "kind": "screw",
+        "head": "button",
         "d": 3,
         "len": 9
       },

@@ -111,6 +111,16 @@
   letter-spacing: var(--ls-label);
   color: var(--color-gold-text)
 }
+@media (min-width: 768px) {
+  .product-specs[data-drawing='motor'] .specs-drawing {
+    opacity: 0.4
+  }
+}
+@media (max-width: 639px) {
+  .product-specs[data-drawing='motor'] .spec-sheet tbody th {
+    width: 42%
+  }
+}
 .spec-sheet-pick:hover {
   color: var(--color-gold-text)
 }

@@ -91,10 +91,21 @@ describe('findConflicts', () => {
     assert.deepEqual(findConflicts(skus, 'BE'), []);
   });
 
-  it('flags motors whose bolt pattern or size the frame does not take', () => {
-    assert.deepEqual(rules(['OPENMOTOR-1604', 'OPENFRAME-5']), ['motor-mount']);
-    // The 2306 mount is unpublished, so the size rule speaks instead of a guessed mount.
-    assert.deepEqual(rules(['OPENMOTOR-2306', 'OPENFRAME-3']), ['motor-size']);
+  it('checks both motor windings against the bolt circles on each frame', () => {
+    for (const suffix of ['', '-4S']) {
+      const small = `OPENMOTOR-1604${suffix}`;
+      const large = `OPENMOTOR-2306${suffix}`;
+      assert.deepEqual(rules([small, 'OPENFRAME-3']), []);
+      assert.deepEqual(rules([large, 'OPENFRAME-5']), []);
+      assert.deepEqual(rules([large, 'ACC-PROP-5-HQ-J37']), []);
+      assert.deepEqual(rules([large, 'ACC-PROP-3-HQ-T3X3X3']), ['prop-motor-size']);
+      assert.deepEqual(rules([small, 'OPENFRAME-5']), ['motor-mount']);
+      const [issue] = findConflicts([large, 'OPENFRAME-3'], 'BE');
+      assert.equal(issue.rule, 'motor-mount');
+      assert.equal(issue.aValue, '16 mm');
+      assert.equal(issue.bValue, '9 mm / 12 mm');
+      assert.equal(issue.alt, small);
+    }
   });
 
   it('flags props that do not fit the frame or the motor shaft', () => {
@@ -201,6 +212,11 @@ describe('explainConflicts', () => {
     assert.equal(i.fix, 'Choose the OpenFC Lite 20×20 instead.');
     assert.deepEqual(i.link, {href: '/products/openfc-lite?Model=20%C3%9720', label: 'See the OpenFC Lite 20×20'});
     assert.match(alert.note, /still check out/);
+  });
+
+  it('links a motor swap to the matching size and winding', () => {
+    const [i] = cartCompatAlert(['OPENMOTOR-1604-4S', 'OPENFRAME-5'], 'BE', 'en').issues;
+    assert.deepEqual(i.link, {href: '/products/openmotor?Model=2306&Cells=4S', label: 'See the OpenMotor 2306 4S'});
   });
 
   it('names a swap, or falls back to the rule fix when none is known', () => {

@@ -16,7 +16,7 @@
     "line1": "",
     "line2Italic": "",
     "line3": "",
-    "lead": "Brushless motors for OpenFrame 3\" and 5\", each wound for 4S or 6S. Sold per motor, 4 per quad. OEM motors, not open hardware."
+    "lead": "OpenDrone brushless motors for 3″ and 5″ builds, wound for 4S or 6S. Sold individually."
   },
   "firmware": {
     "project": "-"
@@ -30,11 +30,11 @@
       },
       {
         "ref": "②",
-        "part": "Stator: 12N14P windings"
+        "part": "Stator and windings"
       },
       {
         "ref": "③",
-        "part": "Base: 9 × 9 mm M2 mount"
+        "part": "Base with four M2 holes on a 9 mm bolt circle"
       }
     ],
     "frameViewer": {
@@ -55,47 +55,54 @@
       "1604"
     ],
     [
-      "KV",
-      "2850"
-    ],
-    [
-      "Configuration",
-      "12N14P"
-    ],
-    [
-      "Shaft",
-      "1.5 mm"
-    ],
-    [
-      "Mount",
-      "9 × 9 mm, M2"
-    ],
-    [
-      "Weight",
-      "11.6 g"
-    ],
-    [
       "Props",
-      "3\""
+      "3″"
     ],
     [
       "Rated cells",
       "6S"
     ],
     [
-      "Max current",
-      "15.8 A"
+      "KV",
+      "2850"
     ],
     [
-      "Max power",
-      "395 W"
+      "KV tolerance",
+      "±5%"
+    ],
+    [
+      "Mount",
+      "4 × M2"
+    ],
+    [
+      "Bolt circle",
+      "9 mm"
+    ],
+    [
+      "Prop mount",
+      "2 × M2, 5 mm apart"
+    ],
+    [
+      "Shaft",
+      "1.5 mm, T-mount"
+    ],
+    [
+      "Exposed shaft",
+      "2.9 mm"
+    ],
+    [
+      "Body diameter",
+      "21.2 ± 0.05 mm"
+    ],
+    [
+      "Body height",
+      "12.5 ± 0.05 mm"
     ],
     [
       "Sold as",
       "1 motor"
     ]
   ],
-  "specsNote": "OpenMotor is an OEM motor, not open hardware: it is not an OpenDrone design, so there are no design files to publish. It is made, tested and boxed by a specialised brushless motor factory. Every buyer gets an email before shipping.",
   "optionAxis": "Model",
   "secondAxis": "Cells",
   "secondOrder": [
@@ -130,29 +137,29 @@
       "inTheBoxImage": {
         "src": "/boxes/openmotor/1604.png",
         "width": 1600,
-        "height": 726,
-        "v": "e6c7f4099119",
+        "height": 733,
+        "v": "9b6aeda34938",
         "boxes": [
           {
             "item": 0,
             "x": 2.8,
-            "y": 6.18,
-            "w": 35.89,
-            "h": 79.43
+            "y": 6.11,
+            "w": 37.64,
+            "h": 82.49
           },
           {
             "item": 1,
-            "x": 48.15,
-            "y": 8.48,
-            "w": 49.05,
-            "h": 33.9
+            "x": 50.46,
+            "y": 11.66,
+            "w": 46.73,
+            "h": 31.59
           },
           {
             "item": 2,
-            "x": 48.15,
-            "y": 56.57,
-            "w": 49.05,
-            "h": 37.26
+            "x": 63.47,
+            "y": 58.77,
+            "w": 20.72,
+            "h": 35.13
           }
         ]
       },
@@ -162,8 +169,8 @@
           "item": "Mounting screws, M2 × 6 mm"
         },
         {
-          "qty": "4×",
-          "item": "Mounting screws, M2 × 7 mm"
+          "qty": "2×",
+          "item": "Propeller screws, M2 × 7 mm"
         }
       ],
       "bySecond": {
@@ -214,23 +221,22 @@
             [
               "Rated cells",
               "4S"
-            ],
-            [
-              "Max current",
-              null
-            ],
-            [
-              "Max power",
-              null
             ]
           ]
         }
-      }
+      },
+      "keywords": [
+        "9x9"
+      ]
     },
     "2306": {
       "label": "5\" (2306)",
-      "subtitle": "2306, 5\" props",
+      "subtitle": "2306, 1950KV, 5\" props",
       "highlights": [
+        [
+          "KV",
+          "1950 KV"
+        ],
         [
           "Prop size",
           "5\""
@@ -242,40 +248,40 @@
           "2306"
         ],
         [
+          "Props",
+          "5″"
+        ],
+        [
           "KV",
           "1950"
         ],
         [
-          "Configuration",
-          null
+          "Mount",
+          "4 × M3"
+        ],
+        [
+          "Bolt circle",
+          "16 mm"
+        ],
+        [
+          "Prop mount",
+          "M5 locknut"
         ],
         [
           "Shaft",
-          null
+          "M5, 7.5 mm threaded"
         ],
         [
-          "Mount",
-          null
+          "Exposed shaft",
+          "12 mm"
         ],
         [
-          "Weight",
-          null
+          "Body diameter",
+          "29.1 ± 0.1 mm"
         ],
         [
-          "Props",
-          "5\""
-        ],
-        [
-          "Rated cells",
-          null
-        ],
-        [
-          "Max current",
-          null
-        ],
-        [
-          "Max power",
-          null
+          "Body height",
+          "17.7 ± 0.1 mm"
         ]
       ],
       "pins": [
@@ -289,7 +295,7 @@
         },
         {
           "ref": "③",
-          "part": "Base: carries the mount"
+          "part": "Base with four M3 holes on a 16 mm bolt circle"
         }
       ],
       "frameViewer": {
@@ -303,42 +309,39 @@
         "5-inch",
         "2207"
       ],
-      "placeholders": [
-        "KV"
-      ],
       "inTheBoxImage": {
         "src": "/boxes/openmotor/2306.png",
         "width": 1600,
-        "height": 645,
-        "v": "f73e578bb721",
+        "height": 623,
+        "v": "101ccfbd5789",
         "boxes": [
           {
             "item": 0,
             "x": 2.8,
-            "y": 6.98,
-            "w": 32.53,
-            "h": 81.66
+            "y": 7.22,
+            "w": 32.82,
+            "h": 85.27
           },
           {
             "item": 1,
-            "x": 40.92,
-            "y": 11.88,
-            "w": 39.95,
-            "h": 35.13
+            "x": 41.27,
+            "y": 16.41,
+            "w": 39.45,
+            "h": 32.16
           },
           {
             "item": 2,
-            "x": 40.92,
-            "y": 55.44,
-            "w": 39.95,
-            "h": 37.59
+            "x": 41.27,
+            "y": 58.05,
+            "w": 39.45,
+            "h": 34.73
           },
           {
             "item": 3,
-            "x": 86.44,
-            "y": 36.85,
-            "w": 10.76,
-            "h": 31.25
+            "x": 86.36,
+            "y": 38.43,
+            "w": 10.84,
+            "h": 32.6
           }
         ]
       },
@@ -371,8 +374,15 @@
               "6S"
             ]
           ],
-          "placeholders": [
-            "KV"
+          "highlights": [
+            [
+              "KV",
+              "1950 KV"
+            ],
+            [
+              "Prop size",
+              "5\""
+            ]
           ]
         },
         "4S": {
@@ -389,21 +399,26 @@
               "4S"
             ]
           ],
-          "placeholders": [
-            "KV"
+          "highlights": [
+            [
+              "KV",
+              "2550 KV"
+            ],
+            [
+              "Prop size",
+              "5\""
+            ]
           ]
         }
-      }
+      },
+      "keywords": [
+        "16x16"
+      ]
     }
   },
   "keywords": [
     "motor",
-    "brushless",
-    "4s",
-    "6s"
+    "brushless"
   ],
-  "setOf": 4,
-  "placeholders": [
-    "Shaft"
-  ]
+  "setOf": 4
 }

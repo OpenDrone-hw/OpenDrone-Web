@@ -64,9 +64,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
     .filter((p) => !isConceptProduct(p.handle, statusFlags))
     .map((p) => {
       const repo = PRODUCT_CONTENT[p.handle]?.repoUrl;
-      // Resold parts (`editorial: false`) are not open hardware; say so
-      // rather than let the header's license sentence cover them.
-      const resold = PRODUCT_CONTENT[p.handle]?.editorial === false;
       const desc = (PRODUCT_CONTENT[p.handle]?.hero?.lead ?? '')
         .replace(/\s+/g, ' ')
         .slice(0, 160);
@@ -109,7 +106,6 @@ export async function loader({context, request}: Route.LoaderArgs) {
       return (
         `- [${p.title}](${origin}/products/${p.handle})` +
         (desc ? `: ${desc}` : '') +
-        (resold ? '\n  Resold OEM part, not open hardware' : '') +
         (repo && repo !== 'https://github.com/OpenDrone-hw'
           ? `\n  Design source: ${repo}`
           : '') +
@@ -130,7 +126,7 @@ export async function loader({context, request}: Route.LoaderArgs) {
 > Open-Source FPV drone hardware, sold as assembled boards. Every OpenDrone
 > board's full design source (schematic, PCB, BOM, 3D STEP) is public on GitHub
 > under CERN-OHL-S v2; firmware is upstream Open Source (Betaflight, AM32,
-> ExpressLRS). Resold parts (motors) are marked as such in the catalog below.
+> ExpressLRS).
 > OpenDrone is a community-run open hardware project. The shop and the boards
 > are manufactured, sold and supported by Incutec BV, Stapelhuisstraat 15,
 > 3000 Leuven, Belgium (VAT BE 1038.934.039). Prices in EUR, VAT included.

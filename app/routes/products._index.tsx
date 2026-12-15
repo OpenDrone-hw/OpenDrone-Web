@@ -181,14 +181,12 @@ const productOnSale = (p: CatalogProduct) => p.variants.nodes.some(saleVariant);
 /** The Shopify variant carrying a given option value (e.g. Model = "Gemini"),
  *  so a tier card shows its real price/sale even though the tiers themselves
  *  come from the editorial source of truth. */
-function variantFor(p: CatalogProduct, axis: string, value: string) {
-  const a = axis.trim().toLowerCase();
-  const val = value.trim().toLowerCase();
+function variantFor(p: CatalogProduct, options: URLSearchParams) {
+  const keys = [...options];
+  const clean = (s: string) => s.trim().toLowerCase();
   return p.variants.nodes.find((v) =>
-    v.selectedOptions.some(
-      (o) =>
-        o.name.trim().toLowerCase() === a &&
-        o.value.trim().toLowerCase() === val,
+    keys.every(([name, value]) =>
+      v.selectedOptions.some((o) => clean(o.name) === clean(name) && clean(o.value) === clean(value)),
     ),
   );
 }
@@ -338,7 +336,7 @@ function tierSpecValues(
 }
 
 /** What a card is searched on: names, family, firmware and spec rows. */
-function searchTextFor(p: ProductCardFragment, value = ''): string {
+function searchTextFor(p: ProductCardFragment, value = '', second?: string): string {
   const content = PRODUCT_CONTENT[p.handle];
   const tier = value ? content?.variants?.[value] : undefined;
   // A labelled tier is searched by its label only.
@@ -346,13 +344,14 @@ function searchTextFor(p: ProductCardFragment, value = ''): string {
     p.title,
     tier?.label ? '' : value,
     tier?.label,
+    second && tier?.bySecond?.[second]?.name,
     p.handle,
     p.productType,
     content?.family,
     content?.firmware?.project,
     ...(content?.keywords ?? []),
     ...(tier?.keywords ?? []),
-    ...tierSpecValues(content ? columnSpecs(content, tier ? value : '') : [], undefined),
+    ...tierSpecValues(content ? columnSpecs(content, tier ? value : '', second) : [], undefined),
   ]
     .filter(Boolean)
     .join(' ');
@@ -409,7 +408,23 @@ export default function ProductsIndex() {
       const announced = announcedProduct(content);
       if (axis && liveTiers.length > 0 && !announced) {
         for (const [value, tier] of liveTiers) {
-          const sv = variantFor(p, axis, value);
+          const options = new URLSearchParams([[axis, value]]);
+          let searchText = searchTextFor(p, value);
+          let display = value;
+          if (term && content?.secondAxis && tier.bySecond) {
+            // Search each winding separately so a KV from one cannot match the other's cell count.
+            const matches = Object.keys(tier.bySecond).filter((key) =>
+              matchesTerm(searchTextFor(p, value, key), term),
+            );
+            searchText = matches.length ? searchTextFor(p, value, matches[0]) : '';
+            if (matches.length === 1) {
+              options.set(content.secondAxis, matches[0]);
+              display = [value, matches[0]].join(' / ');
+            }
+          }
+          const sv = variantFor(p, options);
+          // A winding the catalog does not sell gets no card of its own.
+          if (options.has(content?.secondAxis ?? '') && !sv) continue;
           const paused = Boolean(tier.paused);
           // The card shows the offer its cart button sells: an in-stock board
           // at its in-stock price; the cart moves it to the pre-order when the
@@ -419,12 +434,12 @@ export default function ProductsIndex() {
           out.push({
             key: `${p.handle}:${value}`,
             product: p,
-            title: joinTitle(p.title, variantDisplayName(p.handle, value)),
-            searchText: searchTextFor(p, value),
+            title: joinTitle(p.title, variantDisplayName(p.handle, display)),
+            searchText,
             build: buildOf(BUILDS, sv?.sku),
             mount: mountOf(value),
             paidStock: datedOf(offer?.campaign),
-            to: `/products/${p.handle}?${encodeURIComponent(axis)}=${encodeURIComponent(value)}`,
+            to: `/products/${p.handle}?${options}`,
             price,
             image: sv?.image ?? p.featuredImage,
             onSale: !paused && (sv ? saleVariant(sv) : productOnSale(p)),
@@ -474,7 +489,7 @@ export default function ProductsIndex() {
       }
     }
     return out;
-  }, [products, roadmapStatus]);
+  }, [products, roadmapStatus, term]);
 
   // Categories that hold at least one shown card, in editorial order then
   // any leftovers. Counting the cards, not the raw catalog, keeps a family

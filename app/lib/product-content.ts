@@ -490,10 +490,7 @@ export type ProductContent = {
   /** The Shopify SKUs of this product. `app/lib/sales-model.ts` maps every
    *  SKU in `content/preorders.json` to its product through this list. */
   skus?: string[];
-  /** `false` marks a resold product (motors, other OEM parts) that has a
-   *  content file for its status and copy but is NOT open hardware: no
-   *  CERN-OHL-S claim, no "Open for learning" or contributors chapter.
-   *  Unset = editorial (every OpenDrone board). */
+  /** Set to false to omit open-hardware licence and contributor sections. */
   editorial?: boolean;
   /** One line shown next to the status on the PDP buy module: "Restock
    *  expected late August", "First prototypes at the mill". Free text,
@@ -626,21 +623,6 @@ export const PLUG_PIN_KINDS: readonly PlugPinKind[] = ['power', 'ground', 'signa
  *   variant `repoUrl`; the product-level `repoUrl` is the 5 inch repository.
  * - Downloads are hand-written: the frames have no release asset for the
  *   current revision, so each links the per-part STEP folder on main.
- *
- * openmotor
- * - Not open hardware (`editorial: false`). The motors are the 1604 at KV2850
- *   and a 5-inch sample as a 2306.5-class motor at KV1950. The 5-inch motor sells under the legacy SKU
- *   OPENMOTOR-2306 (option value "2306", shown as 5" (2306)); the founder
- *   decided on 2026-09-29 that the 5-inch motor is a 2306. Its KV (about
- *   1950) stays a placeholder. The 5-inch weight, current, power,
- *   shaft, mount and cell rows are hidden until the batch motor's own
- *   figures are on file; the 1604 rows are the maker's published figures.
- * - `teardown.frameViewer` is the fallback when a tier defines none. Both
- *   tiers override it and it seeds the viewer's preload set, so it points at
- *   a current model (the 5") rather than the stale generic frame.glb.
- * - Teardown and variant copy is intentionally limited to the known 5 mm-arm
- *   and 30.5 x 30.5 mm-pattern facts. `inspectUrl` and download links remain
- *   omitted until a public source and real artifacts exist.
  */
 
 /** Minimal structural view of the two `node:fs` calls the disk fallback uses. */

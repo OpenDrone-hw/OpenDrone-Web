@@ -1,6 +1,6 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync} from 'node:fs';
+import {readdirSync, readFileSync} from 'node:fs';
 import {
   PRODUCT_CONTENT,
   PRODUCT_CONTENT_FALLBACK,
@@ -293,19 +293,6 @@ describe('hiddenWhileSoldOut', () => {
 });
 
 describe('openmotor 5-inch variant', () => {
-  it('names the 2306 stator, keeps the unconfirmed KV a placeholder and hides unevidenced rows', () => {
-    const content = PRODUCT_CONTENT.openmotor;
-    const v = content?.variants?.['2306'];
-    assert.ok(content && v);
-    assert.equal(isPlaceholderSpec(content, '2306', 'Stator'), false);
-    assert.equal(isPlaceholderSpec(content, '2306', 'KV'), true);
-    for (const key of ['Weight', 'Max current', 'Max power', 'Shaft', 'Mount', 'Rated cells']) {
-      assert.ok(v.specs?.some(([k, val]) => k === key && val === null), key);
-    }
-    assert.equal(isPlaceholderSpec(content, '1604', 'KV'), false);
-    assert.ok(!v.highlights.some(([k]) => k === 'KV'));
-    assert.ok(!JSON.stringify(PRODUCT_CONTENT.openmotor).includes('22 × 7'));
-  });
   it('shows the option value "2306" as 5" (2306) with its SKU public', () => {
     assert.equal(variantDisplayName('openmotor', '2306'), '5" (2306)');
     assert.equal(isInternalSku('openmotor', '2306'), false);
@@ -325,23 +312,50 @@ describe('openmotor 4S and 6S windings', () => {
   const content = PRODUCT_CONTENT.openmotor;
   const cell = (sheet: ReturnType<typeof specSheet>, key: string) =>
     sheet.rows.find((r) => r.key === key)?.values;
+  it('lists and illustrates four mounting screws and two propeller screws per 1604', () => {
+    const screws = content.variants?.['1604'].inTheBox;
+    assert.deepEqual(screws, [
+      {qty: '4×', item: 'Mounting screws, M2 × 6 mm'},
+      {qty: '2×', item: 'Propeller screws, M2 × 7 mm'},
+    ]);
+    const spec = new URL('../../scripts/in-the-box/specs/openmotor-1604.json', import.meta.url);
+    const {groups} = JSON.parse(readFileSync(spec, 'utf8')) as {groups: {item: string; count: number}[]};
+    assert.deepEqual(groups.slice(1).map(({item, count}) => ({qty: `${count}×`, item})), screws);
+  });
+  it('shows bolt circle diameters for both motor bases', () => {
+    for (const cells of ['4S', '6S']) {
+      const sheet = specSheet(content, cells);
+      assert.deepEqual(cell(sheet, 'Mount'), ['4 × M2', '4 × M3']);
+      assert.deepEqual(cell(sheet, 'Bolt circle'), ['9 mm', '16 mm']);
+    }
+  });
   it('shows a Cells axis after the Model ladder, 6S before 4S', () => {
     assert.equal(content.optionAxis, 'Model');
     assert.equal(content.secondAxis, 'Cells');
     assert.deepEqual(content.secondOrder, ['6S', '4S']);
   });
   it('carries the quoted KV per size and winding', () => {
-    assert.deepEqual(cell(specSheet(content, '6S'), 'KV'), ['2850', '1950 (est.)']);
-    assert.deepEqual(cell(specSheet(content, '4S'), 'KV'), ['3800', '2550 (est.)']);
+    assert.deepEqual(cell(specSheet(content, '6S'), 'KV'), ['2850', '1950']);
+    assert.deepEqual(cell(specSheet(content, '4S'), 'KV'), ['3800', '2550']);
     assert.deepEqual(cell(specSheet(content, '4S'), 'Rated cells'), ['4S', '4S']);
     assert.deepEqual(cell(specSheet(content, '6S'), 'Rated cells'), ['6S', '6S']);
   });
-  it('keeps the 6S ratings on 6S only and everything else shared', () => {
-    assert.deepEqual(cell(specSheet(content, '6S'), 'Max current'), ['15.8A', null]);
-    assert.equal(cell(specSheet(content, '4S'), 'Max current'), undefined);
-    assert.equal(cell(specSheet(content, '4S'), 'Max power'), undefined);
-    assert.deepEqual(cell(specSheet(content, '4S'), 'Stator'), ['1604', '2306']);
-    assert.deepEqual(cell(specSheet(content, '4S'), 'Weight'), ['11.6 g', null]);
+  it('shows a complete spec for both sizes without carrying over sample ratings', () => {
+    for (const cells of [undefined, '4S', '6S']) {
+      const sheet = specSheet(content, cells);
+      assert.deepEqual(cell(sheet, 'Stator'), ['1604', '2306']);
+      assert.deepEqual(cell(sheet, 'KV tolerance'), ['±5%', '±5%']);
+      assert.deepEqual(cell(sheet, 'Shaft'), ['1.5 mm, T-mount', 'M5, 7.5 mm threaded']);
+      assert.deepEqual(cell(sheet, 'Exposed shaft'), ['2.9 mm', '12 mm']);
+      assert.deepEqual(cell(sheet, 'Prop mount'), ['2 × M2, 5 mm apart', 'M5 locknut']);
+      assert.deepEqual(cell(sheet, 'Body height'), ['12.5 ± 0.05 mm', '17.7 ± 0.1 mm']);
+      assert.deepEqual(cell(sheet, 'Body diameter'), ['21.2 ± 0.05 mm', '29.1 ± 0.1 mm']);
+      for (const row of sheet.rows) {
+        assert.ok(row.values.every(Boolean), row.key);
+        for (const col of sheet.columns) assert.equal(isPlaceholderSpec(content, col, row.key, cells), false);
+      }
+      for (const key of ['Weight', 'Max current', 'Max power']) assert.equal(cell(sheet, key), undefined);
+    }
   });
   it('is unchanged without a second axis value', () => {
     assert.deepEqual(specSheet(content), specSheet(content, undefined));
