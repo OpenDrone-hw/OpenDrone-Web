@@ -228,6 +228,12 @@ let topicCache: {at: number; map: Record<string, ProductStatus>} | null = null;
 let topicInflight: Promise<Record<string, ProductStatus>> | null = null;
 
 const TOPIC_TTL_MS = 600_000;
+
+/** Test seam: drop this isolate's flags, as a new isolate would start. */
+export function resetStatusFlagsMemo(): void {
+  topicCache = null;
+  topicInflight = null;
+}
 // The location's copy (Cache API), so a new isolate there answers with the
 // flags another one read in the last 10 minutes instead of the GitHub fan-out.
 const TOPIC_SHARED_URL = 'https://status-flags.opendrone.internal/v1';
@@ -274,6 +280,7 @@ async function fetchStatusFlagsUncached(
   token?: string,
 ): Promise<Record<string, ProductStatus>> {
   const map: Record<string, ProductStatus> = {};
+  let answered = true;
   await Promise.all(
     ROADMAP.filter((r) => r.link).map(async (r) => {
       try {
@@ -289,7 +296,10 @@ async function fetchStatusFlagsUncached(
           // A wedged GitHub connection must never wedge the page.
           signal: AbortSignal.timeout(3500),
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          answered = false;
+          return;
+        }
         const data = (await res.json()) as {names?: string[]};
         const flag = data.names
           ?.find((t) => t.startsWith('status-'))
@@ -299,12 +309,14 @@ async function fetchStatusFlagsUncached(
         }
       } catch {
         // Unreachable API: the static status stands in.
+        answered = false;
       }
     }),
   );
   topicCache = {at: Date.now(), map};
-  // An empty answer is a failed fan-out: kept by this isolate only, never shared.
-  if (!Object.keys(map).length) return map;
+  // A fan-out where any repo did not answer is kept by this isolate only, never
+  // shared: one failed read must not put the static status on the whole location.
+  if (!answered || !Object.keys(map).length) return map;
   try {
     await sharedStore()?.put(
       TOPIC_SHARED_URL,

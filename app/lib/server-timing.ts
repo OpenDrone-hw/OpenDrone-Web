@@ -4,7 +4,7 @@
  * or with `curl -sI`. Names: `catalog` (the page catalog, memo or Shopify),
  * `shopify` (a Shopify catalog read it waited for), `paid` (the paid order
  * counts), `status` (the GitHub roadmap flags), `loader-<route>` (each route
- * loader, the work above included), `total` (the whole response).
+ * loader, the work above included), `total` (until the response starts; a streamed body may run on).
  *
  * In a Worker the clock only moves across I/O, so these are wait times.
  * Bundler-free so the node:test suite loads it.
