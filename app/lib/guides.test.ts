@@ -86,11 +86,15 @@ test('internal links point at real routes', () => {
   }
 });
 
-test('the OpenFC guides name both board names of the published builds, and the old 30x30 name', () => {
+test('OpenFC backup guidance distinguishes the published builds from other builds for the same size', () => {
   const text = strings().join('\n');
   assert.equal(LITE_TARGET, 'OPENFC_LITE');
   assert.equal(MINI_TARGET, 'OPENFC_LITE_MINI_RP2350A');
-  for (const n of [LITE_TARGET, MINI_TARGET, 'OPENFC_LITE_RP2350B']) assert.match(text, new RegExp(n));
+  const install = findGuide('flash-openfc', 'flash')!.page;
+  const names = install.sections!.flatMap((s) => s.paragraphs ?? []).map(plainText);
+  assert.ok(names.some((s) => /30×30.*OPENFC_LITE\b.*ODRO.*OPENFC_LITE_RP2350B.*OPDR/.test(s)));
+  assert.ok(names.some((s) => /20×20.*OPENFC_LITE_MINI_RP2350A.*OPDR.*OPENFC_LITE_MINI\b.*ODRO/.test(s)));
+  assert.match(install.steps[3].text, /board name or manufacturer ID/);
   assert.match(text, new RegExp(FC_VERSION.replaceAll('.', '\\.')));
 });
 

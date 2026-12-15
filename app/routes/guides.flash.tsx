@@ -203,7 +203,7 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
         <li>
           <p className="gd-step-title">Restore your settings</p>
           <p className="gd-step-text">
-            Use only a backup from this board. If it names <code>{alternateName}</code>, leave out the{' '}
+            Use only a backup from this board. If the board name or manufacturer ID changed between builds, leave out both the{' '}
             <code>board_name</code> and <code>manufacturer_id</code> lines. Paste the settings into the CLI and type{' '}
             <code>save</code>.
           </p>
@@ -228,14 +228,18 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
           <dt>The board won&apos;t boot after flashing</dt>
           <dd>Nothing is broken: boot mode lives in the chip and can&apos;t be erased. Hold BOOT, plug in USB and flash again.</dd>
           <dt>
-            <code>version</code> shows the other board
+            <code>version</code> shows a different board name
           </dt>
-          <dd>You flashed the file for the other size. Hold BOOT, plug in USB and flash the file for the board printed on yours.</dd>
+          <dd>
+            Other builds for the {board.size} may use <code>{alternateName}</code>. If you installed the other size’s
+            firmware, download the file for your size and repeat steps 2 and 3.
+          </dd>
           <dt>
             Settings are gone after <code>save</code>
           </dt>
           <dd>
-            Check the board name in your backup against step 4 and review any errors in the CLI before trying again.
+            Compare your backup with the <Link to="/guides/flash-openfc/flash">board names and manufacturer IDs</Link> for
+            your size. Review any CLI errors before trying again.
           </dd>
           <dt>Betaflight Configurator doesn&apos;t see the board</dt>
           <dd>Use Chrome or Edge, try another USB port, and close any other tab or app using the board.</dd>

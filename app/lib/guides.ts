@@ -246,16 +246,16 @@ const OPENFC: GuideFamily = {
         },
         {
           title: 'Put your settings back',
-          text: 'Use only a backup from this board. If its name changed between builds, check the names below and omit the `board_name` and `manufacturer_id` lines. Paste the settings into the CLI and type `save`.',
+          text: 'Use only a backup from this board. If the board name or manufacturer ID changed between builds, leave out both the `board_name` and `manufacturer_id` lines. Paste the settings into the CLI and type `save`.',
           see: 'The board restarts. Run `diff` to check your ports, modes and rates.',
         },
       ],
       sections: [
         {
-          heading: 'Board names in your backup',
+          heading: 'Board names and manufacturer IDs',
           paragraphs: [
-            `The 30×30 download reports \`${LITE_TARGET}\`. Older backups may say \`OPENFC_LITE_RP2350B\`.`,
-            `The 20×20 download reports \`${MINI_TARGET}\`. [Betaflight’s Mini configuration](https://github.com/betaflight/config/blob/master/configs/ODRO/OPENFC_LITE_MINI/config.h) uses \`OPENFC_LITE_MINI\`.`,
+            `The 30×30 download uses \`${LITE_TARGET}\` (\`ODRO\`). Older backups may show \`OPENFC_LITE_RP2350B\` (\`OPDR\`).`,
+            `The 20×20 download uses \`${MINI_TARGET}\` (\`OPDR\`). [Betaflight’s Mini configuration](https://github.com/betaflight/config/blob/master/configs/ODRO/OPENFC_LITE_MINI/config.h) uses \`OPENFC_LITE_MINI\` (\`ODRO\`).`,
           ],
         },
         {
@@ -277,7 +277,7 @@ const OPENFC: GuideFamily = {
         },
         {
           problem: 'I copied the file for the other size.',
-          fix: 'Both sizes use the same chip, so the board accepts either file and starts, but with the wrong pin layout. Run `version` in the CLI: if the board name does not match the board printed on yours, put it in bootloader mode with the BOOT button and copy the right file.',
+          fix: 'The two sizes use different pin layouts. Check the size printed on your board, then repeat steps 1 to 3 with the file for that size.',
         },
         {
           problem: 'The copy stopped halfway or the cable came out.',
@@ -318,8 +318,8 @@ const OPENFC: GuideFamily = {
           fix: 'Try another data cable and port. On Linux, add your user to the `dialout` group (`uucp` on Arch) and log in again.',
         },
         {
-          problem: 'The board name is not the board you have.',
-          fix: 'The file for the other size went on; the chip accepts both. Hold BOOT while plugging in USB, then copy the right file from the [firmware page](/guides/flash).',
+          problem: 'The board name differs from step 2.',
+          fix: 'Names can change between builds. [Check the names for your board size](/guides/flash-openfc/flash). If you installed the other size’s firmware, [download the file for your size](/guides/flash).',
         },
         {
           problem: 'The board keeps coming up as the RP2350 drive.',
