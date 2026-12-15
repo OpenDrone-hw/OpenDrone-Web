@@ -30,6 +30,10 @@ test('bar text: one availability line for the visitor, no market label or tax se
     assert.equal(geoBarText(region, 'en', false, 'stock'), 'Shipping by destination', region);
     assert.doesNotMatch(geoBarText(region, 'en', false, 'mixed'), /stock|duties|VAT|UK, CH, NO|:/i);
   }
+  // Outside a campaign (ordinary shop) stock ships to every served destination.
+  for (const region of ['import', 'intl'] as const) assert.equal(geoBarText(region, 'en', false, 'stock', undefined, true), 'Orders from stock ship in days', region);
+  assert.equal(geoBarText('fallback', 'en', false, 'stock', undefined, true), 'Shipping by destination');
+  assert.match(banner, /to=\{shipping\} onClick=\{close\}/, 'the link closes the mobile menu');
   const css = read('../styles/site-ui.css');
   assert.match(css, /\.avail-bar \.avail-bar-text \{\s+color: inherit;/, 'Keep dark text over gold on hover');
   assert.match(css, /\.avail-bar-short \{ display: none; \}/);

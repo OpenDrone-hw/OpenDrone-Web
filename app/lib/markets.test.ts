@@ -78,14 +78,28 @@ describe('/markets: generated from the region data', () => {
   });
 });
 
+describe('/markets: dispatch estimate for the selected country', () => {
+  it('stock ships in days only where stock can go; outside a campaign it goes everywhere served', () => {
+    const be = regionFor('BE', 'choice', false);
+    const gb = regionFor('GB', 'choice', false);
+    assert.equal(marketDispatch(be, 'stock')?.text, 'Orders from stock ship in days.');
+    assert.equal(marketDispatch(be, 'mixed')?.preorder, true);
+    assert.equal(marketDispatch(gb, 'stock'), null);
+    assert.equal(marketDispatch(gb, 'mixed')?.text, `Pre-orders ship by ${shipByDate('en')}.`);
+    assert.equal(marketDispatch(gb, 'stock', true)?.text, 'Orders from stock ship in days.');
+    assert.equal(marketDispatch(be, null), null);
+  });
+});
+
 describe('/markets: wired into the site', () => {
   const page = read('../routes/markets.tsx');
   it('renders the generated rows, the wholesale line, the pre-order terms and the launch-list form', () => {
     assert.match(page, /const rows = marketRows\(usRate\);/);
-    assert.doesNotMatch(page, /ordinaryShop/);
+    assert.match(page, /marketDispatch\(current, offers, Boolean\(root\?\.ordinaryShop\)\)/);
     assert.match(page, /to="\/wholesale"/);
-    assert.match(page, /to="\/preorder"/);
-    assert.match(page, /<NewsletterSignup/);
+    // Pre-order terms only with a pre-order estimate; the signup only for a settled, unserved destination.
+    assert.match(page, /\{dispatch\?\.preorder \? \(\s*<li>\s*<Link prefetch="intent" to="\/preorder">/);
+    assert.match(page, /\{!pending && !current\?\.shipping\.available \? \(\s*<section className="markets-notify"[^>]*>\s*<NewsletterSignup/);
     const copy = JSON.parse(read('../../content/copy/markets.json')) as Record<string, string>;
     assert.equal(copy.title, 'Where we ship');
     // States only what stays true: shops can apply, the link goes to /wholesale. No stock or ship claim.

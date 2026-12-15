@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {GEO_BANNER_COPY, GEO_BANNER_DISMISSED_KEY, geoBarText, type BarOffers, type GeoAvailabilityRegion} from '~/lib/geo-availability';
 import type {Locale} from '~/lib/i18n';
 import {Link} from '~/components/nav';
+import {useAside} from '~/components/Aside';
 import {MARKETS_PATH} from '~/lib/country-picker';
 
 /**
@@ -13,7 +14,8 @@ import {MARKETS_PATH} from '~/lib/country-picker';
  * in localStorage; the inline script in root.tsx hides it (and zeroes its height) before the first
  * paint for a visitor who dismissed it, so a dismissed bar is never painted.
  */
-export function AvailabilityBar({geo, offers, note = null}: {geo: {region: GeoAvailabilityRegion; locale: Locale} | null | undefined; offers: BarOffers; note?: string | null}) {
+export function AvailabilityBar({geo, offers, ordinary = false, note = null}: {geo: {region: GeoAvailabilityRegion; locale: Locale} | null | undefined; offers: BarOffers; ordinary?: boolean; note?: string | null}) {
+  const {close} = useAside();
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
     try {
@@ -42,9 +44,9 @@ export function AvailabilityBar({geo, offers, note = null}: {geo: {region: GeoAv
   };
   return (
     <div className="top-strip avail-bar" role="region" aria-label={words.title} lang={geo.locale}>
-      <Link className="avail-bar-text" to={shipping}>
-        <span className="avail-bar-long">{note ?? geoBarText(geo.region, geo.locale, false, offers)}</span>
-        <span className="avail-bar-short">{note ?? geoBarText(geo.region, geo.locale, true, offers)}</span>
+      <Link className="avail-bar-text" to={shipping} onClick={close}>
+        <span className="avail-bar-long">{note ?? geoBarText(geo.region, geo.locale, false, offers, undefined, ordinary)}</span>
+        <span className="avail-bar-short">{note ?? geoBarText(geo.region, geo.locale, true, offers, undefined, ordinary)}</span>
       </Link>
       <button type="button" className="avail-bar-close" onClick={dismiss} aria-label={words.dismiss}>
         <svg aria-hidden="true" width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

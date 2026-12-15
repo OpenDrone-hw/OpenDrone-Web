@@ -90,11 +90,16 @@ export function LocationNotice() {
     const seen = nextLastSeen(lastSeen, current);
     if (seen) write(NOTICE_LAST_SEEN_KEY, seen);
     const line = notice && noticeText(notice.country, locale, usOpen, cartCountry != null);
-    if (onMarkets || !notice || !line) {
+    if (!notice || !line) {
       setText(null);
       return;
     }
+    // The markets heading announces the change itself: record it so the next switch is announced.
     write(NOTICE_ANNOUNCED_KEY, notice.key);
+    if (onMarkets) {
+      setText(null);
+      return;
+    }
     const active = document.activeElement;
     returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;
     setLive(!cartAnnounces());

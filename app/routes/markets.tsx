@@ -44,19 +44,21 @@ export default function MarketsRoute() {
   const offers = root?.shopOpen && current
     ? barOffers(root.familyProducts.filter((p) => isPurchasableStatus(root.productStatuses[p.handle])))
     : null;
-  const dispatch = current && marketDispatch(current, offers);
+  const dispatch = current && marketDispatch(current, offers, Boolean(root?.ordinaryShop));
+  // The new country's catalog is still loading.
+  const pending = Boolean(geo?.country && !current);
   return (
     <div className="page-shell markets-page">
       <div className="markets-inner">
         <header className="markets-header">
           <h1 className="page-title">{t('title', 'Where we ship')}</h1>
-          <p className="markets-lead" role="status" aria-busy={Boolean(geo?.country && !current)}>
+          <p className="markets-lead" role="status" aria-busy={pending}>
             {current?.country ? notSoldNote(current.country, usRate) ?? (
               <>
                 <strong>{countryName(current.country)}</strong><br />
                 {dispatch?.text ?? t('no_estimate', 'No dispatch estimate available.')}
               </>
-            ) : t('lead', 'Choose your country to see local prices.')}
+            ) : pending ? <strong>{countryName(geo!.country!)}</strong> : t('lead', 'Choose your country to see local prices.')}
           </p>
         </header>
         <div className="markets-table-scroll">
@@ -97,7 +99,7 @@ export default function MarketsRoute() {
             </li>
           ) : null}
         </ul>
-        {!current?.shipping.available ? (
+        {!pending && !current?.shipping.available ? (
           <section className="markets-notify" data-markets-notify>
             <NewsletterSignup
               variant="compact"

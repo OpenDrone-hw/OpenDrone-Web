@@ -82,6 +82,7 @@ export function PageLayout({
           {shopOpen && !availabilityBannerHiddenOn(pathname) ? <AvailabilityBar
               geo={shipGeo ?? geo}
               offers={offers}
+              ordinary={Boolean(rootData?.ordinaryShop)}
               // A country the shop cannot sell to reads the buy box's own words, never a ship date.
               note={(shipGeo ?? geo)?.region === 'us' ? null : notSoldNote(shipGeo?.country ?? null, rootData?.usShippingRate ?? null)}
             /> : null}

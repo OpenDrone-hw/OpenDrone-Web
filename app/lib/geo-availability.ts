@@ -293,12 +293,13 @@ const BAR = {
   }),
 };
 
-/** Stock requires both a sellable offer and a destination that can receive it. */
-export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, offers: BarOffers, model: SalesModel = SALES): string {
+/** Stock requires both a sellable offer and a destination that can receive it.
+ *  `ordinary`: no campaign is running, so stock ships to every served destination. */
+export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, offers: BarOffers, model: SalesModel = SALES, ordinary = false): string {
   if (region === 'us') return (short ? GEO_BAR_SHORT[locale].us : GEO_AVAILABILITY_COPY[locale].us).replace(/\.$/, '');
   const words = BAR[locale](shipByDate(locale, short ? 'short' : 'long', model), short);
   if (!offers || region === 'fallback') return words.details;
-  if (stockRegionIn(region, model)) return words[offers];
+  if (ordinary || stockRegionIn(region, model)) return words[offers];
   return offers === 'stock' ? words.details : words.preorder;
 }
 

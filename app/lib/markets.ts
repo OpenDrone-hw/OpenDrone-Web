@@ -47,9 +47,10 @@ function list(names: string[]): string {
 }
 
 /** Show only the offers that can ship to this country. */
-export function marketDispatch(region: Region, offers: BarOffers) {
+export function marketDispatch(region: Region, offers: BarOffers, ordinary = false) {
   if (!region.country || !region.shipping.available || !offers) return null;
-  const stock = offers !== 'preorder' && region.lanes.buyNow && stockRegion(geoAvailabilityRegion(region.country));
+  // Outside a campaign, stock ships to every served destination.
+  const stock = offers !== 'preorder' && (ordinary || (region.lanes.buyNow && stockRegion(geoAvailabilityRegion(region.country))));
   const preorder = offers !== 'stock' && region.lanes.preorder;
   if (!stock && !preorder) return null;
   const text = stock
