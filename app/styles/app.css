@@ -940,10 +940,7 @@ html.anim-paused .board-sheet.is-active {
   }
 }
 
-/* Header icon controls (theme, search, cart, menu). Desktop keeps the compact
-   icon footprint; on phones each gets a 44x44 minimum hit area (Apple HIG /
-   WCAG 2.5.5) without enlarging the glyph itself. Negative inline margin
-   cancels the extra width so the tighter mobile CTA gap still reads evenly. */
+/* Give adjacent controls their own tap targets on phones. */
 .site-header-icon {
   display: inline-flex;
   align-items: center;
@@ -969,7 +966,6 @@ html.anim-paused .board-sheet.is-active {
   .site-header-icon {
     min-width: 44px;
     min-height: 44px;
-    margin-inline: -6px;
   }
 }
 
@@ -1192,8 +1188,7 @@ html.anim-paused .board-sheet.is-active {
   opacity: 0.85;
 }
 
-/* Phones: the region pill stays in the bar, tightened so logo, pill, theme,
-   cart and menu fit a 360px row. */
+/* Phones share one slot for both wordmarks, sized to the wider one. */
 @media (max-width: 768px) {
   .site-header-actions {
     gap: 0.25rem;
@@ -1203,14 +1198,16 @@ html.anim-paused .board-sheet.is-active {
     gap: 0;
   }
   .site-header-wordmark {
-    height: 1.1rem;
+    height: var(--header-logo-height);
   }
   .site-header-main {
-    padding-inline: 1rem;
+    --header-logo-height: 1.1rem;
+    padding-inline: 1rem 0.25rem;
     padding-block: 2px;
   }
   .site-header-logo {
     min-width: 0;
+    height: 44px;
   }
   .site-header-incutec {
     height: 1.25rem;
@@ -1226,13 +1223,35 @@ html.anim-paused .board-sheet.is-active {
   }
 }
 
+.country-picker-short {
+  display: none;
+}
+
+@media (max-width: 430px) {
+  .site-header {
+    --rail-gutter: 0.5rem;
+  }
+  .site-header-main {
+    column-gap: 0.5rem;
+    padding-inline: 0.75rem 0.125rem;
+  }
+  .country-picker--header[data-country=""] .country-picker-value {
+    display: none;
+  }
+  .country-picker--header[data-country=""] .country-picker-short {
+    display: inline;
+  }
+}
+
 @media (max-width: 359px) {
   .site-header-main {
-    column-gap: 0.25rem;
-    padding-inline: 0.5rem;
+    --header-logo-height: 1rem;
   }
-  .site-header-wordmark {
-    height: 1rem;
+  .site-header-actions .country-picker .header-popover-trigger {
+    padding-inline: 0.25rem;
+  }
+  .site-header-utils:has(.site-header-account-app) .country-picker-trigger svg {
+    display: none;
   }
   .site-header-incutec {
     height: 1.1rem;
@@ -1249,6 +1268,12 @@ html.anim-paused .board-sheet.is-active {
   gap: var(--header-pill-gap);
 }
 
+@media (min-width: 1024px) {
+  .site-header {
+    --rail-gutter: 1rem;
+  }
+}
+
 @media (min-width: 1024px) and (max-width: 1100px) {
   .site-header-main {
     column-gap: 0.65rem;
@@ -1256,8 +1281,6 @@ html.anim-paused .board-sheet.is-active {
   :root {
     --header-pill-gap: 0.5rem;
   }
-  /* The five pills plus the icons ran ~40 px past the pill at 1024: the
-     category labels tighten so the menu button stays inside. */
   .site-header-categories a {
     letter-spacing: 0.08em;
   }

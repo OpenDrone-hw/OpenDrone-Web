@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
-import {useMatches, useRouteLoaderData} from 'react-router';
+import {useMatch, useMatches, useRouteLoaderData} from 'react-router';
 import type {RootLoader} from '~/root';
+import {MARKETS_PATH} from '~/lib/country-picker';
 import {GEO_NOTICE_COPY} from '~/lib/geo-availability';
 import {cartQuoteCountry} from '~/lib/shipping-rates';
 import {
@@ -56,7 +57,7 @@ function restoreFocus(target: HTMLElement | null): void {
 
 /**
  * A small fixed toast, bottom right (bottom on phones, above the cart's
- * checkout bar), that says the ship time for the visitor's destination when
+ * checkout bar), that confirms the visitor's destination when
  * it changes: a new country from the header CountryPicker or the cart's Ship
  * to select (both revalidate the root loader), a `?country` link, or a cart
  * that quotes another country. The rules are in lib/location-notice.ts.
@@ -72,9 +73,9 @@ function restoreFocus(target: HTMLElement | null): void {
 export function LocationNotice() {
   const root = useRouteLoaderData<RootLoader>('root');
   const geo = root?.geo;
-  // US sales open: the US reads the March 2027 line, not "Not shipping to the US yet."
   const usOpen = root?.usShippingRate != null;
   const cartCountry = useCartCountry();
+  const onMarkets = Boolean(useMatch(MARKETS_PATH));
   const locale = geo?.locale ?? 'en';
   const current = geo?.country ?? null;
   const [text, setText] = useState<string | null>(null);
@@ -88,16 +89,25 @@ export function LocationNotice() {
     const notice = noticeFor({lastSeen, current, cartCountry, announced: read(NOTICE_ANNOUNCED_KEY)});
     const seen = nextLastSeen(lastSeen, current);
     if (seen) write(NOTICE_LAST_SEEN_KEY, seen);
-    if (!notice) return;
-    // On a cart with lines only the destination: the cart's parcel line has the ship date.
-    const line = noticeText(notice.country, locale, usOpen, cartCountry != null);
-    if (!line) return;
+    const line = notice && noticeText(notice.country, locale, usOpen, cartCountry != null);
+    if (!notice || !line) {
+      setText(null);
+      return;
+    }
+    // The markets heading announces the change itself: record it so the next switch is announced.
     write(NOTICE_ANNOUNCED_KEY, notice.key);
+    if (onMarkets) {
+      setText(null);
+      return;
+    }
     const active = document.activeElement;
     returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;
     setLive(!cartAnnounces());
     setText(line);
-  }, [current, cartCountry, locale, usOpen]);
+  }, [current, cartCountry, locale, usOpen, onMarkets]);
+
+  // The markets page announces the destination in its own heading area.
+  if (onMarkets) return null;
 
   // Closing unmounts the focused button: hand focus back first, so it never
   // drops to <body>.

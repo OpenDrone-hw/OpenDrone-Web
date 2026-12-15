@@ -1569,8 +1569,7 @@ a.hero-build-add { text-decoration: none; }
   .what-chain-chip,
   .trust-chip-link,
   .what-home-link,
-  .firmware-support-donate,
-  .site-header-logo {
+  .firmware-support-donate {
     position: relative;
   }
   .spec-sheet-pick::after,
@@ -1580,11 +1579,6 @@ a.hero-build-add { text-decoration: none; }
     content: '';
     position: absolute;
     inset: -8px -4px;
-  }
-  .site-header-logo::after {
-    content: '';
-    position: absolute;
-    inset: -13px -4px;
   }
   .product-gallery-deck .board-deck-dot::after {
     inset: -20px -2px;
@@ -2053,11 +2047,18 @@ a.hero-build-add { text-decoration: none; }
 body:has(.test-banner) .avail-bar {
   border-top: 1px solid color-mix(in srgb, var(--color-on-accent) 35%, transparent);
 }
-.avail-bar-text {
+.avail-bar .avail-bar-text {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   margin: 0;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.avail-bar-text:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+@media (max-width: 375px) {
+  .avail-bar { font-size: 11px; letter-spacing: 0.02em; }
 }
 .avail-bar-short { display: none; }
 @media (max-width: 768px) {

@@ -3,7 +3,12 @@ import type {Route} from './+types/markets';
 import type {RootLoader} from '~/root';
 import {NewsletterSignup} from '~/components/NewsletterSignup';
 import {copyText} from '~/lib/copy';
-import {MARKET_COLUMNS, marketRows} from '~/lib/markets';
+import {useShipGeo} from '~/components/ShipChip';
+import {notSoldNote} from '~/components/AddToCartButton';
+import {countryName} from '~/lib/shipping-rates';
+import {barOffers} from '~/lib/geo-availability';
+import {isPurchasableStatus} from '~/lib/product-content';
+import {MARKET_COLUMNS, marketDispatch, marketRows} from '~/lib/markets';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {usSalesRate} from '~/lib/us-sales';
 import '../styles/routes/markets.css';
@@ -32,15 +37,29 @@ export function loader({context}: Route.LoaderArgs) {
 export default function MarketsRoute() {
   const {usRate} = useLoaderData<typeof loader>();
   const root = useRouteLoaderData<RootLoader>('root');
-  const ordinary = Boolean((root as {ordinaryShop?: boolean} | undefined)?.ordinaryShop);
-  const rows = marketRows(usRate, ordinary);
-  const current = root?.region?.country ? root.region.market : null;
+  const geo = useShipGeo();
+  const rows = marketRows(usRate);
+  // A country switch needs a new catalog before we can quote a ship date.
+  const current = root?.region.country && root.region.country === geo?.country ? root.region : null;
+  const offers = root?.shopOpen && current
+    ? barOffers(root.familyProducts.filter((p) => isPurchasableStatus(root.productStatuses[p.handle])))
+    : null;
+  const dispatch = current && marketDispatch(current, offers, Boolean(root?.ordinaryShop));
+  // The new country's catalog is still loading.
+  const pending = Boolean(geo?.country && !current);
   return (
     <div className="page-shell markets-page">
       <div className="markets-inner">
         <header className="markets-header">
           <h1 className="page-title">{t('title', 'Where we ship')}</h1>
-          <p className="markets-lead">{t('lead', 'One row per market. Choose your country in the header to see your prices.')}</p>
+          <p className="markets-lead" role="status" aria-busy={pending}>
+            {current?.country ? notSoldNote(current.country, usRate) ?? (
+              <>
+                <strong>{countryName(current.country)}</strong><br />
+                {dispatch?.text ?? t('no_estimate', 'No dispatch estimate available.')}
+              </>
+            ) : pending ? <strong>{countryName(geo!.country!)}</strong> : t('lead', 'Choose your country to see local prices.')}
+          </p>
         </header>
         <div className="markets-table-scroll">
           <table className="markets-table" data-markets-table>
@@ -54,12 +73,12 @@ export default function MarketsRoute() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.market} data-market={row.market} data-current={row.market === current ? 'true' : undefined}>
+                <tr key={row.market} data-market={row.market} data-current={row.market === current?.market ? 'true' : undefined}>
                   {MARKET_COLUMNS.map(([key, label], i) =>
                     i === 0 ? (
                       <th key={key} scope="row" data-label={label}>
                         {row[key]}
-                        {row.market === current ? <span className="markets-you">{t('your_market', 'You')}</span> : null}
+                        {row.market === current?.market ? <span className="markets-you">{t('your_market', 'You')}</span> : null}
                       </th>
                     ) : (
                       <td key={key} data-label={label}>{row[key]}</td>
@@ -71,26 +90,25 @@ export default function MarketsRoute() {
           </table>
         </div>
         <ul className="markets-notes">
-          <li>{t('why_prices', 'Prices: EU prices include VAT. United States prices include duties. Other countries: the price without EU VAT; import taxes may be due on delivery.')}</li>
           <li>
-            {t('wholesale', 'Shops and dealers can apply for wholesale.')}{' '}
-            <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Wholesale')}</Link>
+            <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Apply for wholesale pricing')}</Link>
           </li>
-          {ordinary ? null : (
+          {dispatch?.preorder ? (
             <li>
-              {t('preorder_terms', 'Pre-orders follow the pre-order terms.')}{' '}
               <Link prefetch="intent" to="/preorder">{t('preorder_terms_link', 'Pre-order terms')}</Link>
             </li>
-          )}
+          ) : null}
         </ul>
-        <section className="markets-notify" data-markets-notify>
-          <NewsletterSignup
-            variant="compact"
-            className="markets-notify-form"
-            titleId="markets.notify_title"
-            turnstileSiteKey={root?.turnstileSiteKey ?? null}
-          />
-        </section>
+        {!pending && !current?.shipping.available ? (
+          <section className="markets-notify" data-markets-notify>
+            <NewsletterSignup
+              variant="compact"
+              className="markets-notify-form"
+              titleId="markets.notify_title"
+              turnstileSiteKey={root?.turnstileSiteKey ?? null}
+            />
+          </section>
+        ) : null}
       </div>
     </div>
   );

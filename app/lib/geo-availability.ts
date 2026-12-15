@@ -25,6 +25,7 @@
  */
 
 import type {Locale} from './i18n.ts';
+import type {RootCard} from './product-shapes.ts';
 import {EU_COUNTRY_CODES, IMPORT_COUNTRY_CODES} from './eu-countries.ts';
 import type {Region} from './preorder-campaign.ts';
 import {SALES, salesDay, salesMonth, stockShipsTo, type SalesModel} from './sales-model.ts';
@@ -93,11 +94,6 @@ export function shipMonth(locale: Locale, style: 'long' | 'short' = 'long', mode
 /** Where stock is held, as a locale's line needs it: "in Belgium", "en Belgique". */
 function stockIn(locale: Locale, model: SalesModel = SALES): string {
   return locale === 'fr' ? model.stockFrom.frIn : `in ${model.stockFrom[locale]}`;
-}
-
-/** "from Belgium", "vanuit België", "depuis la Belgique". */
-function stockFromPhrase(locale: Locale, model: SalesModel = SALES): string {
-  return locale === 'fr' ? model.stockFrom.frFrom : locale === 'nl' ? `vanuit ${model.stockFrom.nl}` : `from ${model.stockFrom.en}`;
 }
 
 /** The line a visitor reads instead of the batch 1 promise, per locale:
@@ -246,29 +242,6 @@ export const GEO_BAR_SHORT: Record<Locale, Record<KnownGeoRegion, string>> = {
   fr: {eu: GEO_BAR_SHORT_EU.fr, import: `${shipMonth('fr')} + droits`, intl: `Précommande, ${shipMonth('fr')}`, us: 'Pas encore de livraison aux É.-U.'},
 };
 
-/** The bar once nothing is pre-order any more (the "ordinary shop", `catalogHasPreorders` false):
- *  stock everywhere the shop ships, no batch month. Long and short (phone) line per region. */
-export const GEO_STOCK_COPY: Record<Locale, Record<KnownGeoRegion, {long: string; short: string}>> = {
-  en: {
-    eu: {long: GEO_AVAILABILITY_COPY.en.eu, short: GEO_BAR_SHORT_EU.en},
-    import: {long: `In stock ${stockIn('en')}, ships worldwide. ${GEO_DUTIES_NOTE.en}`, short: 'In stock + duties'},
-    intl: {long: `In stock ${stockIn('en')}, ships worldwide.`, short: 'In stock, ships worldwide'},
-    us: {long: GEO_AVAILABILITY_COPY.en.us, short: 'Not shipping to the US yet'},
-  },
-  nl: {
-    eu: {long: GEO_AVAILABILITY_COPY.nl.eu, short: GEO_BAR_SHORT_EU.nl},
-    import: {long: `Op voorraad ${stockIn('nl')}, wereldwijd verzonden. ${GEO_DUTIES_NOTE.nl}`, short: 'Op voorraad + rechten'},
-    intl: {long: `Op voorraad ${stockIn('nl')}, wereldwijd verzonden.`, short: 'Op voorraad, wereldwijd verzonden'},
-    us: {long: GEO_AVAILABILITY_COPY.nl.us, short: 'Nog geen verzending naar de VS'},
-  },
-  fr: {
-    eu: {long: GEO_AVAILABILITY_COPY.fr.eu, short: GEO_BAR_SHORT_EU.fr},
-    import: {long: `En stock ${stockIn('fr')}, expédié dans le monde entier. ${GEO_DUTIES_NOTE.fr}`, short: 'En stock + droits'},
-    intl: {long: `En stock ${stockIn('fr')}, expédié dans le monde entier.`, short: 'En stock, expédié partout'},
-    us: {long: GEO_AVAILABILITY_COPY.fr.us, short: 'Pas encore de livraison aux É.-U.'},
-  },
-};
-
 /** The day every pre-order ships by (`sales-model.ts`). */
 export const PREORDER_SHIPS_BY = SALES.shipsBy;
 
@@ -277,53 +250,66 @@ export function shipByDate(locale: Locale, style: 'long' | 'short' = 'long', mod
   return salesDay(model.shipsBy, locale, style);
 }
 
-/** The bar's lines: the visitor's availability, nothing about markets or
- *  taxes (those are on /markets). Long for laptops, short for phones. */
-const BAR: Record<Locale, (model: SalesModel) => {stock: [string, string]; preorder: (style: 'long' | 'short') => string; anywhere: [string, string]}> = {
-  en: (m) => ({
-    stock: [`In stock ${stockIn('en', m)}, ships in days`, 'In stock, ships in days'],
-    preorder: (style) => `Pre-order, ships by ${shipByDate('en', style, m)}`,
-    anywhere: [`In stock, ships worldwide ${stockFromPhrase('en', m)}`, 'In stock, ships worldwide'],
+export type BarOffers = 'stock' | 'preorder' | 'mixed' | null;
+
+/** Use the same offers as the buy box. A Buy now board can also have a pre-order. */
+export function barOffers(products: readonly RootCard[], handle?: string): BarOffers {
+  let stock = false;
+  let preorder = false;
+  for (const product of products) {
+    if (handle && product.handle !== handle) continue;
+    for (const variant of product.variants.nodes) {
+      // A family with a sold-out option cannot promise stock for the selected item.
+      if (!variant.availableForSale || variant.availability === 'sold_out') {
+        if (handle) return null;
+        continue;
+      }
+      const now = variant.offer === 'buy_now' || variant.availability === 'in_stock' || variant.campaign?.paidStock;
+      if (now && variant.campaign?.paidLeft !== 0) stock = true;
+      if ((!now && variant.availability === 'preorder') || variant.preorderOffer?.availableForSale) preorder = true;
+    }
+  }
+  return stock ? (preorder ? 'mixed' : 'stock') : preorder ? 'preorder' : null;
+}
+
+const BAR = {
+  en: (date: string, short: boolean) => ({
+    stock: short ? 'In-stock orders ship in days' : 'Orders from stock ship in days',
+    preorder: `Pre-orders ship by ${date}`,
+    mixed: short ? 'When will my order ship?' : `In-stock orders ship in days · Pre-orders ship by ${date}`,
+    details: 'Shipping by destination',
   }),
-  nl: (m) => ({
-    stock: [`Op voorraad ${stockIn('nl', m)}, binnen enkele dagen verzonden`, 'Op voorraad, binnen dagen verzonden'],
-    preorder: (style) => (style === 'long' ? `Pre-order, verzending uiterlijk ${shipByDate('nl', 'long', m)}` : `Pre-order, uiterlijk ${shipByDate('nl', 'short', m)}`),
-    anywhere: [`Op voorraad, wereldwijd verzonden ${stockFromPhrase('nl', m)}`, 'Op voorraad, wereldwijd verzonden'],
+  nl: (date: string, short: boolean) => ({
+    stock: short ? 'Op voorraad, snel verzonden' : 'Op voorraad? Verzending binnen enkele dagen',
+    preorder: short ? `Verzending uiterlijk ${date}` : `Pre-orders verzonden uiterlijk ${date}`,
+    mixed: short ? 'Wanneer verzenden we je bestelling?' : `Uit voorraad binnen enkele dagen · Pre-orders uiterlijk ${date}`,
+    details: 'Verzending per bestemming',
   }),
-  fr: (m) => ({
-    stock: [`En stock ${stockIn('fr', m)}, expédié sous quelques jours`, 'En stock, expédié sous quelques jours'],
-    preorder: (style) => (style === 'long' ? `Précommande, expédition au plus tard le ${shipByDate('fr', 'long', m)}` : `Précommande, au plus tard ${shipByDate('fr', 'short', m)}`),
-    anywhere: [`En stock, expédié partout ${stockFromPhrase('fr', m)}`, 'En stock, expédié partout'],
+  fr: (date: string, short: boolean) => ({
+    stock: short ? 'En stock, envoi sous peu' : 'Articles en stock expédiés sous quelques jours',
+    preorder: short ? `Envoi au plus tard le ${date}` : `Précommandes expédiées au plus tard le ${date}`,
+    mixed: short ? 'Délais d’expédition' : `En stock, envoi sous quelques jours · Précommandes expédiées au plus tard le ${date}`,
+    details: 'Expédition par destination',
   }),
 };
 
-/**
- * The bar's one line for the visitor's region: "In stock in Belgium, ships
- * in days" (EU), "Pre-order, ships by 31 March 2027" (everywhere else,
- * and a visitor with no known country, who can only pre-order), "Not
- * shipping to the US yet" (US while closed). `ordinary`: nothing is
- * pre-order any more, stock ships everywhere. A country the shop cannot sell
- * to reads the buy box's own words instead (PageLayout `note`). `short` is
- * the phone line. Upper-cased by CSS.
- */
-export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, ordinary = false, model: SalesModel = SALES): string {
-  const at = short ? 1 : 0;
-  const words = BAR[locale](model);
+/** Stock requires both a sellable offer and a destination that can receive it.
+ *  `ordinary`: no campaign is running, so stock ships to every served destination. */
+export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, offers: BarOffers, model: SalesModel = SALES, ordinary = false): string {
   if (region === 'us') return (short ? GEO_BAR_SHORT[locale].us : GEO_AVAILABILITY_COPY[locale].us).replace(/\.$/, '');
-  // A region stock ships to reads the stock line; with no stock left in the
-  // model, it reads the pre-order line like everywhere else.
-  if (stockRegionIn(region, model)) return words.stock[at];
-  return ordinary ? words.anywhere[at] : words.preorder(short ? 'short' : 'long');
+  const words = BAR[locale](shipByDate(locale, short ? 'short' : 'long', model), short);
+  if (!offers || region === 'fallback') return words.details;
+  if (ordinary || stockRegionIn(region, model)) return words[offers];
+  return offers === 'stock' ? words.details : words.preorder;
 }
 
 /** localStorage key of a dismissed banner; bump it when the lines change. */
 export const GEO_BANNER_DISMISSED_KEY = 'od-availability-bar-v1';
 
-/** Routes where the availability card is never rendered: tool and how-to pages, where a floating
- *  card over steps and buttons only gets in the way. Prefix match on whole segments, with or
+/** Skip the banner on tools, guides and its own destination pages. Match whole segments, with or
  *  without a locale segment (the same en/nl/fr as i18n.ts LOCALES; that module is not
  *  importable from plain Node tests). */
-const GEO_BANNER_EXCLUDED_ROOTS = ['flash', 'guides'] as const;
+const GEO_BANNER_EXCLUDED_ROOTS = ['flash', 'guides', 'markets', 'shipping'] as const;
 const PATH_LOCALES = new Set(['en', 'nl', 'fr']);
 
 export function availabilityBannerHiddenOn(pathname: string): boolean {
@@ -345,11 +331,11 @@ export function geoBannerLines(
   return regions.map((r) => ({region: r, label: GEO_BANNER_COPY[locale][r], text: geoFullLine(r, locale) ?? ''}));
 }
 
-/** The location notice (LocationNotice): "Shipping to Belgium: In stock in Belgium, ...", and its dismiss label. */
-export const GEO_NOTICE_COPY: Record<Locale, {line: string; destination: string; dismiss: string}> = {
-  en: {line: 'Shipping to {country}: {line}', destination: 'Shipping to {country}.', dismiss: 'Dismiss the shipping notice'},
-  nl: {line: 'Verzending naar {country}: {line}', destination: 'Verzending naar {country}.', dismiss: 'Melding over verzending sluiten'},
-  fr: {line: 'Livraison vers {country} : {line}', destination: 'Livraison vers {country}.', dismiss: 'Fermer l’avis de livraison'},
+/** The location notice and its dismiss label. */
+export const GEO_NOTICE_COPY: Record<Locale, {destination: string; dismiss: string}> = {
+  en: {destination: 'Shipping to {country}.', dismiss: 'Dismiss the shipping notice'},
+  nl: {destination: 'Verzending naar {country}.', dismiss: 'Melding over verzending sluiten'},
+  fr: {destination: 'Livraison vers {country}.', dismiss: 'Fermer l’avis de livraison'},
 };
 
 /**

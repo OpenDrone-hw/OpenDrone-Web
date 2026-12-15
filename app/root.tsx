@@ -29,7 +29,8 @@ import {resolveRegion} from '~/lib/region';
 import {DEALER_SESSION_KEY} from '~/lib/wholesale-codes';
 import {isInternationalRegion} from '~/lib/preorder-campaign';
 import {usSalesRate} from '~/lib/us-sales';
-import {commerceHandoff, customerAccountUrl} from '~/lib/shop-links';
+import {commerceHandoff, customerAccountUrl, SHOPIFY_CART_PATH} from '~/lib/shop-links';
+import {MARKETS_PATH} from '~/lib/country-picker';
 import {appCommerceEnabled, readCart} from '~/lib/commerce/app-api';
 import {accountsEnabled} from '~/lib/accounts/config';
 import {hasSessionCookie} from '~/lib/accounts/sessions';
@@ -90,6 +91,8 @@ export const headers: HeadersFunction = () => ({
   Vary: 'CF-IPCountry, Cookie, Accept-Language',
 });
 
+const onMarkets = ({pathname}: URL) => pathname === MARKETS_PATH || pathname === `${MARKETS_PATH}/`;
+
 /**
  * This is important to avoid re-fetching root queries on sub-navigations
  */
@@ -106,6 +109,9 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 
   // A ?country=XX link changes the visitor country and the batch 1 line.
   if (currentUrl.searchParams.get('country') !== nextUrl.searchParams.get('country')) return true;
+
+  // Refresh on entry and discard any missing offers on the way back to the shop.
+  if (onMarkets(currentUrl) !== onMarkets(nextUrl)) return true;
 
   // Defaulting to no revalidation for root loader data to improve performance.
   // When using this feature, you risk your UI getting out of sync with your server.
@@ -242,16 +248,14 @@ export async function loader(args: Route.LoaderArgs) {
   };
 }
 
-/**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
- */
 async function loadCriticalData({context, request}: Route.LoaderArgs) {
-  // The catalog is the header's product source and the per-handle
-  // availability the status model resolves against. Shopify is read at most
-  // once a minute per isolate (app/lib/catalog-memo.ts); the cart reads fresh;
-  // a failure degrades to an empty catalog rather than a 500.
-  const catalog = await context.catalog.forBuyer();
+  // Shipping rules on /markets stand on their own. Omit header offers
+  // and dispatch dates there if the catalog is unavailable.
+  const catalog = await context.catalog.forBuyer().catch((error: unknown) => {
+    if (request.method !== 'GET' || !onMarkets(new URL(request.url)) || error instanceof Response) throw error;
+    console.warn('[markets] Catalog unavailable');
+    return null;
+  });
   // COMMERCE_SOURCE=app: the cart is the app's (signed cookie), accounts are Shopify's and so hidden.
   const appMode = appCommerceEnabled(context.env);
   const hasCart = appMode
@@ -259,13 +263,13 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
     : context.session.has('shopifyCartId');
 
   return {
-    commerceHandoff: commerceHandoff(catalog, hasCart),
+    commerceHandoff: commerceHandoff(catalog ?? {add_url: SHOPIFY_CART_PATH}, hasCart),
     // Buy now or pre-order on and nothing is pre-order any more (a batch has
     // landed): an ordinary shop, so the bar and /preorder name no batch. An
-    // empty catalog (a failed read) is never read as "everything in stock".
+    // empty or unavailable catalog is never read as "everything in stock".
     // The build discount is on while its hidden Shopify code is set (app/lib/build-discount.ts).
     buildDiscount: Boolean(context.env.BUILD_DISCOUNT_CODE),
-    ordinaryShop: batchChoiceOn(context.env) && catalog.products.length > 0 && !catalogHasPreorders(catalog),
+    ordinaryShop: batchChoiceOn(context.env) && catalog !== null && catalog.products.length > 0 && !catalogHasPreorders(catalog),
     // A retailer (applied wholesale code in the session) outside the EU and
     // the US: offered batch 1 stock by courier (founder 2026-11-11).
     wholesaleExport: Boolean(context.session.get(DEALER_SESSION_KEY)) && isInternationalRegion(context.catalog.region),
@@ -290,10 +294,10 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
     accountSignedIn: !appMode && accountsEnabled(context.env) && hasSessionCookie(request),
     appAccounts: appAccountsEnabled(context.env),
     appSignedIn: appAccountsEnabled(context.env) && hasAppSessionCookie(request),
-    familyProducts: toRootCards(catalog),
-    catalogCurrency: catalog.currency,
+    familyProducts: catalog ? toRootCards(catalog) : [],
+    catalogCurrency: catalog?.currency ?? null,
     availability: Object.fromEntries(
-      catalog.products.map((p) => [
+      (catalog?.products ?? []).map((p) => [
         p.handle,
         p.variants.some((v) => v.availability === 'in_stock')
           ? ('in_stock' as const)
