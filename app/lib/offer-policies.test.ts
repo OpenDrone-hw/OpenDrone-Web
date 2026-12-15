@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {describe, it} from 'node:test';
 import {EU_COUNTRY_CODES} from './eu-countries.ts';
-import {GEO_AVAILABILITY_COPY, STOCK_SHIPS_WITHIN_DAYS} from './geo-availability.ts';
+import {GEO_AVAILABILITY_COPY, STOCK_SHIP_WORKING_DAYS} from './geo-availability.ts';
 import {RETURN_WINDOW_DAYS, offerShippingDetails, returnPolicies, returnPolicyRefs} from './offer-policies.ts';
 import {SHIPPING_ZONES, SHIP_COUNTRY_CODES, shippingQuote} from './shipping-rates.ts';
 
@@ -36,20 +36,19 @@ describe('offerShippingDetails', () => {
     }
   });
 
-  it('publishes the US rate of content/us-sales.json on a USD offer from the US', () => {
-    const got = published(offerShippingDetails({currency: 'USD', country: 'US', usRate: US_RATE, inStock: false}));
-    assert.deepEqual([...got], [['US', {rate: US_RATE, currency: 'USD'}]]);
+  it('publishes nothing on a pre-order: Google requires a delivery time', () => {
+    assert.deepEqual(offerShippingDetails({currency: 'EUR', country: 'BE', usRate: US_RATE, inStock: false, registrations: ALL_OPEN}), []);
+    assert.deepEqual(offerShippingDetails({currency: 'USD', country: 'US', usRate: US_RATE, inStock: false}), []);
   });
 
   it('publishes nothing whose currency differs from the offer', () => {
-    assert.deepEqual(offerShippingDetails({currency: 'EUR', country: 'US', usRate: US_RATE, inStock: false}), []);
     assert.deepEqual(offerShippingDetails({currency: 'USD', country: 'DE', usRate: US_RATE, inStock: true}), []);
+    assert.deepEqual(offerShippingDetails({currency: 'GBP', country: null, usRate: US_RATE, inStock: true}), []);
   });
 
-  it('publishes nothing for the US while US sales are closed, nor where checkout prices by weight', () => {
-    assert.deepEqual(offerShippingDetails({currency: 'USD', country: 'US', usRate: null, inStock: false}), []);
-    for (const c of ['GB', 'CH', 'JP', 'CA']) {
-      assert.deepEqual(offerShippingDetails({currency: 'EUR', country: c, usRate: US_RATE, inStock: false}), [], c);
+  it('publishes nothing outside the EU, where stock does not ship or checkout prices by weight', () => {
+    for (const c of ['US', 'GB', 'CH', 'JP', 'CA']) {
+      assert.deepEqual(offerShippingDetails({currency: 'EUR', country: c, usRate: US_RATE, inStock: true}), [], c);
     }
   });
 
@@ -61,11 +60,10 @@ describe('offerShippingDetails', () => {
     assert.deepEqual(offerShippingDetails({currency: 'EUR', country: 'FR', usRate: null, inStock: true, registrations: closedFr}), []);
   });
 
-  it('gives an in-stock offer the stock line handling time, a pre-order none', () => {
-    const [stock] = offerShippingDetails({currency: 'EUR', country: 'NL', usRate: null, inStock: true});
-    assert.deepEqual(stock.deliveryTime?.handlingTime, {'@type': 'QuantitativeValue', minValue: 0, maxValue: 7, unitCode: 'DAY'});
-    const [preorder] = offerShippingDetails({currency: 'EUR', country: 'NL', usRate: null, inStock: false});
-    assert.equal(preorder.deliveryTime, undefined);
+  it('gives every zone the stock line handling time in working days', () => {
+    for (const d of offerShippingDetails({currency: 'EUR', country: 'NL', usRate: null, inStock: true})) {
+      assert.deepEqual(d.deliveryTime.handlingTime, {'@type': 'QuantitativeValue', minValue: 0, maxValue: 5, unitCode: 'DAY'});
+    }
   });
 
   it('matches the rate table of the shipping page', () => {
@@ -75,9 +73,9 @@ describe('offerShippingDetails', () => {
   });
 });
 
-describe('STOCK_SHIPS_WITHIN_DAYS', () => {
+describe('STOCK_SHIP_WORKING_DAYS', () => {
   it('is the week of the stock line, the same promise in every locale', () => {
-    assert.equal(STOCK_SHIPS_WITHIN_DAYS, 7);
+    assert.equal(STOCK_SHIP_WORKING_DAYS, 5);
     const preorders = fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8');
     assert.match(preorders, /ships to EU addresses within a week/);
     assert.match(GEO_AVAILABILITY_COPY.en.eu, /ships within a week/);

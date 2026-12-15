@@ -1753,8 +1753,8 @@ function ProductPage() {
     };
     delete productJsonLd.sku;
   }
-  // Flat shipping rates for the market the offers are priced in, with the
-  // stock line's handling time on an in-stock offer (offer-policies.ts).
+  // The EU flat rates with the stock line's handling time, on an in-stock
+  // EUR offer only (offer-policies.ts).
   const shipTo = (offer: Record<string, unknown>) => {
     const shipping = offerShippingDetails({
       currency: offer.priceCurrency as string | undefined,

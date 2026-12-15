@@ -7,15 +7,15 @@
  * line's handling time in `geo-availability.ts`.
  *
  * The return policy lives once, on the Organization (root layout); every
- * Offer points at it by `@id`. Shipping details sit on each Offer, in the
- * offer's own currency only (Google requires the shipping currency to
- * equal the offer currency).
+ * Offer points at it by `@id`. Shipping details sit on each in-stock EUR
+ * Offer (Google requires the shipping currency to equal the offer
+ * currency, and a delivery time, which only the stock line states).
  *
  * Relative imports only, so node:test loads it without Vite.
  */
 
 import {EU_COUNTRY_CODES} from './eu-countries.ts';
-import {STOCK_SHIPS_WITHIN_DAYS} from './geo-availability.ts';
+import {STOCK_SHIP_WORKING_DAYS} from './geo-availability.ts';
 import {REGISTRATIONS, euSaleOpen, type RegistrationsFile} from './registrations.ts';
 import {SHIPPING_ZONES, SHIP_COUNTRY_CODES, US_ZONE, shippingQuote} from './shipping-rates.ts';
 
@@ -89,52 +89,37 @@ export function returnPolicyRefs(
 
 export type OfferShippingDetails = {
   '@type': 'OfferShippingDetails';
-  shippingRate: {'@type': 'MonetaryAmount'; value: number; currency: 'EUR' | 'USD'};
+  shippingRate: {'@type': 'MonetaryAmount'; value: number; currency: 'EUR'};
   shippingDestination: Array<{'@type': 'DefinedRegion'; addressCountry: string}>;
-  deliveryTime?: {
+  deliveryTime: {
     '@type': 'ShippingDeliveryTime';
     handlingTime: {'@type': 'QuantitativeValue'; minValue: number; maxValue: number; unitCode: 'DAY'};
   };
 };
 
-function details(
-  rate: number,
-  currency: 'EUR' | 'USD',
-  countries: string[],
-  inStock: boolean,
-): OfferShippingDetails {
+/** One EU flat-rate zone. Google requires `deliveryTime`; only the stock
+ *  line states one ("ships within a week", in working days). No transit
+ *  time is published: the shop states none. */
+function details(rate: number, countries: string[]): OfferShippingDetails {
   return {
     '@type': 'OfferShippingDetails',
-    shippingRate: {'@type': 'MonetaryAmount', value: rate, currency},
+    shippingRate: {'@type': 'MonetaryAmount', value: rate, currency: 'EUR'},
     shippingDestination: countries.map((c) => ({'@type': 'DefinedRegion', addressCountry: c})),
-    // Only the stock line states a time ("ships within a week"); a
-    // pre-order ships on its batch date (the offer's availabilityStarts).
-    // No transit time is published: the shop states none.
-    ...(inStock
-      ? {
-          deliveryTime: {
-            '@type': 'ShippingDeliveryTime',
-            handlingTime: {'@type': 'QuantitativeValue', minValue: 0, maxValue: STOCK_SHIPS_WITHIN_DAYS, unitCode: 'DAY'},
-          },
-        }
-      : {}),
-  } as OfferShippingDetails;
-}
-
-/** The EU flat-rate zones, each with its countries open for sale. */
-function euDetails(inStock: boolean, registrations: RegistrationsFile): OfferShippingDetails[] {
-  return SHIPPING_ZONES.map((z) => ({rate: z.rate, countries: z.countries.filter((c) => euSaleOpen(c, registrations))}))
-    .filter((z) => z.countries.length > 0)
-    .map((z) => details(z.rate, 'EUR', z.countries, inStock));
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: {'@type': 'QuantitativeValue', minValue: 0, maxValue: STOCK_SHIP_WORKING_DAYS, unitCode: 'DAY'},
+    },
+  };
 }
 
 /**
- * The shipping details of one Offer: the flat rates for the market the
- * offer is priced in. An EUR offer seen from the EU (or from an unknown
- * country, whose price is the EU price) carries the EU zones; a USD offer
- * seen from the US carries the US rate while US sales are open. Any other
- * destination has no flat rate (Shopify prices it by weight at checkout),
- * so the offer carries none.
+ * The shipping details of one Offer: the EU flat rates, each zone with its
+ * countries open for sale, on an in-stock EUR offer seen from the EU or
+ * from an unknown country (whose price is the EU price). Stock ships to the
+ * EU only. A pre-order (every US and non-EU offer, and EU offers without
+ * stock) has no handling time Google can read, so it carries none, and
+ * neither does a destination without a flat rate (Shopify prices it by
+ * weight at checkout).
  */
 export function offerShippingDetails({
   currency,
@@ -149,12 +134,12 @@ export function offerShippingDetails({
   inStock: boolean;
   registrations?: RegistrationsFile;
 }): OfferShippingDetails[] {
-  const quote = country ? shippingQuote(country, registrations, usRate) : null;
-  if (country && quote?.kind !== 'direct') return [];
-  const zone = quote?.kind === 'direct' ? quote.zone : null;
-  if (zone === US_ZONE) {
-    return currency === 'USD' && usRate != null ? [details(usRate, 'USD', ['US'], false)] : [];
+  if (!inStock || currency !== 'EUR') return [];
+  if (country) {
+    const quote = shippingQuote(country, registrations, usRate);
+    if (quote?.kind !== 'direct' || quote.zone === US_ZONE || quote.zone === 'international') return [];
   }
-  if (zone === 'international') return [];
-  return currency === 'EUR' ? euDetails(inStock, registrations) : [];
+  return SHIPPING_ZONES.map((z) => ({rate: z.rate, countries: z.countries.filter((c) => euSaleOpen(c, registrations))}))
+    .filter((z) => z.countries.length > 0)
+    .map((z) => details(z.rate, z.countries));
 }

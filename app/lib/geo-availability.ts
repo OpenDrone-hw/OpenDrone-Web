@@ -79,9 +79,11 @@ export function stockRegionIn(region: GeoAvailabilityRegion | null | undefined, 
  *  is read from it, so no line names a batch month of its own. */
 export const INTL_AVAILABILITY_STARTS = `${SALES.shipsBy.slice(0, 7)}-01`;
 
-/** The stock line's "ships within a week" in days: the handling time the
- *  product structured data publishes for an in-stock EU offer. */
-export const STOCK_SHIPS_WITHIN_DAYS = 7;
+/** The stock line's "ships within a week" in working days (Monday to
+ *  Friday): the Shopify fulfil-by deadline of released stock
+ *  (`preorder-fulfilment.ts`) and the handling time the product structured
+ *  data publishes for an in-stock EU offer. */
+export const STOCK_SHIP_WORKING_DAYS = 5;
 
 /** The pre-order month in a locale: "March 2027", "maart 2027"; short: "Mar 2027", "mrt 2027". */
 export function shipMonth(locale: Locale, style: 'long' | 'short' = 'long', model: SalesModel = SALES): string {
