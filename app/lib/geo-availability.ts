@@ -79,6 +79,12 @@ export function stockRegionIn(region: GeoAvailabilityRegion | null | undefined, 
  *  is read from it, so no line names a batch month of its own. */
 export const INTL_AVAILABILITY_STARTS = `${SALES.shipsBy.slice(0, 7)}-01`;
 
+/** The stock line's "ships within a week" in working days (Monday to
+ *  Friday): the Shopify fulfil-by deadline of released stock
+ *  (`preorder-fulfilment.ts`) and the handling time the product structured
+ *  data publishes for an in-stock EU offer. */
+export const STOCK_SHIP_WORKING_DAYS = 5;
+
 /** The pre-order month in a locale: "March 2027", "maart 2027"; short: "Mar 2027", "mrt 2027". */
 export function shipMonth(locale: Locale, style: 'long' | 'short' = 'long', model: SalesModel = SALES): string {
   return salesMonth(model.shipsBy, locale, style);
@@ -105,13 +111,13 @@ export function geoAvailabilityCopy(model: SalesModel = SALES): Record<Locale, R
       us: 'Not shipping to the US yet.',
     },
     nl: {
-      eu: `Op voorraad ${stockIn('nl', model)}, wordt binnen enkele werkdagen verzonden.`,
+      eu: `Op voorraad ${stockIn('nl', model)}, wordt binnen een week verzonden.`,
       import: `Pre-order, verzending in ${shipMonth('nl', 'long', model)}.`,
       intl: `Pre-order, verzending in ${shipMonth('nl', 'long', model)}.`,
       us: 'Nog geen verzending naar de VS.',
     },
     fr: {
-      eu: `En stock ${stockIn('fr', model)}, expédié sous quelques jours ouvrables.`,
+      eu: `En stock ${stockIn('fr', model)}, expédié sous une semaine.`,
       import: `Précommande, expédition en ${shipMonth('fr', 'long', model)}.`,
       intl: `Précommande, expédition en ${shipMonth('fr', 'long', model)}.`,
       us: 'Pas encore de livraison aux États-Unis.',

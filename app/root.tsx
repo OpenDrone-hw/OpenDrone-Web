@@ -309,7 +309,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const data = useRouteLoaderData<RootLoader>('root');
   const htmlLang = (data?.locale || 'en_US').split('_')[0] || 'en';
-  const orgJsonLd = data?.company ? buildOrgJsonLd(data.company) : null;
+  const orgJsonLd = data?.company ? buildOrgJsonLd(data.company, data.usShippingRate ?? null) : null;
   const themeCss = themeOverrideCss();
 
   // Make every view transition resilient: route React Router's navigation

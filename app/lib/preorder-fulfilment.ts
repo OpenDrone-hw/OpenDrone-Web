@@ -55,6 +55,7 @@
  */
 
 import {batchOfferOf} from './catalog.ts';
+import {STOCK_SHIP_WORKING_DAYS} from './geo-availability.ts';
 import {
   allocateUnit,
   batchOfUnit,
@@ -1001,10 +1002,6 @@ export function planRelease(
   }
   return plans;
 }
-
-/** Working days a paid batch's stock ships in once released ("ships within a
- *  week" from Belgium). */
-const STOCK_SHIP_WORKING_DAYS = 5;
 
 /** The end of the day `days` working days (Monday to Friday) after `now`. */
 function workingDaysAfter(now: Date, days: number): string {
