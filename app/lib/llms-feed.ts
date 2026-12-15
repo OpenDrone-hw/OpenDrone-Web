@@ -25,20 +25,18 @@ import {RETURNS_LINE, productFactsMarkdown, shippingLines, sourceLines} from '~/
  * The availability words of a pre-order variant. A promise of paid stock
  * that serves EU addresses only (Belgian stock) holds for EU orders alone:
  * it reads as stock in the EU and as a pre-order, with the promise of the
- * next batch that ships outside the EU, elsewhere (content/preorders.json).
+ * SKU's next batch that ships outside the EU, elsewhere
+ * (content/preorders.json). An accessory follows the SKU it ships with.
  */
-function preorderWords(promise: string): string {
-  for (const {batches} of Object.values(CAMPAIGN.skus)) {
-    const i = batches.findIndex(
-      (b) => b.ships && promise.startsWith(b.ships) && !servesRegion(b, 'INT'),
-    );
-    if (i < 0) continue;
-    const next = batches.slice(i + 1).find((b) => servesRegion(b, 'INT'));
-    return `${promise}; outside the EU, pre-order, ${
-      next?.ships ?? CAMPAIGN.pendingShips
-    }`;
-  }
-  return `pre-order, ${promise}`;
+function preorderWords(sku: string | null | undefined, promise: string): string {
+  const lead = sku && (CAMPAIGN.skus[sku] ? sku : CAMPAIGN.shipsWith?.[sku]?.sku);
+  const batches = lead ? CAMPAIGN.skus[lead]?.batches ?? [] : [];
+  const i = batches.findIndex(
+    (b) => b.ships && promise.startsWith(b.ships) && !servesRegion(b, 'INT'),
+  );
+  if (i < 0) return `pre-order, ${promise}`;
+  const next = batches.slice(i + 1).find((b) => servesRegion(b, 'INT'));
+  return `${promise}; outside the EU, pre-order, ${next?.ships ?? CAMPAIGN.pendingShips}`;
 }
 
 /**
@@ -94,27 +92,24 @@ export async function agentFeed(
       // ship with different batches, and a sold-out first variant (OpenRX
       // Lite) must not turn the pre-order variants into stock.
       const stockWord = (v: (typeof p.variants.nodes)[number]) =>
-        isPausedVariant(p.handle, v.selectedOptions)
-          ? 'not in production'
-          : !v.availableForSale
+        !v.availableForSale
           ? 'out of stock'
           : resolveStatus(p.handle, globalSoon, statusFlags, v.availability) === 'preorder'
-            ? preorderWords(variantPreorderNote(p.handle, v))
+            ? preorderWords(v.sku, variantPreorderNote(p.handle, v))
             : 'in stock';
       const lines = p.variants.nodes
         .map((v) => {
           // A variant line names its product: "OpenESC 20×20", not "20×20".
           const name =
             v.title === 'Default Title' ? p.title : `${p.title} ${v.title}`;
-          return (
-            `  - ${name}` +
-            (v.sku ? ` (SKU ${v.sku})` : '') +
-            (locked
-              ? ' - coming soon, not yet orderable'
-              : ` - €${Number(v.price.amount).toFixed(2)}` +
-                ` - ${stockWord(v)}` +
-                ' - ordering is not available to agents')
-          );
+          // A version no longer made shows no price, as on its page.
+          const offer = locked
+            ? ' - coming soon, not yet orderable'
+            : isPausedVariant(p.handle, v.selectedOptions)
+              ? ' - not in production'
+              : ` - €${Number(v.price.amount).toFixed(2)} - ${stockWord(v)}` +
+                ' - ordering is not available to agents';
+          return `  - ${name}` + (v.sku ? ` (SKU ${v.sku})` : '') + offer;
         })
         .join('\n');
       if (full) {
@@ -188,15 +183,17 @@ machine-readable feed lives at ${origin}/products.json.
 
 ## Catalog
 
-Prices EUR incl. VAT, subject to change - verify on the product page.${
-  full ? '' : `\nSpecifications, box contents and design files of every product: ${origin}/llms-full.txt`
+Prices are the EU prices in EUR, VAT included, subject to change. Other
+destinations see their own price on the product page and at checkout.${
+  full ? '' : `\n\n- [Full product facts](${origin}/llms-full.txt): specifications, box contents and design files of every product`
 }
 
 ${catalog}
 
 ## Shipping and returns
 
-One flat shipping rate per order:
+${usRate != null ? 'EU and US' : 'EU'}: one flat shipping rate per order. Other destinations offered
+at checkout: the charge is calculated at checkout.
 
 ${shippingLines(usRate).map((l) => `- ${l}`).join('\n')}
 
@@ -217,7 +214,8 @@ batches), alpha (coming soon, testing inside the project), in-progress
 (first design exists, nothing tested), planned (no design yet). The flag
 is the only status carrier: it is set as a status-* topic on the product's
 GitHub repo and shown live on [the roadmap](${origin}/roadmap). Do not
-infer status from prose anywhere else.
+infer status from prose anywhere else. Whether a variant can be ordered is in
+its catalog line above.
 
 ## Learn more
 

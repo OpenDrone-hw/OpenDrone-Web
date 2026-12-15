@@ -17,6 +17,7 @@ import {
   type ProductContent,
 } from './product-content.ts';
 import {SHIPPING_ZONES, countryName, offersPickup} from './shipping-rates.ts';
+import {euSaleOpen} from './registrations.ts';
 
 /** A table cell: no line breaks or pipes that would split the row. */
 function cell(value: string | null): string {
@@ -102,17 +103,19 @@ const euro = (n: number) => `€${n.toFixed(2)}`;
  * `usRate` is the US rate while US sales are open, else null.
  */
 export function shippingLines(usRate: number | null): string[] {
-  const lines = SHIPPING_ZONES.map((z) => {
-    const names = z.countries.map((c) => countryName(c)).join(', ');
-    const pickup = z.countries.some((c) => offersPickup(c)) ? ', or free pickup at the Leuven office' : '';
-    return `${names}: ${euro(z.rate)} per order, VAT included${pickup}`;
+  // Only the destinations open for sale, as the checkout quotes them.
+  const lines = SHIPPING_ZONES.flatMap((z) => {
+    const open = z.countries.filter((c) => euSaleOpen(c));
+    if (!open.length) return [];
+    const names = open.map((c) => countryName(c)).join(', ');
+    const pickup = open.some((c) => offersPickup(c)) ? ', or free pickup at the Leuven office' : '';
+    return [`${names}: ${euro(z.rate)} per order, VAT included${pickup}`];
   });
   if (usRate != null) lines.push(`United States: USD ${usRate.toFixed(2)} per order`);
-  lines.push('Other destinations offered at checkout: the charge is shown at checkout before payment');
   return lines;
 }
 
-/** The right of withdrawal of the terms (Art. 5.1, 5.2, 5.5), checked
+/** The right of withdrawal of the terms (Art. 5.1, 5.2, 5.5, 7bis.4), checked
  *  against them by `agent-facts.test.ts`. */
 export const RETURNS_LINE =
-  'Right of withdrawal: 14 calendar days from receipt, without giving a reason; the buyer pays the cost of returning the product.';
+  'Consumers may withdraw within 14 calendar days from receipt of the last item, without giving a reason, and may also cancel a pre-order before delivery; the consumer pays the cost of returning the product.';

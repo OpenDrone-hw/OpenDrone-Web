@@ -91,6 +91,11 @@ describe('sitemap coverage', () => {
     assert.deepEqual(missing, [], 'add these to app/lib/sitemap-paths.ts or to EXCLUDED with a reason');
   });
 
+  it('lists no excluded route', () => {
+    for (const path of Object.keys(EXCLUDED)) assert.equal(sitemap.has(path), false, path);
+    for (const p of sitemap) assert.equal(ROBOTS_DISALLOWED.some((d) => p.startsWith(d)), false, p);
+  });
+
   it('holds every exclusion to its reason', () => {
     const routes = new Map(pageRoutes().map((r) => [r.path, r]));
     for (const [path, reason] of Object.entries(EXCLUDED)) {
