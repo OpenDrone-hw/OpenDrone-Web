@@ -227,6 +227,27 @@ describe('createTicket', {skip}, () => {
     assert.ok(card.includes('0x OpenMotor 2306 / 4S (M4) (was 4)'));
   });
 
+  it('matches the buyer\'s order when another buyer\'s order has the same number', async () => {
+    const other = {...EVA_ORDER, name: '#1042'};
+    const {deps} = await setup({script: {...SCRIPT, orders: [JAN_ORDER, other]}});
+    const t = await createTicket(deps, input());
+    assert.equal(t.orderVerified, true);
+  });
+
+  it('keeps the refund warning when the order details fill the card', async () => {
+    const items = Array.from({length: 25}, (_, i) => ({sku: `SKU-${i}`, title: 'Long product name '.repeat(3), quantity: 1}));
+    const orders = Array.from({length: 4}, (_, i) => ({...JAN_ORDER, name: `#${1042 - i}`, lineItems: {nodes: items}}));
+    const script = {...SCRIPT, orders, customers: [{...SCRIPT.customers![0]!, orders}, ...SCRIPT.customers!.slice(1)]};
+    const {deps, discord} = await setup({script});
+    const long = {topic: 'product' as const, product: 'P'.repeat(80), firmware: 'F'.repeat(60)};
+    for (let i = 0; i < 3; i++) await createTicket(deps, input(long));
+    const t = await createTicket(deps, input(long));
+    const card = discord.threads.get(t.threadId)!.messages[0]!.content;
+    // The Discord client sends only the first 1990 characters (discord.ts).
+    assert.ok(card.length > 1990);
+    assert.match(plain(card.slice(0, 1990)), /Do not change the address or refund on this ticket alone/);
+  });
+
   it('ends a long order before the first incomplete item', async () => {
     const order = {...JAN_ORDER, lineItems: {nodes: [
       ...JAN_ORDER.lineItems.nodes,

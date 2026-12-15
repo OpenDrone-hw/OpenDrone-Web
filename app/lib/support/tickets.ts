@@ -266,6 +266,8 @@ export function staffCard(opts: {
     `**${ref}** · ${TOPIC_LABEL[input.topic]}${role}`,
     `From **${escapeDiscord(firstName(input.name))}** · ${identityLine(customer, order ? order.name : null)}`,
   ];
+  // Before the order details: Discord cuts the card at 1990 characters and this line must survive.
+  if (order) lines.push('Do not change the address or refund on this ticket alone: wait for a reply from the email on the Shopify order.');
   if (!env.DISCORD_STAFF_METADATA_CHANNEL_ID) lines.push(`Email: ${escapeDiscord(input.email)}`);
   if (input.orderNumber) {
     lines.push(order ? `Order: ${orderLine(order)}` : `Order ${input.orderNumber}: not found for this email (typed by the customer, details withheld)`);
@@ -285,9 +287,6 @@ export function staffCard(opts: {
         .map((t) => `[${t.ref}](<${threadUrl(env, t.threadId)}>) ${t.status}${t.orderVerified ? '' : ' (email not verified)'}`)
         .join(', ')}`,
     );
-  }
-  if (order) {
-    lines.push('Do not change the address or refund on this ticket alone: wait for a reply from the email on the Shopify order.');
   }
   lines.push('', 'Reply in this thread to answer. `// note` stays internal. `!waiting` asks the customer, `!answered`, `!close` closes, `!open` reopens.');
   if (resolveMode(env) === 'enforce') {
@@ -431,9 +430,7 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
   };
   await deps.store.insertTicket(ticket);
   const firmware = input.topic === 'product' && input.firmware ? input.firmware : undefined;
-  const suffix = firmware ? '\n\nFirmware: ' + firmware : '';
-  const body = suffix && input.message.endsWith(suffix) ? input.message.slice(0, -suffix.length) : input.message;
-  await deps.store.addMessage({ref, discordId: firstId, role: 'customer', author: firstName(input.name), body, firmware, attachments, createdAt: now});
+  await deps.store.addMessage({ref, discordId: firstId, role: 'customer', author: firstName(input.name), body: input.message, firmware, attachments, createdAt: now});
 
   const metaChannel = crm ? undefined : deps.env.DISCORD_STAFF_METADATA_CHANNEL_ID;
   if (metaChannel) {

@@ -232,13 +232,14 @@ export async function ownedOrder(
       {q: `name:"${name}"`},
       fetcher,
     );
-    const hit = unambiguous(data.orders.nodes).find(
+    // Ownership first: another buyer's order with the same number must not hide this one.
+    const owned = data.orders.nodes.filter(
       (o) =>
         o.name === name &&
         (((o.email ?? '').toLowerCase() === email.toLowerCase() && email.length > 0) ||
           (customerId !== null && o.customer?.id === customerId)),
     );
-    return hit ? summarize(hit) : null;
+    return owned.length === 1 ? summarize(owned[0]!) : null;
   } catch (err) {
     console.warn('[support] shopify order lookup failed', err instanceof Error ? err.message : 'error');
     return null;
