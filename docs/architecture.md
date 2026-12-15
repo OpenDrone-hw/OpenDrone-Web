@@ -227,7 +227,7 @@ flowchart LR
   S -->|first add to cart| C["Cart attributes _ref _utm_* _referrer _landing"]
   C --> O["Shopify order note attributes"]
   O --> R["scripts/attribution-report.mjs"]
-  O -->|orders/paid webhook| P["Plausible Purchase + revenue"]
+  K["Shopify checkout_completed"] -->|custom pixel| P["Plausible Purchase + revenue"]
 ```
 
 | Link | Use |

@@ -16,7 +16,7 @@ utm_* on inbound links we control
      video id, case kept), `_referrer` (host of an external referrer),
      `_landing`
   -> Shopify order note attributes (same keys)
-  -> orders/paid webhook: Plausible `Purchase` with revenue (gated)
+  -> Shopify custom pixel on checkout_completed: Plausible `Purchase` with revenue
   -> scripts/attribution-report.mjs: paid orders by ref and utm_source
 newsletter signup -> Shopify (single opt-in, consent recorded there)
 ```
@@ -100,12 +100,12 @@ would count every order twice and it forwards the buyer's IP and User-Agent.
 | --- | --- |
 | Goals | Custom events `PDP View`, `Variant Select`, `Add to Cart`, `Checkout Click`, `Purchase`, `Notify Signup`; pageview `/cart` |
 | Revenue | EUR on `Add to Cart`, `Checkout Click`, `Purchase` |
-| Custom properties | source, product, variant, ref, sku, placement; campaign, country and skus come only with `Purchase` |
+| Custom properties | source, product, variant, ref, sku, placement; campaign, country and skus only from the server `Purchase`, which is off |
 | Funnel "Preorder" | `PDP View`, `Add to Cart`, `Checkout Click` (`/cart` left out: buyers check out from the added-to-cart dialog) |
 | Script toggles | 404, outbound links and file downloads on; form submissions off (they duplicated cart and newsletter events) |
 | Reports | Weekly report and a traffic spike alert (above 50 current visitors) by mail to the founder |
 | Search Console | opendrone.be verified by an HTML file in `public/`, sitemap submitted, linked to Plausible |
-| Stats API | `PLAUSIBLE_API_KEY`, registered in the workspace `.incutec/resources.json` |
+| Stats API | `PLAUSIBLE_API_KEY` |
 
 The site has data from 4 October 2026; nothing before.
 
