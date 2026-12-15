@@ -567,6 +567,7 @@
   "firmware_freedom_title": "Flash what you want",
   "firmware_freedom_body": "Ships with {project}, no activation, no locked bootloader. Flashing other firmware does not by itself void the 2-year warranty.",
   "firmware_freedom_link": "Warranty",
+  "firmware_guide": "{project} guide",
   "firmware_flash_link": "Flash firmware",
   "firmware_flash_unavailable": "Firmware download: not available yet",
   "firmware_esc_settings": "Change ESC settings",
