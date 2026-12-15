@@ -10,7 +10,6 @@
  */
 
 import {
-  ACCESSORY_SPECS,
   PRODUCT_CONTENT,
   pageContent,
   specSheet,
@@ -94,11 +93,6 @@ export function productFactsMarkdown(handle: string): string {
   const sources = sourceLines(handle);
   if (sources.length) parts.push(`Design files:\n${sources.map((l) => `- ${l}`).join('\n')}`);
   return parts.join('\n\n');
-}
-
-/** Whether the feeds have facts for a product beyond its catalog line. */
-export function hasFacts(handle: string): boolean {
-  return Boolean(PRODUCT_CONTENT[handle] || ACCESSORY_SPECS[handle]);
 }
 
 const euro = (n: number) => `€${n.toFixed(2)}`;

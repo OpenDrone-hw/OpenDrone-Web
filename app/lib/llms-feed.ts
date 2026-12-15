@@ -90,14 +90,15 @@ export async function agentFeed(
         p.variants.nodes[0]?.availability,
       );
       const locked = !isPurchasableStatus(status);
-      // Each variant's own promise: variants of one product can ship with
-      // different batches.
+      // Each variant's own status and promise: variants of one product can
+      // ship with different batches, and a sold-out first variant (OpenRX
+      // Lite) must not turn the pre-order variants into stock.
       const stockWord = (v: (typeof p.variants.nodes)[number]) =>
         isPausedVariant(p.handle, v.selectedOptions)
           ? 'not in production'
           : !v.availableForSale
           ? 'out of stock'
-          : status === 'preorder'
+          : resolveStatus(p.handle, globalSoon, statusFlags, v.availability) === 'preorder'
             ? preorderWords(variantPreorderNote(p.handle, v))
             : 'in stock';
       const lines = p.variants.nodes
