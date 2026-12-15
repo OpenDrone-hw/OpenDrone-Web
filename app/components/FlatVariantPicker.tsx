@@ -4,7 +4,7 @@ import {motion, useReducedMotion} from 'motion/react';
 import type {ProductVariantFragment} from '~/lib/product-shapes';
 import type {ProductContent} from '~/lib/product-content';
 import {copyText} from '~/lib/copy';
-import {formatPrice} from '~/lib/catalog';
+import {formatPrice, setVariantOption} from '~/lib/catalog';
 import {trackEvent} from '~/lib/growth/plausible';
 import {attributionProps} from '~/lib/growth/attribution';
 
@@ -141,8 +141,8 @@ export function FlatVariantPicker({
                 onSelectTier(tier);
                 setPending(key);
                 const query = new URLSearchParams(location.search);
-                query.set(axis, tier);
-                query.set(secondAxis, second);
+                setVariantOption(query, axis, tier);
+                setVariantOption(query, secondAxis, second);
                 void navigate(`?${query.toString()}`, {replace: true, preventScrollReset: true});
               }}
             >

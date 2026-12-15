@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {afterEach, describe, it} from 'node:test';
 import {
   BATCH_LINE_ATTRIBUTE,
@@ -672,6 +673,28 @@ describe('SKUs that ship with a campaign SKU', () => {
       'ACC-PROP-5-HQ-J37': {sku: 'OPENFC-LITE-2020', batch: 1},
       'ACC-FRM-ARM-5': {sku: 'OPENRX-LITE'},
     },
+  });
+
+  it('assigns each pad size to its frame and keeps the original batch for unsized orders', () => {
+    const file = new URL('../../content/preorders.json', import.meta.url);
+    const config = parseCampaignConfig(JSON.parse(readFileSync(file, 'utf8')));
+    for (const country of ['BE', 'GB', 'US']) {
+      const legacy = order({country, lines: [['ACC-FRM-PAD', 1, false]]});
+      const sized = order({
+        country,
+        nearPromise: country === 'GB',
+        usPromise: country === 'US',
+        lines: [['ACC-FRM-PAD-3', 2], ['ACC-FRM-PAD-5', 1]],
+      });
+      const assigned = assignBatches([legacy, sized], config);
+      assert.deepEqual(assigned.get(legacy.id)?.map((b) => [b.item, b.sku, b.batch]), [
+        ['ACC-FRM-PAD', 'OPENFRAME-5', 1],
+      ], country);
+      assert.deepEqual(assigned.get(sized.id)?.map((b) => [b.item, b.sku, b.units]), [
+        ['ACC-FRM-PAD-3', 'OPENFRAME-3', 2],
+        ['ACC-FRM-PAD-5', 'OPENFRAME-5', 1],
+      ], country);
+    }
   });
 
   it('tags an accessory with its lead batch and adds no units to the lead', () => {

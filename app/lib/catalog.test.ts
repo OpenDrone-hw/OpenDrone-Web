@@ -10,6 +10,7 @@ import {
   mapProductOptions,
   parseCatalog,
   selectVariant,
+  setVariantOption,
   toCard,
   thirdPartyBrand,
   toCards,
@@ -178,6 +179,19 @@ describe('variant selection', () => {
         ?.sku,
       'OPENRX-GEMINI',
     );
+  });
+
+  it('switches both motor options without leaving old spellings or losing page params', () => {
+    const query = new URLSearchParams('model=1604&cELLS=6S&country=BE&ref=a&ref=b');
+    setVariantOption(query, 'Model', '2306');
+    setVariantOption(query, 'Cells', '4S');
+    assert.equal(query.toString(), 'country=BE&ref=a&ref=b&Model=2306&Cells=4S');
+  });
+
+  it('clears every alias of the changed option and leaves the other axis alone', () => {
+    const query = new URLSearchParams('Model=1604&cells=6S&CELLS=6S&Cells=6S');
+    setVariantOption(query, 'Cells', '4S');
+    assert.equal(query.toString(), 'Model=1604&Cells=4S');
   });
 
   it('ignores page params that are not options', () => {

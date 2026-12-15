@@ -23,6 +23,7 @@ import type {
   ProductFragment,
   ProductImage,
   ProductVariantFragment,
+  SelectedOption,
 } from './product-shapes.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
 import type {CampaignState} from './preorder-campaign.ts';
@@ -424,29 +425,50 @@ function mapVariant(
 /**
  * Pick the variant the URL asks for. `selectedOptions` comes straight
  * from the query string (`?Model=Gemini`), matched case-insensitively so
- * old links keep working; nothing matched falls back to the first
- * buyable variant, then the first variant.
+ * old links keep working. A retired combination needs a fresh choice.
  */
 export function selectVariant(
   variants: ProductVariantFragment[],
-  selectedOptions: Array<{name: string; value: string}>,
+  selectedOptions: SelectedOption[],
 ): ProductVariantFragment | null {
+  return resolveVariant(variants, selectedOptions).variant;
+}
+
+export function resolveVariant(
+  variants: ProductVariantFragment[],
+  selectedOptions: SelectedOption[],
+): {variant: ProductVariantFragment | null; alternatives?: ProductVariantFragment[]; preview?: string} {
   const norm = (s: string) => s.trim().toLowerCase();
   // Only real option names count: other query params on the page URL
   // (?image=1 from the gallery, ?country=US) must not void the match.
   const optionNames = new Set(variants.flatMap((v) => v.selectedOptions.map((o) => norm(o.name))));
   const wanted = selectedOptions.filter((o) => o.value && optionNames.has(norm(o.name)));
   if (wanted.length) {
-    const match = variants.find((v) =>
-      wanted.every((w) =>
-        v.selectedOptions.some(
-          (o) => norm(o.name) === norm(w.name) && norm(o.value) === norm(w.value),
-        ),
-      ),
-    );
-    if (match) return match;
+    const matches = (v: ProductVariantFragment, w: SelectedOption) =>
+      v.selectedOptions.some(
+        (o) => norm(o.name) === norm(w.name) && norm(o.value) === norm(w.value),
+      );
+    const match = variants.find((v) => wanted.every((w) => matches(v, w)));
+    if (match) return {variant: match};
+    // A part can keep its name but lose a size. Never put a different
+    // part in the cart just because it comes first in the catalog.
+    if (optionNames.size > 1) {
+      const [primary] = optionNames;
+      const first = wanted.find((w) => norm(w.name) === primary);
+      const related = first && variants.filter((v) => matches(v, first));
+      return {variant: null, alternatives: related?.length ? related : variants};
+    }
   }
-  return variants.find((v) => v.availableForSale) ?? variants[0] ?? null;
+  // A printed link can outlive a catalog listing. Keep a known model's
+  // specs visible without offering its sibling for purchase.
+  const content = variants[0] && PRODUCT_CONTENT[variants[0].product.handle];
+  if (content?.optionAxis && !content.secondAxis) {
+    const axis = norm(content.optionAxis);
+    const value = selectedOptions.find((o) => norm(o.name) === axis)?.value;
+    const preview = value && Object.keys(content.variants ?? {}).find((k) => norm(k) === norm(value));
+    if (preview) return {variant: null, preview};
+  }
+  return {variant: variants.find((v) => v.availableForSale) ?? variants[0] ?? null};
 }
 
 /** Option axes in catalog order, each with the variants that carry them. */
@@ -639,6 +661,15 @@ export function mapProductOptions(
       };
     }),
   }));
+}
+
+/** Write an option using the same case-insensitive names that resolveVariant reads. */
+export function setVariantOption(query: URLSearchParams, name: string, value: string) {
+  const axis = name.trim().toLowerCase();
+  for (const key of [...query.keys()]) {
+    if (key !== name && key.trim().toLowerCase() === axis) query.delete(key);
+  }
+  query.set(name, value);
 }
 
 /** Option values from the request URL, e.g. `?Model=Gemini`. */

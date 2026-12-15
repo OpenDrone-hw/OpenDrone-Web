@@ -27,7 +27,8 @@ import {
   byHandle,
   bySku,
   mapProductOptions,
-  selectVariant,
+  resolveVariant,
+  setVariantOption,
   selectedOptionsFromRequest,
   formatPrice,
   thirdPartyBrand,
@@ -251,9 +252,15 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const axis = PRODUCT_CONTENT[handle]?.optionAxis;
   if (axis) {
     const url = new URL(request.url);
-    const canonical = canonicalOptionValue(handle, url.searchParams.get(axis));
+    // Every spelling of the axis (?model=, repeated ?Model=) must agree on
+    // one model; conflicting values are left for the buyer to choose.
+    const raw = [...url.searchParams]
+      .filter(([key, value]) => value && key.trim().toLowerCase() === axis.toLowerCase())
+      .map(([, value]) => value);
+    const values = [...new Set(raw.map((v) => canonicalOptionValue(handle, v) ?? v))];
+    const canonical = values.length === 1 && raw.some((v) => v !== values[0]) && values[0];
     if (canonical) {
-      url.searchParams.set(axis, canonical);
+      setVariantOption(url.searchParams, axis, canonical);
       throw redirect(`${url.pathname}?${url.searchParams.toString()}${url.hash}`, 301);
     }
   }
@@ -869,7 +876,7 @@ function ProductPage() {
   // and fall back to the server's default variant when no options are set.
   const [searchParams] = useSearchParams();
   const searchKey = searchParams.toString();
-  const pickedVariant = useMemo(() => {
+  const {variant: pickedVariant, alternatives, preview} = useMemo(() => {
     const params = new URLSearchParams(searchKey);
     const wanted = [...params].map(([name, value]) => ({name, value}));
     // A flattened picker (two option axes as one row of cards) opens on its
@@ -879,13 +886,10 @@ function ProductPage() {
       const optionNames = [flat.optionAxis, flat.secondAxis].map((n) => n.trim().toLowerCase());
       if (!wanted.some((o) => o.value && optionNames.includes(o.name.trim().toLowerCase()))) {
         const first = flatChoices(flat, product.variants.nodes)[0]?.variant;
-        if (first) return first;
+        if (first) return {variant: first};
       }
     }
-    return (
-      selectVariant(product.variants.nodes, wanted) ??
-      product.selectedOrFirstAvailableVariant
-    );
+    return resolveVariant(product.variants.nodes, wanted);
   }, [searchKey, product]);
   // A board with both offers is sold from stock: the buyer is not asked to
   // choose, Buy now wins while it is available. Pre-order is the lane only
@@ -1004,12 +1008,19 @@ function ProductPage() {
           (k) => k.trim().toLowerCase() === val.trim().toLowerCase(),
         )
       : undefined;
+  // A retired combination (alternatives) keeps the requested model's specs
+  // on screen; only editorial keys match, so a typo shows the default.
+  const requested = (name?: string) => {
+    if (!alternatives || !name) return undefined;
+    const axisName = name.trim().toLowerCase();
+    return [...new URLSearchParams(searchKey)].find(([k, v]) => v && k.trim().toLowerCase() === axisName)?.[1];
+  };
   const catalogAxisValue = content.optionAxis
     ? selectedVariant?.selectedOptions?.find(
         (o) =>
           o.name.trim().toLowerCase() ===
           content.optionAxis!.trim().toLowerCase(),
-      )?.value
+      )?.value ?? preview ?? requested(content.optionAxis)
     : undefined;
   const [activeTier, setActiveTier] = useState(
     matchKey(catalogAxisValue) ?? variantKeys[0] ?? '',
@@ -1104,7 +1115,8 @@ function ProductPage() {
   // selected value's rows and subtitle win over the tier's.
   const secondName = content.secondAxis?.trim().toLowerCase();
   const secondValue = secondName
-    ? selectedVariant?.selectedOptions?.find((o) => o.name.trim().toLowerCase() === secondName)?.value
+    ? (selectedVariant?.selectedOptions?.find((o) => o.name.trim().toLowerCase() === secondName)?.value ??
+      requested(content.secondAxis))
     : undefined;
   const secondKey = secondValue
     ? Object.values(content.variants ?? {})
@@ -1704,6 +1716,12 @@ function ProductPage() {
   // re-syncs go through setActiveTier directly and stay silent). Only an
   // actual change counts: the ladder fires onSelect for clicks on the
   // already-active tier too, and re-clicks are not selections.
+  const tierOption = (value: string) => {
+    const norm = (s: string) => s.trim().toLowerCase();
+    return productOptions
+      .find((o) => norm(o.name) === norm(content.optionAxis ?? ''))
+      ?.optionValues.find((v) => norm(v.name) === norm(value));
+  };
   const selectTier = (value: string) => {
     if (value !== activeTier) {
       trackEvent('Variant Select', {
@@ -1713,6 +1731,11 @@ function ProductPage() {
           ...attributionProps(),
         },
       });
+    }
+    if (content.optionAxis && !content.secondAxis && !tierOption(value)) {
+      const query = new URLSearchParams(searchKey);
+      setVariantOption(query, content.optionAxis, value);
+      void navigate(`?${query}`, {replace: true, preventScrollReset: true});
     }
     setActiveTier(value);
   };
@@ -1751,10 +1774,7 @@ function ProductPage() {
   const pickTier = (value: string) => {
     if (content.variants?.[value]?.comingSoon) return;
     selectTier(value);
-    const norm = (s: string) => s.trim().toLowerCase();
-    const option = productOptions
-      .find((o) => norm(o.name) === norm(content.optionAxis ?? ''))
-      ?.optionValues.find((v) => norm(v.name) === norm(value));
+    const option = tierOption(value);
     if (option?.variantUriQuery && !option.selected) {
       void navigate(`?${option.variantUriQuery}`, {replace: true, preventScrollReset: true});
     }
@@ -1786,7 +1806,7 @@ function ProductPage() {
   // withdrawn. Only an absent key falls back.
   // A closed shop (coming soon or checkout closed) shows no ship promise.
   const shipPromise = shipPromiseFor(
-    selectedVariant?.shipPromise,
+    preview ? null : selectedVariant?.shipPromise,
     content.statusNote,
     rootData?.shopOpen ?? false,
   );
@@ -1983,13 +2003,37 @@ function ProductPage() {
     : state.kind === 'preorder'
       ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Pre-order terms')}
       : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'Terms of sale')};
-  const railBuyModule = (
+  const railBuyModule = alternatives && !soon && !isBundle ? (
+    <fieldset className="product-options">
+      <legend className="mb-3">{say('product-chrome.choose_option', 'Choose an option')}</legend>
+      <div className="product-options-grid">
+        {alternatives.map((v) => {
+          const query = new URLSearchParams(searchKey);
+          for (const {name, value} of v.selectedOptions) setVariantOption(query, name, value);
+          return (
+            <Link
+              key={v.id}
+              className="product-options-item link"
+              to={`?${query}`}
+              preventScrollReset
+            >
+              {v.selectedOptions.map((o) => o.value).join(' / ')}
+              {' · '}
+              {v.availableForSale
+                ? formatPrice(v.price.amount, v.price.currencyCode)
+                : say('product-chrome.ladder_flag_sold_out', 'Sold out')}
+            </Link>
+          );
+        })}
+      </div>
+    </fieldset>
+  ) : (
     <div
       className={`product-buy buybox is-${state.kind}${status === 'idea' ? ' is-idea' : ''}`}
       data-buy-module
       data-buy-state={later ? state.reason : state.kind}
     >
-      {priceShown ? (
+      {priceShown && buyPrice ? (
         <div className="product-buy-price buybox-price">
           {/* Price + "incl. VAT" (art. VI.45 WER pre-contractual info). */}
           <span className="product-buy-amount">
@@ -2368,10 +2412,14 @@ function ProductPage() {
         noMedia
         wide={
           <div className="build-chapter">
-            <BuildWithThis
-              builds={builds}
-              selectedBuild={buildForProduct(BUILDS, product.handle, selectedVariant?.sku)}
-            />
+            {/* A model without a listing has no build of its own: offering
+                the first build would sell its sibling's size. */}
+            {!preview && !alternatives ? (
+              <BuildWithThis
+                builds={builds}
+                selectedBuild={buildForProduct(BUILDS, product.handle, selectedVariant?.sku)}
+              />
+            ) : null}
             <div className="build-chapter-bring">
               <Txt id="product-chrome.build_bring_label" as="p" className="build-chapter-bring-label" />
               <ul>
@@ -3320,7 +3368,7 @@ function ProductPage() {
 
           {/* The compact bar, portaled to <body> so the fixed overlay escapes
               the hero's stacking context. Coming soon: the chips alone. */}
-          {railPinned && !footerInView && typeof document !== 'undefined'
+          {railPinned && !alternatives && !footerInView && typeof document !== 'undefined'
             ? createPortal(
                 <CartPlacementProvider value="sticky_bar">
                 <div
@@ -3357,11 +3405,13 @@ function ProductPage() {
         </Fragment>
       ))}
 
-      <RelatedProducts
-        recommendations={recommendations}
-        builds={BUILDS}
-        page={{handle: product.handle, sku: selectedVariant?.sku}}
-      />
+      {!preview && !alternatives ? (
+        <RelatedProducts
+          recommendations={recommendations}
+          builds={BUILDS}
+          page={{handle: product.handle, sku: selectedVariant?.sku}}
+        />
+      ) : null}
 
       {rootData?.company ? (
         <details className="product-safety" id="product-safety">

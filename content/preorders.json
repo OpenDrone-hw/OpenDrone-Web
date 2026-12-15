@@ -51,6 +51,7 @@
     "ACC-FRM-CROSS-3": {"sku": "OPENFRAME-3"},
     "ACC-FRM-CAM-3": {"sku": "OPENFRAME-3"},
     "ACC-FRM-HW-3": {"sku": "OPENFRAME-3"},
+    "ACC-FRM-PAD-3": {"sku": "OPENFRAME-3"},
     "ACC-FRM-ARM-5": {"sku": "OPENFRAME-5"},
     "ACC-FRM-TOP-5": {"sku": "OPENFRAME-5"},
     "ACC-FRM-MID-5": {"sku": "OPENFRAME-5"},
@@ -58,6 +59,7 @@
     "ACC-FRM-CROSS-5": {"sku": "OPENFRAME-5"},
     "ACC-FRM-CAM-5": {"sku": "OPENFRAME-5"},
     "ACC-FRM-HW-5": {"sku": "OPENFRAME-5"},
+    "ACC-FRM-PAD-5": {"sku": "OPENFRAME-5"},
     "ACC-FRM-PAD": {"sku": "OPENFRAME-5"}
   }
 }

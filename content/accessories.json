@@ -386,39 +386,35 @@
     ]
   },
   "openframe-spares": {
-    "subtitle": "T700 carbon · 3\" and 5\" · single parts",
+    "subtitle": "Replacement parts for OpenFrame 3\" and 5\"",
     "specs": [
       [
         "Fits",
-        "OpenFrame 3\" and 5\""
+        "OpenFrame 3\" or 5\""
       ],
       [
-        "Carbon",
-        "T700, 3K twill"
+        "Carbon parts",
+        "T700, 3K twill. Sold individually"
       ],
       [
-        "Arm",
+        "Arm and cross",
         "4 mm (3\"), 6 mm (5\")"
       ],
       [
-        "Cross",
-        "4 mm (3\"), 6 mm (5\")"
+        "3\" plates",
+        "2 mm top, 2.5 mm middle and bottom"
       ],
       [
-        "Plates",
-        "2.0/2.5/2.5 mm (3\"), 2.5/3.0/3.0 mm (5\")"
+        "5\" plates",
+        "2.5 mm top, 3 mm middle and bottom"
       ],
       [
         "Camera mounts",
         "Aluminium, pair"
       ],
       [
-        "Hardware",
-        "M2, M3 (3\"), M3, M4 (5\")"
-      ],
-      [
-        "Sold as",
-        "Single part"
+        "Hardware kit",
+        "3\" M2 and M3, 5\" M3 and M4"
       ]
     ]
   }
