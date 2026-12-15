@@ -43,7 +43,9 @@ describe('status flags location cache', () => {
   it('a new isolate answers from the copy another isolate shared', async () => {
     locationCache();
     const calls = github();
-    const first = await fetchStatusFlags();
+    const writes: Promise<unknown>[] = [];
+    const first = await fetchStatusFlags(undefined, (p) => void writes.push(p));
+    await Promise.all(writes);
     const fanOut = calls();
     assert.ok(fanOut > 0);
     resetStatusFlagsMemo();
@@ -54,7 +56,9 @@ describe('status flags location cache', () => {
   it('does not share a fan-out where a repo did not answer', async () => {
     const kept = locationCache();
     github('OpenESC-20x20');
-    const flags = await fetchStatusFlags();
+    const writes: Promise<unknown>[] = [];
+    const flags = await fetchStatusFlags(undefined, (p) => void writes.push(p));
+    await Promise.all(writes);
     assert.ok(Object.keys(flags).length > 0, 'the other repos still answered');
     assert.equal(kept.size, 0);
   });
@@ -62,7 +66,9 @@ describe('status flags location cache', () => {
   it('does not share a fan-out where a repo carries no status topic', async () => {
     const kept = locationCache();
     github(undefined, 'OpenESC-20x20');
-    await fetchStatusFlags();
+    const writes: Promise<unknown>[] = [];
+    await fetchStatusFlags(undefined, (p) => void writes.push(p));
+    await Promise.all(writes);
     assert.equal(kept.size, 0);
   });
 
@@ -76,5 +82,7 @@ describe('status flags location cache', () => {
     const flags = await fetchStatusFlags(undefined, (p) => void later.push(p));
     assert.ok(Object.keys(flags).length > 0);
     assert.equal(later.length, 1, 'the write runs behind the response');
+    resetStatusFlagsMemo();
+    assert.ok(Object.keys(await fetchStatusFlags()).length > 0, 'a caller without waitUntil is not held either');
   });
 });

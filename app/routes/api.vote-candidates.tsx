@@ -18,7 +18,7 @@ import {
  */
 export async function loader({context}: Route.LoaderArgs) {
   const env = context.env as unknown as Record<string, string | undefined>;
-  const flags = await fetchStatusFlags(env.GITHUB_STATUS_TOKEN);
+  const flags = await fetchStatusFlags(env.GITHUB_STATUS_TOKEN, context.waitUntil);
   const candidates = voteCandidates(resolveRoadmap(flags)).map((r) => ({
     id: r.id,
     added: r.added ?? null,

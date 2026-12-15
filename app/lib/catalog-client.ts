@@ -156,9 +156,11 @@ export function createCatalogClient({
         if (read) read.end = performance.now();
       });
     };
-    const catalog = await timing.time('catalog', () => memoCatalog(market, load, Date.now, waitUntil, catalogPersist));
-    if (read?.end !== undefined) timing.record('shopify', read.end - read.start);
-    return catalog;
+    try {
+      return await timing.time('catalog', () => memoCatalog(market, load, Date.now, waitUntil, catalogPersist));
+    } finally {
+      if (read?.end !== undefined) timing.record('shopify', read.end - read.start);
+    }
   };
   // Pages may show paid counts up to PAGE_COUNTS_MAX_MS old, refreshed behind the response; live, fresh and
   // recent use the one-minute counts.

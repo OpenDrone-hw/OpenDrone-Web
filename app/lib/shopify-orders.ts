@@ -325,7 +325,9 @@ export async function paidUnitRuns(
     return cached.units;
   }
   const shared = await readShared(key);
-  if (shared && (!cached || shared.fetchedAt > cached.fetchedAt)) memo.set(key, shared);
+  // Against the memo as it is now: a refresh may have landed during the read.
+  const current = memo.get(key);
+  if (shared && (!current || shared.fetchedAt > current.fetchedAt)) memo.set(key, shared);
   const best = memo.get(key);
   if (best && now() - best.fetchedAt < fresh) {
     refreshAhead(best);

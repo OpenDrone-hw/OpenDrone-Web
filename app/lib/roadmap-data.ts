@@ -322,8 +322,9 @@ async function fetchStatusFlagsUncached(
   // isolate only, never shared: one failed read must not put the static
   // status on the whole location.
   if (!answered || !Object.keys(map).length) return map;
-  // Written behind the answer, so a slow cache write never pushes a live
-  // answer past a loader's deadline. Best effort: this isolate keeps its copy.
+  // Written behind the answer, never awaited: a slow cache write must not push
+  // a live answer past any caller's deadline (callers share topicInflight).
+  // Best effort: this isolate keeps its copy.
   const share = Promise.resolve()
     .then(() =>
       sharedStore()?.put(
@@ -332,8 +333,7 @@ async function fetchStatusFlagsUncached(
       ),
     )
     .catch(() => undefined);
-  if (waitUntil) waitUntil(share);
-  else await share;
+  waitUntil?.(share);
   return map;
 }
 
