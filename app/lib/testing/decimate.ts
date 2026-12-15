@@ -17,8 +17,7 @@ export function decimateSeries(s: FigSeries, maxPoints: number, round = false): 
   if (s.kind === 'hold' || n <= maxPoints) return round ? roundSeries(s) : s;
   const buckets = Math.max(1, Math.floor(maxPoints / 2));
   const size = n / buckets;
-  const x: Array<number | null> = [];
-  const y: Array<number | null> = [];
+  const indices: number[] = [];
   for (let b = 0; b < buckets; b++) {
     const from = Math.floor(b * size);
     const to = Math.min(n, Math.floor((b + 1) * size));
@@ -38,12 +37,10 @@ export function decimateSeries(s: FigSeries, maxPoints: number, round = false): 
     if (lo >= 0) keep.add(lo);
     if (hi >= 0) keep.add(hi);
     if (gap >= 0) keep.add(gap);
-    for (const i of [...keep].sort((a, c) => a - c)) {
-      x.push(s.x[i] ?? null);
-      y.push(s.y[i] ?? null);
-    }
+    indices.push(...[...keep].sort((a, c) => a - c));
   }
-  const out = {...s, x, y};
+  const pick = (a: FigSeries['x']) => indices.map((i) => a[i] ?? null);
+  const out = {...s, x: pick(s.x), y: pick(s.y), lo: s.lo && pick(s.lo), hi: s.hi && pick(s.hi)};
   return round ? roundSeries(out) : out;
 }
 

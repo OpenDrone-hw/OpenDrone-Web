@@ -34,7 +34,7 @@ export type GeomSeries = {
   d?: string;
   /** Marker centres: hold medians, and every point of a short series. */
   dots: Array<[number, number]>;
-  /** Hold interquartile bars, [x, yLo, yHi]. */
+  /** Interquartile bars for holds and binned traces, [x, yLo, yHi]. */
   bars: Array<[number, number, number]>;
 };
 
@@ -55,7 +55,7 @@ export type Geometry = {
   /** Text written on the plot: end value, fit, marks. Positions are clear of markers and of each other. */
   notes: Note[];
   /** Vertical mark lines: a thin dashed line from the axis to the top of the plot with its number in a small circle. */
-  lines: Array<{x: number; row: number; text: string}>;
+  lines: Array<{x: number; y: number; text: string}>;
   /** Rings on marked points: x, y and the id of the series. */
   rings: Array<[number, number, string]>;
   /** The first series on each y axis, for coloured axis titles. */
@@ -85,7 +85,7 @@ export const DOT_R = 2.5;
 /** A series with this many points or more is drawn as a line with one marker at its end. */
 export const MARKS_BELOW = 10;
 /** Height of one row of the strip above the plot that carries mark-line labels. */
-export const MARK_ROW = 15;
+export const MARK_ROW = 18;
 /** Average width of one character of a 12 px label, for the SVG, which cannot measure text. */
 export const CHAR_PX = 7.2;
 /** Hold markers are always joined by a thin line; a fitted law is a separate dashed line over them. */
@@ -105,6 +105,17 @@ export function buildGeometry(fig: Fig, opt: GeomOptions): Geometry {
   const m = {l: gl, r: (hasY2 ? gl : 16) + directPad(fig, Boolean(opt.narrow)), t: top, b: 38};
   const plot = {x0: m.l, y0: m.t, x1: w - m.r, y1: h - m.b};
   const sx = (v: number) => plot.x0 + ((v - dom.x[0]) / (dom.x[1] - dom.x[0] || 1)) * (plot.x1 - plot.x0);
+  // Keep the numbers clear of the trace. Adjacent events can be only a few
+  // pixels apart on a phone, so stack their labels without moving the events.
+  const lines: Geometry['lines'] = [];
+  for (const mark of markLines(fig)) {
+    if (mark.x < dom.x[0] || mark.x > dom.x[1]) continue;
+    const x = sx(mark.x);
+    const prev = lines.at(-1);
+    const y = prev && x - prev.x < MARK_ROW ? prev.y + MARK_ROW : top + MARK_ROW / 2;
+    lines.push({x, y, text: String(mark.no)});
+    plot.y0 = Math.max(plot.y0, y + MARK_ROW / 2);
+  }
   const sy = (v: number, d: Domain) => plot.y1 - ((v - d[0]) / (d[1] - d[0] || 1)) * (plot.y1 - plot.y0);
   const styles = assignStyles(fig.series, theme);
 
@@ -156,7 +167,7 @@ export function buildGeometry(fig: Fig, opt: GeomOptions): Geometry {
       if (s.kind === 'hold' || s.x.length <= 24) count += 1;
       const lo = s.lo?.[i];
       const hi = s.hi?.[i];
-      if (s.kind === 'hold' && lo !== null && lo !== undefined && hi !== null && hi !== undefined) {
+      if (lo !== null && lo !== undefined && hi !== null && hi !== undefined) {
         bars.push([px, r1(sy(lo, d)), r1(sy(hi, d))]);
       }
     }
@@ -208,7 +219,7 @@ export function buildGeometry(fig: Fig, opt: GeomOptions): Geometry {
     xWindow: opt.xWindow,
     rightPad: directPad(fig, Boolean(opt.narrow)),
   });
-  return {w, h, plot, xTicks, yTicks, y2Ticks, series, fit, end, notes: laid.notes, lines: laid.lines, rings: laid.rings, axisSeries};
+  return {w, h, plot, xTicks, yTicks, y2Ticks, series, fit, end, notes: laid.notes, lines, rings: laid.rings, axisSeries};
 }
 
 /** Four significant digits, no exponent, for the label at the end of a line. */
@@ -320,9 +331,9 @@ export type Frame = {
  * Vertical mark lines of a figure, left to right. With two or more they are numbered on the plot and their
  * text is written under the figure, so no two labels crowd each other.
  */
-export function markLines(fig: Fig): Array<{no: number; text: string}> {
+export function markLines(fig: Fig) {
   const ml = (fig.marks ?? []).filter((m) => m.kind === 'line').sort((a, b) => a.x - b.x);
-  return ml.map((m, i) => ({no: i + 1, text: m.text}));
+  return ml.map((m, i) => ({no: i + 1, x: m.x, text: m.text}));
 }
 
 /** The fit as a short legend entry: `1.71 g/krpm²`. */
@@ -345,13 +356,13 @@ function wrap(text: string, maxW: number, measure: (t: string) => number): strin
 /**
  * The words written on a plot, placed once for both renderers: the last value
  * of the hold series that reaches furthest, the fitted law's value, the point
- * marks, and the labels of the vertical mark lines in a strip above the plot.
+ * marks.
  * The other series are named by the legend or a direct label, not here.
  */
 export function layoutNotes(
   fig: Fig,
   f: Frame,
-): {notes: Note[]; lines: Geometry['lines']; rings: Geometry['rings']; centres: Array<[number, number]>} {
+): {notes: Note[]; rings: Geometry['rings']; centres: Array<[number, number]>} {
   const {plot} = f;
   const hidden = f.hidden;
   const lh = TICK_PX + 3;
@@ -449,11 +460,7 @@ export function layoutNotes(
     return note;
   });
 
-  // Marks on the x axis: a short tick and its number, the wording is in the caption.
-  const lines: Geometry['lines'] = [];
-  const ml = (fig.marks ?? []).filter((m) => m.kind === 'line' && inWin(m.x)).sort((a, b) => a.x - b.x);
-  ml.forEach((m, i) => lines.push({x: f.px(m.x), row: 0, text: String(i + 1)}));
-  return {notes, lines, rings, centres};
+  return {notes, rings, centres};
 }
 
 /**
