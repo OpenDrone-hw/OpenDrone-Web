@@ -3074,8 +3074,8 @@ function ProductPage() {
               </Link>
             {/* Flasher links: FC and ESC only. "Flash firmware" only for a
                 tier whose firmware is published in the manifest
-                (tierFirmwarePublished); the OpenESC links to its settings steps
-                (no newer AM32 build exists); otherwise "not available yet", except
+                (tierFirmwarePublished); the OpenESC links to its settings steps.
+                Other tiers show "not available yet", except
                 on the staging bench build, which offers every tier.
                 /guides/flash has its own Permissions-Policy, so this is a
                 full document load. */}
@@ -3090,7 +3090,6 @@ function ProductPage() {
                   to={`/guides/flash${flashBoardKey(product.handle, activeTier) ? `?board=${flashBoardKey(product.handle, activeTier)}` : ''}`}
                 >
                   {product.handle === 'openesc' ? (
-                    // Both sizes ship AM32 2.21 and no newer build exists: what a buyer can do is change settings.
                     say('product-chrome.firmware_esc_settings', 'Change ESC settings')
                   ) : tierFirmwarePublished(product.handle, activeTier) ? (
                     say('product-chrome.firmware_flash_link', 'Flash firmware')

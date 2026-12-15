@@ -14,8 +14,9 @@
  * Kept pure with relative imports so the node:test suites can load it.
  */
 
-import {ROADMAP, STATUS_ORDER, type ProductStatus} from './roadmap-data.ts';
+import {isConceptStatus, ROADMAP, STATUS_ORDER, type ProductStatus, type RoadmapItem} from './roadmap-data.ts';
 import type {CampaignConfig} from './preorder-campaign.ts';
+import type {ProductVariantFragment} from './product-shapes.ts';
 
 /** The Shopify SKU each board on the roadmap sells as. */
 export const ROADMAP_SKUS: Record<string, string> = {
@@ -28,6 +29,29 @@ export const ROADMAP_SKUS: Record<string, string> = {
   openrx_mono: 'OPENRX-MONO',
   openrx_gemini: 'OPENRX-GEMINI',
 };
+
+const CARD_SKUS: Record<string, string> = {
+  ...ROADMAP_SKUS,
+  openframe: 'OPENFRAME-3',
+  openframe_5: 'OPENFRAME-5',
+};
+
+type RoadmapCard = {
+  handle: string;
+  variants: {nodes: Pick<ProductVariantFragment, 'sku' | 'selectedOptions'>[]};
+};
+
+/** Missing models go to their design instead of the shop's first available size. */
+export function roadmapProductUrl(item: RoadmapItem, cards: readonly RoadmapCard[]): string | null {
+  if (!item.productPath || isConceptStatus(item.status)) return null;
+  const sku = CARD_SKUS[item.id];
+  if (!sku) return item.productPath;
+  const product = cards.find((p) => `/products/${p.handle}` === item.productPath);
+  const variant = product?.variants.nodes.find((v) => v.sku === sku);
+  const model = variant?.selectedOptions.find((o) => o.name.toLowerCase() === 'model');
+  if (!model?.value) return null;
+  return `${item.productPath}?${new URLSearchParams([[model.name, model.value]])}`;
+}
 
 /**
  * `flags` (repo link to topic status) with every board that has a paid

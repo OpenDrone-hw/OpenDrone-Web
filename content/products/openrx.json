@@ -230,7 +230,7 @@
         ],
         [
           "Telemetry power",
-          "13 dBm (20 mW)"
+          "Fixed in EU firmware"
         ],
         [
           "Dimensions",
@@ -241,6 +241,12 @@
         [
           "Antenna",
           "U.FL"
+        ]
+      ],
+      "specsExtra": [
+        [
+          "Telemetry power",
+          "Fixed in EU firmware"
         ]
       ],
       "inTheBox": [
@@ -401,7 +407,7 @@
         ],
         [
           "Telemetry power",
-          "20 dBm"
+          "Fixed per band in EU firmware"
         ],
         [
           "Dimensions",
@@ -423,7 +429,7 @@
         ],
         [
           "Telemetry power",
-          "20 dBm"
+          "Fixed per band in EU firmware"
         ],
         [
           "Dimensions",
@@ -977,7 +983,7 @@
   "specsExtra": [
     [
       "ELRS version",
-      "3.5.0+"
+      "4.1.0+"
     ],
     [
       "Telemetry",

@@ -110,6 +110,7 @@ export const MINI_TARGET = MINI_PIN.source?.buildTarget ?? 'OPENFC_LITE_MINI_RP2
 export const FC_VERSION = LITE_PIN.version.replace(/^Betaflight\s+/, '');
 /** What every OpenESC ships with (QC record); both sizes run the same image. */
 export const ESC_FIRMWARE = 'AM32 2.21';
+export const ESC_UPDATE_NOTE = `Keep the ${ESC_FIRMWARE} build supplied with your board. You can change settings without updating the firmware.`;
 
 const FC_SAFETY: Callout = {
   kind: 'safety',
@@ -132,7 +133,7 @@ const ESC_SAFETY: Callout = {
 const ESC_FIRMWARE_NOTE: Callout = {
   kind: 'note',
   title: `Both OpenESC sizes run ${ESC_FIRMWARE}`,
-  text: `The 20×20 and the 30×30 ship with the same ${ESC_FIRMWARE} build. There is no newer build for them yet, so there is nothing to install. Do not flash AM32 files from elsewhere: they are not built for this board.`,
+  text: 'You can change motor direction and other settings without installing firmware. Skip any update the configurator offers.',
 };
 
 const FC_TOOLS = [
@@ -222,7 +223,7 @@ const OPENFC: GuideFamily = {
       description:
         'Download the checked Betaflight file for an OpenFC Lite 30×30 or 20×20 and copy it onto the RP2350 drive. Works in every browser.',
       intro: [
-        `The [firmware page](/guides/flash) has Betaflight ${FC_VERSION} for both the 30×30 and the 20×20: the build new boards ship with. You copy it onto the board like a file onto a USB stick, in any browser.`,
+        `The [firmware page](/guides/flash) has a separate Betaflight ${FC_VERSION} file for the 30×30 and the 20×20. Pick your board size and copy the file over USB.`,
         'Updating resets the board\'s settings, so save them first ([bootloader mode](/guides/flash-openfc/boot-mode), step 1).',
       ],
       tools: FC_TOOLS,
@@ -245,15 +246,16 @@ const OPENFC: GuideFamily = {
         },
         {
           title: 'Put your settings back',
-          text: 'On a 30×30, open your saved `diff all` file in a text editor first and delete the `board_name` and `manufacturer_id` lines: the new build has another board name and refuses the old one. Then connect in Betaflight Configurator, paste the text into the CLI, press Enter and type `save`.',
-          see: 'The board restarts. Run `diff` in the CLI: your ports, modes and rates are listed. If it shows almost nothing, the paste was refused; on a 30×30 check that both lines are gone and paste again.',
+          text: 'Use only a backup from this board. If the board name or manufacturer ID changed between builds, leave out both the `board_name` and `manufacturer_id` lines. Paste the settings into the CLI and type `save`.',
+          see: 'The board restarts. Run `diff` to check your ports, modes and rates.',
         },
       ],
       sections: [
         {
-          heading: 'Updating a board from before December 2026',
+          heading: 'Board names and manufacturer IDs',
           paragraphs: [
-            `On a 30×30, the board name changes from \`OPENFC_LITE_RP2350B\` to \`${LITE_TARGET}\`, the name Betaflight uses. Delete the \`board_name\` and \`manufacturer_id\` lines from your saved \`diff all\` before you paste it, or \`save\` is refused and the board stays on defaults. On a 20×20 the name stays \`${MINI_TARGET}\`: paste as it is.`,
+            `The 30×30 download uses \`${LITE_TARGET}\` (\`ODRO\`). Older backups may show \`OPENFC_LITE_RP2350B\` (\`OPDR\`).`,
+            `The 20×20 download uses \`${MINI_TARGET}\` (\`OPDR\`). [Betaflight’s Mini configuration](https://github.com/betaflight/config/blob/master/configs/ODRO/OPENFC_LITE_MINI/config.h) uses \`OPENFC_LITE_MINI\` (\`ODRO\`).`,
           ],
         },
         {
@@ -275,7 +277,7 @@ const OPENFC: GuideFamily = {
         },
         {
           problem: 'I copied the file for the other size.',
-          fix: 'Both sizes use the same chip, so the board accepts either file and starts, but with the wrong pin layout. Run `version` in the CLI: if the board name does not match the board printed on yours, put it in bootloader mode with the BOOT button and copy the right file.',
+          fix: 'The two sizes use different pin layouts. Check the size printed on your board, then repeat steps 1 to 3 with the file for that size.',
         },
         {
           problem: 'The copy stopped halfway or the cable came out.',
@@ -306,7 +308,7 @@ const OPENFC: GuideFamily = {
         },
         {
           title: 'Check your settings',
-          text: 'Run `diff` in the CLI. If ports, modes or rates are back to defaults, paste your saved `diff all` and type `save` (on a 30×30, delete its `board_name` and `manufacturer_id` lines first).',
+          text: 'Run `diff` in the CLI. If ports, modes or rates are back to defaults, [restore your backup](/guides/flash-openfc/flash) using step 4.',
           see: '`diff` lists your settings.',
         },
       ],
@@ -316,8 +318,8 @@ const OPENFC: GuideFamily = {
           fix: 'Try another data cable and port. On Linux, add your user to the `dialout` group (`uucp` on Arch) and log in again.',
         },
         {
-          problem: 'The board name is not the board you have.',
-          fix: 'The file for the other size went on; the chip accepts both. Hold BOOT while plugging in USB, then copy the right file from the [firmware page](/guides/flash).',
+          problem: 'The board name differs from step 2.',
+          fix: 'Names can change between builds. [Check the names for your board size](/guides/flash-openfc/flash). If you installed the other size’s firmware, [download the file for your size](/guides/flash).',
         },
         {
           problem: 'The board keeps coming up as the RP2350 drive.',
@@ -436,7 +438,7 @@ const OPENESC: GuideFamily = {
       title: 'Change the settings of your OpenESC',
       description: `Change motor direction, beeps and other AM32 settings on an OpenESC with esc-configurator. Both sizes ship ${ESC_FIRMWARE}.`,
       intro: [
-        `Both OpenESC sizes ship with ${ESC_FIRMWARE} and there is no newer build for them yet, so there is no firmware to install. What you can change are its settings, such as motor direction.`,
+        'Use esc-configurator to change motor direction, beeps and other settings on each channel.',
       ],
       tools: ESC_TOOLS,
       callouts: [ESC_SAFETY, ESC_FIRMWARE_NOTE],
@@ -459,7 +461,7 @@ const OPENESC: GuideFamily = {
       troubleshooting: [
         {
           problem: 'esc-configurator offers a firmware update.',
-          fix: 'Do not flash it. Generic AM32 files are not built for this board.',
+          fix: ESC_UPDATE_NOTE,
         },
         {
           problem: 'The settings do not stick.',

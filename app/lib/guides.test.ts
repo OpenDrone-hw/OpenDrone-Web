@@ -86,11 +86,15 @@ test('internal links point at real routes', () => {
   }
 });
 
-test('the OpenFC guides name both board names of the published builds, and the old 30x30 name', () => {
+test('OpenFC backup guidance distinguishes the published builds from other builds for the same size', () => {
   const text = strings().join('\n');
   assert.equal(LITE_TARGET, 'OPENFC_LITE');
   assert.equal(MINI_TARGET, 'OPENFC_LITE_MINI_RP2350A');
-  for (const n of [LITE_TARGET, MINI_TARGET, 'OPENFC_LITE_RP2350B']) assert.match(text, new RegExp(n));
+  const install = findGuide('flash-openfc', 'flash')!.page;
+  const names = install.sections!.flatMap((s) => s.paragraphs ?? []).map(plainText);
+  assert.ok(names.some((s) => /30×30.*OPENFC_LITE\b.*ODRO.*OPENFC_LITE_RP2350B.*OPDR/.test(s)));
+  assert.ok(names.some((s) => /20×20.*OPENFC_LITE_MINI_RP2350A.*OPDR.*OPENFC_LITE_MINI\b.*ODRO/.test(s)));
+  assert.match(install.steps[3].text, /board name or manufacturer ID/);
   assert.match(text, new RegExp(FC_VERSION.replaceAll('.', '\\.')));
 });
 
@@ -128,10 +132,14 @@ test('ESC pages say both sizes run the same AM32 build and never call the 30x30 
   assert.ok(esc);
   const text = JSON.stringify(esc);
   assert.match(text, new RegExp(ESC_FIRMWARE));
-  assert.doesNotMatch(text, /coming after bench verification|not listed yet|coming soon/i);
+  assert.doesNotMatch(text, /coming after bench verification|not listed yet|coming soon|no newer build|latest firmware/i);
   const settings: GuidePage | undefined = esc.pages.find((p) => p.slug === 'flash');
   assert.ok(settings);
   assert.match(settings.title, /settings/i);
+  const update = settings.troubleshooting.find((t) => t.problem.includes('firmware update'));
+  assert.ok(update);
+  assert.doesNotMatch(update.fix, /https?:|\.hex\b|\.bin\b/i);
+  assert.ok(update.fix.includes(ESC_FIRMWARE));
 });
 
 test('ESC guides never tell a beginner to flash with our tool or a third-party file', () => {
@@ -149,6 +157,9 @@ test('FC guides: both sizes are published; no stale "not published", "later" or 
   const loc = findGuide('flash-openfc', 'flash');
   assert.ok(loc);
   assert.match(loc.page.intro.join(' '), /30×30 and the 20×20/);
+  const names = loc.page.sections?.flatMap((s) => s.paragraphs ?? []).join(' ');
+  assert.ok(names?.includes(`\`${LITE_TARGET}\``));
+  assert.ok(names?.includes(`\`${MINI_TARGET}\``));
 });
 
 test('HowTo JSON-LD is kept for the actionable FC pages', () => {

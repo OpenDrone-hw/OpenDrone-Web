@@ -24,6 +24,7 @@ import {
   type Am32Gates,
 } from './am32-layout.ts';
 import {Am32FinalVerifyError, classifyMcu, flashAm32, identifyEsc, parseAm32NameSlot, prepareAm32Image} from './am32.ts';
+import {foreignBoardNames} from './fc-download.ts';
 import {FIRMWARE_MANIFEST, PINNED, pinToRelease, type FirmwarePin} from './firmware-manifest.ts';
 import {ACK_TEXT, FOURWAY_CMD, FourWay, crc16Xmodem, decodeFourWay, encodeFourWay, parseDeviceInfo} from './fourway.ts';
 import {
@@ -216,11 +217,13 @@ describe('UF2 parse, family and range checks', () => {
     const files = readdirSync(realDir!).filter((n) => n.endsWith('.uf2'));
     assert.ok(files.length > 0);
     for (const f of files) {
-      const t = FLASHER_TARGETS.find((x) => f.includes(x.target))!;
+      const name = FIRMWARE_MANIFEST.find((r) => r.url?.endsWith(`/${f}`))?.source?.buildTarget
+        ?? FLASHER_TARGETS.find((t) => f.includes(t.target))?.target;
+      assert.ok(name, `Unknown board in ${f}`);
       const img = parseUf2(new Uint8Array(readFileSync(join(realDir!, f))), uf2Opts);
       assert.equal(img.start, 0x10000000, f);
-      assert.ok(imageContainsAscii(img, t.target), f);
-      for (const o of FLASHER_TARGETS) if (o !== t) assert.ok(!imageContainsAscii(img, o.target), f);
+      assert.ok(imageContainsAscii(img, name), f);
+      assert.deepEqual(foreignBoardNames((n) => imageContainsAscii(img, n), name), [], f);
     }
   });
 });
