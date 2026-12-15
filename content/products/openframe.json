@@ -113,7 +113,20 @@
       "item": "Guide"
     }
   ],
-  "downloads": [],
+  "downloads": [
+    {
+      "kind": "step",
+      "label": "STEP models, one per part · 5\" Freestyle",
+      "href": "https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/releases/rev2.3/step",
+      "note": "OpenFrame-5F rev2.3"
+    },
+    {
+      "kind": "step",
+      "label": "STEP models, one per part · 3\" Freestyle",
+      "href": "https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/releases/rev2.3/step",
+      "note": "OpenFrame-3F rev2.3"
+    }
+  ],
   "specs": [
     [
       "Wheelbase",

@@ -12,22 +12,20 @@
  *   node scripts/sync-downloads.mjs --check   print what would be written, exit 1 on drift
  *   node scripts/sync-downloads.mjs --write   apply
  *
- * PREPARED, NOT SWITCHED ON (maintainer, 2026-08-15): the downloads chapter stays
- * empty on every product for now, so nobody runs --write yet. The mapping and
- * the naming convention below are the contract to release against in the
- * meantime; the day the chapter is wanted, run --write and open the PR.
- *
  * Asset kinds are read off the file name, and only these shapes are known:
  *
  *   *schematic*.pdf   -> schematic
  *   *.step / *.stp    -> step
  *   *bom*.csv         -> bom
  *   *manual*.pdf      -> manual
- *   *.zip             -> gerber   (the JLCPCB fab set: gerbers, BOM, CPL)
  *
- * Anything else is skipped and reported, never guessed. Release step 8 in
+ * Anything else is skipped and reported, never guessed. Fab sets (*.zip) are
+ * skipped on purpose: production files live in a private repository, so an
+ * older public fab zip is not what ships. Release step 8 in
  * OpenDrone-Scripts/README.md names the assets so they match:
- * <Repo>-<rev>-fab.zip, <Repo>-<rev>.step, <Repo>-<rev>-schematic.pdf.
+ * <Repo>-<rev>.step, <Repo>-<rev>-schematic.pdf.
+ *
+ * A variant with `"downloads": false` in the config (not sold) is skipped.
  *
  * Only entries this script wrote (marked `"synced": true`) are replaced; a
  * hand-written download entry survives every run.
@@ -60,7 +58,6 @@ function kindOf(name) {
   if (/\.(step|stp)$/.test(n)) return 'step';
   if (/bom.*\.csv$/.test(n)) return 'bom';
   if (/manual.*\.pdf$/.test(n)) return 'manual';
-  if (/\.zip$/.test(n)) return 'gerber';
   return null;
 }
 
@@ -69,7 +66,6 @@ const LABEL = {
   step: 'STEP model',
   bom: 'BOM (CSV)',
   manual: 'Manual (PDF)',
-  gerber: 'JLCPCB fab set (gerbers, BOM, CPL)',
 };
 
 function humanSize(bytes) {
@@ -94,6 +90,7 @@ for (const product of cfg.products) {
   const generated = [];
   const skipped = [];
   for (const v of product.variants) {
+    if (v.downloads === false) continue;
     let rel;
     try {
       rel = latestRelease(v.repo);
@@ -121,7 +118,7 @@ for (const product of cfg.products) {
   const next = [...kept, ...generated];
   const before = JSON.stringify(data.downloads ?? []);
   const after = JSON.stringify(next);
-  for (const s of skipped) console.warn(`  unknown asset shape, not mirrored: ${s}`);
+  for (const s of skipped) console.warn(`  not mirrored: ${s}`);
   if (before === after) {
     console.log(`${product.handle}: in sync`);
     continue;

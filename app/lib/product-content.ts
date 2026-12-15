@@ -590,8 +590,7 @@ export const PLUG_PIN_KINDS: readonly PlugPinKind[] = ['power', 'ground', 'signa
  * - The stack BXGY discounts the ESC itself when the FC joins the cart.
  * - Launching with 20x20 and 30x30. Pro (higher-current) variants land later
  *   as further values on the same "Model" axis.
- * - Download cards stay omitted until their corresponding release artifacts
- *   exist. KiCanvas and the GitHub link remain the current design sources.
+ * - Downloads mirror the latest GitHub release assets (scripts/sync-downloads.mjs).
  *
  * openfc-lite
  * - The shipping cost-down flight controller: one design, two mount sizes
@@ -608,24 +607,25 @@ export const PLUG_PIN_KINDS: readonly PlugPinKind[] = ['power', 'ground', 'signa
  *   rev2 build used, which is why the KiCad value, and so the teardown
  *   viewer, still reads LSM6DSV16X on the 30x30.
  * - The stack BXGY discounts the added ESC, not this FC and not the pair.
- * - Download cards stay omitted until their corresponding repository release
- *   artifacts exist.
+ * - Downloads mirror the latest GitHub release assets (scripts/sync-downloads.mjs).
  *
  * openrx
  * - Base `teardown.pins` match the Lite tier; every variant overrides them.
  *   The Wi-Fi antenna and the ELRS link antenna are SEPARATE: AE1 is on the
  *   /WIFI net to the ESP32-C3, the link path is AE2 or U.FL.
- * - Downloads point only at artifacts the repository currently publishes.
+ * - Downloads mirror the latest GitHub release assets (scripts/sync-downloads.mjs);
+ *   Lite and Gemini are not sold and get none.
  * - Specs come from the four OpenRX board repos (KiCad boards, release BOMs
  *   and firmware target JSON): bands rather than radio part
  *   numbers, no flash targets.
  *
  * openframe
- * - Frame content is a planned-product fallback. It does not claim a public
- *   CAD source. Material and thicknesses follow the OpenFrame repo's
+ * - Material and thicknesses follow the OpenFrame repo's
  *   docs/DESIGN.md; the weights are placeholders.
  * - OpenFrame-3F and OpenFrame-5F are public. Each size carries its own
  *   variant `repoUrl`; the product-level `repoUrl` is the 5 inch repository.
+ * - Downloads are hand-written: the frames have no release asset for the
+ *   current revision, so each links the per-part STEP folder on main.
  *
  * openmotor
  * - Not open hardware (`editorial: false`). The motors are the 1604 at KV2850

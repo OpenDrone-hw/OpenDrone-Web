@@ -129,7 +129,40 @@
       "item": "Heat-shrink sleeves, clear"
     }
   ],
-  "downloads": [],
+  "downloads": [
+    {
+      "kind": "schematic",
+      "label": "Schematic (PDF) · Lite-UFL",
+      "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.1/OpenRX-Lite-UFL-rev2.1-schematic.pdf",
+      "note": "OpenRX-Lite-UFL rev2.1",
+      "size": "176 KB",
+      "synced": true
+    },
+    {
+      "kind": "step",
+      "label": "STEP model · Lite-UFL",
+      "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.1/OpenRX-Lite-UFL-rev2.1.step",
+      "note": "OpenRX-Lite-UFL rev2.1",
+      "size": "11.6 MB",
+      "synced": true
+    },
+    {
+      "kind": "schematic",
+      "label": "Schematic (PDF) · Mono",
+      "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.1/OpenRX-Mono-rev2.1-schematic.pdf",
+      "note": "OpenRX-Mono rev2.1",
+      "size": "210 KB",
+      "synced": true
+    },
+    {
+      "kind": "step",
+      "label": "STEP model · Mono",
+      "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.1/OpenRX-Mono-rev2.1.step",
+      "note": "OpenRX-Mono rev2.1",
+      "size": "16.7 MB",
+      "synced": true
+    }
+  ],
   "specs": [
     [
       "Band",

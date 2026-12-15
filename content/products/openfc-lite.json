@@ -237,7 +237,40 @@
       "item": "JST-SH 1.0 mm 8-pin FC-to-ESC cable"
     }
   ],
-  "downloads": [],
+  "downloads": [
+    {
+      "kind": "schematic",
+      "label": "Schematic (PDF) · 30×30",
+      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.3/OpenFC-Lite-rev3.3-schematic.pdf",
+      "note": "OpenFC-Lite rev3.3",
+      "size": "576 KB",
+      "synced": true
+    },
+    {
+      "kind": "step",
+      "label": "STEP model · 30×30",
+      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.3/OpenFC-Lite-rev3.3.step",
+      "note": "OpenFC-Lite rev3.3",
+      "size": "26.7 MB",
+      "synced": true
+    },
+    {
+      "kind": "schematic",
+      "label": "Schematic (PDF) · 20×20",
+      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.3/OpenFC-Lite-Mini-rev3.3-schematic.pdf",
+      "note": "OpenFC-Lite-Mini rev3.3",
+      "size": "512 KB",
+      "synced": true
+    },
+    {
+      "kind": "step",
+      "label": "STEP model · 20×20",
+      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.3/OpenFC-Lite-Mini-rev3.3.step",
+      "note": "OpenFC-Lite-Mini rev3.3",
+      "size": "5.7 MB",
+      "synced": true
+    }
+  ],
   "specsNote": "* Also runs on 2S; the 10 V VTX output then follows the battery voltage instead of holding 10 V.",
   "specs": [
     [
