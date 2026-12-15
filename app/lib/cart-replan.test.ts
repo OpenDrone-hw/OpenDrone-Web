@@ -97,7 +97,9 @@ describe('createCatalogClient: fresh writes the memo, recent reuses it', () => {
     const src = readFileSync(new URL('./catalog-client.ts', import.meta.url), 'utf8');
     assert.match(src, /const fresh = catalogReader\(env, request, dealer, \(market = 'default'\) => readAndRemember\(market, \(\) => read\(market\)\)\);/);
     assert.match(src, /const recent = catalogReader\(env, request, dealer, \(market = 'default'\) => recentCatalog\(market, REPLAN_REUSE_MS, \(\) => read\(market\)\)\);/);
-    assert.match(src, /return \{\.\.\.cached, fresh, recent\};/);
+    assert.match(src, /return \{\.\.\.cached, fresh, recent, live\};/);
+    // live is the page memo with the one-minute counts (no page window).
+    assert.match(src, /const live = catalogReader\(env, request, dealer, memo, waitUntil, timing\);/);
     assert.doesNotMatch(src, /from '\.\/cart-replan\.ts'/);
   });
 });

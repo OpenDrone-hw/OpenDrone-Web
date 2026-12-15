@@ -29,10 +29,11 @@ import {
   parseCampaignConfig,
   type Region,
 } from './preorder-campaign.ts';
-import {paidUnitRuns} from './shopify-orders.ts';
+import {PAGE_COUNTS_MAX_MS, paidUnitRuns} from './shopify-orders.ts';
 import {isInternationalQuote, isUsQuote, shipCountryForRequest, shippingQuote} from './shipping-rates.ts';
 import {withInternationalPrices} from './international-prices.ts';
 import {usSalesRate, withMarketPrices} from './us-sales.ts';
+import type {Timings} from './server-timing.ts';
 import preorders from '../../content/preorders.json';
 
 export const CAMPAIGN = parseCampaignConfig(preorders);
@@ -57,7 +58,10 @@ export type CatalogReader = {
  *  must judge prices and batches on the live catalog. */
 /** `recent` reuses a Shopify read no older than REPLAN_REUSE_MS (the cart
  *  loader right after a Ship to switch, cart-replan.ts), else reads fresh. */
-export type CatalogClient = CatalogReader & {fresh: CatalogReader; recent: CatalogReader};
+/** The page reader (the client itself) may show paid counts up to
+ *  PAGE_COUNTS_MAX_MS old; `live` is the same cached catalog with the
+ *  one-minute counts, for machine feeds and the campaign health check. */
+export type CatalogClient = CatalogReader & {fresh: CatalogReader; recent: CatalogReader; live: CatalogReader};
 
 /** The allocation region for a destination with consumer checkout. */
 export function buyerRegion(request: Request | undefined, env: Pick<Env, 'PUBLIC_US_SALES'>): Region {
@@ -72,11 +76,14 @@ async function withCampaign(
   region: Region,
   dealer = false,
   waitUntil?: (p: Promise<unknown>) => void,
+  timing?: Timings,
+  countsMaxAgeMs?: number,
 ): Promise<Catalog> {
   // A closed store has no campaign preorder variant and never calls the
   // Admin API. Its campaign SKUs still never show a compare-at price.
   if (!needsCampaignCounts(catalog, CAMPAIGN, region)) return {...catalog, campaign_skus: campaignSkus(CAMPAIGN)};
-  const units = await paidUnitRuns(env, CAMPAIGN.countFrom, CAMPAIGN_SKUS, fetch, Date.now, CAMPAIGN, waitUntil).catch(
+  const counts = paidUnitRuns(env, CAMPAIGN.countFrom, CAMPAIGN_SKUS, fetch, Date.now, CAMPAIGN, waitUntil, countsMaxAgeMs);
+  const units = await (timing ? timing.time('paid', counts) : counts).catch(
     (error: unknown) => {
       console.error(
         '[preorders] paid counts unavailable, closing campaign SKUs',
@@ -127,30 +134,45 @@ export function createCatalogClient({
   request,
   dealer = false,
   waitUntil,
+  timing,
 }: {
   env: Env;
   request?: Request;
   dealer?: boolean;
   waitUntil?: (p: Promise<unknown>) => void;
+  timing?: Timings;
 }): CatalogClient {
   if (appCommerceEnabled(env)) return appCatalogClient(env);
-  const cached = catalogReader(env, request, dealer, (market = 'default') =>
-    memoCatalog(
-      market,
-      () => (market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market)),
-      Date.now,
-      waitUntil,
-      catalogPersist,
-    ),
-    waitUntil,
-  );
+  const shopify = (market: string) => (market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market));
+  const memo = async (market = 'default') => {
+    if (!timing) return memoCatalog(market, () => shopify(market), Date.now, waitUntil, catalogPersist);
+    // `shopify` only for a read this request waited on: a refresh behind the
+    // response is still running when the memo answers, so it is not counted.
+    let read: {start: number; end?: number} | undefined;
+    const load = () => {
+      const start = performance.now();
+      read = {start};
+      return shopify(market).finally(() => {
+        if (read) read.end = performance.now();
+      });
+    };
+    try {
+      return await timing.time('catalog', () => memoCatalog(market, load, Date.now, waitUntil, catalogPersist));
+    } finally {
+      if (read?.end !== undefined) timing.record('shopify', read.end - read.start);
+    }
+  };
+  // Pages may show paid counts up to PAGE_COUNTS_MAX_MS old, refreshed behind the response; live, fresh and
+  // recent use the one-minute counts.
+  const cached = catalogReader(env, request, dealer, memo, waitUntil, timing, PAGE_COUNTS_MAX_MS);
+  const live = catalogReader(env, request, dealer, memo, waitUntil, timing);
   const read = (market = 'default') =>
     market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market);
   // A fresh read is kept in the memo too, so the cart loader right after a
   // Ship to switch can reuse it (`recent`).
   const fresh = catalogReader(env, request, dealer, (market = 'default') => readAndRemember(market, () => read(market)));
   const recent = catalogReader(env, request, dealer, (market = 'default') => recentCatalog(market, REPLAN_REUSE_MS, () => read(market)));
-  return {...cached, fresh, recent};
+  return {...cached, fresh, recent, live};
 }
 
 function catalogReader(
@@ -159,10 +181,12 @@ function catalogReader(
   dealer: boolean,
   load: (market?: string) => Promise<Catalog>,
   waitUntil?: (p: Promise<unknown>) => void,
+  timing?: Timings,
+  countsMaxAgeMs?: number,
 ): CatalogReader {
   const region = buyerRegion(request, env);
   const country = request ? shipCountryForRequest(request) ?? undefined : undefined;
-  const get = async () => withCampaign(env, await load('default'), 'EU', false, waitUntil);
+  const get = async () => withCampaign(env, await load('default'), 'EU', false, waitUntil, timing, countsMaxAgeMs);
   // A wholesale buyer (`dealer`) outside the EU and the US buys from Belgian
   // stock too, on every surface that plans for a region: the cart page, the
   // add, the Ship to switch and checkout, not only the express Buy now.
@@ -179,7 +203,7 @@ function catalogReader(
         return null;
       }),
     ]);
-    const campaign = await withCampaign(env, catalog, target, exportStock && target !== 'US', waitUntil);
+    const campaign = await withCampaign(env, catalog, target, exportStock && target !== 'US', waitUntil, timing, countsMaxAgeMs);
     return target === 'US' ? withMarketPrices(campaign, market, CAMPAIGN) : withInternationalPrices(campaign, market);
   };
   // The Buy now lane only where the visitor's region has it (region.ts

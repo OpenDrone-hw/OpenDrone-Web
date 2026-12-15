@@ -105,7 +105,7 @@ async function campaignStatus(context: Route.LoaderArgs['context']) {
   const availability = new Map<string, string>();
   let countsVerified: boolean | null = null;
   try {
-    const catalog = await context.catalog.get();
+    const catalog = await context.catalog.live.get();
     countsVerified = catalog.campaign_counts === undefined ? null : catalog.campaign_counts === 'verified';
     for (const product of catalog.products) {
       for (const variant of product.variants) {

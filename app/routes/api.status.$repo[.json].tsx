@@ -105,7 +105,7 @@ export async function loader({params, context}: Route.LoaderArgs) {
   const item = ROADMAP.find((r) => r.link === link || r.repo === repo);
   let status: ProductStatus | undefined;
   if (item?.link) {
-    const flags = await fetchStatusFlags(token).catch(
+    const flags = await fetchStatusFlags(token, context.waitUntil).catch(
       () => ({}) as Record<string, ProductStatus>,
     );
     status = flags[link] ?? item.status;

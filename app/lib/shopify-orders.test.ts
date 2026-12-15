@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {afterEach, describe, it} from 'node:test';
 import {campaignState, parseCampaignConfig, type UnitRuns} from './preorder-campaign.ts';
-import {LINE_ITEMS_PAGE, ORDERS_PAGE_SIZE, PAID_ORDERS_QUERY, fetchPaidUnitRuns, fetchPaidUnits, paidUnitRuns, paidUnits, resetPaidUnitsMemo} from './shopify-orders.ts';
+import {LINE_ITEMS_PAGE, ORDERS_PAGE_SIZE, PAID_ORDERS_QUERY, fetchPaidUnitRuns, fetchPaidUnits, PAGE_COUNTS_MAX_MS, paidUnitRuns, paidUnits, resetPaidUnitsMemo} from './shopify-orders.ts';
 
 afterEach(resetPaidUnitsMemo);
 
@@ -199,6 +199,54 @@ describe('paidUnitRuns refresh-ahead', () => {
     await Promise.all(pending);
     assert.equal(calls, 2);
     assert.notDeepEqual(await paidUnitRuns(ENV, '2026-09-21', SKUS, good, now, undefined, waitUntil), first);
+  });
+  it('lets a page show counts up to its window while the cart still reads after a minute', async () => {
+    let clock = 0;
+    const now = () => clock;
+    let calls = 0;
+    const good = async () => { calls += 1; return page([{displayFinancialStatus: 'PAID', lines: [['OPENESC-2020', calls]]}]); };
+    const pending: Promise<unknown>[] = [];
+    const waitUntil = (p: Promise<unknown>) => void pending.push(p);
+    const first = await paidUnitRuns(ENV, '2026-09-21', SKUS, good, now);
+    clock = 10 * 60_000;
+    assert.deepEqual(await paidUnitRuns(ENV, '2026-09-21', SKUS, good, now, undefined, waitUntil, PAGE_COUNTS_MAX_MS), first);
+    assert.equal(pending.length, 1, 'answered with the kept counts, refreshed behind the response');
+    await Promise.all(pending);
+    assert.equal(calls, 2);
+    clock = 10 * 60_000 + 61_000;
+    await paidUnitRuns(ENV, '2026-09-21', SKUS, good, now);
+    assert.equal(calls, 3, 'the cart read counts over a minute old again');
+  });
+  it('a page takes the location copy when it is newer than the isolate copy', async () => {
+    const kept = new Map<string, string>();
+    const realCaches = (globalThis as {caches?: unknown}).caches;
+    (globalThis as {caches?: unknown}).caches = {default: {
+      async match(req: Request) { const b = kept.get(req.url); return b === undefined ? undefined : new Response(b); },
+      async put(req: Request, res: Response) { kept.set(req.url, await res.text()); },
+    }};
+    try {
+      let clock = 0;
+      const now = () => clock;
+      const units = (n: number) => async () => page([{displayFinancialStatus: 'PAID', lines: [['OPENESC-2020', n]]}]);
+      // Another isolate (or the cron) put 7 units in the location copy at 2 min.
+      clock = 2 * 60_000;
+      await paidUnitRuns(ENV, '2026-09-21', SKUS, units(7), now);
+      const newer = new Map(kept);
+      // This isolate read 1 unit at 0 min.
+      resetPaidUnitsMemo();
+      kept.clear();
+      clock = 0;
+      assert.equal((await paidUnitRuns(ENV, '2026-09-21', SKUS, units(1), now))['OPENESC-2020']?.[0]?.units, 1);
+      for (const [k, v] of newer) kept.set(k, v);
+      clock = 3 * 60_000;
+      const pending: Promise<unknown>[] = [];
+      const runs = await paidUnitRuns(ENV, '2026-09-21', SKUS, units(9), now, undefined, (p) => void pending.push(p), PAGE_COUNTS_MAX_MS);
+      await Promise.all(pending);
+      assert.equal(runs['OPENESC-2020']?.[0]?.units, 7, 'the newer location copy, not the isolate copy (1) or a read the page waited on (9)');
+      assert.equal(pending.length, 1, 'the newer counts are refreshed behind the response');
+    } finally {
+      (globalThis as {caches?: unknown}).caches = realCaches;
+    }
   });
   it('does not refresh without a waitUntil', async () => {
     let clock = 0;

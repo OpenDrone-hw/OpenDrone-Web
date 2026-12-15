@@ -8,6 +8,7 @@ import {handleAppMedia} from '~/lib/commerce/app-media';
 import {handleVideoLink} from '~/lib/commerce/video-links';
 import {warmPaidCounts} from '~/lib/catalog-client';
 import {createAppLoadContext} from '~/lib/context';
+import {createTimings, loaderTimingName} from '~/lib/server-timing';
 import {httpsRedirect} from '~/lib/https-redirect';
 import {handleStagingFirmware} from '~/lib/flasher/staging-serve';
 import {stagingChallenge, stagingCredentialsOk} from '~/lib/staging-auth';
@@ -79,7 +80,21 @@ const RETIRED_SUPPORT_API =
  * entry: the Cloudflare Vite plugin runs it in dev and builds it to
  * dist/server/index.js, which wrangler.production.toml deploys.
  */
-const handleRequest = createRequestHandler(serverBuild, process.env.NODE_ENV);
+const handleRequest = createRequestHandler(timedLoaders(serverBuild), process.env.NODE_ENV);
+
+/** The server build with every route loader timed into the request's Server-Timing (app/lib/server-timing.ts). */
+function timedLoaders(build: typeof serverBuild): typeof serverBuild {
+  const routes = Object.fromEntries(
+    Object.entries(build.routes).map(([id, route]) => {
+      const loader = route?.module.loader;
+      if (!route || !loader) return [id, route];
+      const name = loaderTimingName(id);
+      const timed: typeof loader = (args) => args.context.timing.time(name, () => loader(args));
+      return [id, {...route, module: {...route.module, loader: timed}}];
+    }),
+  );
+  return {...build, routes};
+}
 
 async function handleFetch(
   request: Request,
@@ -142,12 +157,22 @@ async function handleFetch(
     const countryLink = countryLinkRedirect(request);
     if (countryLink) return countryLink;
 
+    const timing = createTimings();
+    const started = performance.now();
     const context = await createAppLoadContext(
       request,
       withStorefrontBuyerIp(env, request),
       executionContext,
+      timing,
     );
     let response = await handleRequest(request, context);
+    const serverTiming = [timing.header(), `total;dur=${(performance.now() - started).toFixed(1)}`].filter(Boolean).join(', ');
+    try {
+      response.headers.append('Server-Timing', serverTiming);
+    } catch {
+      response = new Response(response.body, response);
+      response.headers.append('Server-Timing', serverTiming);
+    }
 
     if (context.session.isPending) {
       response.headers.append('Set-Cookie', await context.session.commit());

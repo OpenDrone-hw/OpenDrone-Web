@@ -37,7 +37,7 @@ export async function loader({context, request}: Route.LoaderArgs) {
       undefined,
       context.waitUntil,
     ),
-    context.catalog.forBuyer(),
+    context.catalog.live.forBuyer(),
   ]);
 
   const products = toCards(catalog)
