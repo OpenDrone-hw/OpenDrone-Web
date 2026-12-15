@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {describe, it} from 'node:test';
-import {bySku, catalogHasPreorders, toCards, withoutBuyNow, type Catalog} from './catalog.ts';
+import {bySku, catalogHasPreorders, toRootCards, withoutBuyNow, type Catalog} from './catalog.ts';
 import {applyCampaign, parseCampaignConfig, type CampaignConfig} from './preorder-campaign.ts';
 import {mapShopifyCatalog} from './shopify-storefront.ts';
 import {choiceCatalogData, CHOICE_IDS, CHOICE_POLICY} from './batch-choice-fixture.ts';
@@ -74,16 +74,16 @@ describe('batch model: the ordinary shop names no batch', () => {
 
 describe('availability bar follows the offers the buyer can see', () => {
   it('checks both offers on one board and scopes the line to the product page', () => {
-    const cards = toCards(live());
+    const cards = toRootCards(live());
     assert.equal(barOffers(cards), 'mixed');
     assert.equal(barOffers(cards, 'openfc-lite'), 'mixed');
     assert.equal(barOffers(cards, 'openmotor'), 'preorder');
-    assert.equal(barOffers(toCards(withoutBuyNow(live()))), 'preorder');
+    assert.equal(barOffers(toRootCards(withoutBuyNow(live()))), 'preorder');
     assert.equal(barOffers(cards, 'unknown'), null);
   });
 
   it('never promotes an unavailable variant or an empty catalog', () => {
-    const board = toCards(live()).find((p) => p.handle === 'openfc-lite')!;
+    const board = toRootCards(live()).find((p) => p.handle === 'openfc-lite')!;
     for (const variant of board.variants.nodes) variant.preorderOffer = null;
     assert.equal(barOffers([board]), 'stock');
     board.variants.nodes[0].availableForSale = false;
@@ -130,7 +130,7 @@ describe('batch model: failures read as what they are', () => {
     const root = fs.readFileSync(new URL('../root.tsx', import.meta.url), 'utf8');
     assert.match(root, /request\.method !== 'GET' \|\| !onMarkets\(new URL\(request\.url\)\) \|\| error instanceof Response\) throw error/);
     assert.match(root, /onMarkets\(currentUrl\) !== onMarkets\(nextUrl\)\) return true/);
-    assert.match(root, /familyProducts: catalog \? toCards\(catalog\) : \[\]/);
+    assert.match(root, /familyProducts: catalog \? toRootCards\(catalog\) : \[\]/);
   });
 });
 
