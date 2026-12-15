@@ -1,7 +1,7 @@
 import {Form, Link, useFetcher, useNavigation} from 'react-router';
 import {useEffect, useRef, useState} from 'react';
 import {formatMoney, vatLabel} from '~/lib/commerce/app-api';
-import {orderBreakdown, orderStatus, type Account, type AccountAddress, type AccountOrder} from '~/lib/commerce/app-account';
+import {invoiceHref, orderBreakdown, orderStatus, type Account, type AccountAddress, type AccountOrder} from '~/lib/commerce/app-account';
 
 const REGION = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['en'], {type: 'region'}) : null;
 const countryName = (c: string) => REGION?.of(c) ?? c;
@@ -65,12 +65,21 @@ function OrderCard({o}: {o: AccountOrder}) {
       </div>
       <div className="acct-actions acct-order-actions">
         {o.invoice ? (
-          <a className="acct-btn" href={`/account/invoices/${encodeURIComponent(o.number)}`} target="_blank" rel="noreferrer">
+          <a className="acct-btn acct-btn-link" href={invoiceHref(o) ?? undefined} target="_blank" rel="noreferrer">
             Invoice {o.invoice.number}
           </a>
         ) : null}
         <ReorderButton o={o} />
       </div>
+      {o.credit_notes?.length ? (
+        <div className="acct-actions acct-order-actions">
+          {o.credit_notes.map((c) => (
+            <a key={c.number} className="acct-btn acct-btn-link" href={`/account/invoices/${encodeURIComponent(c.number)}`} target="_blank" rel="noreferrer">
+              Credit note {c.number}
+            </a>
+          ))}
+        </div>
+      ) : null}
     </article>
   );
 }

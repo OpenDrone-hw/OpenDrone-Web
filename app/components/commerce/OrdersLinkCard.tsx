@@ -19,7 +19,7 @@ export function OrdersLinkCard({signedIn}: {signedIn: boolean}) {
         <p className="co-quiet" role="status">Check your inbox: we sent a code and a link to the email address of this order. Use either to open your orders.</p>
       ) : (
         <>
-          <p className="co-quiet">Follow this order, see its tracking and invoice, and order again. No password: we mail a code to the email address of this order.</p>
+          <p className="co-quiet">Follow this order and its tracking, download its invoice once it is issued, and order again. No password: we mail a code to the email address of this order.</p>
           {f.data && !f.data.sent ? <p role="alert" className="app-shop-problem">We could not send the mail. Try again in a minute.</p> : null}
           <f.Form method="post">
             <input type="hidden" name="intent" value="create_account" />
