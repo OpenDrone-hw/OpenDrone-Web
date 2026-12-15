@@ -107,12 +107,16 @@ function fill(template: string, vars: Record<string, string>): string {
 /**
  * The suggested part's product page with its size selected, in the format
  * of `variantLink` (shopify-cart-action.ts, not imported: that module is
- * server-side): `/products/openfc-lite?Model=30%C3%9730`. A part whose name
+ * server-side): `/products/openfc-lite?Model=30%C3%9730`, or
+ * `/products/openmotor?Model=2306&Cells=4S` for a motor. A part whose name
  * names no size links to the bare product page.
  */
 function partLink(part: CompatPart): string {
   const size = /(\d+×\d+)$/.exec(part.name)?.[1];
-  const query = size ? `?${new URLSearchParams([['Model', size]]).toString()}` : '';
+  // Motors name their stator and winding: "OpenMotor 2306 4S".
+  const motor = part.kind === 'motor' ? /(\d{4}) (\dS)$/.exec(part.name) : null;
+  const params = motor ? [['Model', motor[1]], ['Cells', motor[2]]] : size ? [['Model', size]] : [];
+  const query = params.length ? `?${new URLSearchParams(params).toString()}` : '';
   return `/products/${encodeURIComponent(part.handle)}${query}`;
 }
 

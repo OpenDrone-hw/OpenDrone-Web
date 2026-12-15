@@ -423,6 +423,8 @@ export default function ProductsIndex() {
             }
           }
           const sv = variantFor(p, options);
+          // A winding the catalog does not sell gets no card of its own.
+          if (options.has(content?.secondAxis ?? '') && !sv) continue;
           const paused = Boolean(tier.paused);
           // The card shows the offer its cart button sells: an in-stock board
           // at its in-stock price; the cart moves it to the pre-order when the

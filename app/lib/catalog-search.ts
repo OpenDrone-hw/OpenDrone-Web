@@ -49,7 +49,7 @@ export function translate(term: string): string {
  */
 export function termWords(term: string): string[] {
   return sizes(translate(normalise(term)))
-    .replace(/\bkv(?=\d)/g, 'kv ')
+    .replace(/\bkv\s*(\d+)\b/g, '$1kv')
     .replace(/\b(?:868|915|900)\s*(?:mhz)?\b/g, 'sub-ghz')
     .split(/\s+/)
     .filter(Boolean);

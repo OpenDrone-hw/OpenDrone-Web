@@ -214,6 +214,11 @@ describe('explainConflicts', () => {
     assert.match(alert.note, /still check out/);
   });
 
+  it('links a motor swap to the matching size and winding', () => {
+    const [i] = cartCompatAlert(['OPENMOTOR-1604-4S', 'OPENFRAME-5'], 'BE', 'en').issues;
+    assert.deepEqual(i.link, {href: '/products/openmotor?Model=2306&Cells=4S', label: 'See the OpenMotor 2306 4S'});
+  });
+
   it('names a swap, or falls back to the rule fix when none is known', () => {
     const swap = explainConflicts(findConflicts(['TEST-BAT-4S-XT60', 'OPENESC-2020'], 'BE', WITH_BATTERIES), 'en', WITH_BATTERIES).issues[0];
     assert.equal(swap.problem, 'This battery has an XT60 plug, but the OpenESC 20×20 comes with an XT30 lead.');
