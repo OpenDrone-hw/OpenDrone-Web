@@ -58,7 +58,10 @@ export type CatalogReader = {
  *  must judge prices and batches on the live catalog. */
 /** `recent` reuses a Shopify read no older than REPLAN_REUSE_MS (the cart
  *  loader right after a Ship to switch, cart-replan.ts), else reads fresh. */
-export type CatalogClient = CatalogReader & {fresh: CatalogReader; recent: CatalogReader};
+/** The page reader (the client itself) may show paid counts up to
+ *  PAGE_COUNTS_MAX_MS old; `live` is the same cached catalog with the
+ *  one-minute counts, for machine feeds and the campaign health check. */
+export type CatalogClient = CatalogReader & {fresh: CatalogReader; recent: CatalogReader; live: CatalogReader};
 
 /** The allocation region for a destination with consumer checkout. */
 export function buyerRegion(request: Request | undefined, env: Pick<Env, 'PUBLIC_US_SALES'>): Region {
@@ -141,24 +144,33 @@ export function createCatalogClient({
 }): CatalogClient {
   if (appCommerceEnabled(env)) return appCatalogClient(env);
   const shopify = (market: string) => (market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market));
-  const timed = <T,>(name: string, work: () => Promise<T>) => (timing ? timing.time(name, work) : work());
-  const cached = catalogReader(env, request, dealer, (market = 'default') =>
-    timed('catalog', () =>
-      memoCatalog(market, () => timed('shopify', () => shopify(market)), Date.now, waitUntil, catalogPersist),
-    ),
-    waitUntil,
-    timing,
-    // Pages may show paid counts up to PAGE_COUNTS_MAX_MS old, refreshed behind the response; fresh and recent
-    // (cart, checkout) use the one-minute counts.
-    PAGE_COUNTS_MAX_MS,
-  );
+  const memo = async (market = 'default') => {
+    if (!timing) return memoCatalog(market, () => shopify(market), Date.now, waitUntil, catalogPersist);
+    // `shopify` only for a read this request waited on: a refresh behind the
+    // response is still running when the memo answers, so it is not counted.
+    let read: {start: number; end?: number} | undefined;
+    const load = () => {
+      const start = performance.now();
+      read = {start};
+      return shopify(market).finally(() => {
+        if (read) read.end = performance.now();
+      });
+    };
+    const catalog = await timing.time('catalog', () => memoCatalog(market, load, Date.now, waitUntil, catalogPersist));
+    if (read?.end !== undefined) timing.record('shopify', read.end - read.start);
+    return catalog;
+  };
+  // Pages may show paid counts up to PAGE_COUNTS_MAX_MS old, refreshed behind the response; live, fresh and
+  // recent use the one-minute counts.
+  const cached = catalogReader(env, request, dealer, memo, waitUntil, timing, PAGE_COUNTS_MAX_MS);
+  const live = catalogReader(env, request, dealer, memo, waitUntil, timing);
   const read = (market = 'default') =>
     market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market);
   // A fresh read is kept in the memo too, so the cart loader right after a
   // Ship to switch can reuse it (`recent`).
   const fresh = catalogReader(env, request, dealer, (market = 'default') => readAndRemember(market, () => read(market)));
   const recent = catalogReader(env, request, dealer, (market = 'default') => recentCatalog(market, REPLAN_REUSE_MS, () => read(market)));
-  return {...cached, fresh, recent};
+  return {...cached, fresh, recent, live};
 }
 
 function catalogReader(

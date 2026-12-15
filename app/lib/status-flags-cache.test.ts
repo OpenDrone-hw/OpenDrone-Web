@@ -21,12 +21,13 @@ function locationCache() {
   return kept;
 }
 
-function github(failRepo?: string) {
+function github(failRepo?: string, untagged?: string) {
   let calls = 0;
   globalThis.fetch = (async (input: string | URL | Request) => {
     calls += 1;
     const url = String(input);
     if (failRepo && url.includes(`/${failRepo}/`)) return new Response('', {status: 502});
+    if (untagged && url.includes(`/${untagged}/`)) return Response.json({names: ['drone']});
     return Response.json({names: ['status-beta']});
   }) as typeof fetch;
   return () => calls;
@@ -56,5 +57,24 @@ describe('status flags location cache', () => {
     const flags = await fetchStatusFlags();
     assert.ok(Object.keys(flags).length > 0, 'the other repos still answered');
     assert.equal(kept.size, 0);
+  });
+
+  it('does not share a fan-out where a repo carries no status topic', async () => {
+    const kept = locationCache();
+    github(undefined, 'OpenESC-20x20');
+    await fetchStatusFlags();
+    assert.equal(kept.size, 0);
+  });
+
+  it('answers before a slow location write finishes', async () => {
+    (globalThis as {caches?: unknown}).caches = {default: {
+      match: async () => undefined,
+      put: () => new Promise(() => {}),
+    }};
+    github();
+    const later: Promise<unknown>[] = [];
+    const flags = await fetchStatusFlags(undefined, (p) => void later.push(p));
+    assert.ok(Object.keys(flags).length > 0);
+    assert.equal(later.length, 1, 'the write runs behind the response');
   });
 });

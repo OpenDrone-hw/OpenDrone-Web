@@ -54,7 +54,7 @@ export async function loader({context, request}: Route.LoaderArgs) {
       undefined,
       context.waitUntil,
     ),
-    context.catalog.get(),
+    context.catalog.live.get(),
   ]);
 
   const chatfpvLive = askEnabled(context.env) || widgetEnabled(context.env);

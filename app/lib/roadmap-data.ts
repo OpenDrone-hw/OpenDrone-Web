@@ -257,6 +257,7 @@ async function readSharedFlags(): Promise<{at: number; map: Record<string, Produ
 
 export function fetchStatusFlags(
   token?: string,
+  waitUntil?: (p: Promise<unknown>) => void,
 ): Promise<Record<string, ProductStatus>> {
   if (topicCache && Date.now() - topicCache.at < TOPIC_TTL_MS) {
     return Promise.resolve(topicCache.map);
@@ -268,7 +269,7 @@ export function fetchStatusFlags(
         topicCache = kept;
         return kept.map;
       }
-      return fetchStatusFlagsUncached(token);
+      return fetchStatusFlagsUncached(token, waitUntil);
     })().finally(() => {
       topicInflight = null;
     });
@@ -278,6 +279,7 @@ export function fetchStatusFlags(
 
 async function fetchStatusFlagsUncached(
   token?: string,
+  waitUntil?: (p: Promise<unknown>) => void,
 ): Promise<Record<string, ProductStatus>> {
   const map: Record<string, ProductStatus> = {};
   let answered = true;
@@ -306,6 +308,8 @@ async function fetchStatusFlagsUncached(
           ?.slice('status-'.length);
         if (flag && (STATUS_ORDER as string[]).includes(flag)) {
           map[r.link as string] = flag as ProductStatus;
+        } else if (!r.external) {
+          answered = false;
         }
       } catch {
         // Unreachable API: the static status stands in.
@@ -314,17 +318,22 @@ async function fetchStatusFlagsUncached(
     }),
   );
   topicCache = {at: Date.now(), map};
-  // A fan-out where any repo did not answer is kept by this isolate only, never
-  // shared: one failed read must not put the static status on the whole location.
+  // A fan-out where any repo did not answer with a status is kept by this
+  // isolate only, never shared: one failed read must not put the static
+  // status on the whole location.
   if (!answered || !Object.keys(map).length) return map;
-  try {
-    await sharedStore()?.put(
-      TOPIC_SHARED_URL,
-      new Response(JSON.stringify(topicCache), {headers: {'Cache-Control': `max-age=${TOPIC_TTL_MS / 1000}`}}),
-    );
-  } catch {
-    // Best effort: this isolate still has its own copy.
-  }
+  // Written behind the answer, so a slow cache write never pushes a live
+  // answer past a loader's deadline. Best effort: this isolate keeps its copy.
+  const share = Promise.resolve()
+    .then(() =>
+      sharedStore()?.put(
+        TOPIC_SHARED_URL,
+        new Response(JSON.stringify(topicCache), {headers: {'Cache-Control': `max-age=${TOPIC_TTL_MS / 1000}`}}),
+      ),
+    )
+    .catch(() => undefined);
+  if (waitUntil) waitUntil(share);
+  else await share;
   return map;
 }
 
@@ -348,7 +357,7 @@ export async function fetchStatusFlagsFast(
   ms = 600,
   waitUntil?: (p: Promise<unknown>) => void,
 ): Promise<Record<string, ProductStatus>> {
-  const fetchPromise = fetchStatusFlags(token).catch(
+  const fetchPromise = fetchStatusFlags(token, waitUntil).catch(
     () => ({}) as Record<string, ProductStatus>,
   );
   waitUntil?.(fetchPromise);

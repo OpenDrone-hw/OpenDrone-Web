@@ -46,8 +46,9 @@ const FRESH_MS = 60_000;
 /** With a `waitUntil`, counts older than this (and still FRESH_MS-fresh) are
  *  served as they are while a background read replaces them, so the read
  *  finishes before the minute lapses and no visitor waits on it. The cart and
- *  checkout never use counts older than FRESH_MS; a page render may, up to
- *  PAGE_COUNTS_MAX_MS. The floor keeps busy
+ *  checkout use counts no older than FRESH_MS, except the STALE_MS fallback
+ *  after a failed read; a page render may use counts up to PAGE_COUNTS_MAX_MS
+ *  old. The floor keeps busy
  *  traffic from reading the Admin API back to back (one read in flight per
  *  isolate, one start per 5 s). */
 const REFRESH_AHEAD_MS = 5_000;
@@ -316,7 +317,10 @@ export async function paidUnitRuns(
     );
   };
   const cached = memo.get(key);
-  if (cached && now() - cached.fetchedAt < fresh) {
+  // The isolate's own copy answers alone only while it is under a minute old;
+  // past that the location's copy may be newer (another isolate, the cron),
+  // so the page window applies to the newest of the two.
+  if (cached && now() - cached.fetchedAt < FRESH_MS) {
     refreshAhead(cached);
     return cached.units;
   }

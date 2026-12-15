@@ -15,6 +15,8 @@ export type Timings = {
    *  than once (the root and route loaders both read the catalog, in
    *  parallel) reports its longest wait. */
   time<T>(name: string, work: Promise<T> | (() => Promise<T> | T)): Promise<T>;
+  /** Record a duration measured elsewhere, under the same longest-wait rule. */
+  record(name: string, ms: number): void;
   /** The Server-Timing header value, or '' when nothing was timed. */
   header(): string;
 };
@@ -31,6 +33,7 @@ export function createTimings(now: () => number = () => performance.now()): Timi
         add(name, now() - start);
       }
     },
+    record: add,
     header() {
       return [...totals].map(([name, ms]) => `${name};dur=${ms.toFixed(1)}`).join(', ');
     },
