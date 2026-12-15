@@ -42,8 +42,14 @@ function exportedView(index: TestingIndex, id: string, read: typeof getFigure) {
   if (!fig?.series?.length || !fig.cite || !fig.reduction || fig.id !== id || fig.runId !== summary.runId ||
     fig.product !== summary.product || fig.tier !== summary.tier ||
     fig.chip !== summary.chip || fig.caveats?.length !== summary.caveats ||
-    fig.title !== summary.title || fig.finding !== summary.finding) return null;
+    fig.title !== summary.title || fig.finding !== summary.finding || !citesRun(fig.cite, fig.runId)) return null;
   return {summary, run, fig, product};
+}
+
+/** Every cited log belongs to the figure's run: `esc-18-2026-08-21` cites `Logs/esc-18-…`. */
+function citesRun(cite: string, runId: string) {
+  const prefix = `${runId.replace(/-\d{4}-\d{2}-\d{2}$/, '')}-`;
+  return cite.split(/;\s*/).every((ref) => ref.replace(/^Logs\/(?:_archive\/)?/, '').startsWith(prefix));
 }
 
 /** The public export names saved views. A recording alone does not qualify as a report. */

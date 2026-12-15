@@ -57,10 +57,12 @@ function CardKey({fig}: {fig: CardData['fig']}) {
     : oneRun && s.kind === 'hold' ? 'Median per throttle hold'
     : s.kind === 'frames' ? `${s.label}, sampled readings`
     : s.label;
-  if (order.length < 2 && !fig.fit && !marks.length) return null;
+  // A lone series from one of several devices on the run (Gemini on a shared carry) still names its device.
+  const device = order.length === 1 && /^[a-z]/i.test(order[0]!.pack ?? '') ? order[0]!.pack : null;
+  if (order.length < 2 && !fig.fit && !marks.length && !device) return null;
   return (
     <ul className="testing-card-key">
-      {order.length > 1 || fig.fit
+      {order.length > 1 || fig.fit || device
         ? order.map((s) => {
             const st = styles[s.id]!;
             return (
@@ -76,7 +78,7 @@ function CardKey({fig}: {fig: CardData['fig']}) {
                     <line x1="1" x2="21" y1="5" y2="5" stroke={st.colorCss} strokeWidth="2" strokeDasharray={st.dash.length ? st.dash.join(' ') : undefined} />
                   )}
                 </svg>
-                {name(s)}
+                {device ?? name(s)}
               </li>
             );
           })

@@ -30,6 +30,7 @@ describe('published figures', () => {
     assert.equal(publishedCard(index, id, () => ({...fig(id), tier: '30x30'})), null);
     assert.equal(publishedCard(index, id, () => ({...fig(id), caveats: []})), null);
     assert.equal(publishedCard(index, id, () => ({...fig(id), cite: ''})), null);
+    assert.equal(publishedCard(index, id, () => ({...fig(id), cite: fig('openesc-shunt-vs-clamp').cite})), null);
     assert.equal(publishedCard({...index, products: []}, id, fig), null);
   });
 

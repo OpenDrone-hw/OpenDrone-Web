@@ -8,7 +8,7 @@ import {StaticFigure} from '~/components/testing/StaticFigure';
 import {copyText} from '~/lib/copy';
 import {canonicalOptionValue} from '~/lib/product-content';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
-import {getIndex, publishedCard, recordingIds, releasedFigure} from '~/lib/testing/data.server';
+import {getIndex, publishedCard, releasedFigure} from '~/lib/testing/data.server';
 import {previewFigure} from '~/lib/testing/decimate';
 import {plainLabel} from '~/lib/testing/labels';
 import {sourceLine} from '~/lib/testing/layout';
@@ -16,12 +16,14 @@ import {assignStyles} from '~/lib/testing/palette';
 import {unitLabel} from '~/lib/testing/scale';
 import {caveatText, type Fig} from '~/lib/testing/types';
 
-export const meta: Route.MetaFunction = () =>
-  buildSeoMeta({
-    title: copyText('testing.meta_title') ?? 'Testing',
-    description: copyText('testing.meta_description') ?? '',
-    canonical: `${SITE_ORIGIN}/testing`,
+export const meta: Route.MetaFunction = ({loaderData}) => {
+  const card = loaderData?.result?.card;
+  return buildSeoMeta({
+    title: card ? `${card.summary.title} · ${loaderData.result!.product.name}` : copyText('testing.meta_title') ?? 'Testing',
+    description: card ? card.summary.finding : copyText('testing.meta_description') ?? '',
+    canonical: card ? `${SITE_ORIGIN}/testing?figure=${card.id}` : `${SITE_ORIGIN}/testing`,
   });
+};
 
 export function loader({request}: Route.LoaderArgs) {
   const index = getIndex();
@@ -47,7 +49,7 @@ export function loader({request}: Route.LoaderArgs) {
       }
     : null;
   const missing = id !== null && !result;
-  return data({groups, result, missing, recordings: recordingIds(index)}, {status: missing ? 404 : 200});
+  return data({groups, result, missing}, {status: missing ? 404 : 200});
 }
 
 function Preview({fig, product}: {fig: Fig; product: string}) {
@@ -75,20 +77,19 @@ function Preview({fig, product}: {fig: Fig; product: string}) {
 }
 
 export default function TestingRoute({loaderData}: Route.ComponentProps) {
-  const {groups, result, missing, recordings} = loaderData;
-  // Old links can point to a published recording without a storefront report.
+  const {groups, result, missing} = loaderData;
+  // Old links opened the explorer in a frame: /testing#/analyse/<id>. A
+  // released result opens its report; any other route or saved graph goes
+  // to the explorer with the fragment unchanged.
   const {hash} = useLocation();
   const navigate = useNavigate();
-  const legacy = hash.startsWith('#/analyse/') ? hash.slice('#/analyse/'.length) : '';
-  const released = groups.some((p) => p.graphs.some((g) => g.id === legacy));
+  const legacy = /^#\/analyse\/([^/?#]+)/.exec(hash)?.[1];
+  const released = legacy !== undefined && groups.some((p) => p.graphs.some((g) => g.id === legacy));
   useEffect(() => {
-    if (!legacy) return;
-    if (!released && recordings.includes(legacy)) {
-      window.location.replace(`/testing-explorer/index.html#/analyse/${legacy}`);
-      return;
-    }
-    void navigate(`/testing?figure=${released ? legacy : ''}`, {replace: true});
-  }, [legacy, released, recordings, navigate]);
+    if (!hash.startsWith('#/')) return;
+    if (released) void navigate(`/testing?figure=${legacy}`, {replace: true});
+    else window.location.replace(`/testing-explorer/index.html${hash}`);
+  }, [hash, legacy, released, navigate]);
 
   const card = result?.card;
   const firstFigure = groups[0]?.graphs[0]?.id;
@@ -127,7 +128,7 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
               </details>
               <a className="testing-card-link" download href={`/testing/fig/${card.id}.json`}>Download figure data (JSON)</a>
               <a className="testing-card-link" href={`/testing-explorer/index.html#/analyse/${card.id}`}>Explore raw recordings</a>
-              <p>Large download. The explorer can use different units, bins and time windows. Use the JSON for the values in this figure.</p>
+              <p>Large download<noscript>, requires JavaScript</noscript>. The explorer can use different units, bins and time windows. Use the JSON for the values in this figure.</p>
             </div>
           </div>
         </article>

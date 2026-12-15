@@ -31,7 +31,8 @@ if (!manifestFile) {
 const manifest = JSON.parse(
   readFileSync(join(assets, manifestFile), 'utf8').replace(/^window\.__reactRouterManifest=/, '').replace(/;\s*$/, ''),
 );
-const size = (url) => readFileSync(join(dir, url)).length;
+// Shared route stylesheets can carry a fragment (`x.css#`) in the manifest.
+const size = (url) => readFileSync(join(dir, url.split(/[?#]/, 1)[0])).length;
 const kb = (n) => `${(n / KB).toFixed(1)} kB`;
 
 let failed = false;
