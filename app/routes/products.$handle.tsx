@@ -1754,8 +1754,9 @@ function ProductPage() {
     delete productJsonLd.sku;
   }
   // The EU flat rates with the stock line's handling time, on an in-stock
-  // EUR offer only (offer-policies.ts).
+  // EUR offer only (offer-policies.ts), and only while checkout is open.
   const shipTo = (offer: Record<string, unknown>) => {
+    if (!rootData?.shopOpen) return;
     const shipping = offerShippingDetails({
       currency: offer.priceCurrency as string | undefined,
       country: rootData?.geo?.country ?? null,
