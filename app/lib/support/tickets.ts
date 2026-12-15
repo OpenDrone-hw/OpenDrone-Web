@@ -64,7 +64,7 @@ import {
   type OrderSummary,
   type ShopifyEnv,
 } from './shopify.ts';
-import type {StoredAttachment, SupportStore, Ticket, TicketMessage, TicketStatus, TicketTopic} from './store.ts';
+import {messageBody, type StoredAttachment, type SupportStore, type Ticket, type TicketMessage, type TicketStatus, type TicketTopic} from './store.ts';
 import {newTicketRef, parseTicketRef, resumeUrl, signResumeToken} from './tokens.ts';
 import {FIND_MISS_CAPACITY, FIND_MISS_DRAIN_MS, orderGuessAllowed, recordOrderMiss} from './limits.ts';
 import {LIMITS, TOPIC_FIELDS, TOPICS, normalizeText} from './form.ts';
@@ -164,7 +164,10 @@ export function parseNewTicket(
     product = cleanText(str(form, 'product', LIMITS.product)) || null;
     if (!product && fields.product === 'required') errors.product = 'required';
   }
-  const firmware = fields.firmware ? cleanText(str(form, 'firmware', LIMITS.firmware)) || null : null;
+  const firmware = fields.firmware
+    ? scrubForDiscord(str(form, 'firmware', LIMITS.firmware).replace(/\s+/g, ' ')).content
+        .slice(0, LIMITS.firmware).replace(/[\uD800-\uDBFF]$/, '') || null
+    : null;
 
   const rawMessage = normalizeText(String(form.get('message') ?? ''));
   let message = '';
@@ -211,15 +214,22 @@ export function humanTag(tag: string): string {
 }
 
 function orderLine(o: OrderSummary): string {
+  const summary = [o.name, o.createdAt.slice(0, 10), o.financial, o.fulfillment, ...o.batchTags.map(humanTag)].filter(Boolean);
+  const items: string[] = [];
+  let remaining = 400 - escapeDiscord(summary.join(', ')).length;
+  for (const {sku, title, quantity, originalQuantity} of o.items) {
+    const history = originalQuantity != null && originalQuantity !== quantity ? ` (was ${originalQuantity})` : '';
+    const item = `${quantity}x ${title}${sku ? ` (${sku})` : ''}${history}`;
+    remaining -= 2 + escapeDiscord(item).length;
+    // Keep each variant with its count and leave room for “, …” when more follow.
+    if (remaining < (o.itemsTruncated || items.length + 1 < o.items.length ? 3 : 0)) break;
+    items.push(item);
+  }
   const bits = [
-    o.name,
-    o.createdAt.slice(0, 10),
-    o.financial ?? '',
-    o.fulfillment ?? '',
-    ...o.batchTags.map(humanTag),
-    o.items.map((i) => `${i.quantity}x ${i.title}${i.sku ? ` (${i.sku})` : ''}`).join(', '),
+    ...summary, ...items,
+    o.itemsTruncated || items.length < o.items.length ? '…' : '',
   ].filter(Boolean);
-  return escapeDiscord(bits.join(' · ')).slice(0, 400);
+  return escapeDiscord(bits.join(', ')).slice(0, 400);
 }
 
 function identityLine(customer: CustomerContext, verifiedBy: string | null): string {
@@ -256,6 +266,8 @@ export function staffCard(opts: {
     `**${ref}** · ${TOPIC_LABEL[input.topic]}${role}`,
     `From **${escapeDiscord(firstName(input.name))}** · ${identityLine(customer, order ? order.name : null)}`,
   ];
+  // Before the order details: Discord cuts the card at 1990 characters and this line must survive.
+  if (order) lines.push('Do not change the address or refund on this ticket alone: wait for a reply from the email on the Shopify order.');
   if (!env.DISCORD_STAFF_METADATA_CHANNEL_ID) lines.push(`Email: ${escapeDiscord(input.email)}`);
   if (input.orderNumber) {
     lines.push(order ? `Order: ${orderLine(order)}` : `Order ${input.orderNumber}: not found for this email (typed by the customer, details withheld)`);
@@ -275,9 +287,6 @@ export function staffCard(opts: {
         .map((t) => `[${t.ref}](<${threadUrl(env, t.threadId)}>) ${t.status}${t.orderVerified ? '' : ' (email not verified)'}`)
         .join(', ')}`,
     );
-  }
-  if (order) {
-    lines.push('Do not change the address or refund on this ticket alone: wait for a reply from the email on the Shopify order.');
   }
   lines.push('', 'Reply in this thread to answer. `// note` stays internal. `!waiting` asks the customer, `!answered`, `!close` closes, `!open` reopens.');
   if (resolveMode(env) === 'enforce') {
@@ -420,7 +429,8 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
     lastCommunityAt: null,
   };
   await deps.store.insertTicket(ticket);
-  await deps.store.addMessage({ref, discordId: firstId, role: 'customer', author: firstName(input.name), body: input.message, attachments, createdAt: now});
+  const firmware = input.topic === 'product' && input.firmware ? input.firmware : undefined;
+  await deps.store.addMessage({ref, discordId: firstId, role: 'customer', author: firstName(input.name), body: input.message, firmware, attachments, createdAt: now});
 
   const metaChannel = crm ? undefined : deps.env.DISCORD_STAFF_METADATA_CHANNEL_ID;
   if (metaChannel) {
@@ -441,7 +451,7 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
     await run(deps, () => recordOnCustomer(deps.env, customerId, shopifyEntry(deps, ticket), {tag: true}, fetcher));
   }
   await run(deps, () => sendConfirmation(deps, ticket));
-  if (deps.chatfpv) await run(deps, () => requestDraft(deps, ticket, input.firmware));
+  if (deps.chatfpv) await run(deps, () => requestDraft(deps, ticket));
   return ticket;
 }
 
@@ -958,7 +968,7 @@ export function publicMessage(m: TicketMessage): PublicMessage {
     seq: m.seq,
     role: m.role,
     author: m.author,
-    body: m.body,
+    body: messageBody(m),
     attachments: m.attachments.map((a) => ({
       id: a.id,
       filename: a.filename,

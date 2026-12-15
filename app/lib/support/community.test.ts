@@ -117,9 +117,19 @@ describe('decideRoute', () => {
 });
 
 describe('the community route', {skip}, () => {
+  it('keeps a question ending in a typed Firmware line when the version box is empty', async () => {
+    const {deps, discord} = await setup();
+    const message = 'My display looks normal.\n\nFirmware: which version should I choose?';
+    const t = await createTicket(deps, input({message, firmware: null}));
+    await new Promise((r) => setTimeout(r, 20));
+    const row = (await deps.store.getTicket(t.ref))!;
+    const post = discord.threads.get(row.communityPostId!)!;
+    assert.ok(post.messages.some((m) => m.content.includes('which version should I choose?')));
+  });
+
   it('posts an anonymised question and relays member replies back', async () => {
     const {deps, discord} = await setup();
-    const t = await createTicket(deps, input());
+    const t = await createTicket(deps, input({firmware: 'Private build v1.2'}));
     await new Promise((r) => setTimeout(r, 20));
     const row = (await deps.store.getTicket(t.ref))!;
     assert.equal(row.route, 'community');
@@ -129,7 +139,7 @@ describe('the community route', {skip}, () => {
     const post = discord.threads.get(row.communityPostId!)!;
     const text = `${post.name}\n${post.messages.map((m) => m.content).join('\n')}`;
     assert.ok(text.includes('gyro drifts'));
-    for (const secret of ['Jan', 'Peeters', 'jan@example.com', t.ref]) assert.ok(!text.includes(secret), `leaks ${secret}`);
+    for (const secret of ['Jan', 'Peeters', 'jan@example.com', t.ref, 'Private build']) assert.ok(!text.includes(secret), `leaks ${secret}`);
     assert.equal(discord.threads.size, 1, 'no staff thread for the ticket');
     assert.ok((await deps.store.messages(t.ref)).some((m) => m.role === 'system' && m.body === 'sent_to_community'));
 

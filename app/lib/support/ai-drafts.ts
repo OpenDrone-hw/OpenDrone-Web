@@ -196,8 +196,9 @@ export function redactTicketText(text: string, ticket: Pick<Ticket, 'name' | 'em
 }
 
 /** The DraftRequest for a ticket: topic and product from the ticket fields, the conversation redacted. */
-export async function draftRequest(deps: Deps, ticket: Ticket, firmware?: string | null): Promise<DraftRequest> {
+export async function draftRequest(deps: Deps, ticket: Ticket): Promise<DraftRequest> {
   const messages = await deps.store.messages(ticket.ref);
+  const firmware = messages[0]?.firmware;
   const conversation = messages
     .filter((m) => (m.role === 'customer' || m.role === 'staff') && m.body.trim())
     .map((m) => ({role: m.role as 'customer' | 'staff', text: redactTicketText(m.body, ticket)}));
@@ -302,12 +303,12 @@ export async function settleDraft(
  * The ticket hook (createTicket, addCustomerReply). Runs in the
  * background; the caller never waits on ChatFPV and never sees an error.
  */
-export async function requestDraft(deps: Deps, ticket: Ticket, firmware?: string | null): Promise<void> {
+export async function requestDraft(deps: Deps, ticket: Ticket): Promise<void> {
   const c = deps.chatfpv;
   if (!c || !DRAFT_TOPICS.has(ticket.topic)) return;
   for (const old of await c.drafts.pending(ticket.ref)) await settleDraft(deps, old, 'superseded', SYSTEM_DECIDER);
 
-  const res = await c.client.draft(await draftRequest(deps, ticket, firmware));
+  const res = await c.client.draft(await draftRequest(deps, ticket));
   if (!res) return;
   await storeDraft(deps, ticket, res);
   // The AI label feeds the triage; the hard rules there still decide (community.ts).

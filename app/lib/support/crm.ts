@@ -178,7 +178,8 @@ export type CustomerCard = {
     financial: string | null;
     fulfillment: string | null;
     preorderBatches: string[];
-    items: Array<{sku: string | null; title: string; quantity: number}>;
+    items: OrderSummary['items'];
+    itemsTruncated?: boolean;
     total: string | null;
     shippingAddress: string[];
     shippingPhone: string | null;
@@ -198,6 +199,7 @@ const cardOrder = (o: OrderSummary, d?: StaffOrderDetails) => ({
   fulfillment: o.fulfillment,
   preorderBatches: o.batchTags.filter((t) => /^batch:/i.test(t)).map(humanTag),
   items: o.items,
+  ...(o.itemsTruncated ? {itemsTruncated: true} : {}),
 });
 
 /**

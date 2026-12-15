@@ -35,7 +35,9 @@ export type OrderSummary = {
   financial: string | null;
   fulfillment: string | null;
   batchTags: string[];
-  items: Array<{sku: string | null; title: string; quantity: number}>;
+  /** Current order count, including fulfilled units. Older summaries only have the ordered count. */
+  items: Array<{sku: string | null; title: string; quantity: number; originalQuantity?: number}>;
+  itemsTruncated?: boolean;
 };
 
 export type CustomerContext =
@@ -108,7 +110,7 @@ export function normalizeOrderNumber(input: string | null | undefined): string |
 }
 
 const ORDER_FIELDS = `name createdAt displayFinancialStatus displayFulfillmentStatus tags
-  lineItems(first: 10) { nodes { sku title quantity } }`;
+  lineItems(first: 25) { nodes { sku title variantTitle quantity currentQuantity } pageInfo { hasNextPage } }`;
 
 const CUSTOMER_QUERY = `query SupportCustomer($q: String!) {
   customers(first: 5, query: $q) {
@@ -130,8 +132,22 @@ type RawOrder = {
   displayFinancialStatus?: string | null;
   displayFulfillmentStatus?: string | null;
   tags?: string[];
-  lineItems?: {nodes: Array<{sku: string | null; title: string; quantity: number}>};
+  lineItems?: {
+    pageInfo?: {hasNextPage: boolean};
+    nodes: Array<{
+      sku: string | null;
+      title: string;
+      variantTitle?: string | null;
+      quantity: number;
+      currentQuantity?: number | null;
+    }>;
+  };
 };
+
+// Staff details and the order list arrive separately. Never join two purchases by an ambiguous number.
+function unambiguous<T extends {name: string}>(orders: T[]): T[] {
+  return orders.filter(({name}) => orders.filter((o) => o.name === name).length === 1);
+}
 
 function summarize(o: RawOrder): OrderSummary {
   return {
@@ -140,7 +156,16 @@ function summarize(o: RawOrder): OrderSummary {
     financial: o.displayFinancialStatus ?? null,
     fulfillment: o.displayFulfillmentStatus ?? null,
     batchTags: (o.tags ?? []).filter((t) => /^(batch:|preorder)/i.test(t)),
-    items: (o.lineItems?.nodes ?? []).map((l) => ({sku: l.sku, title: l.title, quantity: l.quantity})),
+    ...(o.lineItems?.pageInfo?.hasNextPage ? {itemsTruncated: true} : {}),
+    items: (o.lineItems?.nodes ?? []).map(({sku, title, variantTitle, quantity, currentQuantity}) => {
+      const variant = variantTitle?.trim();
+      return {
+        sku,
+        title: variant && variant !== 'Default Title' && !title.endsWith(variant) ? `${title} ${variant}` : title,
+        quantity: currentQuantity ?? quantity,
+        ...(currentQuantity != null ? {originalQuantity: quantity} : {}),
+      };
+    }),
   };
 }
 
@@ -177,7 +202,7 @@ export async function lookupCustomer(env: ShopifyEnv, email: string, fetcher: Fe
       match: 'matched',
       customerId: c.id,
       ordersCount: Number(c.numberOfOrders ?? 0),
-      orders: (c.orders?.nodes ?? []).map(summarize),
+      orders: unambiguous(c.orders?.nodes ?? []).map(summarize),
       tickets: parseEntries(c.metafield?.value),
     };
   } catch (err) {
@@ -207,13 +232,14 @@ export async function ownedOrder(
       {q: `name:"${name}"`},
       fetcher,
     );
-    const hit = data.orders.nodes.find(
+    // Ownership first: another buyer's order with the same number must not hide this one.
+    const owned = data.orders.nodes.filter(
       (o) =>
         o.name === name &&
         (((o.email ?? '').toLowerCase() === email.toLowerCase() && email.length > 0) ||
           (customerId !== null && o.customer?.id === customerId)),
     );
-    return hit ? summarize(hit) : null;
+    return owned.length === 1 ? summarize(owned[0]!) : null;
   } catch (err) {
     console.warn('[support] shopify order lookup failed', err instanceof Error ? err.message : 'error');
     return null;
@@ -277,7 +303,7 @@ export async function staffOrderDetails(
     const c = data.customer;
     if (!c) return {contact: null, orders: {}};
     const orders: Record<string, StaffOrderDetails> = {};
-    for (const o of c.orders.nodes) {
+    for (const o of unambiguous(c.orders.nodes)) {
       if (!orderNames.includes(o.name)) continue;
       const m = o.currentTotalPriceSet?.shopMoney;
       orders[o.name] = {

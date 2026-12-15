@@ -3,7 +3,7 @@ import {beforeEach, describe, it} from 'node:test';
 import {createDraftStore} from './ai-drafts.ts';
 import {STAFF_BASE, handleStaff} from './staff-api.ts';
 import {createStore} from './store.ts';
-import {addCustomerReply, cleanupExpired, createTicket, publicMessage, runScheduled, RETENTION_MS, type Deps, type NewTicketInput, type SupportEnv} from './tickets.ts';
+import {addCustomerReply, cleanupExpired, createTicket, parseNewTicket, publicMessage, runScheduled, RETENTION_MS, type Deps, type NewTicketInput, type SupportEnv} from './tickets.ts';
 import {fakeChatFpv, fakeDiscord, fakeR2, fakeShopify, testD1} from './testing.ts';
 
 const skip = (await testD1()) ? false : 'node:sqlite unavailable';
@@ -125,6 +125,39 @@ describe('tickets with the CRM on', {skip}, () => {
     assert.match(m!.attachments[0]!.id, /^r2_[a-f0-9]{20}$/);
     assert.deepEqual([...r2.objects.keys()], [`${t.ref}/${m!.attachments[0]!.id}`]);
     assert.equal(publicMessage(m!).attachments[0]!.href, `/api/support/tickets/${t.ref}/files/r2/${m!.attachments[0]!.id}`);
+  });
+
+  it('keeps form firmware with the first question and out of previews and mail', async () => {
+    const {db, deps, call, sent, ai} = await setup();
+    const form = new FormData();
+    const message = 'The version is missing on my display.'.padEnd(4000, 'x');
+    const firmware = 'Betaflight 2026.6.3'.padEnd(60, 'y');
+    for (const [k, v] of Object.entries({topic: 'product', name: 'Sam', email: 'sam@example.com', product: 'Controller', message, firmware})) form.set(k, v);
+    const parsed = parseNewTicket(form);
+    assert.ok(parsed.ok);
+    const t = await createTicket(deps, parsed.input);
+    assert.equal(t.subject, 'Controller');
+    assert.equal(t.preview, message.slice(0, 79) + '…');
+    assert.equal(sent.length, 1);
+    assert.ok(!sent[0]!.body.includes(firmware));
+    const first = `${message}\n\nFirmware: ${firmware}`;
+    const detail = await call('GET', `/tickets/${t.ref}`);
+    assert.equal(first.length, 4072);
+    // Even an older Worker posting the stored question to the forum must not see the form field.
+    const raw = await db.prepare('SELECT body FROM support_messages WHERE ref = ?').bind(t.ref).first<{body: string}>();
+    assert.equal(raw?.body, message);
+    assert.equal(detail.json.messages[0].body, first);
+    assert.equal(detail.json.messages[0].role, 'customer');
+    assert.equal(publicMessage((await deps.store.messages(t.ref))[0]!).body, first);
+    const correction = 'I updated.\n\nFirmware: newer';
+    await addCustomerReply(deps, t, correction);
+    assert.equal(ai.drafts.length, 2);
+    for (const d of ai.drafts) {
+      assert.equal(d.firmware, firmware);
+      assert.equal(d.conversation[0]!.text, message);
+    }
+    assert.equal(ai.drafts[1]!.conversation[1]!.text, correction);
+    assert.deepEqual((await deps.store.messages(t.ref)).map((m) => publicMessage(m).body), [first, correction]);
   });
 
   it('takes a customer reply without a thread and reopens', async () => {
@@ -568,6 +601,57 @@ describe('community tickets in the staff API', {skip}, () => {
 });
 
 describe('customer card', {skip}, () => {
+  it('never pairs a duplicate number with another order’s payment or tracking', async () => {
+    const {deps, call} = await setup({SUPPORT_EMAIL_NOTIFY_ENABLED: '0'});
+    const both = [JAN_ORDER, {...JAN_ORDER, displayFinancialStatus: 'REFUNDED'}];
+    deps.fetcher = fakeShopify({...SCRIPT, orders: both, customers: [{...SCRIPT.customers[0]!, orders: both}]}).fetcher;
+    const ambiguous = await createTicket(deps, input());
+    assert.equal(ambiguous.orderVerified, false);
+    const card = (await call('GET', '/tickets/' + ambiguous.ref + '/customer')).json.customer;
+    assert.deepEqual(card.orders, []);
+
+    const row = STAFF_JAN.orders.nodes[0]!;
+    const staff = {...STAFF_JAN, orders: {nodes: [row, {...row, fulfillments: []}]}};
+    deps.fetcher = fakeShopify({...SCRIPT, staff: {[JAN_ORDER.customer.id]: staff}}).fetcher;
+    const matched = await createTicket(deps, input());
+    const detail = (await call('GET', '/tickets/' + matched.ref + '/customer')).json.customer;
+    assert.equal(detail.orders[0].name, '#1042');
+    assert.equal(detail.orders[0].total, null);
+    assert.deepEqual(detail.orders[0].trackingNumbers, []);
+  });
+
+  it('distinguishes windings and keeps both order counts, including zero and older responses', async () => {
+    const {deps, call} = await setup({SUPPORT_EMAIL_NOTIFY_ENABLED: '0'});
+    const order = {...JAN_ORDER, lineItems: {pageInfo: {hasNextPage: true}, nodes: [
+      {sku: 'M4', title: 'OpenMotor', variantTitle: '2306 / 4S', quantity: 4, currentQuantity: 0},
+      {sku: 'M6', title: 'OpenMotor', variantTitle: '2306 / 6S', quantity: 4, currentQuantity: 2},
+      {sku: null, title: 'Strap', variantTitle: 'Default Title', quantity: 1, currentQuantity: 1},
+      {sku: 'P', title: 'Pad', quantity: 2},
+    ]}};
+    const shop = fakeShopify({customers: [{...SCRIPT.customers[0]!, orders: [order]}], orders: [order]});
+    const queries: string[] = [];
+    deps.fetcher = async (url, init) => {
+      const {query} = JSON.parse(String(init?.body)) as {query: string};
+      if (/query Support(Customer|Order)\b/.test(query)) queries.push(query);
+      return shop.fetcher(url, init);
+    };
+    const ticket = await createTicket(deps, input());
+    const card = (await call('GET', `/tickets/${ticket.ref}/customer`)).json.customer;
+    assert.equal(card.orders[0].itemsTruncated, true);
+    assert.deepEqual(card.orders[0].items, [
+      {sku: 'M4', title: 'OpenMotor 2306 / 4S', quantity: 0, originalQuantity: 4},
+      {sku: 'M6', title: 'OpenMotor 2306 / 6S', quantity: 2, originalQuantity: 4},
+      {sku: null, title: 'Strap', quantity: 1, originalQuantity: 1},
+      {sku: 'P', title: 'Pad', quantity: 2},
+    ]);
+    assert.ok(queries.some((q) => q.includes('SupportOrder')) && queries.some((q) => q.includes('SupportCustomer')));
+    for (const q of queries) {
+      assert.match(q, /\bcurrentQuantity\b/);
+      assert.match(q, /\bvariantTitle\b/);
+      assert.match(q, /lineItems\(first: 25\).*hasNextPage/);
+    }
+  });
+
   it('shows orders, the preorder batch and the unmasked contact and shipping details', async () => {
     const { deps, call } = await setup();
     const matched = await createTicket(deps, input());
