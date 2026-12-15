@@ -54,7 +54,8 @@ function swapFor(rule: CompatRule, sku: string, other: CompatPart | Band, asPart
     if (ctx.skus.includes(candidate) || p.kind !== part.kind || p.paused) return false;
     if ((asPartner ? rule.fits(other as CompatPart, p) : rule.fits(p, other)) !== true) return false;
     const skus = [...rest, candidate];
-    if ((p.kind === 'fc' || p.kind === 'esc' || p.kind === 'frame') && needsMiniStackHardware(skus)) return false;
+    // A board swap never leads into the hardware advisory; a frame swap may, since it then fixes a real mismatch.
+    if ((p.kind === 'fc' || p.kind === 'esc') && needsMiniStackHardware(skus)) return false;
     return !conflicts({...ctx, skus}, false).some((c) => c.a === candidate || c.b === candidate);
   });
   candidates.sort(([, x], [, y]) => likeness(y, part) - likeness(x, part));

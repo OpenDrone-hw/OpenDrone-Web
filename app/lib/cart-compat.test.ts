@@ -100,7 +100,17 @@ describe('findConflicts', () => {
         assert.equal(issues.length, 1);
         assert.match(issues[0].fix, /30×30/);
       }
+      const [c] = findConflicts(['OPENFRAME-5', ...skus], 'BE');
+      const mini = skus.find((sku) => sku.endsWith('-2020'))!;
+      assert.equal(c.alt, mini.replace('-2020', '-3030'));
+      const fixed = skus.map((sku) => (sku === mini ? c.alt! : sku));
+      assert.deepEqual(cartCompatAlert(['OPENFRAME-5', ...fixed], 'BE', 'en').issues, []);
     }
+  });
+
+  it('still offers the 5" frame for a 5" motor on a 3" frame with a mini stack', () => {
+    const found = findConflicts(['OPENFRAME-3', 'OPENMOTOR-2306', 'ACC-PROP-5-HQ-J37', 'OPENFC-LITE-2020', 'OPENESC-2020'], 'BE');
+    assert.deepEqual(found.map((c) => [c.rule, c.alt]), [['motor-mount', 'OPENFRAME-5'], ['prop-size', 'OPENFRAME-5']]);
   });
 
   it('flags a flight controller and ESC that do not stack', () => {

@@ -8,7 +8,8 @@ import type {CompatAlert as Alert} from '~/lib/cart-compat';
  * never disables checkout. The live region is always rendered so a conflict
  * that appears after a quantity change or removal is announced politely.
  */
-export function CompatAlert({alert}: {alert: Alert}) {
+/** `onFollow` runs when a fix link is followed: the add drawer closes on it, since a link to the page behind changes only the query and hash. */
+export function CompatAlert({alert, onFollow}: {alert: Alert; onFollow?: () => void}) {
   // Unique per instance: the cart page and the add drawer can both show it.
   const titleId = useId();
   return (
@@ -25,7 +26,7 @@ export function CompatAlert({alert}: {alert: Alert}) {
                 <p>{i.problem}</p>
                 <p>
                   {i.fix}{' '}
-                  <Link to={i.link.href} prefetch="intent">
+                  <Link to={i.link.href} prefetch="intent" onClick={onFollow}>
                     {i.link.label}
                   </Link>
                 </p>

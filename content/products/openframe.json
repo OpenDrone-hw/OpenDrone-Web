@@ -299,7 +299,11 @@
           }
         ]
       },
-      "repoUrl": "https://github.com/OpenDrone-hw/OpenFrame-5F"
+      "repoUrl": "https://github.com/OpenDrone-hw/OpenFrame-5F",
+      "keywords": [
+        "16x16",
+        "30x30"
+      ]
     },
     "3\" Freestyle": {
       "subtitle": "3\" freestyle, 141 mm wheelbase, 4 mm arms",
@@ -504,7 +508,12 @@
           }
         ]
       },
-      "repoUrl": "https://github.com/OpenDrone-hw/OpenFrame-3F"
+      "repoUrl": "https://github.com/OpenDrone-hw/OpenFrame-3F",
+      "keywords": [
+        "9x9",
+        "12x12",
+        "20x20"
+      ]
     }
   },
   "keywords": [
