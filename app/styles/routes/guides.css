@@ -38,7 +38,8 @@
 
 .gd-kits {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two columns, one when enlarged text no longer fits two. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: var(--sp-4);
 }
 
