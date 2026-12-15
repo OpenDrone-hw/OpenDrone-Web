@@ -12,15 +12,16 @@ const sizeLabel = airframeLabel;
 
 /** Back from a part, a shared link and a switch to the phone layout all keep the same build. */
 export function useHeroSize() {
-  const {search, hash} = useLocation();
+  const {search} = useLocation();
   const navigate = useNavigate();
   const size = buildSizeFromSearch(search) ?? DEFAULT_HERO_SIZE;
   const change = useCallback((next: string) => {
     if (next === size) return;
     const params = new URLSearchParams(search);
     params.set('build', next);
-    void navigate({search: params.toString(), hash}, {replace: true, preventScrollReset: true});
-  }, [hash, navigate, search, size]);
+    // No #build here: React Router scrolls to a hash before it honours preventScrollReset.
+    void navigate({search: params.toString()}, {replace: true, preventScrollReset: true});
+  }, [navigate, search, size]);
   return [size, change] as const;
 }
 

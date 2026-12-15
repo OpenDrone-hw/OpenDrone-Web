@@ -163,7 +163,11 @@ export function HeroDroneStage({
   const [Scene, setScene] = useState<React.ComponentType<HeroDroneSceneProps> | 'still' | null>(null);
   const use3D = Scene !== null && Scene !== 'still';
   const handleReady = useCallback((loaded: boolean) => {
-    if (!loaded) setScene('still');
+    if (!loaded) {
+      // Drop the dead scene's seek closure so its resources can be collected.
+      seek.current = null;
+      setScene('still');
+    }
     onReady?.();
   }, [onReady]);
   useEffect(() => {
@@ -303,7 +307,7 @@ export function HeroDroneStage({
           {shown.caption ? <p className="hp-explain">{shown.caption}</p> : null}
           {shown.hint ? <p className="hp-connect">{shown.hint}</p> : null}
           {shown.href ? (
-            <PartLinks builds={builds} model={resolvedModel} beat={shown.id} href={shown.href} />
+            <PartLinks builds={builds} model={requestedFolder} beat={shown.id} href={shown.href} />
           ) : null}
         </div>
       ) : null}

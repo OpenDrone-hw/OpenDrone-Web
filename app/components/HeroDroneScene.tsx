@@ -1075,6 +1075,8 @@ export function HeroDroneScene({
       const moving = new Set<THREE.Object3D>([pivot]);
       for (const b of BEATS) for (const p of b.nodes) moving.add(p.node);
       for (const p of propPivots) moving.add(p.userData.spin);
+      // Every motor keeps its own batch, so a click on any of the four finds its inspection.
+      for (const node of motorNodes) moving.add(node);
       cleanup.push(mergeHeroGeometry(droneRoot, moving));
       for (const node of moving) node.matrixAutoUpdate = false;
       world.updateMatrix();

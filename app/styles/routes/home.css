@@ -264,10 +264,6 @@
   .homepage :is(.hero-github, .hero-buy).is-visible {
     animation-delay: 0.5s;
   }
-  .homepage :is(.hero-github, .hero-buy).is-visible:focus-within {
-    animation: none;
-    transform: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-wordmark {
@@ -297,6 +293,8 @@
   --hp-width: min(100vw - var(--rail-gutter) - 400px, 50vw + 320px);
   --hp-height: min(100svh - 260px, var(--hp-width) * .59);
   --hp-mid: calc(var(--hp-width) / 2);
+  /* Width left of the build card, for the progress rail. */
+  --hp-room: var(--hp-width);
 }
 .hp-framing {
   position: absolute;
@@ -328,6 +326,7 @@
 @media (orientation: portrait) and (min-height: 920px) {
   .homepage {
     --hp-width: 100vw;
+    --hp-room: calc(100vw - 394px);
     --hp-height: min(100svh - 656px, 59vw);
     --hp-mid: calc((100% - 394px) / 2);
   }
@@ -342,7 +341,7 @@
 @media (min-width: 1024px) {
   .homepage .hp-rail {
     --hero-brand-right: calc((100% - var(--rail-width)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem + 64px);
-    --hp-rail-w: min(27.5rem, var(--hp-width) - var(--hero-brand-right) - 3rem);
+    --hp-rail-w: min(27.5rem, var(--hp-room) - var(--hero-brand-right) - 3rem);
   }
 }
 .hp-still {
