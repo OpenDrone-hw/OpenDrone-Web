@@ -6,6 +6,7 @@ import {SiteWordmark} from '~/components/SiteWordmark';
 import {Finding, Plot} from '~/components/testing/ProductCard';
 import {StaticFigure} from '~/components/testing/StaticFigure';
 import {copyText} from '~/lib/copy';
+import {canonicalOptionValue} from '~/lib/product-content';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {getIndex, publishedCard, recordingIds, releasedFigure} from '~/lib/testing/data.server';
 import {previewFigure} from '~/lib/testing/decimate';
@@ -39,7 +40,11 @@ export function loader({request}: Route.LoaderArgs) {
   })).filter((group) => group.graphs.length);
   const product = card && groups.find((p) => p.graphs.some((g) => g.id === id));
   const result = card && product
-    ? {card, product, run: index.runs[card.summary.runId]!, built: index.built}
+    ? {
+        card, product, run: index.runs[card.summary.runId]!, built: index.built,
+        // The shop's own spelling of the version (20×20), so the link needs no redirect.
+        model: card.summary.tier && (canonicalOptionValue(product.handle, card.summary.tier) ?? card.summary.tier),
+      }
     : null;
   const missing = id !== null && !result;
   return data({groups, result, missing, recordings: recordingIds(index)}, {status: missing ? 404 : 200});
@@ -96,8 +101,8 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
       {card && result ? (
         <article>
           <p className="testing-source">
-            <a href={`/products/${result.product.handle}${card.summary.tier ? `?Model=${encodeURIComponent(card.summary.tier)}` : ''}`}>
-              {result.product.name} {card.summary.tier}
+            <a href={`/products/${result.product.handle}${result.model ? `?Model=${encodeURIComponent(result.model)}` : ''}`}>
+              {result.product.name} {result.model}
             </a>
             <time dateTime={card.date}>{card.date}</time>
             <span>{sourceLine(card.summary.runId, card.date, card.fig.cite)}</span>
