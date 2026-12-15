@@ -429,7 +429,7 @@
         ],
         [
           "Telemetry power",
-          "20 dBm"
+          "Fixed per band in EU firmware"
         ],
         [
           "Dimensions",
@@ -525,10 +525,6 @@
         "schematicUrl": "https://kicanvas.org/?github=https://github.com/OpenDrone-hw/OpenRX-Mono/blob/main/hardware/OpenRX-Mono.kicad_sch"
       },
       "specsExtra": [
-        [
-          "Telemetry power",
-          "Fixed per band in EU firmware"
-        ],
         [
           "Weight",
           "0.8 g"
