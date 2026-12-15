@@ -434,7 +434,7 @@ export function CartAddedDialog() {
             </p>
           ) : null}
           {/* The cart's parts warning, as on /cart: advisory, never blocks checkout. */}
-          <CompatAlert alert={compatForLines(summary.lines, visitor, compatLocale((rootData?.locale ?? 'en_US').split('_')[0]))} />
+          <CompatAlert alert={compatForLines(summary.lines, visitor, compatLocale((rootData?.locale ?? 'en_US').split('_')[0]))} onFollow={() => setDetail(null)} />
           {subtotal ? <EarlyBirdNote show={anyEarly} stock={stockEarly} className="cart-added-parcel" /> : null}
           {shippingRate ? (
             <p className="cart-added-subtotal">

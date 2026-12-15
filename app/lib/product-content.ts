@@ -806,7 +806,7 @@ const SPEC_LABELS: Readonly<Record<string, string>> = {
 };
 
 /** Rows the spec sheet leaves out: covered by Pinout or not a spec. */
-const SPEC_HIDDEN = new Set(['Barometer', 'Frame fit', 'FC connector']);
+const SPEC_HIDDEN = new Set(['Barometer', 'FC connector']);
 
 /** Row order. Rows not listed keep their data order, before Mounting. */
 const SPEC_ORDER = [
@@ -835,6 +835,7 @@ const SPEC_ORDER = [
   'Telemetry power',
   'Flashing',
   'Mounting',
+  'Frame fit',
   'Size',
   'PCB',
   'Install',

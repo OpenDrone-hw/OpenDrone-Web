@@ -693,47 +693,24 @@ function Chapter({
   );
 }
 
-/**
- * Scroll-reveal: walk every `.chapter` on the PDP and toggle `.is-visible`
- * when it enters the viewport. CSS handles the fade/translate.
- *
- * Keyed on the product handle: React Router reuses this Product component
- * across PDP navigations (only `:handle` changes), so a `[]`-dep effect
- * never re-runs and the new product's chapters never get observed → they
- * stay opacity 0. Re-running on handle change rebinds the IO to the new
- * DOM and also clears any `is-visible` left over from the prior product.
- */
+/** Keep every chapter readable before hydration and after a failed script load. */
 function useChapterReveal(key: string) {
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
+    if (typeof IntersectionObserver === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const chapters = document.querySelectorAll('.chapter');
-    // Reset any stale `is-visible` from a prior PDP so chapters above the
-    // fold actually animate in instead of being pre-flagged visible.
-    chapters.forEach((el) => el.classList.remove('is-visible'));
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add('is-visible');
-            io.unobserve(e.target);
-          }
-        }
-      },
-      // Bottom dead zone kept small: the fixed availability bar pushes the
-      // page down by its height, and at -15% the first chapter then sat inside
-      // the zone (visible but opacity 0) until the first scroll.
-      {rootMargin: '0px 0px -6% 0px', threshold: 0.05},
-    );
-    chapters.forEach((el) => io.observe(el));
-    // A chapter that mounts later (a variant switch adds one) is observed too;
-    // otherwise it stays at opacity 0.
-    const mo = new MutationObserver(() => {
-      document.querySelectorAll('.chapter:not(.is-visible)').forEach((el) => io.observe(el));
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('is-entering');
+        io.unobserve(entry.target);
+      }
     });
-    mo.observe(document.body, {childList: true, subtree: true});
+    for (const el of chapters) {
+      if (el.getBoundingClientRect().top >= window.innerHeight) io.observe(el);
+    }
     return () => {
       io.disconnect();
-      mo.disconnect();
+      chapters.forEach((el) => el.classList.remove('is-entering'));
     };
   }, [key]);
 }
@@ -1440,29 +1417,16 @@ function ProductPage() {
   // True while the board's first-reveal fly-in is animating - locks the parts
   // list so a hover can't fight the animation.
   const [boardFlying, setBoardFlying] = useState(false);
-  // The teardown text slides in from the left AFTER the board layers finish
-  // flying in: flip `textIn` when the fly completes (boardFlying true→false), with
-  // a fallback so it always reveals even if the board never flies (reduced motion
-  // / never centred).
-  const [textIn, setTextIn] = useState(false);
-  // Slide the teardown copy in from the left once the section is actually on
-  // screen - a beat after it centres (the board's layers are flying in), so it
-  // reads like a final layer. Driven by the section's OWN visibility (not a blind
-  // timer, which fired before the user scrolled down → the slide played offscreen
-  // and was never seen).
+  // The parts list waits only for an offscreen board with a fly-in.
+  const [textIn, setTextIn] = useState(true);
   useEffect(() => {
-    // Re-arm on every product switch (the PDP stays mounted across nav, so this
-    // must reset or the new product's copy would already be "in").
-    setTextIn(false);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    const el = document.querySelector('.teardown-sides');
+    if (!el || el.getBoundingClientRect().top < window.innerHeight ||
+        typeof IntersectionObserver === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       setTextIn(true);
       return;
     }
-    const el = document.querySelector('.teardown-sides');
-    if (!el) {
-      setTextIn(true); // no teardown list to gate
-      return;
-    }
+    setTextIn(false);
     let timer = 0;
     const io = new IntersectionObserver(
       (entries) => {
@@ -1471,7 +1435,7 @@ function ProductPage() {
           timer = window.setTimeout(() => setTextIn(true), 600);
         }
       },
-      {rootMargin: '-40% 0px -40% 0px'},
+      {rootMargin: '0px 0px -80px 0px'},
     );
     io.observe(el);
     return () => {
@@ -1479,9 +1443,6 @@ function ProductPage() {
       if (timer) clearTimeout(timer);
     };
   }, [product.handle]);
-  // Co-trigger: the board's own fly starting is a sure sign the teardown is on
-  // screen, so slide the copy in a beat later too (belt-and-suspenders with the
-  // observer above - textIn latches, so whichever fires first wins).
   useEffect(() => {
     if (!boardFlying) return;
     const t = setTimeout(() => setTextIn(true), 600);

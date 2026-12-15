@@ -5806,14 +5806,11 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chapter:not(.is-visible) {
-    opacity: 0;
-    transform: translateY(16px);
+  @keyframes chapter-entry {
+    from { opacity: 0; transform: translateY(16px); }
   }
-  .chapter {
-    transition:
-      opacity 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
-      transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  .chapter.is-entering {
+    animation: chapter-entry 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
 
