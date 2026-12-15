@@ -66,7 +66,7 @@ export default function GuidesIndex() {
                     <span className="sr-only">{g.title} </span>{copyText('guides.booklet') ?? 'A4 booklet'}
                   </a>
                   <a href={g.parts}>
-                    <span className="sr-only">{g.title} </span>{copyText('guides.parts') ?? 'TPU files'}
+                    <span className="sr-only">{g.title} </span>{copyText('guides.parts') ?? 'TPU files · rev2.3'}
                   </a>
                 </div>
               </div>
