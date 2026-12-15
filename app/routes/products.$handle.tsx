@@ -252,10 +252,13 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const axis = PRODUCT_CONTENT[handle]?.optionAxis;
   if (axis) {
     const url = new URL(request.url);
-    const names = [...url.searchParams.keys()].filter(
-      (key) => key.trim().toLowerCase() === axis.toLowerCase(),
-    );
-    const canonical = names.length === 1 && canonicalOptionValue(handle, url.searchParams.get(names[0]));
+    // Every spelling of the axis (?model=, repeated ?Model=) must agree on
+    // one model; conflicting values are left for the buyer to choose.
+    const raw = [...url.searchParams]
+      .filter(([key, value]) => value && key.trim().toLowerCase() === axis.toLowerCase())
+      .map(([, value]) => value);
+    const values = [...new Set(raw.map((v) => canonicalOptionValue(handle, v) ?? v))];
+    const canonical = values.length === 1 && raw.some((v) => v !== values[0]) && values[0];
     if (canonical) {
       setVariantOption(url.searchParams, axis, canonical);
       throw redirect(`${url.pathname}?${url.searchParams.toString()}${url.hash}`, 301);
@@ -1005,12 +1008,19 @@ function ProductPage() {
           (k) => k.trim().toLowerCase() === val.trim().toLowerCase(),
         )
       : undefined;
+  // A retired combination (alternatives) keeps the requested model's specs
+  // on screen; only editorial keys match, so a typo shows the default.
+  const requested = (name?: string) => {
+    if (!alternatives || !name) return undefined;
+    const axisName = name.trim().toLowerCase();
+    return [...new URLSearchParams(searchKey)].find(([k, v]) => v && k.trim().toLowerCase() === axisName)?.[1];
+  };
   const catalogAxisValue = content.optionAxis
     ? selectedVariant?.selectedOptions?.find(
         (o) =>
           o.name.trim().toLowerCase() ===
           content.optionAxis!.trim().toLowerCase(),
-      )?.value ?? preview
+      )?.value ?? preview ?? requested(content.optionAxis)
     : undefined;
   const [activeTier, setActiveTier] = useState(
     matchKey(catalogAxisValue) ?? variantKeys[0] ?? '',
@@ -1105,7 +1115,8 @@ function ProductPage() {
   // selected value's rows and subtitle win over the tier's.
   const secondName = content.secondAxis?.trim().toLowerCase();
   const secondValue = secondName
-    ? selectedVariant?.selectedOptions?.find((o) => o.name.trim().toLowerCase() === secondName)?.value
+    ? (selectedVariant?.selectedOptions?.find((o) => o.name.trim().toLowerCase() === secondName)?.value ??
+      requested(content.secondAxis))
     : undefined;
   const secondKey = secondValue
     ? Object.values(content.variants ?? {})
@@ -2004,7 +2015,6 @@ function ProductPage() {
               key={v.id}
               className="product-options-item link"
               to={`?${query}`}
-              replace
               preventScrollReset
             >
               {v.selectedOptions.map((o) => o.value).join(' / ')}
@@ -2402,10 +2412,14 @@ function ProductPage() {
         noMedia
         wide={
           <div className="build-chapter">
-            <BuildWithThis
-              builds={builds}
-              selectedBuild={buildForProduct(BUILDS, product.handle, selectedVariant?.sku)}
-            />
+            {/* A model without a listing has no build of its own: offering
+                the first build would sell its sibling's size. */}
+            {!preview && !alternatives ? (
+              <BuildWithThis
+                builds={builds}
+                selectedBuild={buildForProduct(BUILDS, product.handle, selectedVariant?.sku)}
+              />
+            ) : null}
             <div className="build-chapter-bring">
               <Txt id="product-chrome.build_bring_label" as="p" className="build-chapter-bring-label" />
               <ul>
@@ -3391,11 +3405,13 @@ function ProductPage() {
         </Fragment>
       ))}
 
-      <RelatedProducts
-        recommendations={recommendations}
-        builds={BUILDS}
-        page={{handle: product.handle, sku: selectedVariant?.sku}}
-      />
+      {!preview && !alternatives ? (
+        <RelatedProducts
+          recommendations={recommendations}
+          builds={BUILDS}
+          page={{handle: product.handle, sku: selectedVariant?.sku}}
+        />
+      ) : null}
 
       {rootData?.company ? (
         <details className="product-safety" id="product-safety">
