@@ -318,8 +318,8 @@ async function run() {
         same(stored.filter((r) => r.name === 'pageview').map((r) => r.path), ['/', '/products/openframe'], 'page views');
         expect(stored.findIndex((r) => r.name === 'PDP View') > stored.findIndex((r) => r.path === '/products/openframe' && r.name === 'pageview'), 'the page view comes first');
         same(stored.filter((r) => r.ref).map((r) => [r.name, r.ref]), [['pageview', 'alice-fpv']], 'the source, once');
-        // WebKit shortens the User-Agent of the last beacon before another site: another visitor hash, the same visit.
-        expect(stored.slice(0, -1).every((r) => r.visitor === stored[0].visitor) && stored.every((r) => r.browser && r.os === 'Mac' && r.device === 'Desktop' && r.bot === 0), `one visitor, system, device: ${JSON.stringify(stored.map((r) => [r.name, r.os, r.device, r.bot, r.visitor]))}`);
+        // WebKit shortens the User-Agent of the beacons of a closing page: another visitor hash, the same visit.
+        expect(stored.every((r) => r.name === 'engagement' || r.visitor === stored[0].visitor) && stored.every((r) => r.browser && r.os === 'Mac' && r.device === 'Desktop' && r.bot === 0), `one visitor, system, device: ${JSON.stringify(stored.map((r) => [r.name, r.os, r.device, r.bot, r.visitor]))}`);
         const start = stored.find((r) => r.name === 'Checkout Start');
         expect(start.revenue_minor >= 3900 && start.currency === 'EUR' && start.path === '/products/openframe', `checkout start ${JSON.stringify(start)}`);
         const home = stored.find((r) => r.name === 'engagement' && r.path === '/');
