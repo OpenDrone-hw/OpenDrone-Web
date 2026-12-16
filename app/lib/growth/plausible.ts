@@ -21,6 +21,7 @@
  * free-form URL would be dashboard soup.
  */
 import {attributionProps} from './attribution.ts';
+import {visitEvent} from './visits.ts';
 
 export type PlausibleProps = Record<string, string | number | boolean>;
 
@@ -107,8 +108,10 @@ export function initPlausible(): void {
 }
 
 /**
- * Fire a Plausible custom event. Safe to call anywhere: no-ops during SSR
- * and never throws - analytics must not take down a storefront flow.
+ * Fire a custom event, to Plausible and to the shop's own visit statistics
+ * (visits.ts, which does nothing while they are off). Safe to call anywhere:
+ * no-ops during SSR and never throws - analytics must not take down a
+ * storefront flow.
  */
 export function trackEvent(name: string, opts?: PlausibleEventOptions): void {
   const w = plausibleWindow();
@@ -123,4 +126,5 @@ export function trackEvent(name: string, opts?: PlausibleEventOptions): void {
   } catch (err) {
     console.warn('[growth/plausible] trackEvent failed', err);
   }
+  visitEvent(name, sent);
 }

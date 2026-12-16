@@ -9,6 +9,8 @@ import {usSalesRate} from './us-sales.ts';
 import {buildDiscountCodes, completeBuild} from './build-discount.ts';
 import {cartWholesaleCode, codesToApply, discountCodeInput, wholesaleCartPath, wholesaleCodes, wholesaleMainCode} from './wholesale-codes.ts';
 import {cartAttributesFromForm, ORDER_ATTRIBUTE} from './growth/attribution.ts';
+import type {CheckoutStart} from './growth/visit-server.ts';
+import {VISIT_ATTRIBUTE, VISIT_FIELD, VISIT_ID} from './growth/visit-shared.ts';
 import {internationalShippingFrom} from './international-shipping.ts';
 import {GEO_AVAILABILITY_COPY, hasBatchOne} from './geo-availability.ts';
 import {fillSalesTokens} from './sales-model.ts';
@@ -64,6 +66,12 @@ export type ShopifyCartDependencies = {
   removeCartLines?: (id: string, lineIds: string[]) => Promise<ShopifyCart>;
   /** `cartAttributesUpdate`: the first-touch attribution a cart form carries. Replaces the cart's whole list. */
   setAttributes?: (cartId: string, attributes: Array<{key: string; value: string}>) => Promise<void>;
+  /** The own visit statistics (app/lib/growth/visit-server.ts), absent while
+   *  they are off: the cart then gets no visit attribute. `checkoutStart` is
+   *  told when a buyer really leaves for Shopify's checkout. */
+  visits?: {checkoutStart: (start: CheckoutStart) => void};
+  /** waitUntil: work that goes on after the answer. */
+  defer?: (work: Promise<unknown>) => void;
   /** `cartDiscountCodesUpdate`: a retailer's personal code and its price groups. */
   setDiscountCodes?: (cartId: string, codes: string[]) => Promise<Array<{code: string; applicable: boolean}> | void>;
   logError?: (message: string) => void;
@@ -1112,6 +1120,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       // Shopify's own deny gate: a line it could not fill comes back short.
       if (shortfall(express, plan.lines, new Map()).length) return redirect(expressReturn(form, EXPRESS_REFUSED.stock));
       await recordAttribution(form, express, dependencies, 'buy-now');
+      startCheckout(form, express, 'buy-now', dependencies);
       return redirect(express.checkoutUrl);
     }
 
@@ -1203,6 +1212,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       await syncBuildDiscount(cart, env.BUILD_DISCOUNT_CODE, dependencies.setDiscountCodes, dependencies.logError);
       // A cart no add tagged (no JavaScript, a failed write) gets its source here.
       await recordAttribution(form, cart, dependencies, 'checkout');
+      startCheckout(form, cart, 'cart', dependencies);
       return redirect(cart.checkoutUrl);
     }
 
@@ -1297,6 +1307,10 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
 
 /** The longest a buyer waits for the attribution write, on an add as on the way to checkout. */
 export const ATTRIBUTES_WAIT_MS = 1500;
+/** The same at checkout, when only the visit is missing: the order already has its source. */
+export const VISIT_WAIT_MS = 400;
+/** When the cart is read once more to see that a write of another tab did not undo ours. */
+export const ATTRIBUTES_CHECK_MS = 1000;
 
 /**
  * Write the first-touch attribution a cart form carries (`attr_*` fields,
@@ -1305,8 +1319,12 @@ export const ATTRIBUTES_WAIT_MS = 1500;
  * still succeeds.
  *
  * Shopify replaces a cart's whole attribute list, so the write starts from
- * what the cart holds. At checkout the cart is read again first: it was read
- * before the checkout's other steps, and another tab may have written since.
+ * what the cart holds. At checkout an untagged cart is read again first: it was
+ * read before the checkout's other steps, and another tab may have written since.
+ * A cart that only misses the visit is not read again, and waits VISIT_WAIT_MS.
+ *
+ * Two tabs can still write over each other. While the visit statistics are on,
+ * the cart is read once more after the answer and what is missing is added again.
  * The buyer waits at most ATTRIBUTES_WAIT_MS; a slower write goes on after the
  * answer (`setAttributes` keeps it alive with waitUntil).
  */
@@ -1316,19 +1334,37 @@ async function recordAttribution(
   dependencies: ShopifyCartDependencies,
   step: 'add' | 'buy-now' | 'checkout',
 ): Promise<void> {
-  const {setAttributes, getCart} = dependencies;
-  if (!setAttributes || !attributesToWrite(form, cart)) return;
+  const {setAttributes, getCart, defer} = dependencies;
+  const visit = dependencies.visits ? formVisit(form) : null;
+  if (!setAttributes || !attributesToWrite(form, cart, step, visit)) return;
+  const tagged = hasFirstTouch(cart);
   const write = async () => {
-    const latest = step === 'checkout' && getCart ? ((await getCart(cart.id)) ?? cart) : cart;
-    const attributes = attributesToWrite(form, latest);
+    const latest = step === 'checkout' && !tagged && getCart ? ((await getCart(cart.id)) ?? cart) : cart;
+    const attributes = attributesToWrite(form, latest, step, visit);
     if (attributes) await setAttributes(cart.id, attributes);
+    return attributes;
   };
+  const writing = write();
+  if (visit && defer && getCart) {
+    defer(
+      writing
+        .then(async (written) => {
+          if (!written) return;
+          await new Promise((resolve) => { setTimeout(resolve, ATTRIBUTES_CHECK_MS); });
+          const held = (await getCart(cart.id))?.attributes;
+          if (!held) return;
+          const lost = written.filter(({key}) => !held.some((attribute) => attribute.key === key));
+          if (lost.length) await setAttributes(cart.id, [...held.map(({key, value}) => ({key, value})), ...lost]);
+        })
+        .catch(() => undefined),
+    );
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
-      write(),
+      writing,
       new Promise((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error('slow, no longer waited for')), ATTRIBUTES_WAIT_MS);
+        timer = setTimeout(() => reject(new Error('slow, no longer waited for')), step === 'checkout' && tagged ? VISIT_WAIT_MS : ATTRIBUTES_WAIT_MS);
       }),
     ]);
   } catch (error) {
@@ -1341,13 +1377,43 @@ async function recordAttribution(
 /** The cart's attribute list with the form's first touch added, or null when
  *  there is nothing to write. First touch wins across sessions too: a cart
  *  that already carries one (a returning buyer's later session, direct
- *  included) keeps it. */
-function attributesToWrite(form: FormData, cart: ShopifyCart): Array<{key: string; value: string}> | null {
+ *  included) keeps it. The same goes for `_visit`, the visit of the first
+ *  add; `_visit_checkout` is the visit that went to checkout last. */
+function attributesToWrite(
+  form: FormData,
+  cart: ShopifyCart,
+  step: 'add' | 'buy-now' | 'checkout',
+  visit: string | null,
+): Array<{key: string; value: string}> | null {
   const current = (cart.attributes ?? []).map(({key, value}) => ({key, value}));
-  const touched = new Set<string>(Object.values(ORDER_ATTRIBUTE));
-  if (current.some(({key}) => touched.has(key))) return null;
-  const touch = cartAttributesFromForm(form);
-  return touch.length ? [...current, ...touch] : null;
+  const added = hasFirstTouch(cart) ? [] : cartAttributesFromForm(form);
+  if (visit && step !== 'checkout' && !current.some(({key}) => key === VISIT_ATTRIBUTE.added)) {
+    added.push({key: VISIT_ATTRIBUTE.added, value: visit});
+  }
+  if (visit && step !== 'add' && !current.some(({key, value}) => key === VISIT_ATTRIBUTE.checkout && value === visit)) {
+    added.push({key: VISIT_ATTRIBUTE.checkout, value: visit});
+  }
+  if (!added.length) return null;
+  const replaced = new Set(added.map(({key}) => key));
+  return [...current.filter(({key}) => !replaced.has(key)), ...added];
+}
+
+const FIRST_TOUCH = new Set<string>(Object.values(ORDER_ATTRIBUTE));
+const hasFirstTouch = (cart: ShopifyCart): boolean => Boolean(cart.attributes?.some(({key}) => FIRST_TOUCH.has(key)));
+
+/** The visit a cart form carries, or null. */
+function formVisit(form: FormData): string | null {
+  const value = form.get(VISIT_FIELD);
+  return typeof value === 'string' && VISIT_ID.test(value) ? value : null;
+}
+
+/** Tell the visit statistics that this cart goes to checkout. A form without
+ *  a visit (statistics off or refused, no JavaScript) is not counted. */
+function startCheckout(form: FormData, cart: ShopifyCart, entry: CheckoutStart['entry'], dependencies: ShopifyCartDependencies): void {
+  const visit = formVisit(form);
+  if (!dependencies.visits || !visit) return;
+  const product = [...new Set(cart.lines.map((line) => line.handle))].join('+');
+  dependencies.visits.checkoutStart({visit, entry, product, value: cart.subtotal});
 }
 
 /**

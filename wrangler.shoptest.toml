@@ -24,6 +24,9 @@ PUBLIC_US_SALES = "0"
 BATCH_CHOICE = "0"
 ACCOUNTS_ENABLED = "1"
 PILOT_MAP_ENABLED = "0"
+# The shop's own visit statistics (docs/growth-architecture.md "Own visit statistics"):
+# only "1" turns them on.
+VISIT_STATS_ENABLED = "0"
 SUPPORT_MAIL_INTAKE_ENABLED = "0"
 SUPPORT_CRM_API = "0"
 SUPPORT_COMMUNITY_ROUTE = "0"
@@ -33,3 +36,11 @@ CHATFPV_WIDGET_ENABLED = "0"
 HANDOFF_ENABLED = "0"
 # Checkout address suggestions: Photon (OpenStreetMap, no key). Express wallets stay off: no payment key.
 ADDRESS_PROVIDER = "geoapify"  # needs the GEOAPIFY_API_KEY Worker secret; without it the shop offers no suggestions (none)
+
+# /api/visit (app/lib/growth/visit-server.ts LIMITS): events per IP address a minute,
+# counted per Cloudflare location. namespace_id is any number no other binding of the
+# account uses; the deploy creates it.
+[[ratelimits]]
+name = "VISIT_LIMITER"
+namespace_id = "1005"
+simple = { limit = 600, period = 60 }

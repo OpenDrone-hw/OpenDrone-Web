@@ -49,6 +49,8 @@ import {buildOrgJsonLd, buildSeoMeta} from '~/lib/seo';
 import {themeOverrideCss} from '~/lib/theme-overrides';
 import {installViewTransitionGuard} from '~/lib/view-transition';
 import {captureAttribution} from '~/lib/growth/attribution';
+import {startVisits, visitPage} from '~/lib/growth/visits';
+import {visitStatsOn} from '~/lib/growth/visit-shared';
 import {PLAUSIBLE_SCRIPT_SRC, PLAUSIBLE_SNIPPET, initPlausible, trackEvent} from '~/lib/growth/plausible';
 
 export type RootLoader = typeof loader;
@@ -245,6 +247,8 @@ export async function loader(args: Route.LoaderArgs) {
     // Plausible counts the production site only: staging, previews and
     // local runs would otherwise add review crawls to the shop's numbers.
     analytics: /^(www\.)?opendrone\.be$/i.test(new URL(args.request.url).hostname),
+    // The shop's own visit statistics; absent while VISIT_STATS_ENABLED is off.
+    ...(visitStatsOn(env) ? {visitStats: true} : {}),
   };
 }
 
@@ -337,6 +341,15 @@ export function Layout({children}: {children?: React.ReactNode}) {
     captureAttribution();
     initPlausible();
   }, []);
+
+  // The shop's own visit statistics: which page is on screen. With the flag
+  // off `startVisits` shuts them down and both calls do nothing.
+  const {pathname} = useLocation();
+  const visitStats = Boolean(data?.visitStats);
+  useEffect(() => {
+    startVisits(visitStats);
+    visitPage(pathname);
+  }, [visitStats, pathname]);
 
   return (
     <html lang={htmlLang} className="dark" suppressHydrationWarning>

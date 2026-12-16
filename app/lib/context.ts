@@ -15,6 +15,8 @@ export type AppLoadContext = {
   catalog: CatalogClient;
   /** This request's Server-Timing (app/lib/server-timing.ts). */
   timing: Timings;
+  /** Cloudflare's `request.cf` (region, network), which an action's copy of the request lacks. */
+  cf: unknown;
 };
 
 declare module 'react-router' {
@@ -25,6 +27,7 @@ declare module 'react-router' {
     waitUntil: (p: Promise<unknown>) => void;
     catalog: CatalogClient;
     timing: Timings;
+    cf: unknown;
   }
 }
 
@@ -51,5 +54,6 @@ export async function createAppLoadContext(
     waitUntil,
     catalog: createCatalogClient({env, request, dealer: Boolean(session.get(DEALER_SESSION_KEY)), waitUntil, timing}),
     timing,
+    cf: (request as Request & {cf?: unknown}).cf,
   };
 }

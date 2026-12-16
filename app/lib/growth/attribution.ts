@@ -5,7 +5,7 @@
  * record only, so the data dies with the tab session. The cookie policy
  * names the key (`od-attribution`). The record goes to the server only
  * with a cart form: every add (`postCart` in app/lib/cart-client.ts), Buy
- * now and Checkout (`sendAttributionWith`). The cart action writes it as
+ * now and Checkout (app/lib/growth/order-fields.ts). The cart action writes it as
  * cart attributes unless the cart already carries a first touch; Shopify
  * copies them onto the order (`cartAttributesFromForm`, `ORDER_ATTRIBUTE`). Do NOT
  * "upgrade" this to persistent storage: the cookie policy says session.
@@ -252,12 +252,15 @@ export function attributionFields(record: Attribution | null = getAttribution())
  * markup never changes. Without JavaScript, or before hydration, the form
  * posts as it is. Never throws: it must not hold up a purchase.
  */
-export function sendAttributionWith(form: Pick<HTMLFormElement, 'addEventListener'>): void {
+export function sendAttributionWith(
+  form: Pick<HTMLFormElement, 'addEventListener'>,
+  fields: () => Array<[string, string]> = attributionFields,
+): void {
   form.addEventListener(
     'formdata',
     (event) => {
       try {
-        for (const [name, value] of attributionFields()) event.formData.set(name, value);
+        for (const [name, value] of fields()) event.formData.set(name, value);
       } catch {
         // The purchase goes on without its source.
       }

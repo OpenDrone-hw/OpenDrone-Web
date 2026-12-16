@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/cookie-settings';
+import {visitStatsOn} from '~/lib/growth/visit-shared';
 import {buildSeoMeta} from '~/lib/seo';
 import {alternateLocaleTags, getLocaleFromRequest, legalLabels, localeFromPathname, seoLocaleTag, type Locale} from '~/lib/i18n';
 
@@ -16,11 +17,12 @@ export const meta: Route.MetaFunction = ({data}) => {
   });
 };
 
-export async function loader({request}: Route.LoaderArgs) {
+export async function loader({request, context}: Route.LoaderArgs) {
   const url = new URL(request.url);
   const locale: Locale =
     localeFromPathname(url.pathname) ?? getLocaleFromRequest(request);
-  return {locale};
+  // The statistics switch shows only while the statistics run.
+  return {locale, ...(visitStatsOn(context.env) ? {visitStats: true} : {})};
 }
 
 type CookieRow = {name: string; value: string};
@@ -115,6 +117,11 @@ const STRINGS = {
       {link: ['cookie policy', '/cookies']},
       '.',
     ],
+    statsHeading: 'Visit statistics',
+    statsBody:
+      'This shop counts its own visits: the pages you open, how long and how far you read, the buttons you use and the site that sent you here, for one visit at a time. No cookie, no IP address and no profile across days is kept. If you place an order, we link the visit in which you added a product to your cart and the visit in which you checked out to that order. You can switch this off for this browser; Plausible then stops counting it too.',
+    statsLabel: 'Count my visits in this browser',
+    statsFailed: 'Your browser did not let us save this choice. It counts until you close or reload this page.',
     strictHeading: 'Strictly necessary cookies',
     currentHeading: 'Cookies currently in your browser',
     colName: 'Name',
@@ -134,6 +141,11 @@ const STRINGS = {
       {link: ['cookiebeleid', '/cookies']},
       '.',
     ],
+    statsHeading: 'Bezoekstatistieken',
+    statsBody:
+      'Deze winkel telt de eigen bezoeken: de pagina’s die u opent, hoe lang en hoe ver u leest, de knoppen die u gebruikt en de site waar u vandaan komt, per bezoek. Er wordt geen cookie, geen IP-adres en geen profiel over meerdere dagen bewaard. Plaatst u een bestelling, dan koppelen wij het bezoek waarin u een product in uw winkelmandje legde en het bezoek waarin u afrekende aan die bestelling. U kunt dit voor deze browser uitschakelen; Plausible telt ze dan ook niet meer.',
+    statsLabel: 'Mijn bezoeken in deze browser meetellen',
+    statsFailed: 'Uw browser liet niet toe deze keuze te bewaren. Ze geldt tot u deze pagina sluit of herlaadt.',
     strictHeading: 'Strikt noodzakelijke cookies',
     currentHeading: 'Cookies die momenteel in uw browser staan',
     colName: 'Naam',
@@ -153,6 +165,11 @@ const STRINGS = {
       {link: ['politique en matière de cookies', '/cookies']},
       '.',
     ],
+    statsHeading: 'Statistiques de visite',
+    statsBody:
+      'Cette boutique compte ses propres visites : les pages ouvertes, la durée et la profondeur de lecture, les boutons utilisés et le site d’où vous venez, une visite à la fois. Aucun cookie, aucune adresse IP et aucun profil sur plusieurs jours n’est conservé. Si vous passez commande, nous relions à cette commande la visite où vous avez ajouté un produit au panier et celle où vous êtes passé en caisse. Vous pouvez désactiver ce comptage pour ce navigateur ; Plausible cesse alors aussi de le compter.',
+    statsLabel: 'Compter mes visites dans ce navigateur',
+    statsFailed: 'Votre navigateur n’a pas permis d’enregistrer ce choix. Il vaut jusqu’à ce que vous fermiez ou rechargiez cette page.',
     strictHeading: 'Cookies strictement nécessaires',
     currentHeading: 'Cookies actuellement dans votre navigateur',
     colName: 'Nom',
@@ -179,8 +196,67 @@ function renderIntro(parts: readonly (string | {strong: string} | {link: readonl
   });
 }
 
+/** Our own statistics (app/lib/growth/visits.ts) and the key Plausible's script documents for the same choice. */
+const OPT_OUT: ReadonlyArray<[key: string, off: string]> = [
+  ['od-no-stats', '1'],
+  ['plausible_ignore', 'true'],
+];
+
+function visitsCounted(): boolean {
+  try {
+    return window.localStorage.getItem('od-no-stats') !== '1';
+  } catch {
+    return true;
+  }
+}
+
+/** Keep the choice, for our statistics and Plausible's, and tell the running statistics (app/lib/growth/visits.ts). False when the browser kept nothing. */
+function countVisits(on: boolean): boolean {
+  try {
+    for (const [key, off] of OPT_OUT) {
+      if (on) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, off);
+    }
+  } catch {
+    // Reported below.
+  }
+  window.dispatchEvent(new CustomEvent('od:visit-stats', {detail: {counted: on}}));
+  return visitsCounted() === on;
+}
+
+/** The right to object: switches the shop's own visit statistics off for this browser. */
+function StatisticsSwitch({locale}: {locale: Locale}) {
+  const t = STRINGS[locale];
+  // Unknown until the browser is read; the box then shows the stored choice.
+  const [counted, setCounted] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setCounted(visitsCounted()), []);
+  return (
+    <>
+      <h2>{t.statsHeading}</h2>
+      <p>{t.statsBody}</p>
+      <p>
+        <label>
+          <input
+            type="checkbox"
+            checked={counted ?? true}
+            disabled={counted === null}
+            onChange={(event) => {
+              const on = event.currentTarget.checked;
+              setCounted(on);
+              setFailed(!countVisits(on));
+            }}
+          />{' '}
+          {t.statsLabel}
+        </label>
+      </p>
+      {failed ? <p role="alert">{t.statsFailed}</p> : null}
+    </>
+  );
+}
+
 export default function CookieSettingsRoute() {
-  const {locale} = useLoaderData<typeof loader>();
+  const {locale, visitStats} = useLoaderData<typeof loader>() as {locale: Locale; visitStats?: boolean};
   const labels = legalLabels('cookie-settings', locale);
   const t = STRINGS[locale];
   const [cookies, setCookies] = useState<CookieRow[]>([]);
@@ -195,7 +271,10 @@ export default function CookieSettingsRoute() {
       document.cookie = `${c.name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
     }
     try {
+      // Clearing everything must not switch refused statistics back on.
+      const refused = !visitsCounted();
       window.localStorage.clear();
+      if (refused) for (const [key, off] of OPT_OUT) window.localStorage.setItem(key, off);
       window.sessionStorage.clear();
     } catch {
       // ignore
@@ -231,6 +310,8 @@ export default function CookieSettingsRoute() {
             ))}
           </tbody>
         </table>
+
+        {visitStats ? <StatisticsSwitch locale={locale} /> : null}
 
         <h2>{t.currentHeading}</h2>
         {cookies.length === 0 ? (

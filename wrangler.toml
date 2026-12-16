@@ -62,6 +62,9 @@ CHATFPV_POST_LOGOUT_REDIRECTS = "https://chatfpv.sales-ee0.workers.dev/"
 # Opt-in pilot map on /owners (docs/accounts.md "Owners map"): Discord link, pins, /account card.
 # "1" needs the founder's go; DISCORD_OAUTH_CLIENT_ID and _SECRET are Worker secrets.
 PILOT_MAP_ENABLED = "0"
+# The shop's own visit statistics (docs/growth-architecture.md "Own visit statistics"):
+# only "1" turns them on.
+VISIT_STATS_ENABLED = "0"
 
 # Customer mail (docs/support.md "Mail"): Gmail poll that saves a ChatFPV reply as a
 # Gmail draft for each customer mail; a person sends it. "0" off, "dry" reports
@@ -98,3 +101,11 @@ service = "chatfpv"
 # [[r2_buckets]]
 # binding = "SUPPORT_FILES"
 # bucket_name = "opendrone-support-files"
+
+# /api/visit (app/lib/growth/visit-server.ts LIMITS): events per IP address a minute,
+# counted per Cloudflare location. namespace_id is any number no other binding of the
+# account uses; the deploy creates it.
+[[ratelimits]]
+name = "VISIT_LIMITER"
+namespace_id = "1004"
+simple = { limit = 600, period = 60 }

@@ -4,7 +4,7 @@ import {LoaderCircle} from 'lucide-react';
 import type {RootLoader} from '~/root';
 import {copyFill, copyText} from '~/lib/copy';
 import {expressLinesField} from '~/lib/hero-build';
-import {sendAttributionWith} from '~/lib/growth/attribution';
+import {sendOrderFieldsWith} from '~/lib/growth/order-fields';
 import {trackEvent} from '~/lib/growth/plausible';
 
 /** The values `/api/shopify/cart` returns an express purchase with (`EXPRESS_REFUSED`). */
@@ -71,7 +71,7 @@ export function ExpressBuy({
           return;
         }
         setBusy(true);
-        sendAttributionWith(event.currentTarget);
+        sendOrderFieldsWith(event.currentTarget);
         trackEvent('Buy Now', {props: {product: product ?? 'unknown'}});
       }}
     >

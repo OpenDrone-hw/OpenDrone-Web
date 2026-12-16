@@ -117,6 +117,9 @@ CHATFPV_POST_LOGOUT_REDIRECTS = "https://chatfpv.com/"
 # Opt-in pilot map on /owners (docs/accounts.md "Owners map"): Discord link, pins, /account card.
 # "1" needs the founder's go; DISCORD_OAUTH_CLIENT_ID and _SECRET are Worker secrets.
 PILOT_MAP_ENABLED = "0"
+# The shop's own visit statistics (docs/growth-architecture.md "Own visit statistics"):
+# only "1" turns them on.
+VISIT_STATS_ENABLED = "0"
 # Ops alerts (app/lib/ops-alerts.ts): a failed ChatFPV erase or a data request
 # waiting on the founder posts to DISCORD_STAFF_METADATA_CHANNEL_ID once per
 # UTC day. Production only: wrangler.toml never sets it.
@@ -145,3 +148,11 @@ binding = "CF_VERSION_METADATA"
 [[r2_buckets]]
 binding = "SUPPORT_FILES"
 bucket_name = "opendrone-support-files"
+
+# /api/visit (app/lib/growth/visit-server.ts LIMITS): events per IP address a minute,
+# counted per Cloudflare location. namespace_id is any number no other binding of the
+# account uses; the deploy creates it.
+[[ratelimits]]
+name = "VISIT_LIMITER"
+namespace_id = "1003"
+simple = { limit = 600, period = 60 }
