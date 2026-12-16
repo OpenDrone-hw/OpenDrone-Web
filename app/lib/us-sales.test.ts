@@ -439,7 +439,9 @@ describe('US price ladder', () => {
     assert.equal(usdBand([]), null);
   });
 
-  it('puts the ladder on a US campaign variant and keeps Shopify price as the current step', () => {
+  it('puts the ladder on a US campaign variant and keeps Shopify price as the current step', (ctx) => {
+    // The ladder exists only while the campaign runs: hold the clock inside it.
+    ctx.mock.timers.enable({apis: ['Date'], now: OPEN});
     const eur = catalogOf(LIVE.slice(0, 3).map(([price, , compare], i) =>
       variant({sku: ['OPENESC-2020', 'OPENESC-3030', 'OPENRX-LITE'][i], price, compare_price: compare})));
     const usd = catalogOf(LIVE.slice(0, 3).map(([, price, , compare], i) =>

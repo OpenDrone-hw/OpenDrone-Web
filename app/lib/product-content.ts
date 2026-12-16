@@ -617,8 +617,8 @@ export const PLUG_PIN_KINDS: readonly PlugPinKind[] = ['power', 'ground', 'signa
  *   numbers, no flash targets.
  *
  * openframe
- * - Material and thicknesses follow the OpenFrame repo's
- *   docs/DESIGN.md; the weights are placeholders.
+ * - Material and thicknesses follow the OpenFrame repos;
+ *   the weights are placeholders.
  * - OpenFrame-3F and OpenFrame-5F are public. Each size carries its own
  *   variant `repoUrl`; the product-level `repoUrl` is the 5 inch repository.
  * - Downloads are hand-written: the frames have no release asset for the

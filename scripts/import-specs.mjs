@@ -3,7 +3,7 @@
  * Import product specs from the board repo READMEs.
  *
  * The board repos are the source of truth for specs; the website is a
- * maintained mirror (drafts/repo-sync-plan.md). This is the whole pipeline:
+ * maintained mirror. This is the whole pipeline:
  * read the LOCAL checkouts named in scripts/repo-sync.config.json, parse the
  * first `| key | value |` table under `## Specifications` in each mapped
  * README, and rewrite ONLY the spec arrays in content/products/<handle>.json.

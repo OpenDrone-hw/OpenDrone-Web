@@ -56,8 +56,6 @@ const EXCLUDED: Record<string, 'noindex' | 'robots' | 'redirect'> = {
   '/early-bird': 'noindex',
   '/hero-preview': 'noindex',
   '/incutec': 'redirect',
-  '/learn': 'noindex',
-  '/learn/:slug': 'noindex',
   '/newsletter/confirm': 'noindex',
   '/newsletter/unsubscribe': 'noindex',
   '/policies': 'redirect',

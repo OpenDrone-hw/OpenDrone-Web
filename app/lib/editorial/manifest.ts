@@ -4,7 +4,7 @@
  * `virtual:editorial-manifest`), never at runtime, so the Worker needs no filesystem and no git. Node only.
  *
  * Read-only evidence for the company app's storefront console (capabilities `editorial.manifest` and
- * `publication.receipt`, incutec-app docs/storefront-chatfpv.md). Nothing here publishes anything.
+ * `publication.receipt`, read by incutec-app). Nothing here publishes anything.
  */
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -18,7 +18,7 @@ export type Classification = 'editable' | 'generated';
 export type ManifestItem = {
   /** Repository path, forward slashes. The item's stable id. */
   path: string;
-  /** legal | learn | copy | product | data */
+  /** legal | copy | product | data */
   kind: string;
   locale: string | null;
   title: string;
@@ -81,7 +81,6 @@ function walk(root: string, rel: string, ext: string, out: string[]): void {
 
 export function kindOf(p: string): string {
   if (p.startsWith('app/content/legal/')) return 'legal';
-  if (p.startsWith('app/content/learn/')) return 'learn';
   if (p.startsWith('content/copy/')) return 'copy';
   if (p.startsWith('content/products/')) return 'product';
   return 'data';

@@ -2,13 +2,7 @@ import {useCallback, useEffect, useState} from 'react';
 
 /**
  * The Docs tab: every page that is a document rather than a page made of
- * strings, edited as Markdown. The legal pages in three languages, the
- * newsletter posts and the learn articles.
- *
- * The storefront is the authoring source for all of them, so every file is
- * editable. A new newsletter post starts as a copy of `_template.md` with
- * `published: false`, which keeps it off the site until the front matter
- * says otherwise.
+ * strings, edited as Markdown: the legal pages in three languages.
  */
 
 type Doc = {
@@ -29,16 +23,6 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
 }
 
 const title = (name: string) => name.replace(/\.md$/, '').replace(/-/g, ' ');
-
-/** The site URL a document renders at, when it has one. */
-function pageUrl(doc: Doc): string | null {
-  const slug = doc.name.replace(/\.md$/, '');
-  if (slug.startsWith('_')) return null;
-  if (doc.file.startsWith('app/content/learn/')) return `/learn/${slug}`;
-  return null;
-}
-
-
 
 export function StudioDocs({setStatus}: {setStatus: (s: string) => void}) {
   const [docs, setDocs] = useState<Doc[]>([]);
@@ -89,7 +73,6 @@ export function StudioDocs({setStatus}: {setStatus: (s: string) => void}) {
   };
 
   const groups = [...new Set(docs.map((d) => d.group))];
-  const url = current ? pageUrl(current) : null;
 
   return (
     <div className="studio-grid is-two">
@@ -122,11 +105,6 @@ export function StudioDocs({setStatus}: {setStatus: (s: string) => void}) {
           <span className="studio-hero-note" style={{marginLeft: 0}}>
             {current ? current.file : 'No document selected'}
           </span>
-          {url ? (
-            <a className="studio-hero-note" href={url} target="_blank" rel="noreferrer">
-              Open {url}
-            </a>
-          ) : null}
           <div className="studio-actions" style={{marginLeft: 'auto'}}>
             <button type="button" onClick={() => setText(saved)} disabled={!dirty}>
               Revert

@@ -199,7 +199,6 @@ producer (EPR) registration numbers per EU country from
 | `/preorder`, `/wholesale`, `/shipping`, `/roadmap`, `/timeline` | content pages driven by the sources above |
 | `/open-source`, `/production`, `/firmware-partners` | content pages |
 | `/doc/<sku>` | per-SKU EU Declaration of Conformity page |
-| `/learn` | draft-gated, noindex knowledge pages |
 | `/contact` | redirects to `/support`; `/account/support` goes to `/support/find`, other `/account/*` to the Shopify account |
 | `robots.txt`, `sitemap.xml`, `security.txt`, `healthz`, `llms.txt`, `products.json` | generated live from the catalog |
 | `/blog*`, `/releases*`, `/contribute`, `/incutec` | 301 stubs |
