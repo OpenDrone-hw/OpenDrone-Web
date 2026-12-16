@@ -176,7 +176,7 @@ describe('availability card route exclusion', () => {
       '/guides-old',
       '/blogs/news/flash-guide',
       '/de/flash',
-      '/learn/guides',
+      '/support/guides',
     ]) {
       assert.equal(availabilityBannerHiddenOn(p), false, p);
     }

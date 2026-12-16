@@ -94,7 +94,7 @@ step; `git diff` is the changelog.
 | Chapters | product page sections: order, titles, on or off | `chapters.json` in `content/`, read by `app/lib/chapters.ts` (created on first save) |
 | Design | design tokens | `content/theme.json` |
 | Media | browse images and where each is used | read-only, `public/` |
-| Docs | legal pages in en, nl, fr; learn articles | `app/content/legal/**`, `app/content/learn/*.md` |
+| Docs | legal pages in en, nl, fr | `app/content/legal/**` |
 | Data | batches, targets, price steps, dates, builds, accessories, team, registrations, as validated JSON | `content/*.json` |
 | Hero | the 3D scene: lighting, timeline, camera, materials | `public/models/<design>/studio.json` |
 | Goals | goal meters and vote tallies | `content/goals.json`, `content/votes.json` |

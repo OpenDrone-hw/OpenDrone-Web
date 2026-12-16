@@ -160,10 +160,7 @@ export function matchPreorderInfo(message: string): FixedInfo | null {
  * ticket) and before ChatFPV. Labelled as OpenDrone shop information, not an
  * AI answer, since it is a direct copy of the published shipping terms.
  *
- * storefront-launch iteration 2 audit (chatfpv-work/loop/storefront-launch/
- * SUMMARY-2.md, b2/rule-probe.txt): the previous version read the pronoun
- * "us" as the country and fired on any VAT mention, giving 7 wrong answers
- * of 12 probed. This version requires the word to be unambiguously a
+ * Requires the word to be unambiguously a
  * country ("US" only as literal uppercase, or an unambiguous form such as
  * "USA"/"U.S."/"United States"), never fires once an EU country or a
  * hardware-spec word (a plug, an amperage, "continuous") is also named, and

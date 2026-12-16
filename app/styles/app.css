@@ -8363,7 +8363,7 @@ a.what-chain-chip:hover {
    is required. Class-less links in text blocks inside <main>, plus the legal
    and guide prose, are underlined. Button-styled and card links carry a class
    and are untouched. Zero specificity (:where), so any contextual
-   text-decoration: none (learn cards, the series rail, breadcrumbs, cart
+   text-decoration: none (the series rail, breadcrumbs, cart
    product names, guide and doc index lists) still wins; never in a nav. */
 :where(main :is(p, li, dd, td, blockquote, figcaption) a:not([class]):not(nav a), .legal-body a) {
   text-decoration: underline;
@@ -11044,96 +11044,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    carries the accent marker, landed lines tick off. It reads as a build
    sheet being checked off while the drone assembles behind the dim layer. */
 
-/* ---- /learn: the FPV knowledge layer (draft) ---------------------------
-   Claim-first rendering for the research corpus. Every rule here is scoped
-   to `.learn-*`, so this block owns no shared selector. Tokens only, so both
-   themes follow without a second palette. */
-
-.learn-draft-notice {
-  border-left: 2px solid var(--color-accent);
-  background: var(--color-gold-soft);
-  padding: 0.85rem 1rem;
-  color: var(--color-text-muted);
-  line-height: 1.65;
-  margin-block: 1.5rem;
-}
-.learn-draft-notice strong {
-  color: var(--color-text);
-}
-
-.learn-index {
-  list-style: none;
-  padding: 0;
-  margin: 2rem 0 0;
-  display: grid;
-  gap: 1px;
-  background: var(--color-border);
-  border-block: 1px solid var(--color-border);
-}
-.learn-index-item {
-  background: var(--color-bg);
-  padding: 1.15rem 0.25rem;
-  /* The site gives every `li` a bottom margin; here it would show through the
-     1px grid gap as an 8px grey band. */
-  margin: 0;
-}
-.learn-index-item a {
-  text-decoration: none;
-}
-.learn-index-item h2 {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-  margin: 0;
-}
-.learn-index-item a:hover h2 {
-  color: var(--color-gold-text);
-}
-.learn-index-item p {
-  color: var(--color-text-muted);
-  line-height: 1.6;
-  margin: 0.4rem 0 0;
-}
-.learn-feeds {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-}
-
-/* The tag carries the whole trust signal, so it must survive a greyscale
-   print: weight and border do the work, colour only reinforces. The hue lives
-   in the border and a soft fill rather than in the text, because --color-gold
-   is the same brand gold in both themes and gold text on the light background
-   measures 1.6:1. Border plus wash reads at a glance and stays legible. */
-.learn-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  padding: 0.15rem 0.4rem;
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-text);
-  white-space: nowrap;
-}
-.learn-tag-untagged {
-  color: var(--color-text-muted);
-}
-.learn-tag-verified {
-  border-color: var(--color-green);
-  background: color-mix(in srgb, var(--color-green) 12%, transparent);
-}
-.learn-tag-single {
-  border-color: var(--color-accent);
-  background: var(--color-gold-soft);
-}
-.learn-tag-lore,
-.learn-tag-circular {
-  border-color: var(--color-error);
-  background: color-mix(in srgb, var(--color-error) 12%, transparent);
-}
 .add-to-cart-form {
   display: contents;
 }

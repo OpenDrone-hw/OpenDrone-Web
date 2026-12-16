@@ -40,7 +40,7 @@ and only warns.
 
 ## Environment variables
 
-The annotated list is [`.env.example`](.env.example). `PUBLIC_*` values reach
+The annotated list is [`.env.example`](../.env.example). `PUBLIC_*` values reach
 the client bundle; tokens and the SKU policy never do.
 
 | Group | Variables | Set as |

@@ -18,7 +18,7 @@ function fixture(): string {
   put('content/copy/home.json', JSON.stringify({$title: 'Home', a: 1}));
   put('content/votes.json', '{}');
   put('app/content/legal/nl/shipping.md', '## Verzending\n\ntekst');
-  put('app/content/learn/escs.md', '---\nx: 1\n---\n# ESCs\n');
+  put('app/content/legal/en/terms.md', '---\nx: 1\n---\n# Terms\n');
   put('content/notes.txt', 'not allowlisted');
   return root;
 }
@@ -31,13 +31,13 @@ describe('manifest generation', () => {
     const a = buildManifest(opts(root));
     const b = buildManifest(opts(root));
     assert.deepEqual(a, b);
-    assert.deepEqual(a.items.map((i) => i.path), ['app/content/learn/escs.md', 'app/content/legal/nl/shipping.md', 'content/copy/home.json', 'content/votes.json']);
+    assert.deepEqual(a.items.map((i) => i.path), ['app/content/legal/en/terms.md', 'app/content/legal/nl/shipping.md', 'content/copy/home.json', 'content/votes.json']);
     const home = a.items.find((i) => i.path === 'content/copy/home.json')!;
     assert.equal(home.sha256, sha256(JSON.stringify({$title: 'Home', a: 1})));
     assert.equal(home.title, 'Home');
     assert.equal(home.kind, 'copy');
     assert.equal(a.items.find((i) => i.path.endsWith('shipping.md'))!.locale, 'nl');
-    assert.equal(a.items.find((i) => i.path.endsWith('escs.md'))!.title, 'ESCs');
+    assert.equal(a.items.find((i) => i.path.endsWith('terms.md'))!.title, 'Terms');
     assert.equal(a.items.find((i) => i.path === 'content/votes.json')!.classification, 'generated');
     assert.equal(a.renderer.version, '1.2.3');
     assert.equal(a.completeness, 'complete');
@@ -60,7 +60,7 @@ describe('manifest generation', () => {
   it('covers every content path of the real repository', () => {
     const m = buildManifest({root: REPO, commit: null, history: () => null});
     assert.deepEqual(m.items.map((i) => i.path), allowlistedPaths(REPO));
-    for (const p of ['content/copy/home.json', 'content/products/openesc.json', 'app/content/legal/en/shipping.md', 'app/content/learn/escs.md']) {
+    for (const p of ['content/copy/home.json', 'content/products/openesc.json', 'app/content/legal/en/shipping.md']) {
       assert.ok(m.items.some((i) => i.path === p), p);
     }
     for (const i of m.items) assert.match(i.sha256, /^[0-9a-f]{64}$/);
@@ -104,7 +104,7 @@ describe('editorial endpoints', () => {
     assert.equal(body.completeness, 'complete');
     assert.equal(body.next_cursor, null);
     assert.equal(body.items.length, manifest.items.length);
-    assert.deepEqual(body.items[0]!.ref, {provider: 'storefront', kind: 'learn', id: 'app/content/learn/escs.md'});
+    assert.deepEqual(body.items[0]!.ref, {provider: 'storefront', kind: 'legal', id: 'app/content/legal/en/terms.md'});
     assert.equal(body.items[0]!.revision, manifest.items[0]!.sha256);
     assert.equal(body.manifest.manifest_hash, manifest.manifest_hash);
   });
