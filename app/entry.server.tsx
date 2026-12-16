@@ -5,6 +5,7 @@ import {renderToReadableStream} from 'react-dom/server';
 import {chatFpvFrameSrc, createContentSecurityPolicy} from '~/lib/csp';
 import type {EntryContext} from 'react-router';
 import type {AppLoadContext} from '~/lib/context';
+import {redactReviewPath} from '~/lib/review-path';
 
 // Minimal ambient declaration for Cloudflare Workers' HTMLRewriter, which
 // Oxygen's edge runtime provides but isn't in the default TS lib and
@@ -101,7 +102,7 @@ export default async function handleRequest(
         console.error(
           '[ssr]',
           request.method,
-          request.url,
+          redactReviewPath(request.url),
           ray ? `cf-ray=${ray}` : '',
           error,
         );

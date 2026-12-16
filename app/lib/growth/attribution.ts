@@ -27,6 +27,7 @@
  * its own (`ref`) as well as being the `source` fallback, so a creator's
  * orders and events group by slug.
  */
+import {redactReviewPath} from '../review-path.ts';
 
 export type Attribution = {
   /** utm_source, or `ref` fallback - e.g. 'youtube', 'discord'. Empty for a
@@ -131,7 +132,8 @@ export function captureAttribution(): void {
       utmSource,
       ref,
       referrer: referrerHost(typeof document === 'undefined' ? '' : document.referrer, window.location.hostname),
-      landing: window.location.pathname.slice(0, MAX_LEN),
+      // A review link holds its token in the path: keep the page, never the token.
+      landing: redactReviewPath(window.location.pathname).slice(0, MAX_LEN),
       ts: Date.now(),
     };
     memoryRecord = record;
