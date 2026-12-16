@@ -27,6 +27,7 @@
     "check:budget": "node scripts/check-bundle-budget.mjs",
     "tokens:check": "node scripts/check-tokens.mjs",
     "db:migrate:local": "wrangler d1 migrations apply SUPPORT_DB --local --config wrangler.toml",
+    "e2e:visits": "node scripts/e2e-visits.mjs",
     "support:sandbox": "node scripts/support-sandbox.mjs",
     "support:staff": "node scripts/support-sandbox.mjs staff",
     "audit:mobile": "node scripts/mobile-shots.mjs",

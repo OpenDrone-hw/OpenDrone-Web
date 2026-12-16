@@ -245,7 +245,9 @@ export function visitorOf(request: Request, cf: unknown = (request as Request & 
   const edge: Json = isObject(cf) ? cf : {};
   const country = String(h.get('CF-IPCountry') ?? edge.country ?? '').toUpperCase();
   const agent = parseAgent(userAgent);
-  const suspect = !agent.browser || !agent.os || !h.get('Accept-Language') || HOSTING.has(Number(edge.asn));
+  // A browser says at least one of these; some leave the language out of a beacon.
+  const bare = !h.get('Accept-Language') && !h.get('Sec-Fetch-Site');
+  const suspect = !agent.browser || !agent.os || bare || HOSTING.has(Number(edge.asn));
   return {
     ip: h.get('CF-Connecting-IP') ?? '',
     userAgent,

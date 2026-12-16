@@ -108,10 +108,13 @@ describe('POST /api/visit', () => {
     const noLanguage = post(payload([event()]));
     noLanguage.headers.delete('Accept-Language');
     await send(noLanguage);
+    const beacon = post(payload([event()]), {'Sec-Fetch-Site': 'same-origin'});
+    beacon.headers.delete('Accept-Language');
+    await send(beacon);
     await send(post(payload([event()]), {}, {asn: 16509}));
     await send(post(payload([event()]), {'User-Agent': 'SomethingElse/1.0'}));
     await send(post(payload([event()]), {}, {asn: 13335}));
-    assert.deepEqual((await rows()).map((r) => r.bot), [1, 1, 1, 0]);
+    assert.deepEqual((await rows()).map((r) => r.bot), [1, 0, 1, 1, 0]);
   });
 
   it('takes hostile bodies without an error or a row', async () => {
