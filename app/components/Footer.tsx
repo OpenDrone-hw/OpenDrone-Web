@@ -67,6 +67,7 @@ const COMPANY_LINKS: Array<{to: string; copy: string}> = [
   {to: '/roadmap', copy: 'nav_roadmap'},
   {to: '/timeline', copy: 'nav_timeline'},
   {to: '/testing', copy: 'nav_testing'},
+  {to: '/reviews', copy: 'nav_reviews'},
   {to: '/production', copy: 'nav_production'},
   {to: '/visit', copy: 'nav_visit'},
 ];
