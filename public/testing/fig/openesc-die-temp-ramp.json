@@ -6,7 +6,7 @@
   "tier": "20x20",
   "runId": "esc-18-2026-08-21",
   "domain": "THM",
-  "chip": "OpenESC-20x20, channel 4, no thermal guard",
+  "chip": "OpenESC-20x20 run to destruction, 13 inch propeller, no thermal guard",
   "caveats": [
     {
       "text": "The die sensor is the controller's own, not a measurement of the output transistors."
@@ -63,7 +63,7 @@
     {
       "kind": "line",
       "x": 100.1,
-      "text": "Current falls, cause not established"
+      "text": "A MOSFET came off the PCB, current falls"
     },
     {
       "kind": "line",

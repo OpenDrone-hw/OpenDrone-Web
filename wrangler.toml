@@ -101,3 +101,11 @@ service = "chatfpv"
 # [[r2_buckets]]
 # binding = "SUPPORT_FILES"
 # bucket_name = "opendrone-support-files"
+
+# /api/visit (app/lib/growth/visit-server.ts LIMITS): events per IP address a minute,
+# counted per Cloudflare location. namespace_id is any number no other binding of the
+# account uses; the deploy creates it.
+[[ratelimits]]
+name = "VISIT_LIMITER"
+namespace_id = "1004"
+simple = { limit = 600, period = 60 }

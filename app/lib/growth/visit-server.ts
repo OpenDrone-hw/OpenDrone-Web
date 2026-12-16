@@ -9,13 +9,14 @@
  * random salt that changes every Europe/Brussels day and is deleted after 48
  * hours. Neither is stored or logged, and no log line here carries request data.
  */
+import {bindingRateLimit, checkRateLimit, type WorkersRateLimiter} from '../rate-limit.ts';
 import {authenticateStaff, type StaffAuthEnv} from '../support/staff-auth.ts';
 import {contentValue, refSlug} from './attribution.ts';
-import {templatePath} from './visit-path.ts';
+import {isPrivatePage, templateLink, templatePath} from './visit-path.ts';
 import {randomId, VISIT_ID, visitStatsOn} from './visit-shared.ts';
 import {isMachine, parseAgent} from './visit-ua.ts';
 
-export type VisitEnv = {VISIT_STATS_ENABLED?: string; SUPPORT_DB?: D1Database};
+export type VisitEnv = {VISIT_STATS_ENABLED?: string; SUPPORT_DB?: D1Database; VISIT_LIMITER?: WorkersRateLimiter};
 
 /** Every name the shop fires; anything else is dropped. A test compares it with the `trackEvent` calls. */
 export const EVENT_NAMES: ReadonlySet<string> = new Set([
@@ -48,11 +49,24 @@ export const PROP_KEYS = [
 const MAX_BODY = 8192;
 const MAX_EVENTS = 20;
 const MAX_VALUE = 64;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
 const KEEP_EVENTS_MS = 14 * DAY_MS;
 const KEEP_SALTS_MS = 2 * DAY_MS;
-/** Events one visitor hash may store in a minute (an office shares one), and everyone in 24 hours. */
-export const LIMITS = {visitorPerMinute: 120, perDay: 250_000};
+/**
+ * Events: per address in a minute (the `VISIT_LIMITER` binding in the wrangler
+ * files, the same number; a mobile network shares one address between many
+ * people), per visitor hash in a minute, and everyone together in a rolling
+ * hour and day. `requestsPerMinute` counts requests per address in one isolate,
+ * when the binding is missing.
+ */
+export const LIMITS = {addressPerMinute: 600, requestsPerMinute: 300, visitorPerMinute: 120, perHour: 30_000, perDay: 250_000};
+/** After a full hour or day this isolate leaves the database alone for a while. */
+const FULL_MS = 5 * MINUTE_MS;
+let fullUntil = 0;
+/** For tests: what one isolate remembers. */
+export const _forgetFull = (): void => void (fullUntil = 0);
 
 /** Networks of hosting companies: a browser there is usually a script, sometimes a VPN. Stored, marked as suspect. */
 const HOSTING = new Set([
@@ -84,10 +98,13 @@ export type VisitRow = {
   pv: string | null;
 };
 
-/** An e-mail address, or nine digits and more with only the marks of a phone number between them. */
+/** An e-mail address, also written as "name (at) site" or "name at site dot com", or a phone number: nine digits
+ *  and more with only spaces and the marks of a phone number between them, anywhere in the text. */
 export function looksPersonal(value: string): boolean {
-  if (/@|%40/.test(value)) return true;
-  return /^[\d\s()+./-]+$/.test(value) && value.replace(/\D/g, '').length >= 9;
+  const v = value.normalize('NFKC').replace(/%40/g, '@').replace(/%20|\+(?=[\p{L}(])/gu, ' ');
+  if (/@|[([{<]\s*(?:at|apenstaartje|arobase)\s*[)\]}>]/i.test(v)) return true;
+  if (/[\p{L}\p{N}]\s+at\s+[\p{L}\p{N}-]+\s*(?:\.|[([{]?\s*(?:dot|punt|point)\s*[)\]}]?)\s*[a-z]{2,}/iu.test(v)) return true;
+  return /(?<![\p{L}\p{N}])\(?\d(?:[\s().\/+-]*\d){8,}(?![\p{L}\p{N}])/u.test(v);
 }
 
 /** Plain text of at most 64 characters, or null. */
@@ -106,23 +123,24 @@ function utm(value: unknown): string | null {
 
 const host = (value: unknown): string | null => (typeof value === 'string' && /^[a-z0-9.-]{1,64}$/i.test(value) ? value.toLowerCase() : null);
 
-/** A link target: host and path, or the path alone on this site. */
-function linkTarget(value: unknown): string | null {
+/** A link target: host and path, or the path alone on this site. On a private page only the host. */
+function linkTarget(value: unknown, hostOnly: boolean): string | null {
   if (typeof value !== 'string' || value.length > 2048) return null;
   const bare = value.replace(/^https?:\/\//i, '').split(/[?#]/, 1)[0] ?? '';
   const slash = bare.indexOf('/');
   const site = slash < 0 ? bare : bare.slice(0, slash);
-  const path = slash < 0 ? '' : templatePath(bare.slice(slash));
+  const path = slash < 0 ? '' : templateLink(bare.slice(slash));
   if (path === null || (site && !/^[a-z0-9.-]{1,64}(:\d{1,5})?$/i.test(site)) || !(site || path)) return null;
+  if (hostOnly) return site.toLowerCase() || '/:id';
   return (site.toLowerCase() + path).slice(0, MAX_VALUE);
 }
 
-function cleanProps(value: unknown): string | null {
+function cleanProps(value: unknown, page: string): string | null {
   if (!isObject(value)) return null;
   const out: Record<string, string> = {};
   for (const key of PROP_KEYS) {
     const raw = own(value, key);
-    const v = key === 'url' ? linkTarget(raw) : text(raw);
+    const v = key === 'url' ? linkTarget(raw, isPrivatePage(page)) : text(raw);
     // A list of products or SKUs too long to keep loses whole entries, never half of one.
     const cut = v && typeof raw === 'string' && raw.length > MAX_VALUE ? v.replace(/[+,][^+,]*$/, '') : v;
     if (cut) out[key] = cut;
@@ -154,6 +172,7 @@ function cleanEvent(raw: unknown): VisitRow | null {
   const content = own(from, 'content');
   const ref = own(from, 'ref');
   const cleanContent = typeof content === 'string' ? contentValue(content) : undefined;
+  const cleanRef = typeof ref === 'string' ? refSlug(ref) : undefined;
   const row: VisitRow = {
     id,
     name,
@@ -164,7 +183,7 @@ function cleanEvent(raw: unknown): VisitRow | null {
     utm_medium: utm(own(from, 'medium')),
     utm_campaign: utm(own(from, 'campaign')),
     utm_content: cleanContent && !looksPersonal(cleanContent) ? cleanContent : null,
-    ref: (typeof ref === 'string' ? refSlug(ref) : undefined) ?? null,
+    ref: cleanRef && !looksPersonal(cleanRef) ? cleanRef : null,
     props: null,
     revenue_minor: null,
     currency: null,
@@ -172,7 +191,7 @@ function cleanEvent(raw: unknown): VisitRow | null {
     scroll: null,
     pv: null,
   };
-  if (name !== 'engagement') return {...row, props: cleanProps(own(raw, 'props')), ...revenue(own(raw, 'rev'))};
+  if (name !== 'engagement') return {...row, props: cleanProps(own(raw, 'props'), path), ...revenue(own(raw, 'rev'))};
   const pv = own(raw, 'pv');
   const eng = own(raw, 'eng');
   const ms = isObject(eng) ? clamp(own(eng, 'ms'), DAY_MS) : null;
@@ -271,19 +290,35 @@ const COLUMNS = [
 ] as const;
 const INSERT = `INSERT OR IGNORE INTO visit_events (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`;
 
+/** Whether this address may store more. Asked before the database is touched; the address is only the limiter's key. */
+async function addressAllowed(env: VisitEnv, visitor: Visitor, events: number): Promise<boolean> {
+  const key = `visit:${ipPrefix(visitor.ip)}`;
+  const shared = await bindingRateLimit(env.VISIT_LIMITER, key, events);
+  return (shared ?? checkRateLimit(key, LIMITS.requestsPerMinute, MINUTE_MS)).allowed;
+}
+
 /** Write the events of one visit, unless the visitor or the whole shop is over its limit. Throws on a database error. */
-export async function storeVisitEvents(db: D1Database, visitor: Visitor, visit: string, events: VisitRow[], now: number): Promise<void> {
+async function storeVisitEvents(db: D1Database, visitor: Visitor, visit: string, events: VisitRow[], now: number): Promise<void> {
   const hash = await visitorHash(visitor, await daySalt(db, now));
-  // The last 24 hours by seq: two index lookups, whatever the size of the table.
+  // The last hour and day by seq: index lookups, whatever the size of the table.
+  const since = `COALESCE((SELECT seq FROM visit_events WHERE received_at < ? ORDER BY received_at DESC LIMIT 1), (SELECT MIN(seq) - 1 FROM visit_events), 0)`;
   const used = await db
     .prepare(
       `SELECT (SELECT COUNT(*) FROM visit_events WHERE visitor = ? AND received_at > ?) AS minute,
-        COALESCE((SELECT MAX(seq) FROM visit_events), 0)
-          - COALESCE((SELECT seq FROM visit_events WHERE received_at < ? ORDER BY received_at DESC LIMIT 1), (SELECT MIN(seq) - 1 FROM visit_events), 0) AS day`,
+        COALESCE((SELECT MAX(seq) FROM visit_events), 0) AS last, ${since} AS beforeHour, ${since} AS beforeDay`,
     )
-    .bind(hash, now - 60_000, now - DAY_MS)
-    .first<{minute: number; day: number}>();
-  if (!used || used.minute + events.length > LIMITS.visitorPerMinute || used.day + events.length > LIMITS.perDay) return;
+    .bind(hash, now - MINUTE_MS, now - HOUR_MS, now - DAY_MS)
+    .first<{minute: number; last: number; beforeHour: number; beforeDay: number}>();
+  if (!used) return;
+  if (used.last - used.beforeHour + events.length > LIMITS.perHour || used.last - used.beforeDay + events.length > LIMITS.perDay) {
+    fullUntil = now + FULL_MS;
+    return;
+  }
+  if (used.minute + events.length > LIMITS.visitorPerMinute) return;
+  await insertEvents(db, visitor, hash, visit, events, now);
+}
+
+async function insertEvents(db: D1Database, visitor: Visitor, hash: string, visit: string, events: VisitRow[], now: number): Promise<void> {
   const {country, region, device, browser, os, bot} = visitor;
   await db.batch(
     events.map(({ago, ...event}) => {
@@ -322,11 +357,16 @@ export async function handleVisit(request: Request, env: VisitEnv, waitUntil: (p
   try {
     const db = env.SUPPORT_DB;
     if (!visitStatsOn(env) || !db || request.headers.get('Origin') !== new URL(request.url).origin) return answer;
+    if (now < fullUntil) return answer;
     const visitor = visitorOf(request);
     if (!visitor) return answer;
     const body = await readBody(request);
     const parsed = body ? parseVisitBody(body) : null;
-    if (parsed) waitUntil(storeVisitEvents(db, visitor, parsed.visit, parsed.events, now).catch(logFailure('write')));
+    if (!parsed) return answer;
+    const store = async () => {
+      if (await addressAllowed(env, visitor, parsed.events.length)) await storeVisitEvents(db, visitor, parsed.visit, parsed.events, now);
+    };
+    waitUntil(store().catch(logFailure('write')));
   } catch (error) {
     logFailure('request')(error);
   }
@@ -342,7 +382,8 @@ export type CheckoutStart = {
   value: {amount: string; currencyCode: string};
 };
 
-/** `Checkout Start`: the Worker sends this buyer to Shopify's checkout now. Never throws. */
+/** `Checkout Start`: the Worker sends this buyer to Shopify's checkout now. Outside the limits: no browser can
+ *  send it, and it matters most when a flood has filled the hour. Never throws. */
 export async function recordCheckoutStart(request: Request, env: VisitEnv, start: CheckoutStart, cf?: unknown, now = Date.now()): Promise<void> {
   try {
     const visitor = visitorOf(request, cf);
@@ -360,13 +401,13 @@ export async function recordCheckoutStart(request: Request, env: VisitEnv, start
       utm_campaign: null,
       utm_content: null,
       ref: null,
-      props: cleanProps({entry: start.entry, product: start.product}),
+      props: cleanProps({entry: start.entry, product: start.product}, '/cart'),
       ...revenue({amount: Number(start.value.amount), currency: start.value.currencyCode}),
       eng_ms: null,
       scroll: null,
       pv: null,
     };
-    await storeVisitEvents(env.SUPPORT_DB, visitor, start.visit, [row], now);
+    await insertEvents(env.SUPPORT_DB, visitor, await visitorHash(visitor, await daySalt(env.SUPPORT_DB, now)), start.visit, [row], now);
   } catch (error) {
     logFailure('checkout start')(error);
   }

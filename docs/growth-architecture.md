@@ -44,7 +44,8 @@ statistics" below), off unless the Worker variable `VISIT_STATS_ENABLED` is
   Checkout forms (`sendAttributionWith`, a `formdata` listener). The cart
   action validates them (`cartAttributesFromForm`) and adds them to the cart
   attributes when the cart has no first touch yet, best effort: a failed
-  write never fails the add, and checkout waits at most 1.5 s for it. A
+  write never fails the add or the checkout, and the buyer waits at most 1.5 s
+  for it. A
   landing path is cut before its first unusual character, so a captured
   visit always leaves `_landing`.
 - `app/lib/growth/checkout-beacon.ts`: `trackCheckoutClick`, one helper so
@@ -128,21 +129,32 @@ Shopify order, joined through the cart attributes.
 | `Checkout Start` | written by the Worker when it redirects to Shopify's checkout (cart or Buy now). `Checkout Click` is the press of the button, which can end back on `/cart` |
 | Source | referrer host, `utm_*` and `ref` as the page shows them when the visit starts, on its first event only |
 | Sending | batches after 1 s, at once for cart and checkout clicks, `sendBeacon` when the page goes away. A failed request is tried three more times with the same ids, which count once; then the page stops trying |
-| Opt-out | the switch on `/cookie-settings` (shown only while the statistics are on) sets `od-no-stats` = 1 in `localStorage`: nothing is kept or sent, no visit goes on the cart |
+| Opt-out | the switch on `/cookie-settings` (shown only while the statistics are on) sets `od-no-stats` = 1 in `localStorage`: nothing is kept or sent, no visit goes on the cart. It also sets `plausible_ignore` = true, which Plausible's script obeys |
 
 The Worker answers `POST /api/visit` with 204 whatever happens. It accepts
 this origin only, at most 8 KB and 20 events, and only the event names and
 property keys listed in `visit-server.ts` (a test compares the names with the
 `trackEvent` calls: a new event is added there). Crawlers, headless browsers,
 prefetches and prerenders are dropped; browsers it cannot name and hosting
-networks are stored with `bot` = 1. Limits: 120 events a minute per visitor hash,
-250,000 in 24 hours; more is dropped.
+networks are stored with `bot` = 1.
+
+| Limit (more is dropped) | Where |
+| --- | --- |
+| 600 events a minute per IP address (IPv6: its /64), per Cloudflare location | `[[ratelimits]]` `VISIT_LIMITER` in the wrangler files, asked before the database. Without the binding: 300 requests a minute per isolate |
+| 120 events a minute per visitor hash | D1 |
+| 30,000 events an hour, 250,000 a day, rolling | D1; an isolate that finds it full leaves the database alone for five minutes |
+
+`Checkout Start` is outside these limits. The address is the limiter's key and is
+not stored or logged.
 
 Never stored or logged: IP address, User-Agent, query strings, referrer paths,
 city. `visitor` is a hash of the IP address (IPv6: its /64), User-Agent and host with a
-random salt per Europe/Brussels day. References in a path (tickets, invoices,
-carts, discount codes, long tokens, numbers) become `:id` (`visit-path.ts`), and
-a property value that looks like an e-mail address or phone number is dropped.
+random salt per Europe/Brussels day. Only the public pages listed in
+`visit-path.ts` keep their path: references on private pages become `:id`
+(`/support/t/:id`), every other path is `/:other`, a 404 included, so a new page
+is added to that list. A utm or property value that looks like an e-mail address
+or phone number is dropped, and a link on a support or account page keeps only
+its host.
 `revenue_minor` is hundredths of the currency. The five-minute cron deletes events
 after 14 days and salts after 48 hours, whatever the flag says; the staging Worker
 has no cron.
@@ -153,7 +165,12 @@ highest `seq` ever used), `more` and `enabled`.
 
 `_visit` is the visit of the first add, `_visit_checkout` the visit that last went to
 checkout; Buy now writes both. They travel as `attr_visit` with the attribution
-(`order-fields.ts`) and join the attributes the cart already has.
+(`order-fields.ts`) and join the attributes the cart already has. A checkout that
+only misses the visit waits at most 400 ms for that write; it goes on after the
+redirect. Shopify replaces the whole list on a write, so a second after one the
+Worker reads the cart once more and adds what another tab's write removed. A write
+that lands later than that can still remove it: the order then has its source but
+not that visit.
 
 Modules in `app/lib/growth/`: `visits.ts` (browser), `visit-server.ts` (Worker),
 `visit-ua.ts` (browser names as Plausible shows them), `visit-path.ts`,

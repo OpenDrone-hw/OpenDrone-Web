@@ -3,6 +3,7 @@
 //
 //   npm run build && npm run e2e:visits                      all browsers Playwright has installed
 //   BROWSERS=chromium ONLY=opt npm run e2e:visits            one browser, the cases whose name contains "opt"
+//   LATENCY=300 npm run e2e:visits                           every Shopify call takes 300 ms; NO_LIMITER=1 leaves the rate limit binding out
 //   npm run e2e:visits -- serve [--port 8799] [--off] [--keep]   only the stack, until stopped (--keep: with the rows of the last run)
 //
 // The stack is the production build in Miniflare with a local D1 of its own
@@ -132,6 +133,7 @@ async function outbound(request) {
   const url = new URL(request.url);
   if (url.hostname !== STORE) return new WorkerResponse('Not found', {status: 404});
   const {query, variables} = await request.json();
+  if (process.env.LATENCY) await new Promise((r) => setTimeout(r, Number(process.env.LATENCY)));
   if (url.pathname.startsWith('/admin/')) return WorkerResponse.json({data: {orders: {pageInfo: {hasNextPage: false, endCursor: null}, nodes: []}}});
   try {
     return WorkerResponse.json({data: await storefront(query, variables)});
@@ -181,6 +183,7 @@ async function start({port = 0, on = true, https = false} = {}) {
     assets: {directory: join(DIST, 'client'), binding: 'E2E_ASSETS', routerConfig: {has_user_worker: true}},
     d1Databases: {SUPPORT_DB: databaseId}, resourcePersistencePath: join(STATE, 'v3'),
     outboundService: outbound,
+    ...(process.env.NO_LIMITER ? {} : {ratelimits: {VISIT_LIMITER: {namespace_id: '1', simple: {limit: 600, period: 60}}}}),
     bindings: {
       ...productionVars(),
       SESSION_SECRET: 'local-e2e-session-secret', SHOPIFY_STORE_DOMAIN: STORE, SHOPIFY_CHECKOUT_DOMAIN: CHECKOUT_HOST, SHOPIFY_STOREFRONT_TOKEN: 'x', SHOPIFY_ADMIN_API_TOKEN: 'x',
@@ -219,11 +222,18 @@ async function run() {
   const VISIT = /^[A-Za-z0-9_-]{22}$/;
   const results = [];
 
-  const engines = (process.env.BROWSERS ?? 'chromium,firefox,webkit').split(',').filter((name) => existsSync(playwright[name].executablePath()));
+  // Every browser asked for has to run: a missing one is a failure, not fewer cases.
+  const engines = (process.env.BROWSERS ?? 'chromium,firefox,webkit').split(',').filter(Boolean);
+  const missing = engines.filter((name) => !playwright[name] || !existsSync(playwright[name].executablePath()));
+  if (!engines.length || missing.length) {
+    console.error(`e2e:visits: no browser for ${missing.join(', ') || 'this run'}; run npx playwright install ${missing.join(' ')}`.trim());
+    process.exit(2);
+  }
   for (const engine of engines) {
     // Only Chromium names itself headless. Set for the whole browser: a context's User-Agent does not reach every request.
     const userAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
     const browser = await playwright[engine].launch(engine === 'chromium' ? {args: [`--user-agent=${userAgent}`]} : {});
+    log(`     ${engine} ${browser.version()} (${playwright[engine].executablePath().replace(/.*ms-playwright\//, '')})`);
 
     /** A visitor with a browser of their own. Automation is hidden, as the tracker leaves automated browsers out. */
     async function visitor({stack = on, blockStorage = false, javaScriptEnabled = true, address = `198.51.100.${1 + Math.floor(Math.random() * 250)}`} = {}) {
@@ -482,11 +492,11 @@ async function run() {
         const before = await visitOf(page);
         await page.waitForTimeout(1200);
         await box(page).uncheck();
-        same(await page.evaluate(() => [localStorage.getItem('od-no-stats'), sessionStorage.getItem('od-visit')]), ['1', null], 'storage');
+        same(await page.evaluate(() => [localStorage.getItem('od-no-stats'), localStorage.getItem('plausible_ignore'), sessionStorage.getItem('od-visit')]), ['1', 'true', null], 'storage');
         await page.waitForTimeout(500);
         const seen = requests.length;
         await page.locator('.rich-content button').click();
-        same(await page.evaluate(() => localStorage.getItem('od-no-stats')), '1', 'kept after "clear all"');
+        same(await page.evaluate(() => [localStorage.getItem('od-no-stats'), localStorage.getItem('plausible_ignore')]), ['1', 'true'], 'kept after "clear all"');
         await open(page, '/products/openframe');
         await addToCart(page);
         await page.locator('.cart-added-checkout').click();
@@ -497,6 +507,7 @@ async function run() {
         await open(page, '/cookie-settings');
         expect(!(await box(page).isChecked()), 'the box shows the choice');
         await box(page).check();
+        same(await page.evaluate(() => [localStorage.getItem('od-no-stats'), localStorage.getItem('plausible_ignore')]), [null, null], 'both undone');
         await open(page, '/');
         expect(await visitOf(page), 'counting again');
         await context.close();

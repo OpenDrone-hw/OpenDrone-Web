@@ -119,7 +119,7 @@ const STRINGS = {
     ],
     statsHeading: 'Visit statistics',
     statsBody:
-      'This shop counts its own visits: the pages you open, how long and how far you read, the buttons you use and the site that sent you here, for one visit at a time. No cookie, no IP address and no profile across days is kept. You can switch this off for this browser.',
+      'This shop counts its own visits: the pages you open, how long and how far you read, the buttons you use and the site that sent you here, for one visit at a time. No cookie, no IP address and no profile across days is kept. If you place an order, we link the visit in which you added a product to your cart and the visit in which you checked out to that order. You can switch this off for this browser; Plausible then stops counting it too.',
     statsLabel: 'Count my visits in this browser',
     statsFailed: 'Your browser did not let us save this choice. It counts until you close or reload this page.',
     strictHeading: 'Strictly necessary cookies',
@@ -143,7 +143,7 @@ const STRINGS = {
     ],
     statsHeading: 'Bezoekstatistieken',
     statsBody:
-      'Deze winkel telt de eigen bezoeken: de pagina’s die u opent, hoe lang en hoe ver u leest, de knoppen die u gebruikt en de site waar u vandaan komt, per bezoek. Er wordt geen cookie, geen IP-adres en geen profiel over meerdere dagen bewaard. U kunt dit voor deze browser uitschakelen.',
+      'Deze winkel telt de eigen bezoeken: de pagina’s die u opent, hoe lang en hoe ver u leest, de knoppen die u gebruikt en de site waar u vandaan komt, per bezoek. Er wordt geen cookie, geen IP-adres en geen profiel over meerdere dagen bewaard. Plaatst u een bestelling, dan koppelen wij het bezoek waarin u een product in uw winkelmandje legde en het bezoek waarin u afrekende aan die bestelling. U kunt dit voor deze browser uitschakelen; Plausible telt ze dan ook niet meer.',
     statsLabel: 'Mijn bezoeken in deze browser meetellen',
     statsFailed: 'Uw browser liet niet toe deze keuze te bewaren. Ze geldt tot u deze pagina sluit of herlaadt.',
     strictHeading: 'Strikt noodzakelijke cookies',
@@ -167,7 +167,7 @@ const STRINGS = {
     ],
     statsHeading: 'Statistiques de visite',
     statsBody:
-      'Cette boutique compte ses propres visites : les pages ouvertes, la durée et la profondeur de lecture, les boutons utilisés et le site d’où vous venez, une visite à la fois. Aucun cookie, aucune adresse IP et aucun profil sur plusieurs jours n’est conservé. Vous pouvez désactiver ce comptage pour ce navigateur.',
+      'Cette boutique compte ses propres visites : les pages ouvertes, la durée et la profondeur de lecture, les boutons utilisés et le site d’où vous venez, une visite à la fois. Aucun cookie, aucune adresse IP et aucun profil sur plusieurs jours n’est conservé. Si vous passez commande, nous relions à cette commande la visite où vous avez ajouté un produit au panier et celle où vous êtes passé en caisse. Vous pouvez désactiver ce comptage pour ce navigateur ; Plausible cesse alors aussi de le compter.',
     statsLabel: 'Compter mes visites dans ce navigateur',
     statsFailed: 'Votre navigateur n’a pas permis d’enregistrer ce choix. Il vaut jusqu’à ce que vous fermiez ou rechargiez cette page.',
     strictHeading: 'Cookies strictement nécessaires',
@@ -196,21 +196,27 @@ function renderIntro(parts: readonly (string | {strong: string} | {link: readonl
   });
 }
 
-const OPT_OUT_KEY = 'od-no-stats';
+/** Our own statistics (app/lib/growth/visits.ts) and the key Plausible's script documents for the same choice. */
+const OPT_OUT: ReadonlyArray<[key: string, off: string]> = [
+  ['od-no-stats', '1'],
+  ['plausible_ignore', 'true'],
+];
 
 function visitsCounted(): boolean {
   try {
-    return window.localStorage.getItem(OPT_OUT_KEY) !== '1';
+    return window.localStorage.getItem('od-no-stats') !== '1';
   } catch {
     return true;
   }
 }
 
-/** Keep the choice and tell the running statistics (app/lib/growth/visits.ts). False when the browser kept nothing. */
+/** Keep the choice, for our statistics and Plausible's, and tell the running statistics (app/lib/growth/visits.ts). False when the browser kept nothing. */
 function countVisits(on: boolean): boolean {
   try {
-    if (on) window.localStorage.removeItem(OPT_OUT_KEY);
-    else window.localStorage.setItem(OPT_OUT_KEY, '1');
+    for (const [key, off] of OPT_OUT) {
+      if (on) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, off);
+    }
   } catch {
     // Reported below.
   }
@@ -266,9 +272,9 @@ export default function CookieSettingsRoute() {
     }
     try {
       // Clearing everything must not switch refused statistics back on.
-      const refused = window.localStorage.getItem(OPT_OUT_KEY);
+      const refused = !visitsCounted();
       window.localStorage.clear();
-      if (refused) window.localStorage.setItem(OPT_OUT_KEY, refused);
+      if (refused) for (const [key, off] of OPT_OUT) window.localStorage.setItem(key, off);
       window.sessionStorage.clear();
     } catch {
       // ignore

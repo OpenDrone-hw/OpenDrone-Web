@@ -76,7 +76,8 @@ export function clientIp(request: Request): string {
  * limit) - so a distinct cap needs its own binding, not a parameter here.
  */
 export type WorkersRateLimiter = {
-  limit(options: {key: string}): Promise<{success: boolean}>;
+  /** `delta`: how much this call counts, 1 by default. */
+  limit(options: {key: string; delta?: number}): Promise<{success: boolean}>;
 };
 
 /**
@@ -90,13 +91,14 @@ export type WorkersRateLimiter = {
 export async function bindingRateLimit(
   binding: WorkersRateLimiter | undefined,
   key: string,
+  delta?: number,
 ): Promise<{allowed: boolean} | null> {
   if (!binding) return null;
   try {
-    const {success} = await binding.limit({key});
+    const {success} = await binding.limit(delta === undefined ? {key} : {key, delta});
     return {allowed: success};
   } catch (err) {
-    console.warn('[rate-limit] Workers Rate Limiting binding call failed', err);
+    console.warn('[rate-limit] Workers Rate Limiting binding call failed', err instanceof Error ? err.message : 'error');
     return null;
   }
 }

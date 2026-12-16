@@ -43,13 +43,14 @@ export async function action({request, context}: Route.ActionArgs) {
     removeCartLines: (id, lineIds) => removeCartLines(context.env, id, lineIds),
     setAttributes: (id, attributes) => {
       const write = updateCartAttributes(context.env, id, attributes);
-      // Checkout stops waiting for a slow write (ATTRIBUTES_WAIT_MS): it may still finish after the answer.
+      // The buyer stops waiting for a slow write (ATTRIBUTES_WAIT_MS): it still finishes after the answer.
       context.waitUntil(write.catch(() => undefined));
       return write;
     },
     ...(visitStatsOn(context.env)
       ? {visits: {checkoutStart: (start) => context.waitUntil(recordCheckoutStart(request, context.env, start, context.cf))}}
       : {}),
+    defer: context.waitUntil,
     setDiscountCodes: (id, codes) => updateCartDiscountCodes(context.env, id, codes),
     logError: (message) => console.error('[shopify-cart] cart operation failed', message),
   });

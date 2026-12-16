@@ -5,7 +5,9 @@ import type {Catalog} from './catalog.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
 import {applyCampaign, campaignState, parseCampaignConfig, type CampaignConfig} from './preorder-campaign.ts';
 import {
+  ATTRIBUTES_CHECK_MS,
   ATTRIBUTES_WAIT_MS,
+  VISIT_WAIT_MS,
   handleShopifyCartAction as actualCartAction,
   handleShopifyCartLoader,
   loadSessionCart,
@@ -559,22 +561,53 @@ describe('Shopify cart action: update, remove, checkout', () => {
       assert.deepEqual(state.attributes, [...before, {key: '_visit', value: VISIT('a')}]);
     });
 
-    it('loses nothing when an add and a checkout of two tabs overlap', async () => {
+    it('repairs what two overlapping tabs wrote over each other', async () => {
       const {state, deps} = shop([{key: '_ref', value: 'alice'}, {key: '_landing', value: '/'}]);
+      const work: Promise<unknown>[] = [];
+      const defer = (p: Promise<unknown>) => void work.push(p);
+      let overlap: Promise<unknown> = Promise.resolve();
       let first = true;
-      const checkout = handleShopifyCartAction(request({intent: 'checkout', attr_visit: VISIT('b')}), ENABLED_ENV, {
+      const response = await handleShopifyCartAction(request({intent: 'checkout', attr_visit: VISIT('b')}), ENABLED_ENV, {
         ...deps,
+        defer,
         getCart: async (id) => {
           const read = await deps.getCart!(id);
           if (first) {
             first = false;
-            await handleShopifyCartAction(request({...add, attr_landing: '/x', attr_visit: VISIT('a')}), ENABLED_ENV, deps);
+            overlap = handleShopifyCartAction(request({...add, attr_landing: '/x', attr_visit: VISIT('a')}), ENABLED_ENV, {...deps, defer});
           }
+          await overlap;
           return read;
         },
       });
-      assert.equal((await checkout).headers.get('Location'), CHECKOUT);
-      assert.deepEqual(state.attributes.map((x) => x.key), ['_ref', '_landing', '_visit', '_visit_checkout']);
+      assert.equal(response.headers.get('Location'), CHECKOUT);
+      assert.ok(!state.attributes.some(({key}) => key === '_visit'), 'the checkout wrote from its older read');
+      await Promise.all(work);
+      assert.deepEqual(state.attributes.map((x) => x.key).sort(), ['_landing', '_ref', '_visit', '_visit_checkout']);
+      assert.equal(state.writes, 3);
+      assert.ok(ATTRIBUTES_CHECK_MS >= 1000);
+    });
+
+    it('costs a tagged cart one write at checkout, no read, and at most 400 ms', async () => {
+      for (const ms of [100, 300, 3000]) {
+        const {state, deps} = shop([{key: '_landing', value: '/'}, {key: '_visit', value: VISIT('a')}]);
+        let reads = 0;
+        const work: Promise<unknown>[] = [];
+        const started = Date.now();
+        const response = await handleShopifyCartAction(request({intent: 'checkout', attr_visit: VISIT('b')}), ENABLED_ENV, {
+          ...deps,
+          getCart: async (id) => { reads++; return deps.getCart!(id); },
+          setAttributes: (id, next) => new Promise((resolve) => { setTimeout(() => resolve(deps.setAttributes!(id, next)), ms); }),
+          defer: (p) => void work.push(p),
+          logError: () => {},
+        });
+        const waited = Date.now() - started;
+        assert.equal(response.headers.get('Location'), CHECKOUT);
+        assert.equal(reads, 1, 'the checkout reads the cart once');
+        assert.ok(waited < Math.min(ms, VISIT_WAIT_MS) + 60, `${ms} ms write: waited ${waited} ms`);
+        await Promise.all(work);
+        assert.equal(state.attributes.at(-1)?.value, VISIT('b'), 'the write finished after the answer');
+      }
     });
 
     it('writes nothing while off, and nothing from a forged value', async () => {
@@ -597,6 +630,28 @@ describe('Shopify cart action: update, remove, checkout', () => {
       assert.equal(moved.headers.get('Location'), '/cart?check=ship-date');
       assert.deepEqual([state.starts, state.writes], [[], 0]);
     });
+  });
+
+  it('never holds up an add for a slow attribute write, on a new and on an existing cart', async () => {
+    for (const existing of [false, true]) {
+      let finished = false;
+      const started = Date.now();
+      const response = await handleShopifyCartAction(
+        request({sku: 'OPENRX-LITE', qty: '1', response: 'summary', attr_landing: '/'}), ENABLED_ENV, {
+          fetchCatalog: async () => CATALOG,
+          createCart: async () => cart([line()]),
+          ...(existing ? {getCartId: () => 'cart-a', getCart: async () => cart([], 'cart-a'), addCartLines: async () => cart([line()], 'cart-a')} : {}),
+          setAttributes: () => new Promise<void>((resolve) => { setTimeout(() => { finished = true; resolve(); }, 2000); }),
+          logError: () => {},
+        },
+      );
+      assert.equal(response.status, 200);
+      const waited = Date.now() - started;
+      assert.ok(waited >= ATTRIBUTES_WAIT_MS - 50 && waited < 1900, `waited ${waited} ms`);
+      assert.equal(finished, false);
+      await new Promise((resolve) => { setTimeout(resolve, 700); });
+      assert.equal(finished, true, 'the write goes on');
+    }
   });
 
   it('tags the second cart of a session and an add after a failed write', async () => {

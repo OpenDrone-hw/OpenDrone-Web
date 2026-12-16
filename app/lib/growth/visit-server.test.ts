@@ -3,6 +3,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
 import {testD1} from '../support/testing.ts';
 import {
+  _forgetFull,
   brusselsDay,
   CHECKOUT_START,
   daySalt,
@@ -17,7 +18,9 @@ import {
   purgeVisits,
   recordCheckoutStart,
 } from './visit-server.ts';
-import {templatePath} from './visit-path.ts';
+import {templateLink, templatePath} from './visit-path.ts';
+import {LEGAL_SLUGS} from '../legal-slugs.ts';
+import {fixedSitemapPaths} from '../sitemap-paths.ts';
 import {isMachine, parseAgent} from './visit-ua.ts';
 import {randomId, VISIT_ID} from './visit-shared.ts';
 
@@ -47,6 +50,7 @@ function post(body: string | null, headers: Record<string, string> = {}, cf?: un
 
 type Row = Record<string, unknown> & {id: string; name: string; visitor: string};
 async function setup() {
+  _forgetFull();
   const db = (await testD1())!;
   const env = {...ON, SUPPORT_DB: db};
   const send = async (request: Request, now = NOW, e: Record<string, unknown> = env) => {
@@ -178,21 +182,70 @@ describe('POST /api/visit', () => {
     assert.equal(salts[0].length, 43);
   });
 
-  it('drops what is over the limit of a visitor or of the day', async () => {
-    const {send, rows, db} = await setup();
+  it('drops what is over the limit of a visitor hash', async () => {
+    const {send, rows} = await setup();
     const batch = () => payload(Array.from({length: 20}, () => event()));
     for (let i = 0; i < 8; i++) await send(post(batch()));
     assert.equal((await rows()).length, LIMITS.visitorPerMinute);
     await send(post(batch(), {'CF-Connecting-IP': '203.0.113.8'}));
     await send(post(batch()), NOW + 61_000);
     assert.equal((await rows()).length, LIMITS.visitorPerMinute + 40);
-    await db.prepare('UPDATE sqlite_sequence SET seq = ?').bind(LIMITS.perDay + 1).run();
-    await send(post(payload([event()])), NOW + 130_000); // the counter jumps past the cap
-    await send(post(payload([event()])), NOW + 190_001);
-    assert.equal((await rows()).length, LIMITS.visitorPerMinute + 41);
-    // A day later the window is clear again.
-    await send(post(payload([event()])), NOW + 2 * 86_400_000);
-    assert.equal((await rows()).length, LIMITS.visitorPerMinute + 42);
+  });
+
+  it('asks the limiter per address before the database, whatever the User-Agent', async () => {
+    const {rows, db, send} = await setup();
+    let touched = 0;
+    const counted = {prepare: (sql: string) => { touched++; return db.prepare(sql); }, batch: (list: D1PreparedStatement[]) => db.batch(list)} as D1Database;
+    const asked: Array<{key: string; delta?: number}> = [];
+    let left = 40;
+    const limiter = {limit: async (o: {key: string; delta?: number}) => { asked.push(o); left -= o.delta ?? 1; return {success: left >= 0}; }};
+    for (let i = 0; i < 10; i++) {
+      const before = touched;
+      await send(post(payload(Array.from({length: 20}, () => event())), {'User-Agent': `${UA.chrome} Edg/${i}`, 'CF-Connecting-IP': `2001:db8:1:2::${i}`}), NOW, {...ON, SUPPORT_DB: counted, VISIT_LIMITER: limiter});
+      if (i >= 2) assert.equal(touched, before, 'no read for a refused request');
+    }
+    assert.equal((await rows()).length, 40);
+    assert.deepEqual([...new Set(asked.map((o) => `${o.key} ${o.delta}`))], ['visit:2001:db8:1:2 20']);
+  });
+
+  it('counts requests per address itself when the binding is missing or broken', async (t) => {
+    t.mock.method(console, 'warn', () => undefined);
+    const {rows, send, env} = await setup();
+    const limiter = {limit: async () => { throw new Error('down'); }};
+    for (let i = 0; i < LIMITS.requestsPerMinute + 20; i++) {
+      await send(post(payload([event()]), {'User-Agent': `${UA.chrome} Edg/${i}`, 'CF-Connecting-IP': '203.0.113.99'}), NOW, i % 2 ? env : {...env, VISIT_LIMITER: limiter});
+    }
+    assert.equal((await rows()).length, LIMITS.requestsPerMinute);
+  });
+
+  it('closes for the hour when it is full, leaves the database alone, and still writes Checkout Start', async () => {
+    const {send, rows, db, env} = await setup();
+    let touched = 0;
+    const counted = {prepare: (sql: string) => { touched++; return db.prepare(sql); }, batch: (list: D1PreparedStatement[]) => db.batch(list)} as D1Database;
+    await send(post(payload([event()])));
+    await db.prepare('UPDATE sqlite_sequence SET seq = ?').bind(LIMITS.perHour).run();
+    await send(post(payload([event()])), NOW + 1000); // fills the hour
+    const one = (now: number) => send(post(payload([event()])), now, {...env, SUPPORT_DB: counted});
+    await one(NOW + 2000); // finds it full
+    const before = touched;
+    assert.ok(before > 0);
+    await one(NOW + 3000);
+    await one(NOW + 200_000);
+    assert.equal(touched, before, 'not asked again');
+    assert.equal((await rows()).length, 2);
+    await recordCheckoutStart(new Request('https://opendrone.be/api/shopify/cart', {headers: {'User-Agent': UA.chrome}}), env, {visit: VISIT, entry: 'cart', product: 'x', value: {amount: '1', currencyCode: 'EUR'}}, undefined, NOW + 3000);
+    assert.equal((await rows()).length, 3);
+    await one(NOW + 62 * 60_000);
+    assert.equal((await rows()).length, 4, 'open again an hour later');
+  });
+
+  it('keeps only the host of a link on support and account pages', async () => {
+    const {send, rows} = await setup();
+    const link = (p: string, url: string) => event({n: 'Outbound Link: Click', p, props: {url}});
+    await send(post(payload([link('/support/t/OD-7K3M-9QXZ', 'https://track.example/jan/123'), link('/Account', 'x.example/jan'), link('/support', '/files/secret.pdf'), link('/products/openrx', 'github.com/OpenDrone-hw/OpenRX')])));
+    assert.deepEqual((await rows()).map((r) => [r.path, r.props]), [
+      ['/support/t/:id', '{"url":"track.example"}'], ['/account', '{"url":"x.example"}'], ['/support', '{"url":"/:id"}'], ['/products/openrx', '{"url":"github.com/OpenDrone-hw/OpenRX"}'],
+    ]);
   });
 
   it('answers 204 when the database is gone', async (t) => {
@@ -227,35 +280,52 @@ describe('days, addresses and names', () => {
   });
 
   it('knows addresses and phone numbers', () => {
-    for (const v of ['jan@example.com', 'jan%40example.com', '+32 470 12 34 56', '016 12 34 56 7', '(0470) 12-34-56']) assert.equal(looksPersonal(v), true, v);
-    for (const v of ['OPENFC-LITE-2020', '3-inch / 20x20', '2026-12-01', 'launch-20261201', '42']) assert.equal(looksPersonal(v), false, v);
+    for (const v of ['jan@example.com', 'jan%40example.com', '+32 470 12 34 56', '016 12 34 56 7', '(0470) 12-34-56', 'jan 0470 12 34 56 x', 'bel +32(0)470/12.34.56', '０４７０１２３４５６', 'jan (at) example.com', 'jan[AT]example', 'jan at example dot com', 'jan+at+example.com']) assert.equal(looksPersonal(v), true, v);
+    for (const v of ['OPENFC-LITE-2020', '3-inch / 20x20', '2026-12-01', 'launch-20261201', '42', 'OPENFC-LITE-2020+OPENESC-2020', 'look at this', 'dQw4w9WgXcQ', '2306 6S 1700KV']) assert.equal(looksPersonal(v), false, v);
   });
 
-  it('templates references and keeps the pages', () => {
-    const same = ['/', '/products/openrx', '/nl/privacy', '/account', '/account/invoices', '/doc/OPENFC-LITE-2020', '/blog/openfc-first-flight-2026', '/guides/flash', '/support', '/shop/order', '/wholesale/approve', '/releases/openesc-30x30-rev-b'];
-    for (const path of same) assert.equal(templatePath(path), path);
+  it('keeps the public pages and hides everything else', () => {
+    const pages = [...fixedSitemapPaths(), ...LEGAL_SLUGS.flatMap((slug) => [`/${slug}`, `/nl/${slug}`]), '/cart', '/support', '/support/find', '/account', '/account/invoices', '/doc/openfc-lite-2020', '/products/openfc-lite', '/blog/openfc-first-flight-2026', '/shop/news/batch-2'];
+    for (const path of pages) assert.equal(templatePath(path), path);
     const changed: Array<[string, string | null]> = [
-      ['/products/openrx/?Model=Lite#specs', '/products/openrx'],
+      ['/Products/OpenRX/?Model=Lite#specs', '/products/openrx'],
       ['//products//openrx', '/products/openrx'],
-      ['/support/t/OD-7K3M-9QXZ', '/support/t/:id'],
-      ['/account/invoices/INV-2026-12', '/account/invoices/:id'],
+      ['/doc/OPENFC-LITE-2020', '/doc/openfc-lite-2020'],
+      ['/ACCOUNT/invoices/F2026-0012', '/account/invoices/:id'],
+      ['/account//Invoices//F2026-0012', '/account/invoices/:id'],
+      ['/%61ccount/invoices/F2026-0012', '/account/invoices/:id'],
+      ['/account%2Finvoices%2FF2026-0012', '/account/invoices/:id'],
+      ['/account%252Finvoices%252FF2026-0012', '/:other'],
       ['/account/orders/1042/edit', '/account/orders/:id'],
       ['/account/jan-peeters', '/account/:id'],
-      ['/fr/account/jan', '/fr/account/:id'],
-      ['/discount/JAN-10', '/discount/:id'],
-      ['/cart/c/abc?key=x', '/cart/:id'],
-      ['/x/6f9619ff-8b86-d011-b42d-00c04fc964ff', '/x/:id'],
-      ['/x/5829471', '/x/:id'],
-      ['/x/0470-12-34-56', '/x/:id'],
-      ['/x/jan%40example.com', '/x/:id'],
-      ['/x/eyJhbGciOiJIUzI1NiJ9.eyJzdWIi', '/x/:id'],
-      ['/x/%E0%A4%A', '/x/:id'],
-      ['/x/<script>', '/x/:id'],
+      ['/account/jan-peeters/x', '/account/:id'],
+      ['/Cart/c/hWN3xyz?key=x', '/cart/:id'],
+      ['/cart/c/abc', '/cart/:id'],
+      ['/support/t/OD-7K3M-9QXZ', '/support/t/:id'],
+      ['/support/resume/token', '/support/resume/:id'],
+      ['/support/resume?t=token', '/support/resume'],
+      ['/newsletter/confirm/token', '/newsletter/confirm/:id'],
+      ['/newsletter/unsubscribe/token', '/newsletter/unsubscribe/:id'],
+      ['/shop/invoice/123', '/shop/invoice/:id'],
+      ['/shop/order/123', '/shop/order/:id'],
+      ['/DISCOUNT/JAN-10', '/discount/:id'],
+      ['/nl/account/jan', '/:other'],
+      ['/jan-peeters', '/:other'],
+      ['/no-such-page', '/:other'],
+      ['/products/a/b/c', '/:other'],
+      ['/products/jan@example.com', '/:other'],
+      ['/products/0470-12-34-56', '/:other'],
+      ['/blog/6f9619ff-8b86-d011-b42d-00c04fc964ff', '/:other'],
+      ['/blog/Zx81QwErTyUiOpAsDf12', '/:other'],
+      ['/products/%E0%A4%A', '/:other'],
+      ['/products/<script>', '/:other'],
+      ['/products/x%3Fmail=jan', '/products/x'],
       ['https://evil.example', null],
       ['', null],
     ];
     for (const [path, want] of changed) assert.equal(templatePath(path), want, path);
-    assert.equal(templatePath(`/${'a-'.repeat(200)}`)?.length, 128);
+    assert.equal(templateLink('/Build-guides/openframe.pdf?x=1'), '/Build-guides/openframe.pdf');
+    assert.equal(templateLink('/32470123456/x'), '/:id/x');
   });
 
   it('names browsers, systems and devices as Plausible does', () => {
