@@ -2,8 +2,7 @@ import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/reviews';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {copyText} from '~/lib/copy';
-import {loadReviews, summarize} from '~/lib/reviews';
-import type {AdminEnv} from '~/lib/preorder-fulfilment';
+import {loadReviews, summarize, type ReviewsEnv} from '~/lib/reviews';
 import {ReviewItems, ReviewPolicy, ReviewStars} from '~/components/ProductReviews';
 import '../styles/routes/guides.css';
 
@@ -16,14 +15,14 @@ export const meta: Route.MetaFunction = () =>
   });
 
 export async function loader({context}: Route.LoaderArgs) {
-  const {reviews} = await loadReviews(context.env as unknown as Partial<AdminEnv>);
+  const set = await loadReviews(context.env as unknown as Partial<ReviewsEnv>);
   const catalog = await context.catalog.forBuyer().catch(() => null);
   const productNames = Object.fromEntries((catalog?.products ?? []).map((p) => [p.handle, p.title]));
-  return {reviews, productNames};
+  return {...set, productNames};
 }
 
 export default function Reviews({loaderData}: Route.ComponentProps) {
-  const {reviews, productNames} = loaderData;
+  const {reviews, holdDays, productNames} = loaderData;
   const [params] = useSearchParams();
   const low = params.get('sort') === 'low';
   const shown = low ? [...reviews].sort((a, b) => a.rating - b.rating || b.date.localeCompare(a.date)) : reviews;
@@ -43,7 +42,7 @@ export default function Reviews({loaderData}: Route.ComponentProps) {
                 .replace('{ratings}', (total.count === 1 ? copyText('reviews.rating_one') : copyText('reviews.rating_many')) ?? '')}
             </p>
           ) : null}
-          <ReviewPolicy />
+          <ReviewPolicy holdDays={holdDays} />
         </header>
         {reviews.length ? (
           <>

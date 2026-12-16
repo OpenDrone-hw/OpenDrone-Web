@@ -13927,6 +13927,13 @@ summary,
 
 /* Reviews (app/components/ProductReviews.tsx): the product a review is
    about, its photos, our reply, and how reviews get here. */
+.review-stars {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.12em;
+  color: var(--color-gold);
+  line-height: 1;
+}
 .review-product {
   margin: 0.35rem 0 0;
   font-family: var(--font-mono);
@@ -13964,6 +13971,46 @@ summary,
 }
 .review-reply .review-body {
   margin-top: 0.2rem;
+}
+.review-reply-date {
+  margin-left: 0.75rem;
+  color: var(--color-text-dim);
+}
+/* The buyer's answers: one quiet line, a dot between two of them. The dot that
+   would open a line falls in the clipped margin. */
+.review-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0;
+  margin: 0.6rem 0 0 -1.6em;
+  clip-path: inset(0 0 0 1.6em);
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--color-text-dim);
+}
+.review-tags li {
+  position: relative;
+  margin: 0;
+  padding-left: 1.6em;
+  overflow-wrap: anywhere;
+}
+.review-tags li::before {
+  content: '\00b7';
+  position: absolute;
+  left: 0.5em;
+}
+.review-fixed {
+  margin: 0.75rem 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+}
+.review-fixed a {
+  color: var(--color-stock);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .review-policy {
   margin: 0.75rem 0 0;

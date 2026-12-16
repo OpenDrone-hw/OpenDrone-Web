@@ -1,13 +1,13 @@
 /**
  * Review UI for product pages and /reviews. The reviews come from
- * app/lib/reviews.ts (Judge.me's copies in Shopify); no third-party script.
+ * app/lib/reviews.ts (the app or Judge.me's copies in Shopify); no third-party script.
  *
  * Engineering-document styling: hairline rows, JetBrains Mono numerals,
  * tokens only (see the "PDP reviews" section in app/styles/app.css).
  */
 
 import {copyFill, copyText} from '~/lib/copy';
-import type {Review} from '~/lib/reviews';
+import type {Review, ReviewTags} from '~/lib/reviews';
 
 export type ReviewAggregate = {value: number; count: number};
 
@@ -69,6 +69,30 @@ function reviewDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
 }
 
+/** The buyer's answers as short words, in one order everywhere. An "other" use says nothing, so it is left out. */
+function tagWords(tags: ReviewTags | undefined): string[] {
+  if (!tags) return [];
+  return [
+    tags.experience ? copyText(`product-chrome.reviews_tag_${tags.experience}`) : null,
+    tags.use && tags.use !== 'other' ? copyText(`product-chrome.reviews_tag_${tags.use}`) : null,
+    tags.flown ? copyText(`product-chrome.reviews_tag_flown_${tags.flown}`) : null,
+    tags.firmware ? copyFill('product-chrome.reviews_tag_firmware', 'Firmware {value}', {value: tags.firmware}) : null,
+    tags.revision ? copyFill('product-chrome.reviews_tag_revision', 'Board {value}', {value: tags.revision}) : null,
+  ].filter((w): w is string => Boolean(w));
+}
+
+function ReviewTagList({tags}: {tags: ReviewTags | undefined}) {
+  const words = tagWords(tags);
+  if (!words.length) return null;
+  return (
+    <ul className="review-tags">
+      {words.map((w) => (
+        <li key={w}>{w}</li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * Every published review in full, newest first: no histogram, no summary,
  * no cut-off. `productNames` labels a review with its product on /reviews.
@@ -100,6 +124,7 @@ export function ReviewItems({reviews, productNames}: {reviews: readonly Review[]
           ) : null}
           {r.title ? <p className="review-title">{r.title}</p> : null}
           {r.body ? <p className="review-body">{r.body}</p> : null}
+          <ReviewTagList tags={r.tags} />
           {r.photos.length ? (
             <div className="review-photos">
               {r.photos.map((src) => (
@@ -111,9 +136,21 @@ export function ReviewItems({reviews, productNames}: {reviews: readonly Review[]
           ) : null}
           {r.reply ? (
             <div className="review-reply">
-              <p className="review-reply-name">{copyText('product-chrome.reviews_reply_by') ?? 'OpenDrone replied'}</p>
+              <p className="review-reply-name">
+                {copyText('product-chrome.reviews_reply_by') ?? 'OpenDrone replied'}
+                {r.replyDate ? <time className="review-reply-date" dateTime={r.replyDate}>{reviewDate(r.replyDate)}</time> : null}
+              </p>
               <p className="review-body">{r.reply}</p>
             </div>
+          ) : null}
+          {r.fixed ? (
+            <p className="review-fixed">
+              <a href={r.fixed.issueUrl} target="_blank" rel="noopener noreferrer">
+                {r.fixed.revision
+                  ? copyFill('product-chrome.reviews_fixed_in', 'Fixed in {revision}', {revision: r.fixed.revision})
+                  : (copyText('product-chrome.reviews_fixed') ?? 'Fixed')}
+              </a>
+            </p>
           ) : null}
         </li>
       ))}
@@ -123,8 +160,11 @@ export function ReviewItems({reviews, productNames}: {reviews: readonly Review[]
 
 /**
  * How reviews get here, beside every list of them: EU consumer law makes
- * whether and how reviews are checked material information.
+ * whether and how reviews are checked material information. `holdDays` is set
+ * when our own reviews are on (ReviewSet): the text then names that wait.
  */
-export function ReviewPolicy() {
-  return <p className="review-policy">{copyText('product-chrome.reviews_policy')}</p>;
+export function ReviewPolicy({holdDays}: {holdDays?: number}) {
+  if (holdDays === undefined) return <p className="review-policy">{copyText('product-chrome.reviews_policy')}</p>;
+  const days = copyFill(holdDays === 1 ? 'product-chrome.reviews_day_one' : 'product-chrome.reviews_day_many', '{n} days', {n: holdDays});
+  return <p className="review-policy">{copyFill('product-chrome.reviews_policy_own', '', {days})}</p>;
 }

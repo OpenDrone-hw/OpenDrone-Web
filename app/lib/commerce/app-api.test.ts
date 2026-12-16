@@ -35,7 +35,7 @@ describe('app commerce source', () => {
     assert.ok(files.includes('wrangler.toml') && files.includes('wrangler.production.toml') && files.includes('wrangler.shoptest.toml'));
     for (const file of files) {
       const toml = readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
-      assert.doesNotMatch(toml, /COMMERCE_SOURCE|APP_API_URL|APP_STOREFRONT_TOKEN|APP_PROJECT|APP_ACCESS|TEST_BANNER/, file);
+      assert.doesNotMatch(toml, /COMMERCE_SOURCE|APP_API_URL|APP_STOREFRONT_TOKEN|APP_PROJECT|APP_ACCESS|TEST_BANNER|REVIEWS_SOURCE/, file);
     }
     const shoptest = readFileSync(new URL('../../../wrangler.shoptest.toml', import.meta.url), 'utf8');
     assert.doesNotMatch(shoptest, /^\s*(routes?|\[\[d1_databases|\[\[services|\[triggers)/m);

@@ -1176,13 +1176,6 @@
 .product-buy-reviews:hover .product-buy-reviews-count {
   color: var(--color-text)
 }
-.review-stars {
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-  letter-spacing: 0.12em;
-  color: var(--color-gold);
-  line-height: 1
-}
 .review-count-line {
   margin: 1rem 0 0;
   font-family: var(--font-mono);
