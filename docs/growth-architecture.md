@@ -40,7 +40,8 @@ this repository keeps no subscriber or order data.
   Checkout forms (`sendAttributionWith`, a `formdata` listener). The cart
   action validates them (`cartAttributesFromForm`) and adds them to the cart
   attributes when the cart has no first touch yet, best effort: a failed
-  write never fails the add, and checkout waits at most 1.5 s for it. A
+  write never fails the add or the checkout, and the buyer waits at most 1.5 s
+  for it. A
   landing path is cut before its first unusual character, so a captured
   visit always leaves `_landing`.
 - `app/lib/growth/checkout-beacon.ts`: `trackCheckoutClick`, one helper so

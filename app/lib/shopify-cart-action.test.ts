@@ -516,6 +516,28 @@ describe('Shopify cart action: update, remove, checkout', () => {
     }
   });
 
+  it('never holds up an add for a slow attribute write, on a new and on an existing cart', async () => {
+    for (const existing of [false, true]) {
+      let finished = false;
+      const started = Date.now();
+      const response = await handleShopifyCartAction(
+        request({sku: 'OPENRX-LITE', qty: '1', response: 'summary', attr_landing: '/'}), ENABLED_ENV, {
+          fetchCatalog: async () => CATALOG,
+          createCart: async () => cart([line()]),
+          ...(existing ? {getCartId: () => 'cart-a', getCart: async () => cart([], 'cart-a'), addCartLines: async () => cart([line()], 'cart-a')} : {}),
+          setAttributes: () => new Promise<void>((resolve) => { setTimeout(() => { finished = true; resolve(); }, 2000); }),
+          logError: () => {},
+        },
+      );
+      assert.equal(response.status, 200);
+      const waited = Date.now() - started;
+      assert.ok(waited >= ATTRIBUTES_WAIT_MS - 50 && waited < 1900, `waited ${waited} ms`);
+      assert.equal(finished, false);
+      await new Promise((resolve) => { setTimeout(resolve, 700); });
+      assert.equal(finished, true, 'the write goes on');
+    }
+  });
+
   it('tags the second cart of a session and an add after a failed write', async () => {
     const written: unknown[] = [];
     const deps: ShopifyCartDependencies = {

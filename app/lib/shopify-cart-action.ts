@@ -1270,7 +1270,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
         if (settleUpdate) {
           updated = (await settleSessionCart(updated, catalog, region, globalComingSoon, euStockKnown, settleUpdate)).cart;
         }
-        await recordAttribution(form, updated, dependencies);
+        await recordAttribution(form, updated, dependencies, 'add');
         return wantsSummary
           ? Response.json(await withShippingFrom(cartSummary(updated, catalog), updated, destination, env), {headers: NO_STORE})
           : redirect('/cart');
@@ -1284,7 +1284,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
     if (settleUpdate) {
       cart = (await settleSessionCart(cart, catalog, region, globalComingSoon, euStockKnown, settleUpdate)).cart;
     }
-    await recordAttribution(form, cart, dependencies);
+    await recordAttribution(form, cart, dependencies, 'add');
     return wantsSummary
       ? Response.json(await withShippingFrom(cartSummary(cart, catalog), cart, destination, env), {headers: NO_STORE})
       : redirect('/cart');
@@ -1295,7 +1295,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
   }
 }
 
-/** The longest a buyer waits for the attribution write on the way to checkout. */
+/** The longest a buyer waits for the attribution write, on an add as on the way to checkout. */
 export const ATTRIBUTES_WAIT_MS = 1500;
 
 /**
@@ -1307,14 +1307,14 @@ export const ATTRIBUTES_WAIT_MS = 1500;
  * Shopify replaces a cart's whole attribute list, so the write starts from
  * what the cart holds. At checkout the cart is read again first: it was read
  * before the checkout's other steps, and another tab may have written since.
- * On the way to payment (checkout and Buy now) the buyer waits at most
- * ATTRIBUTES_WAIT_MS.
+ * The buyer waits at most ATTRIBUTES_WAIT_MS; a slower write goes on after the
+ * answer (`setAttributes` keeps it alive with waitUntil).
  */
 async function recordAttribution(
   form: FormData,
   cart: ShopifyCart,
   dependencies: ShopifyCartDependencies,
-  step: 'add' | 'buy-now' | 'checkout' = 'add',
+  step: 'add' | 'buy-now' | 'checkout',
 ): Promise<void> {
   const {setAttributes, getCart} = dependencies;
   if (!setAttributes || !attributesToWrite(form, cart)) return;
@@ -1325,14 +1325,12 @@ async function recordAttribution(
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await (step !== 'add'
-      ? Promise.race([
-          write(),
-          new Promise((_resolve, reject) => {
-            timer = setTimeout(() => reject(new Error('timed out')), ATTRIBUTES_WAIT_MS);
-          }),
-        ])
-      : write());
+    await Promise.race([
+      write(),
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('slow, no longer waited for')), ATTRIBUTES_WAIT_MS);
+      }),
+    ]);
   } catch (error) {
     dependencies.logError?.(`attribution not recorded: ${error instanceof Error ? error.message : 'unknown error'}`);
   } finally {
