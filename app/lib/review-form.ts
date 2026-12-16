@@ -16,6 +16,8 @@ import {cleanTags, EXPERIENCE, FLOWN, reviewsSource, USE, type ReviewTags} from 
 export const LIMITS = {name: 40, body: 4000, firmware: 40} as const;
 
 export type FormReview = {
+  /** The name on this review; null when the app does not say. */
+  name: string | null;
   rating: number;
   title: string;
   body: string;
@@ -40,12 +42,22 @@ export type ItemValues = {rating: number; body: string; flown: string; firmware:
 /** What the buyer typed. `items` holds the open products only, by their place in the form. */
 export type FormValues = {name: string; experience: string; use: string; items: Record<number, ItemValues>};
 
-export type Problem = 'none_rated' | 'check_fields' | 'too_many' | 'already_published' | 'refused' | 'reload' | 'down';
+export type Problem = 'none_rated' | 'check_fields' | 'too_many' | 'already_published' | 'rest_saved' | 'refused' | 'reload' | 'down';
 export type FieldError = 'rating_missing' | 'body_long' | 'firmware_long' | 'name_long' | 'name_email';
-export type SubmitFailure = {problem: Problem; errors: Record<string, FieldError>; values: FormValues; form: ReviewFormData};
+/**
+ * The form as an answer to a POST draws it. `unsaved` holds, by place, what
+ * was typed for a review that turned out to be published already.
+ */
+export type FormView = {
+  problem: Problem | null;
+  errors: Record<string, FieldError>;
+  values: FormValues;
+  form: ReviewFormData;
+  unsaved: Record<number, string>;
+};
 
 export type Loaded = {state: 'ok'; form: ReviewFormData} | {state: 'invalid'} | {state: 'down'};
-export type Submitted = {state: 'saved'} | {state: 'invalid'} | {state: 'down'} | {state: 'failed'; failure: SubmitFailure};
+export type Submitted = {state: 'saved'} | {state: 'invalid'} | {state: 'down'} | {state: 'form'; view: FormView};
 
 type ReviewFormEnv = AppEnv & {REVIEWS_SOURCE?: string};
 
@@ -81,6 +93,7 @@ function cleanReview(raw: unknown): FormReview | null {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return null;
   const publishOn = str(r.publish_on);
   return {
+    name: typeof r.name === 'string' ? str(r.name, 80) : null,
     rating,
     title: str(r.title),
     body: str(r.body, LIMITS.body * 2),
@@ -133,17 +146,17 @@ export function asksFirmware(form: ReviewFormData, item: FormItem): boolean {
   return form.questions.includes('firmware') && /^open(fc|esc|rx)/.test(item.handle ?? '');
 }
 
-/** The products drawn as fields: the one opened again with `edit`, else all not reviewed yet. A published review never is. */
-export function openItems(form: ReviewFormData, edit: string | null): number[] {
-  const again = form.items.findIndex((i) => i.sku === edit && i.review?.state === 'waiting');
-  return again >= 0 ? [again] : form.items.flatMap((item, i) => (item.review ? [] : [i]));
+/** The products drawn as fields until one is edited: all not reviewed yet. */
+export function openItems(form: ReviewFormData): number[] {
+  return form.items.flatMap((item, i) => (item.review ? [] : [i]));
 }
 
-/** The fields before the buyer touches them: earlier answers, or empty. */
+/** The fields before the buyer touches them: the answers of the review being edited, else earlier ones, or empty. */
 export function startValues(form: ReviewFormData, open: readonly number[]): FormValues {
-  const tags = form.items.map((i) => i.review?.tags);
+  const edited = open.map((i) => form.items[i]!.review).find(Boolean);
+  const tags = edited ? [edited.tags] : form.items.map((i) => i.review?.tags);
   return {
-    name: form.name,
+    name: edited?.name ?? form.name,
     experience: tags.find((t) => t?.experience)?.experience ?? '',
     use: tags.find((t) => t?.use)?.use ?? '',
     items: Object.fromEntries(
@@ -155,11 +168,11 @@ export function startValues(form: ReviewFormData, open: readonly number[]): Form
   };
 }
 
-/** Typed text as the app takes it: one kind of line break, no control or text-direction characters. */
+/** Typed text as the app takes it: one kind of line break, no control, text-direction or replacement characters. */
 function typed(v: FormDataEntryValue | null, lines = false): string {
   const s = (typeof v === 'string' ? v : '').replace(/\r\n?/g, '\n').replace(/\t/g, ' ');
   // eslint-disable-next-line no-control-regex
-  const clean = s.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '');
+  const clean = s.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ufffd]/g, '');
   return (lines ? clean : clean.replace(/\n/g, ' ')).trim();
 }
 
@@ -167,7 +180,7 @@ const length = (s: string) => [...s].length;
 const pick = (v: FormDataEntryValue | null, list: readonly string[]) => (typeof v === 'string' && list.includes(v) ? v : '');
 
 /** The posted form: the order it was drawn from and what was typed, or null when it is not our form. */
-export function readPost(data: FormData): {form: ReviewFormData; values: FormValues} | null {
+export function readPost(data: FormData): {form: ReviewFormData; values: FormValues; unsaved: Record<number, string>} | null {
   let form: ReviewFormData | null;
   try {
     form = cleanForm(JSON.parse(String(data.get('form') ?? '')));
@@ -176,7 +189,9 @@ export function readPost(data: FormData): {form: ReviewFormData; values: FormVal
   }
   if (!form) return null;
   const items: Record<number, ItemValues> = {};
+  const unsaved: Record<number, string> = {};
   form.items.forEach((_, i) => {
+    if (data.has(`unsaved_${i}`)) unsaved[i] = typed(data.get(`unsaved_${i}`), true);
     if (!data.has(`open_${i}`)) return;
     const rating = Number(data.get(`rating_${i}`) ?? 0);
     items[i] = {
@@ -189,6 +204,7 @@ export function readPost(data: FormData): {form: ReviewFormData; values: FormVal
   });
   return {
     form,
+    unsaved,
     values: {name: typed(data.get('name')), experience: pick(data.get('experience'), EXPERIENCE), use: pick(data.get('use'), USE), items},
   };
 }
@@ -267,35 +283,93 @@ export async function loadReviewForm(env: ReviewFormEnv, token: string | undefin
 
 const PROBLEM_OF: Record<string, Problem> = {rate_limited: 'too_many', too_many_requests: 'too_many', invalid: 'refused', bad_args: 'refused'};
 
-/** POST /review/<token>. Whatever goes wrong, the failure carries the typed values back. */
-export async function submitReviewForm(request: Request, env: ReviewFormEnv, token: string | undefined, fetcher: typeof fetch = fetch): Promise<Submitted> {
-  if (!tokenShaped(token)) return {state: 'invalid'};
-  const post = readPost(await request.formData());
-  if (!post) return {state: 'down'};
-  const {form, values} = post;
-  const failed = (problem: Problem, errors: Record<string, FieldError> = {}, now = form): Submitted => ({
-    state: 'failed',
-    failure: {problem, errors, values, form: now},
-  });
-  if (!reviewPostOk(request)) return failed('reload');
-  const check = checkValues(values);
-  if (check.problem) return failed(check.problem, check.errors);
-  const out = await call<unknown>(env, 'reviews.submit', {token, name: values.name, items: submitItems(form, values)}, fetcher);
-  if (out === 'invalid') return {state: 'invalid'};
-  if (out === 'down') return failed('down');
-  if (out.ok) return {state: 'saved'};
-  if (out.error?.code !== 'conflict') return failed(PROBLEM_OF[out.error?.code ?? ''] ?? 'down');
-  // Published meanwhile: show that review as it stands, and keep what was typed for the others.
-  const fresh = await loadReviewForm(env, token, fetcher);
-  if (fresh.state !== 'ok') return failed('already_published');
-  const open = Object.fromEntries(
-    Object.entries(values.items).flatMap(([i, v]) => {
-      const at = fresh.form.items.findIndex((x) => x.sku === form.items[Number(i)]!.sku);
-      const review = fresh.form.items[at]?.review;
-      return at < 0 || (review && review.state !== 'waiting') ? [] : [[at, v] as const];
+const untouched = (v: ItemValues) => !v.rating && !v.body && !v.flown && !v.firmware && !v.problem;
+
+/**
+ * "Edit" on a sent review: its fields open with its own answers. What was
+ * typed for other products stays in the form, and so does a shared answer the
+ * buyer changed; products left alone step aside until the edit is done.
+ */
+export function openEdit(form: ReviewFormData, values: FormValues, sku: string): FormValues {
+  const at = form.items.findIndex((i) => i.sku === sku && i.review?.state === 'waiting');
+  if (at < 0) return values;
+  const was = startValues(form, Object.keys(values.items).map(Number));
+  const own = startValues(form, [at]);
+  const shared = (key: 'name' | 'experience' | 'use') => (values[key] === was[key] ? own[key] : values[key]);
+  const typedItems = Object.entries(values.items).filter(([, v]) => !untouched(v));
+  return {name: shared('name'), experience: shared('experience'), use: shared('use'), items: {...Object.fromEntries(typedItems), ...own.items}};
+}
+
+/** "Cancel": the edited review closes unchanged, every other product is back with what was typed for it. */
+export function closeEdit(form: ReviewFormData, values: FormValues): FormValues {
+  const open = openItems(form);
+  return {...values, items: {...startValues(form, open).items, ...Object.fromEntries(Object.entries(values.items).filter(([i]) => open.includes(Number(i))))}};
+}
+
+/** The same products by place in `to`, a newer answer for the same order. */
+function moved<T>(byPlace: Record<number, T>, from: ReviewFormData, to: ReviewFormData): Record<number, T> {
+  return Object.fromEntries(
+    Object.entries(byPlace).flatMap(([i, v]) => {
+      const at = to.items.findIndex((x) => x.sku === from.items[Number(i)]!.sku);
+      return at < 0 ? [] : [[at, v] as const];
     }),
   );
-  return {state: 'failed', failure: {problem: 'already_published', errors: {}, values: {...values, items: {...startValues(fresh.form, openItems(fresh.form, null)).items, ...open}}, form: fresh.form}};
+}
+
+/** The form after `reviews.submit` took `values`: those products show the review that now waits. */
+function withSaved(form: ReviewFormData, values: FormValues, answer: unknown): ReviewFormData {
+  const saved = (answer as {saved?: Array<{sku?: unknown; publish_on?: unknown}>} | null)?.saved;
+  const sent = new Map(submitItems(form, values).map((i) => [i.sku, i]));
+  return {
+    ...form,
+    name: values.name,
+    items: form.items.map((item) => {
+      const s = sent.get(item.sku);
+      if (!s) return item;
+      const publishOn = (Array.isArray(saved) ? saved : []).find((x) => x.sku === item.sku)?.publish_on ?? item.review?.publishOn;
+      return {...item, review: cleanReview({...s, name: values.name, state: 'waiting', publish_on: publishOn})};
+    }),
+  };
+}
+
+/** POST /review/<token>: edit, cancel or send. Whatever goes wrong, the answer carries the typed values back. */
+export async function submitReviewForm(request: Request, env: ReviewFormEnv, token: string | undefined, fetcher: typeof fetch = fetch): Promise<Submitted> {
+  if (!tokenShaped(token)) return {state: 'invalid'};
+  const data = await request.formData();
+  const post = readPost(data);
+  if (!post) return {state: 'down'};
+  const {form, values, unsaved} = post;
+  const draw = (view: Partial<FormView>): Submitted => ({state: 'form', view: {problem: null, errors: {}, values, form, unsaved, ...view}});
+  if (!reviewPostOk(request)) return draw({problem: 'reload'});
+  const edit = data.get('edit');
+  if (typeof edit === 'string') return draw({values: openEdit(form, values, edit)});
+  if (data.has('cancel')) return draw({values: closeEdit(form, values)});
+
+  const check = checkValues(values);
+  if (check.problem) return draw(check);
+  const send = (f: ReviewFormData, v: FormValues) => call<unknown>(env, 'reviews.submit', {token, name: v.name, items: submitItems(f, v)}, fetcher);
+  const problemOf = (out: Envelope<unknown> | 'down'): Problem => (out === 'down' ? 'down' : (PROBLEM_OF[out.error?.code ?? ''] ?? 'down'));
+  const out = await send(form, values);
+  if (out === 'invalid') return {state: 'invalid'};
+  if (out !== 'down' && out.ok) return {state: 'saved'};
+  if (out === 'down' || out.error?.code !== 'conflict') return draw({problem: problemOf(out)});
+
+  // The app takes all or nothing, and a review in here was published meanwhile. Leave those out, send the rest.
+  const fresh = await loadReviewForm(env, token, fetcher);
+  if (fresh.state !== 'ok') return draw({problem: 'down'});
+  const typedNow = moved(values.items, form, fresh.form);
+  const gone = (i: string) => (fresh.form.items[Number(i)]!.review?.state ?? 'waiting') !== 'waiting';
+  const kept: FormValues = {...values, items: Object.fromEntries(Object.entries(typedNow).filter(([i]) => !gone(i)))};
+  const lost = {...moved(unsaved, form, fresh.form), ...Object.fromEntries(Object.entries(typedNow).filter(([i]) => gone(i)).map(([i, v]) => [i, v.body]))};
+  const again = (problem: Problem, now: ReviewFormData, v: FormValues): Submitted => {
+    const editing = Object.keys(v.items).some((i) => now.items[Number(i)]!.review);
+    return draw({problem, form: now, values: editing ? v : closeEdit(now, v), unsaved: lost});
+  };
+  if (!submitItems(fresh.form, kept).length) return again('already_published', fresh.form, kept);
+  const rest = await send(fresh.form, kept);
+  if (rest === 'invalid') return {state: 'invalid'};
+  if (rest === 'down' || !rest.ok) return again(rest !== 'down' && rest.error?.code === 'conflict' ? 'already_published' : problemOf(rest), fresh.form, kept);
+  return again('rest_saved', withSaved(fresh.form, kept, rest.data), {...kept, items: {}});
 }
 
 /** POST /review/<token>/stop: no more review mails. Doing it twice is the same as once. */

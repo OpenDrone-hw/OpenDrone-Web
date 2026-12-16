@@ -1,4 +1,4 @@
-import {data, Form, useNavigation} from 'react-router';
+import {data} from 'react-router';
 import type {Route} from './+types/review.$token_.stop';
 import {InvalidLink, ReviewFrame, ReviewMessage} from '~/components/ReviewForm';
 import {Notice} from '~/components/Notice';
@@ -16,20 +16,18 @@ export const meta: Route.MetaFunction = () => [
 ];
 
 export function loader({context}: Route.LoaderArgs) {
-  if (!ownReviewsEnabled(context.env)) throw new Response(null, {status: 404});
-  return null;
+  const open = ownReviewsEnabled(context.env);
+  return data({open}, {status: open ? 200 : 404});
 }
 
 export async function action({request, params, context}: Route.ActionArgs) {
-  if (!ownReviewsEnabled(context.env)) throw new Response(null, {status: 404});
-  const state = await stopReviews(request, context.env, params.token);
+  const state = ownReviewsEnabled(context.env) ? await stopReviews(request, context.env, params.token) : 'invalid';
   return data({state}, {status: {done: 200, invalid: 404, reload: 403, down: 503}[state]});
 }
 
-export default function StopReviews({actionData}: Route.ComponentProps) {
-  const busy = useNavigation().state !== 'idle';
+export default function StopReviews({loaderData, actionData}: Route.ComponentProps) {
   const state = actionData?.state;
-  if (state === 'invalid') return <ReviewFrame><InvalidLink /></ReviewFrame>;
+  if (state === 'invalid' || !loaderData.open) return <ReviewFrame><InvalidLink /></ReviewFrame>;
   if (state === 'done') {
     return (
       <ReviewFrame>
@@ -43,9 +41,9 @@ export default function StopReviews({actionData}: Route.ComponentProps) {
     <ReviewFrame>
       <ReviewMessage title={copyText('review-form.stop_title') ?? ''} body={copyText('review-form.stop_body') ?? ''}>
         {state ? <Notice tone="error">{copyText('review-form.stop_down')}</Notice> : null}
-        <Form method="post">
-          <button type="submit" className="od-btn od-btn-primary" disabled={busy}>{copyText('review-form.stop_submit')}</button>
-        </Form>
+        <form method="post">
+          <button type="submit" className="od-btn od-btn-primary">{copyText('review-form.stop_submit')}</button>
+        </form>
       </ReviewMessage>
     </ReviewFrame>
   );

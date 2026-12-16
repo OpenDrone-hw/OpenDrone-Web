@@ -296,8 +296,12 @@
   flex: none;
   align-items: center;
   min-height: 44px;
-  padding-inline: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: var(--fs-sm);
+  cursor: pointer;
   color: var(--color-gold-text);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -320,6 +324,15 @@
 .rv-sent .review-body {
   margin: 0;
   overflow-wrap: anywhere;
+}
+.rv-unsaved {
+  padding-left: var(--sp-3);
+  border-left: 2px solid var(--color-error);
+  font-size: var(--fs-sm);
+}
+.rv-unsaved .review-body {
+  margin-top: var(--sp-1);
+  color: var(--color-text);
 }
 .rv-none {
   color: var(--color-text-dim);

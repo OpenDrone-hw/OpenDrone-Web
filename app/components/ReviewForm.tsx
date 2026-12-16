@@ -3,11 +3,12 @@
  * their bare frame, the form, the reviews already sent, and the plain messages.
  *
  * Real radio inputs, selects and text fields in one form: everything works
- * without JavaScript. Links out of the frame are plain anchors, so leaving
- * loads a new document and the secret path stays behind.
+ * without JavaScript. Forms and links are plain HTML, never React Router's: a
+ * client-side navigation would ask /__manifest for the path, token included,
+ * and that answer is cached for a year (review-form.test.ts holds this).
  */
 import {useEffect, useRef, useState, type ReactNode} from 'react';
-import {Form, Link, useNavigation, useRouteLoaderData} from 'react-router';
+import {useRouteLoaderData} from 'react-router';
 import {Notice} from '~/components/Notice';
 import {ReviewStars} from '~/components/ProductReviews';
 import {SiteWordmark} from '~/components/SiteWordmark';
@@ -65,7 +66,7 @@ export function InvalidLink() {
 export function LinkDown({saved}: {saved: boolean}) {
   return (
     <ReviewMessage title={saved ? t('title_waiting') : t('down_title')} body={saved ? t('saved_down') : t('down_body')}>
-      <Link className="od-btn od-btn-secondary" to="." reloadDocument>{t('down_retry')}</Link>
+      <a className="od-btn od-btn-secondary" href="?">{t('down_retry')}</a>
     </ReviewMessage>
   );
 }
@@ -185,15 +186,15 @@ function OpenItem({form, item, index, values, errors, editing}: {form: ReviewFor
   );
 }
 
-function SentItem({item, index}: {item: FormItem; index: number}) {
+function SentItem({item, index, unsaved}: {item: FormItem; index: number; unsaved: string | undefined}) {
   const r = item.review!;
   return (
     <li className="rv-card rv-sent" id={`product-${index}`}>
       <Product item={item}>
         {r.state === 'waiting' ? (
-          <Link className="rv-edit" to={`?edit=${encodeURIComponent(item.sku)}#product-${index}`} aria-label={t('edit_product', {product: item.title})}>
+          <button type="submit" className="rv-edit" name="edit" value={item.sku} formAction={`#product-${index}`} aria-label={t('edit_product', {product: item.title})}>
             {t('edit')}
-          </Link>
+          </button>
         ) : null}
       </Product>
       <p className="rv-when">
@@ -209,6 +210,13 @@ function SentItem({item, index}: {item: FormItem; index: number}) {
         </span>
       </p>
       <p className={r.body ? 'review-body' : 'review-body rv-none'}>{r.body || t('no_text')}</p>
+      {unsaved && unsaved !== r.body ? (
+        <div className="rv-unsaved">
+          <p>{t('unsaved')}</p>
+          <p className="review-body">{unsaved}</p>
+          <input type="hidden" name={`unsaved_${index}`} value={unsaved} />
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -221,6 +229,7 @@ export function ReviewForm({
   saved,
   problem: answered,
   errors: answeredErrors,
+  unsaved,
 }: {
   form: ReviewFormData;
   /** Products drawn as fields; the others show the review that was sent. */
@@ -230,8 +239,15 @@ export function ReviewForm({
   saved: boolean;
   problem: Problem | null;
   errors: Record<string, FieldError>;
+  unsaved: Record<number, string>;
 }) {
-  const busy = useNavigation().state !== 'idle';
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    // Back to this page from the browser's memory: it can be sent again.
+    const ready = () => setBusy(false);
+    window.addEventListener('pageshow', ready);
+    return () => window.removeEventListener('pageshow', ready);
+  }, []);
   // The fields touched since this answer: their errors are out of date. A new answer starts over.
   const [touched, setTouched] = useState<{since: object; names: string[]}>({since: answeredErrors, names: []});
   const changed = touched.since === answeredErrors ? touched.names : [];
@@ -255,9 +271,10 @@ export function ReviewForm({
     return open.includes(i) && v ? (
       <OpenItem key={`${item.sku}-open`} form={form} item={item} index={i} values={v} errors={errors} editing={item.review !== null} />
     ) : (
-      <SentItem key={item.sku} item={item} index={i} />
+      <SentItem key={item.sku} item={item} index={i} unsaved={unsaved[i]} />
     );
   });
+  const published = Object.keys(unsaved).map((i) => form.items[Number(i)]!.title).join(', ');
   const experience = form.questions.includes('experience');
   const use = form.questions.includes('use');
 
@@ -270,21 +287,28 @@ export function ReviewForm({
       </header>
       {problem || saved ? (
         <div ref={top} tabIndex={-1} className="rv-notice">
-          <Notice tone={problem ? 'error' : 'info'}>{problem ? t(`problem_${problem}`) : t('saved')}</Notice>
+          <Notice tone={problem ? 'error' : 'info'}>{problem ? t(`problem_${problem === 'already_published' && !published ? 'published_unknown' : problem}`, {products: published}) : t('saved')}</Notice>
         </div>
       ) : null}
-      {open.length ? (
-        <Form
-          method="post"
-          noValidate
-          className={open.length > 1 ? 'rv-form is-many' : 'rv-form'}
-          onChange={(e) => {
-            const {name} = e.target as unknown as {name?: string};
-            if (answered && name) setTouched({since: answeredErrors, names: [...changed, name]});
-          }}
-        >
-          <input type="hidden" name="form" value={packForm(form)} />
-          <ul className="rv-list" ref={list}>{cards}</ul>
+      <form
+        method="post"
+        noValidate
+        className={open.length > 1 ? 'rv-form is-many' : 'rv-form'}
+        onSubmit={(e) => {
+          if (busy) e.preventDefault();
+          setBusy(true);
+        }}
+        onChange={(e) => {
+          const {name} = e.target as unknown as {name?: string};
+          if (answered && name) setTouched({since: answeredErrors, names: [...changed, name]});
+        }}
+      >
+        {/* Enter in a field presses the first submit button: this one sends, where "Edit" would come first. */}
+        {open.length ? <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true" /> : null}
+        <input type="hidden" name="form" value={packForm(form)} />
+        <ul className="rv-list" ref={list}>{cards}</ul>
+        {open.length ? (
+          <>
           <fieldset className="rv-about" ref={about}>
             <legend className="sr-only">{t('about_title')}</legend>
             <div className="sp-field">
@@ -305,14 +329,13 @@ export function ReviewForm({
             {use ? <Pick id="use" label={t('use_label')} value={values.use} options={USE.map((v) => [v, t(`use_${v}`)])} /> : null}
           </fieldset>
           <div className="rv-actions">
-            <button type="submit" className="od-btn od-btn-primary" disabled={busy}>{busy ? t('sending') : submit}</button>
-            {editing ? <Link className="od-btn od-btn-ghost" to="?">{t('cancel')}</Link> : null}
+            <button type="submit" className="od-btn od-btn-primary" aria-disabled={busy || undefined}>{busy ? t('sending') : submit}</button>
+            {editing ? <button type="submit" className="od-btn od-btn-ghost" name="cancel" value="1">{t('cancel')}</button> : null}
             <p className="sp-hint">{t('note')}</p>
           </div>
-        </Form>
-      ) : (
-        <ul className="rv-list">{cards}</ul>
-      )}
+          </>
+        ) : null}
+      </form>
     </>
   );
 }

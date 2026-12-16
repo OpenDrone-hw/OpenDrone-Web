@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {describe, it, mock} from 'node:test';
 import type {AppEnv} from './commerce/app-api.ts';
-import {asksFirmware, checkValues, cleanForm, loadReviewForm, openItems, ownReviewsEnabled, packForm, standingErrors, standingProblem, startValues, stopReviews, submitReviewForm, tokenShaped} from './review-form.ts';
+import {asksFirmware, checkValues, cleanForm, closeEdit, loadReviewForm, openEdit, openItems, ownReviewsEnabled, packForm, standingErrors, standingProblem, startValues, stopReviews, submitReviewForm, tokenShaped} from './review-form.ts';
 
 const ENV = {APP_API_URL: 'https://app.example', APP_PROJECT: 'p', SESSION_SECRET: 's', REVIEWS_SOURCE: 'app'} as AppEnv & {REVIEWS_SOURCE: string};
 const TOKEN = `r1.7.${'a'.repeat(43)}`;
@@ -62,13 +63,49 @@ describe('review form', () => {
     assert.deepEqual(form.items.map((i) => asksFirmware(form, i)), [true, false, true]);
   });
 
-  it('opens what is not reviewed, or the one being edited while it waits', () => {
-    assert.deepEqual(openItems(form, null), [0, 1]);
-    assert.deepEqual(openItems(form, 'RX'), [2]);
-    const published = cleanForm({...FORM, items: [item('RX', 'openrx', {...waiting, state: 'published'})]})!;
-    assert.deepEqual(openItems(published, 'RX'), []);
-    assert.equal(startValues(form, [2]).items[2]!.body, 'Good');
+  it('opens what is not reviewed, with earlier answers to the shared questions', () => {
+    assert.deepEqual(openItems(form), [0, 1]);
     assert.equal(startValues(form, [0]).experience, 'some');
+    assert.equal(startValues(form, [0]).name, 'Jo');
+  });
+
+  const two = cleanForm({
+    ...FORM,
+    items: [item('FC', 'openfc-lite', {...waiting, name: 'Jo', tags: {experience: 'first', use: 'racing'}}), item('RX', 'openrx', {...waiting, name: '', tags: {experience: 'veteran'}}), item('STRAP', 'battery-strap')],
+  })!;
+
+  it('edits a review with its own answers and name, not those of the first product', () => {
+    const edited = openEdit(two, startValues(two, openItems(two)), 'RX');
+    assert.equal(edited.experience, 'veteran');
+    assert.equal(edited.use, '');
+    assert.equal(edited.name, '');
+    assert.deepEqual(Object.keys(edited.items), ['1']);
+    // An app that does not send the name yet: the one of the order.
+    assert.equal(openEdit(form, startValues(form, [0, 1]), 'RX').name, 'Jo');
+    const published = cleanForm({...FORM, items: [item('RX', 'openrx', {...waiting, state: 'published'})]})!;
+    assert.deepEqual(openEdit(published, startValues(published, []), 'RX').items, {});
+  });
+
+  it('keeps what was typed for another product through edit, save and cancel', async () => {
+    const pack = (extra: Record<string, string>) => {
+      const body = new URLSearchParams({form: packForm(two), open_2: '1', rating_2: '4', body_2: 'typed for the strap', name: 'New name', experience: 'first', use: 'racing', ...extra});
+      return new Request(`https://opendrone.be/review/${TOKEN}`, {method: 'POST', body, headers: {Origin: 'https://opendrone.be'}});
+    };
+    const {calls, fetcher} = app({'reviews.submit': {ok: true, data: {saved: []}}});
+    const edit = await submitReviewForm(pack({edit: 'RX'}), ENV, TOKEN, fetcher);
+    assert.ok(edit.state === 'form' && edit.view.problem === null);
+    assert.equal(calls.length, 0);
+    assert.equal(edit.view.values.items[2]!.body, 'typed for the strap');
+    assert.equal(edit.view.values.items[1]!.body, 'Good');
+    assert.equal(edit.view.values.name, 'New name'); // changed by hand: kept
+    assert.equal(edit.view.values.experience, 'veteran'); // untouched: the edited review's own
+
+    const cancelled = closeEdit(two, edit.view.values);
+    assert.deepEqual(Object.keys(cancelled.items), ['2']);
+    assert.equal(cancelled.items[2]!.body, 'typed for the strap');
+
+    await submitReviewForm(pack({open_1: '1', rating_1: '2', body_1: 'edited'}), ENV, TOKEN, fetcher);
+    assert.deepEqual((calls[0]!.args.items as Array<{sku: string; body: string}>).map((i) => [i.sku, i.body]), [['RX', 'edited'], ['STRAP', 'typed for the strap']]);
   });
 
   it('names the field that is wrong and skips a product left alone', () => {
@@ -95,7 +132,7 @@ describe('review form', () => {
 
   it('sends the rated products only, as plain text, and keeps a title on edit', async () => {
     const {calls, fetcher} = app({'reviews.submit': {ok: true, data: {saved: []}}});
-    const out = await submitReviewForm(post({open_0: '1', rating_0: '2', body_0: ' a\r\nb\u0007\u202e\tc ', flown_0: 'maybe', firmware_0: '4.5', open_1: '1', rating_1: '0', open_2: '1', rating_2: '3', name: ' Jo\n '}), ENV, TOKEN, fetcher);
+    const out = await submitReviewForm(post({open_0: '1', rating_0: '2', body_0: ' a\r\nb\u0007\u202e\ufffd\tc ', flown_0: 'maybe', firmware_0: '4.5', open_1: '1', rating_1: '0', open_2: '1', rating_2: '3', name: ' Jo\n '}), ENV, TOKEN, fetcher);
     assert.deepEqual(out, {state: 'saved'});
     assert.deepEqual(calls[0]!.args, {
       project: 'p',
@@ -112,27 +149,58 @@ describe('review form', () => {
     const warn = mock.method(console, 'warn', () => {});
     const fields = {open_0: '1', rating_0: '1', body_0: 'typed'};
     const down = await submitReviewForm(post(fields), ENV, TOKEN, app({}).fetcher);
-    assert.ok(down.state === 'failed' && down.failure.problem === 'down' && down.failure.values.items[0]!.body === 'typed');
+    assert.ok(down.state === 'form' && down.view.problem === 'down' && down.view.values.items[0]!.body === 'typed');
     const {calls, fetcher} = app({'reviews.submit': {ok: true, data: {}}});
     const foreign = await submitReviewForm(post(fields, 'https://evil.example'), ENV, TOKEN, fetcher);
-    assert.ok(foreign.state === 'failed' && foreign.failure.problem === 'reload');
+    assert.ok(foreign.state === 'form' && foreign.view.problem === 'reload');
     assert.equal(calls.length, 0);
     const limited = await submitReviewForm(post(fields), ENV, TOKEN, app({'reviews.submit': no('rate_limited')}).fetcher);
-    assert.ok(limited.state === 'failed' && limited.failure.problem === 'too_many');
+    assert.ok(limited.state === 'form' && limited.view.problem === 'too_many');
     assert.ok(warn.mock.calls.length > 0);
     assert.doesNotMatch(JSON.stringify(warn.mock.calls.map((c) => c.arguments)), /r1\./);
     warn.mock.restore();
   });
 
-  it('shows a review that was published meanwhile and keeps what was typed for the others', async () => {
+  it('leaves out a review published meanwhile, names it, saves the rest and loses no text', async () => {
     const warn = mock.method(console, 'warn', () => {});
-    const now = {...FORM, items: [FORM.items[0], FORM.items[1], item('RX', 'openrx', {...waiting, state: 'published'})]};
-    const {fetcher} = app({'reviews.submit': no('conflict'), 'reviews.form': {ok: true, data: now}});
-    const out = await submitReviewForm(post({open_0: '1', rating_0: '5', body_0: 'typed', open_2: '1', rating_2: '1'}), ENV, TOKEN, fetcher);
-    assert.ok(out.state === 'failed' && out.failure.problem === 'already_published');
-    assert.deepEqual(Object.keys(out.failure.values.items), ['0', '1']);
-    assert.equal(out.failure.values.items[0]!.body, 'typed');
+    const closed = {ok: true, data: {...FORM, items: [FORM.items[0], FORM.items[1], item('RX', 'openrx', {...waiting, state: 'published'})]}};
+    const submits: Array<Array<{sku: string}>> = [];
+    const appWith = (second: unknown) =>
+      (async (url: string, init: RequestInit) => {
+        const {items} = JSON.parse(String(init.body)) as {items: Array<{sku: string}>};
+        if (url.endsWith('reviews.submit')) submits.push(items);
+        const answer = url.endsWith('reviews.form') ? closed : items.some((i) => i.sku === 'RX') ? no('conflict') : second;
+        return new Response(JSON.stringify(answer), {headers: {'content-type': 'application/json'}});
+      }) as unknown as typeof fetch;
+    const fields = {open_0: '1', rating_0: '5', body_0: 'for the FC', open_2: '1', rating_2: '1', body_2: 'too late'};
+
+    const out = await submitReviewForm(post(fields), ENV, TOKEN, appWith({ok: true, data: {saved: [{sku: 'FC', id: 1, publish_on: '2026-12-22'}]}}));
+    assert.ok(out.state === 'form' && out.view.problem === 'rest_saved');
+    assert.deepEqual(submits.map((s) => s.map((i) => i.sku)), [['FC', 'RX'], ['FC']]);
+    assert.deepEqual(out.view.unsaved, {2: 'too late'});
+    assert.deepEqual([out.view.form.items[0]!.review!.body, out.view.form.items[0]!.review!.publishOn], ['for the FC', '2026-12-22']);
+    assert.deepEqual(Object.keys(out.view.values.items), ['1']);
+
+    // The second call fails: the rest stays typed, and the lost text goes along with the next try.
+    const down = await submitReviewForm(post(fields), ENV, TOKEN, appWith(no('rate_limited')));
+    assert.ok(down.state === 'form' && down.view.problem === 'too_many');
+    assert.equal(down.view.values.items[0]!.body, 'for the FC');
+    assert.deepEqual(down.view.unsaved, {2: 'too late'});
+    const next = await submitReviewForm(post({open_0: '1', unsaved_2: 'too late'}), ENV, TOKEN, appWith({}));
+    assert.ok(next.state === 'form' && next.view.unsaved[2] === 'too late');
+
+    // Only the published one was sent.
+    const alone = await submitReviewForm(post({open_2: '1', rating_2: '1', body_2: 'too late'}), ENV, TOKEN, appWith({}));
+    assert.ok(alone.state === 'form' && alone.view.problem === 'already_published' && alone.view.unsaved[2] === 'too late');
     warn.mock.restore();
+  });
+
+  it('never lets React Router navigate on a review page: it would ask /__manifest for the token', () => {
+    const read = (file: string) => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    for (const file of ['components/ReviewForm.tsx', 'routes/review.$token.tsx', 'routes/review.$token_.stop.tsx', 'routes/review.$token_.$.tsx']) {
+      const used = [...read(file).matchAll(/import \{([^}]*)\} from 'react-router'/g)].flatMap((m) => m[1]!.split(',').map((n) => n.replace('type', '').trim()));
+      assert.deepEqual(used.filter((n) => !['data', 'redirect', 'AppLoadContext', 'useRouteLoaderData'].includes(n)), [], file);
+    }
   });
 
   it('stops the mails by a same-origin POST only', async () => {

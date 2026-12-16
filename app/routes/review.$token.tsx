@@ -23,22 +23,22 @@ async function fillImages(form: ReviewFormData, context: AppLoadContext) {
 }
 
 export async function loader({request, params, context}: Route.LoaderArgs) {
-  if (!ownReviewsEnabled(context.env)) throw new Response(null, {status: 404});
-  const search = new URL(request.url).searchParams;
-  const loaded = await loadReviewForm(context.env, params.token);
+  const saved = new URL(request.url).searchParams.get('saved') === '1';
+  const loaded = ownReviewsEnabled(context.env) ? await loadReviewForm(context.env, params.token) : {state: 'invalid' as const};
   if (loaded.state === 'ok') await fillImages(loaded.form, context);
-  const answer = {...loaded, saved: search.get('saved') === '1', edit: search.get('edit')};
-  return data(answer, {status: loaded.state === 'ok' ? 200 : loaded.state === 'invalid' ? 404 : 503});
+  return data({...loaded, saved}, {status: loaded.state === 'ok' ? 200 : loaded.state === 'invalid' ? 404 : 503});
 }
 
-const STATUS = {none_rated: 422, check_fields: 422, refused: 422, reload: 403, too_many: 429, already_published: 409, down: 503} as const;
+const STATUS = {none_rated: 422, check_fields: 422, refused: 422, reload: 403, too_many: 429, already_published: 409, rest_saved: 200, down: 503} as const;
 
 export async function action({request, params, context}: Route.ActionArgs) {
-  if (!ownReviewsEnabled(context.env)) throw new Response(null, {status: 404});
-  const out = await submitReviewForm(request, context.env, params.token);
+  const out = ownReviewsEnabled(context.env) ? await submitReviewForm(request, context.env, params.token) : {state: 'invalid' as const};
   if (out.state === 'saved') throw redirect(`/review/${params.token}?saved=1`, 303);
-  if (out.state === 'failed') await fillImages(out.failure.form, context);
-  return data(out, {status: out.state === 'failed' ? STATUS[out.failure.problem] : out.state === 'invalid' ? 404 : 503});
+  if (out.state === 'form') {
+    await fillImages(out.view.form, context);
+    return data(out, {status: out.view.problem ? STATUS[out.view.problem] : 200});
+  }
+  return data(out, {status: out.state === 'invalid' ? 404 : 503});
 }
 
 export default function ReviewOrder({loaderData, actionData}: Route.ComponentProps) {
@@ -46,19 +46,18 @@ export default function ReviewOrder({loaderData, actionData}: Route.ComponentPro
 }
 
 /** One object, so a form without errors is the same on every render. */
-const NO_ERRORS = {};
+const NONE = {};
 
 function content(loaded: Route.ComponentProps['loaderData'], acted: Route.ComponentProps['actionData']) {
-  // A failed POST is drawn from what it carried: the app may be the thing that is down.
-  if (acted?.state === 'failed') {
-    const {form, values, problem, errors} = acted.failure;
+  // The answer to a POST is drawn from what it carried: the app may be the thing that is down.
+  if (acted?.state === 'form') {
+    const {form, values, problem, errors, unsaved} = acted.view;
     const open = Object.keys(values.items).map(Number);
-    return <ReviewForm form={form} open={open} values={values} editing={open.some((i) => form.items[i]?.review)} saved={false} problem={problem} errors={errors} />;
+    return <ReviewForm form={form} open={open} values={values} editing={open.some((i) => form.items[i]?.review)} saved={false} problem={problem} errors={errors} unsaved={unsaved} />;
   }
   const state = acted?.state ?? loaded.state;
   if (state === 'invalid') return <InvalidLink />;
   if (state === 'down' || loaded.state !== 'ok') return <LinkDown saved={loaded.saved} />;
-  const {form} = loaded;
-  const open = openItems(form, loaded.edit);
-  return <ReviewForm form={form} open={open} values={startValues(form, open)} editing={open.some((i) => form.items[i]!.review)} saved={loaded.saved} problem={null} errors={NO_ERRORS} />;
+  const open = openItems(loaded.form);
+  return <ReviewForm form={loaded.form} open={open} values={startValues(loaded.form, open)} editing={false} saved={loaded.saved} problem={null} errors={NONE} unsaved={NONE} />;
 }

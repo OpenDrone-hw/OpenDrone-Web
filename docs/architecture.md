@@ -186,9 +186,13 @@ Both need the `APP_*` values of `env.d.ts` and answer 404 otherwise.
 review is published. The form works without JavaScript and carries its own order
 in a hidden field, so typed text survives an app that is down. The token in the
 path is the only key: `app/lib/review-path.ts` keeps it out of logs, attribution,
-caches and referrers, and the page loads no analytics, chat or captcha. Because
-`no-referrer` makes a browser send `Origin: null` with a plain form POST,
-`server.ts` restores the origin there when `Sec-Fetch-Site` says same-origin.
+caches and referrers, and the page loads no analytics, chat or captcha. Its
+forms and links are plain HTML: a client-side navigation would ask
+`/__manifest` for the path, token included, and that answer is publicly cached.
+Because `no-referrer` makes a browser send `Origin: null` with a form POST,
+`server.ts` restores the origin there unless `Sec-Fetch-Site` names another
+site. Safari before 16.4 sends no such header and is let through: the page uses
+no cookie, so a forged POST needs the token, which is all a POST needs anyway.
 
 **Newsletter.** Posts are written in Shopify admin (Content, Blog posts, blog
 `News`). A visible post shows at `/newsletter/<handle>`, in `/newsletter.rss`
