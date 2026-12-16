@@ -1,40 +1,95 @@
 import assert from 'node:assert/strict';
-import {test} from 'node:test';
-import {CHANGE_REPOS, fetchChanges, toProductChanges} from './changes-data.ts';
+import {afterEach, beforeEach, test} from 'node:test';
+import {CHANGE_REPOS, fetchChanges, resetChangesMemo, toProductChanges, type RawIssue} from './changes-data.ts';
 
-test('keeps next-revision issues, splits open and closed, drops pull requests', () => {
-  const p = toProductChanges(CHANGE_REPOS[0], [
-    {number: 3, title: 'b', html_url: 'u3', state: 'closed', labels: [{name: 'next-revision'}]},
-    {number: 1, title: 'a', html_url: 'u1', state: 'open', labels: [{name: 'next-revision'}]},
-    {number: 4, title: 'question', html_url: 'u4', state: 'open', labels: [{name: 'question'}]},
-    {number: 2, title: 'pr', html_url: 'u2', state: 'open', labels: [{name: 'next-revision'}], pull_request: {}},
-  ]);
-  assert.deepEqual(p.planned.map((i) => i.number), [1]);
-  assert.deepEqual(p.done.map((i) => i.number), [3]);
-  assert.equal(p.loaded, true);
+const R = CHANGE_REPOS[0];
+const issue = (number: number, over: Partial<RawIssue> = {}): RawIssue => ({
+  number,
+  title: `t${number}`,
+  html_url: `https://github.com/OpenDrone-hw/${R.repo}/issues/${number}`,
+  state: 'open',
+  labels: [{name: 'next-revision'}],
+  ...over,
+});
+const rev = (state: string) => ({title: 'rev3.4', state});
+const answer = (items: RawIssue[], over = {}) => Response.json({total_count: items.length, incomplete_results: false, items, ...over});
+
+const real = globalThis.fetch;
+beforeEach(resetChangesMemo);
+afterEach(() => {
+  globalThis.fetch = real;
 });
 
-test('a failed repo is marked unavailable', () => {
-  const p = toProductChanges(CHANGE_REPOS[0], null);
-  assert.equal(p.loaded, false);
-  assert.equal(p.planned.length, 0);
+test('keeps next-revision issues of the repo, drops pull requests', () => {
+  const p = toProductChanges(R, [
+    issue(3),
+    issue(1),
+    issue(4, {labels: [{name: 'question'}]}),
+    issue(2, {pull_request: {}}),
+    issue(5, {html_url: 'https://github.com/OpenDrone-hw/Other/issues/5'}),
+  ]);
+  assert.deepEqual(p.planned.map((i) => i.number), [1, 3]);
+});
+
+test('an open issue names its revision, unless that revision is already on sale', () => {
+  const p = toProductChanges(R, [issue(1, {milestone: rev('open')}), issue(2, {milestone: rev('closed')}), issue(3), issue(4, {milestone: {title: 'later', state: 'open'}})]);
+  assert.deepEqual(p.planned.map((i) => i.revision), ['rev3.4', null, null, null]);
+});
+
+test('closed: on sale only when the milestone is closed, declined ones are not listed', () => {
+  const closed = {state: 'closed', state_reason: 'completed'};
+  const p = toProductChanges(R, [
+    issue(1, {...closed, milestone: rev('open')}),
+    issue(2, {...closed, milestone: rev('closed')}),
+    issue(3, closed),
+    issue(4, {state: 'closed', state_reason: 'not_planned', milestone: rev('closed')}),
+    issue(5, {state: 'closed', state_reason: 'duplicate'}),
+  ]);
+  assert.deepEqual(p.planned, []);
+  assert.deepEqual(p.fixed.map((i) => [i.number, i.revision]), [[1, 'rev3.4'], [3, null]]);
+  assert.deepEqual(p.released.map((i) => [i.number, i.revision]), [[2, 'rev3.4']]);
 });
 
 test('OpenFC-Core is never listed', () => {
   assert.ok(!CHANGE_REPOS.some((r) => /core/i.test(r.repo)));
 });
 
-test('GitHub down: every request, not only the first, falls back to the snapshot', async () => {
-  const real = globalThis.fetch;
+test('a live read has no date and is one request for every repo', async () => {
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return answer([issue(1)]);
+  };
+  const [a, b] = await Promise.all([fetchChanges(), fetchChanges()]);
+  assert.equal(calls, 1);
+  assert.equal(a.asOf, null);
+  assert.deepEqual(a, b);
+  assert.equal(a.products?.length, CHANGE_REPOS.length);
+});
+
+test('GitHub down: every request shows the snapshot with its date', async () => {
   globalThis.fetch = async () => {
     throw new Error('offline');
   };
-  try {
-    for (let i = 0; i < 3; i++) {
-      const all = await fetchChanges();
-      assert.ok(all.every((p) => p.loaded), `request ${i + 1}`);
-    }
-  } finally {
-    globalThis.fetch = real;
+  for (let i = 0; i < 3; i++) {
+    const r = await fetchChanges();
+    assert.match(r.asOf ?? '', /^\d+ \w+ 20\d\d$/);
+    assert.ok(r.products?.some((p) => p.planned.length));
   }
+});
+
+test('an incomplete search answer is not shown as current', async () => {
+  globalThis.fetch = async () => answer([issue(1)], {incomplete_results: true});
+  assert.ok((await fetchChanges()).asOf);
+});
+
+test('a later failure keeps the last good list and dates it', async (t) => {
+  t.mock.timers.enable({apis: ['Date'], now: Date.UTC(2030, 0, 2, 12)});
+  globalThis.fetch = async () => answer([issue(99)]);
+  assert.equal((await fetchChanges()).asOf, null);
+  t.mock.timers.setTime(Date.UTC(2030, 0, 3, 12));
+  globalThis.fetch = async () => new Response('', {status: 403});
+  const r = await fetchChanges();
+  assert.equal(r.asOf, '2 January 2030');
+  assert.deepEqual(r.products?.[0].planned.map((i) => i.number), [99]);
 });

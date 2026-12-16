@@ -6,8 +6,11 @@
   "eyebrow": "Hardware",
   "title": "What changes next",
   "lead": "Planned changes for the next revision of each board and frame. Each one is an issue labelled next-revision on the product's open-source repository.",
-  "planned": "Planned",
-  "done": "Done",
+  "fixed": "Fixed in the files",
+  "fixed_in": "coming in",
+  "released": "On sale",
+  "released_in": "in",
+  "as_of": "GitHub does not answer right now. This list is from",
   "none": "No planned changes.",
   "unavailable": "Could not load from GitHub right now.",
   "source": "On GitHub"
