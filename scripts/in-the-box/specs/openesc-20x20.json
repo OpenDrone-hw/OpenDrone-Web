@@ -1,112 +1,139 @@
 {
-  "handle": "openesc",
-  "variant": "20x20",
-  "content": {
-    "product": "openesc",
-    "variant": "20×20"
+ "handle": "openesc",
+ "variant": "20x20",
+ "sources": [
+  "public/models/od3/board-OpenESC-20x20-4in1-mini.glb"
+ ],
+ "camera": {
+  "tiltDeg": 12
+ },
+ "layout": {
+  "gapMm": 7,
+  "sectionGapMm": 8,
+  "aspect": 1.2
+ },
+ "groups": [
+  {
+   "label": "Box front",
+   "procedural": {
+    "kind": "box",
+    "id": "bf",
+    "l": 113,
+    "w": 81,
+    "d": 18,
+    "top": "@/t_OPENESC_front.png",
+    "side": "@/t_OPENESC_side.png"
+   },
+   "row": 1
   },
-  "sources": [
-    "public/models/od3/board-OpenESC-20x20-4in1-mini.glb"
-  ],
-  "camera": {
-    "tiltDeg": 12
+  {
+   "label": "Box back",
+   "procedural": {
+    "kind": "box",
+    "id": "bb",
+    "l": 113,
+    "w": 81,
+    "d": 18,
+    "top": "@/t_OPENESC-2020_back.png",
+    "side": "@/t_OPENESC_side.png"
+   },
+   "row": 1
   },
-  "layout": {
-    "gapMm": 7,
-    "sectionGapMm": 8,
-    "aspect": 1.2
+  {
+   "label": "ESD bag",
+   "procedural": {
+    "kind": "esdBag",
+    "w": 65,
+    "h": 90,
+    "sticker": "@/l_OPENESC-2020.png"
+   },
+   "row": 2
   },
-  "groups": [
-    {
-      "label": "ESD bag",
-      "procedural": {
-        "kind": "esdBag",
-        "w": 60,
-        "h": 90
-      },
-      "item": "ESD bag",
-      "row": 1
-    },
-    {
-      "label": "OpenESC 20×20 board",
-      "match": ".",
-      "combine": "all",
-      "count": 1,
-      "finish": "original",
-      "on": "ESD bag",
-      "up": [
-        0,
-        0,
-        1
-      ],
-      "keepYaw": true,
-      "recolor": {
-        "_PCB$": "#3f4a33"
-      },
-      "spin": 180,
-      "row": 1,
-      "item": "OpenESC board"
-    },
-    {
-      "label": "XT30 connector",
-      "procedural": {
-        "kind": "xtPigtail",
-        "type": "xt30",
-        "awg": 16,
-        "leads": false
-      },
-      "item": "XT30 battery connector",
-      "row": 1,
-      "spin": 180
-    },
-    {
-      "label": "16 AWG power wires",
-      "procedural": {
-        "kind": "wireSet",
-        "awg": 16,
-        "len": 100,
-        "colors": [
-          "red",
-          "black"
-        ],
-        "spacing": 3
-      },
-      "row": 1,
-      "item": "Silicone power wire"
-    },
-    {
-      "label": "Capacitor 470 µF 35 V",
-      "procedural": {
-        "kind": "capacitor",
-        "d": 10,
-        "l": 20,
-        "label": "470µF 35V"
-      },
-      "item": "Low-ESR",
-      "row": 1
-    },
-    {
-      "label": "Quick-start card",
-      "procedural": {
-        "kind": "card",
-        "w": 85,
-        "h": 55,
-        "caption": "OpenESC · Quick start"
-      },
-      "row": 1,
-      "item": "Guide"
-    },
-    {
-      "label": "Soft-mount grommets M2",
-      "procedural": {
-        "kind": "grommet",
-        "size": "M2"
-      },
-      "count": 4,
-      "item": "Rubber mounts",
-      "below": "Quick-start card",
-      "perRow": 4
-    }
-  ],
-  "exclude": []
+  {
+   "label": "OpenESC 20\u00d720 board",
+   "match": ".",
+   "combine": "all",
+   "count": 1,
+   "finish": "original",
+   "on": "ESD bag",
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "keepYaw": true,
+   "recolor": {
+    "_PCB$": "#3f4a33"
+   },
+   "spin": 180,
+   "row": 2
+  },
+  {
+   "label": "XT30 connector",
+   "procedural": {
+    "kind": "xtPigtail",
+    "type": "xt30",
+    "awg": 16,
+    "leads": false
+   },
+   "row": 2,
+   "spin": 180
+  },
+  {
+   "label": "16 AWG power wires",
+   "procedural": {
+    "kind": "wireSet",
+    "awg": 16,
+    "len": 100,
+    "colors": [
+     "red",
+     "black"
+    ],
+    "spacing": 3
+   },
+   "row": 2
+  },
+  {
+   "label": "Capacitor 470 \u00b5F 35 V",
+   "procedural": {
+    "kind": "capacitor",
+    "d": 10,
+    "l": 20,
+    "label": "470\u00b5F 35V"
+   },
+   "row": 2
+  },
+  {
+   "label": "Quick-start card",
+   "procedural": {
+    "kind": "card",
+    "w": 74,
+    "h": 105,
+    "caption": "OpenESC \u00b7 Quick start",
+    "qr": "@/q_openesc.png"
+   },
+   "row": 2
+  },
+  {
+   "label": "Soft-mount grommets M2",
+   "procedural": {
+    "kind": "grommet",
+    "size": "M2"
+   },
+   "count": 4,
+   "perRow": 2,
+   "row": 2
+  },
+  {
+   "label": "O-rings",
+   "procedural": {
+    "kind": "oring",
+    "size": "M2"
+   },
+   "count": 8,
+   "perRow": 4,
+   "row": 2
+  }
+ ],
+ "exclude": []
 }

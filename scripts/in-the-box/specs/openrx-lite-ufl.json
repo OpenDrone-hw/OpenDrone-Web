@@ -1,107 +1,125 @@
 {
-  "handle": "openrx",
-  "variant": "lite-ufl",
-  "content": {
-    "product": "openrx",
-    "variant": "Lite-UFL"
+ "handle": "openrx",
+ "variant": "lite-ufl",
+ "sources": [
+  "public/models/od3/board-OpenRX-Lite-UFL.glb",
+  "public/models/od3/frame.glb"
+ ],
+ "camera": {
+  "tiltDeg": 12
+ },
+ "layout": {
+  "gapMm": 7,
+  "sectionGapMm": 8,
+  "aspect": 1.2
+ },
+ "groups": [
+  {
+   "label": "Box front",
+   "procedural": {
+    "kind": "box",
+    "id": "bf",
+    "l": 156,
+    "w": 111,
+    "d": 15,
+    "top": "@/t_OPENRX_front.png",
+    "side": "@/t_OPENRX_side.png"
+   },
+   "row": 1
   },
-  "sources": [
-    "public/models/od3/board-OpenRX-Lite-UFL.glb",
-    "public/models/od3/frame.glb"
-  ],
-  "camera": {
-    "tiltDeg": 12
+  {
+   "label": "Box back",
+   "procedural": {
+    "kind": "box",
+    "id": "bb",
+    "l": 156,
+    "w": 111,
+    "d": 15,
+    "top": "@/t_OPENRX-LITE-UFL_back.png",
+    "side": "@/t_OPENRX_side.png"
+   },
+   "row": 1
   },
-  "layout": {
-    "gapMm": 7,
-    "sectionGapMm": 8,
-    "aspect": 1.2
+  {
+   "label": "ESD bag",
+   "procedural": {
+    "kind": "esdBag",
+    "w": 65,
+    "h": 90,
+    "sticker": "@/l_OPENRX-LITE-UFL.png"
+   },
+   "row": 2
   },
-  "groups": [
-    {
-      "label": "ESD bag",
-      "procedural": {
-        "kind": "esdBag",
-        "w": 60,
-        "h": 90
-      },
-      "item": "ESD bag",
-      "row": 1
-    },
-    {
-      "label": "OpenRX Lite-UFL board",
-      "match": ".",
-      "source": 0,
-      "combine": "all",
-      "count": 1,
-      "finish": "original",
-      "on": "ESD bag",
-      "up": [
-        0,
-        0,
-        1
-      ],
-      "keepYaw": true,
-      "recolor": {
-        "_PCB$": "#3f4a33"
-      },
-      "row": 1,
-      "item": "OpenRX board"
-    },
-    {
-      "label": "30 AWG wires",
-      "procedural": {
-        "kind": "wireSet",
-        "awg": 30,
-        "len": 80,
-        "colors": [
-          "red",
-          "black",
-          "yellow",
-          "white"
-        ]
-      },
-      "item": "Silicone wires",
-      "row": 1
-    },
-    {
-      "label": "Bind and quick-start card",
-      "procedural": {
-        "kind": "card",
-        "w": 85,
-        "h": 55,
-        "caption": "OpenRX · Bind and quick start"
-      },
-      "row": 1,
-      "item": "Guide"
-    },
-    {
-      "label": "2.4 GHz antenna",
-      "match": "^2\\.4ghz-ufl$",
-      "source": 1,
-      "count": 1,
-      "finish": "original",
-      "lay": "x",
-      "item": "2.4 GHz",
-      "row": 1
-    },
-    {
-      "label": "Heat-shrink",
-      "procedural": {
-        "kind": "heatShrink",
-        "len": 20,
-        "w": 12
-      },
-      "count": 2,
-      "item": "Heat-shrink",
-      "below": "Bind and quick-start card",
-      "perRow": 2
-    }
-  ],
-  "exclude": [
-    {
-      "match": "^(?!2\\.4ghz-ufl$)",
-      "source": 1
-    }
-  ]
+  {
+   "label": "OpenRX Lite-UFL board",
+   "match": ".",
+   "source": 0,
+   "combine": "all",
+   "count": 1,
+   "finish": "original",
+   "on": "ESD bag",
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "keepYaw": true,
+   "recolor": {
+    "_PCB$": "#3f4a33"
+   },
+   "row": 2
+  },
+  {
+   "label": "30 AWG wires",
+   "procedural": {
+    "kind": "wireSet",
+    "awg": 28,
+    "len": 100,
+    "colors": [
+     "red",
+     "black",
+     "yellow",
+     "green"
+    ]
+   },
+   "row": 2
+  },
+  {
+   "label": "Bind and quick-start card",
+   "procedural": {
+    "kind": "card",
+    "w": 74,
+    "h": 105,
+    "caption": "OpenRX \u00b7 Quick start",
+    "qr": "@/q_openrx.png"
+   },
+   "row": 2
+  },
+  {
+   "label": "2.4 GHz antenna",
+   "match": "^2\\.4ghz-ufl$",
+   "source": 1,
+   "count": 1,
+   "finish": "original",
+   "lay": "x",
+   "row": 2
+  },
+  {
+   "label": "Heat-shrink",
+   "procedural": {
+    "kind": "heatShrink",
+    "len": 20,
+    "w": 15.5
+   },
+   "count": 3,
+   "perRow": 1,
+   "row": 2
+  }
+ ],
+ "exclude": [
+  {
+   "match": "^(?!2\\.4ghz-ufl$)",
+   "source": 1
+  }
+ ]
 }
