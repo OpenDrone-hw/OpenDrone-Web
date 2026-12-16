@@ -2,17 +2,15 @@
  * Review UI for product pages and /reviews. The reviews come from
  * app/lib/reviews.ts (the app or Judge.me's copies in Shopify); no third-party script.
  *
- * Engineering-document styling: hairline rows, JetBrains Mono numerals,
- * tokens only (see the "PDP reviews" section in app/styles/app.css).
+ * Styles: the "Reviews" section in app/styles/app.css.
  */
 
+import type {CSSProperties} from 'react';
 import {copyFill, copyText} from '~/lib/copy';
 import type {Review, ReviewTags} from '~/lib/reviews';
 
 export type ReviewAggregate = {value: number; count: number};
-
-const STARS_FILLED = '★★★★★';
-const STARS_EMPTY = '☆☆☆☆☆';
+export type ReviewedProduct = {title: string; image: string | null};
 
 /** The catalog's rating as the aggregate, or null when nobody rated. */
 export function toReviewAggregate(
@@ -22,20 +20,29 @@ export function toReviewAggregate(
   return {value: rating.average, count: rating.count};
 }
 
-/** Five mono star glyphs, filled to the rounded rating. */
+/** Five stars, filled to the exact rating (4.75 fills three quarters of the fifth). */
 export function ReviewStars({rating}: {rating: number}) {
-  const filled = Math.min(5, Math.max(0, Math.round(rating)));
+  const fill = (Math.min(5, Math.max(0, rating)) / 5) * 100;
   return (
     <span
       className="review-stars"
       role="img"
       aria-label={copyFill('product-chrome.reviews_stars_aria', 'Rated {rating} out of 5', {rating})}
-    >
-      <span aria-hidden="true">
-        {STARS_FILLED.slice(0, filled)}
-        {STARS_EMPTY.slice(0, 5 - filled)}
-      </span>
-    </span>
+      style={{'--fill': `${fill}%`} as CSSProperties}
+    />
+  );
+}
+
+/** The score beside a list of reviews: the number, its stars and how many rated. */
+export function ReviewScore({value, count}: ReviewAggregate) {
+  return (
+    <div className="review-score">
+      <p className="review-score-value">{value.toFixed(2).replace(/0$/, '')}</p>
+      <ReviewStars rating={value} />
+      <p className="review-score-count">
+        {count} {count === 1 ? (copyText('product-chrome.reviews_word_one') ?? 'review') : (copyText('product-chrome.reviews_word_many') ?? 'reviews')}
+      </p>
+    </div>
   );
 }
 
@@ -93,78 +100,123 @@ function ReviewTagList({tags}: {tags: ReviewTags | undefined}) {
   );
 }
 
+/** A link as people read it: "OpenFC-Lite #80" for an issue, else the address without its scheme. */
+function linkText(url: string): string {
+  const issue = /^https:\/\/github\.com\/[^/]+\/([^/]+)\/issues\/(\d+)$/.exec(url);
+  if (issue) return `${issue[1]} #${issue[2]}`;
+  const folder = /^https:\/\/github\.com\/[^/]+\/([^/]+)\/tree\/[^/]+\/(.+)$/.exec(url);
+  if (folder) return `${folder[1]} ${folder[2]}`;
+  return url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+}
+
 /**
- * Every published review in full, newest first: no histogram, no summary,
- * no cut-off. `productNames` labels a review with its product on /reviews.
+ * Our reply as paragraphs. Lines that were wrapped by hand run on again, https links become links and
+ * `code` becomes code. React escapes the rest.
  */
-export function ReviewItems({reviews, productNames}: {reviews: readonly Review[]; productNames?: Record<string, string>}) {
+function ReplyText({text}: {text: string}) {
+  return text.split(/\n{2,}/).map((paragraph) => (
+    <p key={paragraph}>
+      {paragraph
+        .replace(/\n/g, ' ')
+        .split(/(https:\/\/[^\s<>"]*[^\s<>".,;:!?)]|`[^`]+`)/g)
+        .map((part, i) =>
+          i % 2 === 0 ? part : part.startsWith('`') ? (
+            <code key={i}>{part.slice(1, -1)}</code>
+          ) : (
+            <a key={i} href={part} target="_blank" rel="noopener noreferrer">{linkText(part)}</a>
+          ),
+        )}
+    </p>
+  ));
+}
+
+/** A short review is set large, as a quote; a long one as reading text. */
+export const isLong = (r: Review): boolean => (r.title + r.body).length > 220 || Boolean(r.reply);
+
+/** One review: the words lead, who wrote them follows. A review of the shop itself carries no product. */
+export function ReviewEntry({review: r, product}: {review: Review; product?: ReviewedProduct}) {
+  return (
+    <>
+      <div className="review-words">
+        {product && r.handle ? (
+          <a className="review-product" href={`/products/${r.handle}`}>
+            {product.image ? <img src={product.image} alt="" loading="lazy" decoding="async" width={40} height={40} /> : null}
+            <span>{product.title}{r.variant ? ` ${r.variant}` : ''}</span>
+          </a>
+        ) : null}
+        {r.title ? <p className="review-title">{r.title}</p> : null}
+        {r.body ? <p className={isLong(r) ? 'review-body' : 'review-body review-body-short'}>{r.body}</p> : null}
+        {r.photos.length ? (
+          <div className="review-photos">
+            {r.photos.map((src) => (
+              <a key={src} href={src} target="_blank" rel="noopener noreferrer">
+                <img src={src} alt="" loading="lazy" decoding="async" width={120} height={120} />
+              </a>
+            ))}
+          </div>
+        ) : null}
+        <ReviewTagList tags={r.tags} />
+        <p className="review-by">
+          <ReviewStars rating={r.rating} />
+          <span className="review-name">{r.name ?? copyText('product-chrome.reviews_anonymous') ?? 'Anonymous'}</span>
+          {!product && r.handle && r.variant ? <span>{r.variant}</span> : null}
+          <time dateTime={r.date}>{reviewDate(r.date)}</time>
+          {r.fixed ? (
+            <a className="review-fixed" href={r.fixed.issueUrl} target="_blank" rel="noopener noreferrer">
+              {r.fixed.revision
+                ? copyFill('product-chrome.reviews_fixed_in', 'Fixed in {revision}', {revision: r.fixed.revision})
+                : (copyText('product-chrome.reviews_fixed') ?? 'Fixed')}
+            </a>
+          ) : null}
+          {r.verified ? null : <span>{copyText('product-chrome.reviews_unverified') ?? 'Purchase not verified'}</span>}
+        </p>
+      </div>
+      {r.reply ? (
+        <div className="review-reply">
+          <p className="review-reply-name">
+            {copyText('product-chrome.reviews_reply_by') ?? 'OpenDrone'}
+            {r.replyDate ? <time dateTime={r.replyDate}>{reviewDate(r.replyDate)}</time> : null}
+          </p>
+          <ReplyText text={r.reply} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Every published review in full, in the order given, as cards: short ones side by side, a long one (or a
+ * short one without a neighbour) across. `products` names a review's product on /reviews.
+ */
+export function ReviewItems({reviews, products}: {reviews: readonly Review[]; products?: Record<string, ReviewedProduct>}) {
+  let half = false;
   return (
     <ul className="review-list">
-      {reviews.map((r) => (
-        <li key={r.id} className="review-item">
-          <div className="review-head">
-            <ReviewStars rating={r.rating} />
-            <span className="review-name">{r.name ?? copyText('product-chrome.reviews_anonymous') ?? 'Anonymous'}</span>
-            {r.verified ? (
-              <span className="review-verified">{copyText('product-chrome.reviews_verified') ?? 'Verified buyer'}</span>
-            ) : null}
-            <time className="review-date" dateTime={r.date}>{reviewDate(r.date)}</time>
-          </div>
-          {productNames ? (
-            <p className="review-product">
-              {r.handle ? (
-                <a href={`/products/${r.handle}`}>{productNames[r.handle] ?? r.handle}</a>
-              ) : (
-                copyText('product-chrome.reviews_of_shop') ?? 'About the shop'
-              )}
-              {r.variant ? ` · ${r.variant}` : ''}
-            </p>
-          ) : r.variant ? (
-            <p className="review-product">{r.variant}</p>
-          ) : null}
-          {r.title ? <p className="review-title">{r.title}</p> : null}
-          {r.body ? <p className="review-body">{r.body}</p> : null}
-          <ReviewTagList tags={r.tags} />
-          {r.photos.length ? (
-            <div className="review-photos">
-              {r.photos.map((src) => (
-                <a key={src} href={src} target="_blank" rel="noopener noreferrer">
-                  <img src={src} alt="" loading="lazy" decoding="async" width={96} height={96} />
-                </a>
-              ))}
-            </div>
-          ) : null}
-          {r.reply ? (
-            <div className="review-reply">
-              <p className="review-reply-name">
-                {copyText('product-chrome.reviews_reply_by') ?? 'OpenDrone replied'}
-                {r.replyDate ? <time className="review-reply-date" dateTime={r.replyDate}>{reviewDate(r.replyDate)}</time> : null}
-              </p>
-              <p className="review-body">{r.reply}</p>
-            </div>
-          ) : null}
-          {r.fixed ? (
-            <p className="review-fixed">
-              <a href={r.fixed.issueUrl} target="_blank" rel="noopener noreferrer">
-                {r.fixed.revision
-                  ? copyFill('product-chrome.reviews_fixed_in', 'Fixed in {revision}', {revision: r.fixed.revision})
-                  : (copyText('product-chrome.reviews_fixed') ?? 'Fixed')}
-              </a>
-            </p>
-          ) : null}
-        </li>
-      ))}
+      {reviews.map((r, i) => {
+        const next = reviews[i + 1];
+        const pairs = !isLong(r) && (half || (next !== undefined && !isLong(next)));
+        half = pairs && !half;
+        return (
+          <li key={r.id} className={pairs ? 'review-card' : 'review-card review-card-wide'}>
+            <ReviewEntry review={r} product={r.handle ? products?.[r.handle] : undefined} />
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 /**
- * How reviews get here, beside every list of them: EU consumer law makes
- * whether and how reviews are checked material information. `holdDays` is set
- * when our own reviews are on (ReviewSet): the text then names that wait.
+ * How reviews get here, beside every list of them: EU consumer law makes whether and how reviews are
+ * checked material information. The short line is always visible, the rest opens. `holdDays` is set when
+ * our own reviews are on (ReviewSet): the text then names that wait.
  */
 export function ReviewPolicy({holdDays}: {holdDays?: number}) {
-  if (holdDays === undefined) return <p className="review-policy">{copyText('product-chrome.reviews_policy')}</p>;
-  const days = copyFill(holdDays === 1 ? 'product-chrome.reviews_day_one' : 'product-chrome.reviews_day_many', '{n} days', {n: holdDays});
-  return <p className="review-policy">{copyFill('product-chrome.reviews_policy_own', '', {days})}</p>;
+  const days = copyFill(holdDays === 1 ? 'product-chrome.reviews_day_one' : 'product-chrome.reviews_day_many', '{n} days', {n: holdDays ?? 0});
+  return (
+    <details className="review-policy">
+      <summary>{copyText('product-chrome.reviews_policy_short')}</summary>
+      <p>{holdDays === undefined ? copyText('product-chrome.reviews_policy') : copyFill('product-chrome.reviews_policy_own', '', {days})}</p>
+    </details>
+  );
 }
