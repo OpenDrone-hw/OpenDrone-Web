@@ -37,12 +37,17 @@ Naast cookies bewaart opendrone.be enkele gegevens in de opslag van uw browser (
 | `od-theme` | localStorage | Onthoudt of u de lichte of de donkere weergave koos | Tot u de browsergegevens wist |
 | `od-incutec-seen` | localStorage | Onthoudt dat u de Incutec-pagina al opende, zodat de verwijzing ernaar op de startpagina verdwijnt | Tot u de browsergegevens wist |
 | `opendrone:split-order` | localStorage | Onthoudt de artikelen die u uit uw winkelmandje haalde voor een tweede bestelling, zodat u ze na het afrekenen opnieuw kunt toevoegen | 30 dagen |
-| `od-attribution`, `od-attribution-sent` | sessionStorage | Campagnebron van uw bezoek (bv. een utm-parameter) en de eerste bezochte pagina; gebruikt voor geaggregeerde statistieken en, wanneer u een product in uw winkelmandje legt, meegegeven als kenmerk van de bestelling in Shopify | Sessie |
+| `od-attribution` | sessionStorage | Campagnebron van uw bezoek (bv. een utm-parameter) en de eerste bezochte pagina; gebruikt voor statistieken en, wanneer u een product in uw winkelmandje legt of afrekent, meegegeven als kenmerk van de bestelling in Shopify | Sessie |
+| `od-visit` | sessionStorage | Willekeurige code van dit ene bezoek, voor onze eigen websitestatistieken. Vernieuwd na 30 minuten zonder activiteit. Wanneer u iets in uw winkelmandje legt of afrekent, meegegeven als kenmerk van de bestelling in Shopify | Sessie |
+| `od-no-stats` | localStorage | Onthoudt dat u onze websitestatistieken hebt uitgeschakeld; alleen geplaatst als u dat kiest | Tot u de browsergegevens wist |
+| `plausible_ignore` | localStorage | Enkel geplaatst wanneer u op de pagina met cookie-instellingen de statistieken uitschakelt, zodat ook Plausible u niet meer telt | Tot u de browsergegevens wist |
 | `od-support-draft:…` | sessionStorage | Bewaart wat u in een supportformulier typte in dit tabblad, zodat niets verloren gaat als verzenden mislukt; gewist zodra het bericht verzonden is | Sessie |
 
 #### Websitestatistieken
 
 Wij gebruiken **Plausible Analytics** (Plausible Insights OÜ, Estland; gehost in de EU) op opendrone.be en op de bevestigingspagina van de bestelling op checkout.opendrone.be. Op die pagina stuurt uw browser Plausible één aankoopgebeurtenis per bestelling met de orderwaarde, de valuta en de campagnebron van uw bezoek, inclusief de creatorcode als u via een creatorlink kwam, onder een vast paginaadres dat geen bestelgegevens bevat. Plausible plaatst geen cookies, slaat niets op in uw browser en bewaart geen IP-adres: het gebruikt uw IP-adres en browser enkel om een bezoekerscode te berekenen die elke dag verandert, en bewaart alleen geaggregeerde statistieken. Wij verwerken deze statistieken op grond van ons gerechtvaardigd belang (art. 6.1.f AVG) om de website te verbeteren en te meten welke kanalen en creators tot bestellingen leiden.
+
+Daarnaast houden wij **eigen websitestatistieken** bij, zonder cookies. Per bezoek registreren wij de bekeken pagina's met tijdstip, leestijd en scrolldiepte, acties zoals een product in het winkelmandje leggen of afrekenen, de website of campagne waarlangs u kwam, land en regio, en het type toestel, browser en besturingssysteem. Wij bewaren geen IP-adres. Uw IP-adres en browser worden enkel gebruikt om een bezoekerscode te berekenen die elke dag verandert. Wij herkennen u niet op een andere dag. **Plaatst u een bestelling, dan koppelen wij het bezoek waarin u een product in uw winkelmandje legde en het bezoek waarin u afrekende aan die bestelling**, om te weten welke kanalen en creators tot bestellingen leiden en waar bezoekers afhaken. Rechtsgrond: ons gerechtvaardigd belang (art. 6.1.f AVG). U kunt deze statistieken op elk moment uitschakelen via de [cookie-instellingen](/cookie-settings).
 
 #### Marketingcookies
 
