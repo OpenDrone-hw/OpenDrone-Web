@@ -87,7 +87,8 @@ import {buildSeoMeta, buildProductJsonLd,
   buildBreadcrumbJsonLd, SITE_ORIGIN} from '~/lib/seo';
 import {
   ReviewAggregateLine,
-  ReviewList,
+  ReviewItems,
+  ReviewPolicy,
   toReviewAggregate,
 } from '~/components/ProductReviews';
 import {useNoHover, useIsMobile} from '~/lib/use-media-query';
@@ -135,6 +136,8 @@ import type {
   ChapterPin,
   DownloadAsset,
 } from '~/lib/product-content';
+import {loadReviews, productReviews, summarize} from '~/lib/reviews';
+import type {AdminEnv} from '~/lib/preorder-fulfilment';
 import '../styles/routes/pdp.css';
 
 /** The new-tab notice for links whose ::after is taken (app.css excludes them
@@ -279,6 +282,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     context.waitUntil,
   );
 
+  // Published reviews: memory or edge copy, so this rarely waits on Shopify.
+  const reviewsPromise = loadReviews(context.env as unknown as Partial<AdminEnv>);
   const catalog = await context.catalog.forBuyer();
   const entry = byHandle(catalog, handle);
 
@@ -329,6 +334,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     // concept renders the concept plate. Undefined for products off the
     // roadmap (accessories).
     roadmapStatus: statusForHandle(handle, await statusFlagsPromise),
+    reviews: productReviews(await reviewsPromise, handle),
   };
 }
 
@@ -705,6 +711,7 @@ function ProductPage() {
     chatfpvWidget,
     chatfpvHandoff,
     testingCards,
+    reviews,
   } = useLoaderData<typeof loader>();
   useChapterReveal(product.handle);
 
@@ -885,9 +892,10 @@ function ProductPage() {
   const {title} = product;
 
   const content = pageContent(product.handle);
-  // Star aggregate from the catalog's `rating` field. Gated on count > 0, so
-  // a product with no published rating renders no trace of the feature.
-  const reviewAggregate = toReviewAggregate(product.rating);
+  // Star aggregate from the product's published reviews (Shopify's standard
+  // rating when Judge.me fills it). Null without reviews, so a product
+  // without any shows no trace of the feature.
+  const reviewAggregate = toReviewAggregate(product.rating) ?? summarize(reviews);
 
   // Comparison-ladder state for product lines (OpenRX/OpenESC). The
   // editorial `variants` map is the tier source of truth; the active tier
@@ -3143,7 +3151,11 @@ function ProductPage() {
                 ) ?? '',
               )}
           </p>
-          <ReviewList aggregate={reviewAggregate} shopUrl={product.shopUrl} />
+          <ReviewPolicy />
+          <ReviewItems reviews={reviews} />
+          <p className="review-more">
+            <Link prefetch="intent" to="/reviews">{say('product-chrome.reviews_all_link', 'All reviews')}</Link>
+          </p>
         </Chapter>
       );
     },
