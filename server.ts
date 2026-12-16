@@ -10,7 +10,7 @@ import {warmPaidCounts} from '~/lib/catalog-client';
 import {createAppLoadContext} from '~/lib/context';
 import {createTimings, loaderTimingName} from '~/lib/server-timing';
 import {httpsRedirect} from '~/lib/https-redirect';
-import {isReviewLinkPath, REVIEW_LINK_HEADERS, withReviewOrigin} from '~/lib/review-path';
+import {isReviewLinkPath, loggableError, REVIEW_LINK_HEADERS, withReviewOrigin} from '~/lib/review-path';
 import {handleStagingFirmware} from '~/lib/flasher/staging-serve';
 import {stagingChallenge, stagingCredentialsOk} from '~/lib/staging-auth';
 import {NO_FRAMING_HEADERS, NO_FRAMING_PATH} from '~/lib/csp';
@@ -208,7 +208,7 @@ async function handleFetch(
 
     return response;
   } catch (error) {
-    console.error(error);
+    console.error(loggableError(error, request.url));
     return new Response('An unexpected error occurred', {status: 500});
   }
 }
