@@ -7,6 +7,8 @@ import {
 } from '~/lib/shopify-cart-action';
 import {appCommerceEnabled} from '~/lib/commerce/app-api';
 import {handleAppCartAction, handleAppCartLoader} from '~/lib/commerce/app-cart';
+import {recordCheckoutStart} from '~/lib/growth/visit-server';
+import {visitStatsOn} from '~/lib/growth/visit-shared';
 import {DEALER_SESSION_KEY} from '~/lib/wholesale-codes';
 import type {Route} from './+types/api.shopify.cart';
 
@@ -45,6 +47,9 @@ export async function action({request, context}: Route.ActionArgs) {
       context.waitUntil(write.catch(() => undefined));
       return write;
     },
+    ...(visitStatsOn(context.env)
+      ? {visits: {checkoutStart: (start) => context.waitUntil(recordCheckoutStart(request, context.env, start, context.cf))}}
+      : {}),
     setDiscountCodes: (id, codes) => updateCartDiscountCodes(context.env, id, codes),
     logError: (message) => console.error('[shopify-cart] cart operation failed', message),
   });

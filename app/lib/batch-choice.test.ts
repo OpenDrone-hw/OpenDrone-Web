@@ -464,6 +464,23 @@ describe('buy now lane: an express checkout of in-stock boards, never the cart',
     assert.deepEqual(stored, []);
   });
 
+  it('carries its source, and the visit once those statistics are on', async () => {
+    let written: Array<{key: string; value: string}> = [];
+    const starts: unknown[] = [];
+    const setAttributes = async (id: string, attributes: typeof written) => { assert.equal(id, 'cart-express'); written = attributes; };
+    const visit = 'v'.repeat(22);
+    const fields = {sku: FC, qty: '1', attr_ref: 'alice', attr_landing: '/', attr_visit: visit};
+    await express(fields, {setAttributes}).response;
+    assert.deepEqual(written, [{key: '_ref', value: 'alice'}, {key: '_landing', value: '/'}]);
+    await express(fields, {setAttributes, visits: {checkoutStart: (start) => starts.push(start)}}).response;
+    assert.deepEqual(written.slice(2), [{key: '_visit', value: visit}, {key: '_visit_checkout', value: visit}]);
+    assert.equal((starts as Array<{entry: string; visit: string}>)[0].entry, 'buy-now');
+    assert.equal(starts.length, 1);
+    // A slow write never keeps the buyer from paying.
+    const slow = await express(fields, {setAttributes: () => new Promise(() => {}), logError: () => {}}).response;
+    assert.equal(slow.headers.get('Location'), EXPRESS_CHECKOUT);
+  });
+
   it('a single board bought now', async () => {
     const {response, made} = express({sku: FC, qty: '1'});
     assert.equal((await response).headers.get('Location'), EXPRESS_CHECKOUT);

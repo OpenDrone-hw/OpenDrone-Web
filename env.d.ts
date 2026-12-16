@@ -152,6 +152,10 @@ declare global {
     // User-Agent from the order (app/lib/growth/plausible-server.ts).
     // Anything else sends nothing.
     PLAUSIBLE_PURCHASE_EVENTS_ENABLED?: string;
+    // '1' turns on the shop's own visit statistics (app/lib/growth/visits.ts
+    // and visit-server.ts, stored in SUPPORT_DB). Anything else: the pages
+    // send and store nothing.
+    VISIT_STATS_ENABLED?: string;
     // Staging gate: when set, the Worker asks for HTTP basic auth as
     // "opendrone" with this password before serving anything. Production
     // leaves it unset.

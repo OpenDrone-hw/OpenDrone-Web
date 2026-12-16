@@ -49,6 +49,8 @@ import {buildOrgJsonLd, buildSeoMeta} from '~/lib/seo';
 import {themeOverrideCss} from '~/lib/theme-overrides';
 import {installViewTransitionGuard} from '~/lib/view-transition';
 import {captureAttribution} from '~/lib/growth/attribution';
+import {startVisits, visitPage} from '~/lib/growth/visits';
+import {visitStatsOn} from '~/lib/growth/visit-shared';
 import {PLAUSIBLE_SCRIPT_SRC, PLAUSIBLE_SNIPPET, initPlausible, trackEvent} from '~/lib/growth/plausible';
 
 export type RootLoader = typeof loader;
@@ -245,6 +247,8 @@ export async function loader(args: Route.LoaderArgs) {
     // Plausible counts the production site only: staging, previews and
     // local runs would otherwise add review crawls to the shop's numbers.
     analytics: /^(www\.)?opendrone\.be$/i.test(new URL(args.request.url).hostname),
+    // The shop's own visit statistics; absent while VISIT_STATS_ENABLED is off.
+    ...(visitStatsOn(env) ? {visitStats: true} : {}),
   };
 }
 
@@ -456,6 +460,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
         ) : null}
       </head>
       <body className="bg-[var(--color-bg)] text-[var(--color-text)] min-h-screen flex flex-col">
+        {/* First, so a page view precedes the events of the page's own effects. Renders nothing. */}
+        <VisitPages on={Boolean(data?.visitStats)} />
         {data?.testBanner ? (
           <p className="top-strip test-banner" role="status">
             {data.testBanner}
@@ -472,6 +478,16 @@ export function Layout({children}: {children?: React.ReactNode}) {
       </body>
     </html>
   );
+}
+
+/** Tells the own visit statistics (app/lib/growth/visits.ts) which page is on screen. */
+function VisitPages({on}: {on: boolean}) {
+  const {pathname} = useLocation();
+  useEffect(() => {
+    startVisits(on);
+    visitPage(pathname);
+  }, [on, pathname]);
+  return null;
 }
 
 export default function App() {

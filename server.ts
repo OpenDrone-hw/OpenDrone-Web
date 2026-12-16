@@ -14,6 +14,7 @@ import {handleStagingFirmware} from '~/lib/flasher/staging-serve';
 import {stagingChallenge, stagingCredentialsOk} from '~/lib/staging-auth';
 import {NO_FRAMING_HEADERS, NO_FRAMING_PATH} from '~/lib/csp';
 import {refreshOwnerMap} from '~/lib/owner-map-data';
+import {handleVisit, purgeVisits} from '~/lib/growth/visit-server';
 import {purgeOldPins} from '~/lib/pilot-map-data';
 import {parseCampaignConfig} from '~/lib/preorder-campaign';
 import {countryLinkRedirect, queryCountryCookie} from '~/lib/shipping-rates';
@@ -125,6 +126,12 @@ async function handleFetch(
     if (url.hostname === 'www.opendrone.be') {
       url.hostname = 'opendrone.be';
       return Response.redirect(url.toString(), 301);
+    }
+
+    // Own visit statistics (app/lib/growth/visit-server.ts): answered here, before
+    // the session and the catalog, so a burst stays cheap and no cookie is set.
+    if (url.pathname === '/api/visit' && request.method === 'POST') {
+      return handleVisit(request, env, (work) => executionContext.waitUntil(work));
     }
 
     // Endpoints of the earlier ticket widget stay gone: they answer 410 so
@@ -242,6 +249,8 @@ export default {
    *   hour re-points every retailer's price-group codes to the live prices,
    *   after the reconcile (which already does so right after a price step).
    *   Writes only while WHOLESALE_SYNC_WRITE_ENABLED is "1", never on staging.
+   * - Visit statistics (app/lib/growth/visit-server.ts): delete events after
+   *   14 days and visitor salts after 48 hours, whatever VISIT_STATS_ENABLED says.
    * Pilot map (app/lib/pilot-map-data.ts): delete pins 24 months after their
    *   consent, whatever PILOT_MAP_ENABLED says.
    */
@@ -298,6 +307,9 @@ export default {
       // Pilot map pins past their retention go, whatever the flag says.
       executionContext.waitUntil(
         purgeOldPins(env.SUPPORT_DB).catch((error) => console.error('pilot map purge failed', error instanceof Error ? error.message : 'error')),
+      );
+      executionContext.waitUntil(
+        purgeVisits(env.SUPPORT_DB).catch((error) => console.error('visit statistics purge failed', error instanceof Error ? error.message : 'error')),
       );
       executionContext.waitUntil(
         refreshOwnerMap(env).then(

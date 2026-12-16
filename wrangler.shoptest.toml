@@ -24,6 +24,9 @@ PUBLIC_US_SALES = "0"
 BATCH_CHOICE = "0"
 ACCOUNTS_ENABLED = "1"
 PILOT_MAP_ENABLED = "0"
+# The shop's own visit statistics (docs/growth-architecture.md "Own visit statistics"):
+# only "1" turns them on.
+VISIT_STATS_ENABLED = "0"
 SUPPORT_MAIL_INTAKE_ENABLED = "0"
 SUPPORT_CRM_API = "0"
 SUPPORT_COMMUNITY_ROUTE = "0"

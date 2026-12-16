@@ -516,6 +516,89 @@ describe('Shopify cart action: update, remove, checkout', () => {
     }
   });
 
+  describe('the visit of the own statistics', () => {
+    type Attributes = Array<{key: string; value: string}>;
+    const VISIT = (letter: string) => letter.repeat(22);
+    /** A Shopify cart that replaces its whole attribute list on a write, as the real one does. */
+    function shop(attributes: Attributes = [], on = true) {
+      const state = {attributes, writes: 0, starts: [] as unknown[]};
+      const held = () => ({...cart([line()], 'cart-a'), attributes: state.attributes, subtotal: {amount: '24.99', currencyCode: 'EUR'}});
+      const deps: ShopifyCartDependencies = {
+        fetchCatalog: async () => CATALOG,
+        getCartId: () => 'cart-a',
+        getCart: async () => held(),
+        addCartLines: async () => ({...held(), lines: [line({quantity: 2})]}),
+        setAttributes: async (_id, next) => { state.writes++; state.attributes = next; },
+        ...(on ? {visits: {checkoutStart: (start) => state.starts.push(start)}} : {}),
+        ...MUST_NOT,
+      };
+      return {state, deps, run: (values: Record<string, string>) => handleShopifyCartAction(request(values), ENABLED_ENV, deps)};
+    }
+    const add = {sku: 'OPENRX-LITE', qty: '1', response: 'summary'};
+
+    it('joins the first touch in one write, then costs no write until checkout', async () => {
+      const {state, run} = shop();
+      await run({...add, attr_landing: '/', attr_visit: VISIT('a')});
+      assert.deepEqual(state.attributes, [{key: '_landing', value: '/'}, {key: '_visit', value: VISIT('a')}]);
+      await run({...add, attr_landing: '/x', attr_visit: VISIT('b')});
+      assert.equal(state.writes, 1);
+      await run({intent: 'checkout', attr_landing: '/x', attr_visit: VISIT('b')});
+      assert.deepEqual(state.attributes, [{key: '_landing', value: '/'}, {key: '_visit', value: VISIT('a')}, {key: '_visit_checkout', value: VISIT('b')}]);
+      await run({intent: 'checkout', attr_visit: VISIT('b')});
+      assert.equal(state.writes, 2);
+      await run({intent: 'checkout', attr_visit: VISIT('c')});
+      assert.deepEqual(state.attributes.map((x) => x.value), ['/', VISIT('a'), VISIT('c')]);
+      assert.deepEqual(state.starts[0], {visit: VISIT('b'), entry: 'cart', product: 'openrx', value: {amount: '24.99', currencyCode: 'EUR'}});
+      assert.equal(state.starts.length, 3);
+    });
+
+    it('reaches a cart that already had its first touch, and keeps everything else on it', async () => {
+      const before = [{key: '_ref', value: 'alice'}, {key: '_landing', value: '/p'}, {key: 'gift', value: 'yes'}];
+      const {state, run} = shop(before);
+      await run({...add, attr_landing: '/', attr_visit: VISIT('a')});
+      assert.deepEqual(state.attributes, [...before, {key: '_visit', value: VISIT('a')}]);
+    });
+
+    it('loses nothing when an add and a checkout of two tabs overlap', async () => {
+      const {state, deps} = shop([{key: '_ref', value: 'alice'}, {key: '_landing', value: '/'}]);
+      let first = true;
+      const checkout = handleShopifyCartAction(request({intent: 'checkout', attr_visit: VISIT('b')}), ENABLED_ENV, {
+        ...deps,
+        getCart: async (id) => {
+          const read = await deps.getCart!(id);
+          if (first) {
+            first = false;
+            await handleShopifyCartAction(request({...add, attr_landing: '/x', attr_visit: VISIT('a')}), ENABLED_ENV, deps);
+          }
+          return read;
+        },
+      });
+      assert.equal((await checkout).headers.get('Location'), CHECKOUT);
+      assert.deepEqual(state.attributes.map((x) => x.key), ['_ref', '_landing', '_visit', '_visit_checkout']);
+    });
+
+    it('writes nothing while off, and nothing from a forged value', async () => {
+      const off = shop([], false);
+      await off.run({...add, attr_visit: VISIT('a')});
+      await off.run({intent: 'checkout', attr_visit: VISIT('a')});
+      assert.deepEqual([off.state.writes, off.state.starts], [0, []]);
+      const forged = shop();
+      for (const value of ['short', `${VISIT('a')}x`, '<script>aaaaaaaaaaaaaa>', '']) await forged.run({intent: 'checkout', attr_visit: value});
+      assert.deepEqual([forged.state.writes, forged.state.starts], [0, []]);
+    });
+
+    it('counts a checkout only when the buyer leaves for Shopify', async () => {
+      const {state, deps} = shop([{key: '_landing', value: '/'}]);
+      const moved = await handleShopifyCartAction(request({intent: 'checkout', attr_visit: VISIT('a')}), ENABLED_ENV, {
+        ...deps,
+        getCart: async () => cart([line({shipPromise: 'an old promise'})], 'cart-a'),
+        updateCartLines: async () => cart([line()], 'cart-a'),
+      });
+      assert.equal(moved.headers.get('Location'), '/cart?check=ship-date');
+      assert.deepEqual([state.starts, state.writes], [[], 0]);
+    });
+  });
+
   it('tags the second cart of a session and an add after a failed write', async () => {
     const written: unknown[] = [];
     const deps: ShopifyCartDependencies = {

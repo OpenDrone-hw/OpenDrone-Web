@@ -9,6 +9,8 @@ import {usSalesRate} from './us-sales.ts';
 import {buildDiscountCodes, completeBuild} from './build-discount.ts';
 import {cartWholesaleCode, codesToApply, discountCodeInput, wholesaleCartPath, wholesaleCodes, wholesaleMainCode} from './wholesale-codes.ts';
 import {cartAttributesFromForm, ORDER_ATTRIBUTE} from './growth/attribution.ts';
+import type {CheckoutStart} from './growth/visit-server.ts';
+import {VISIT_ATTRIBUTE, VISIT_FIELD, VISIT_ID} from './growth/visit-shared.ts';
 import {internationalShippingFrom} from './international-shipping.ts';
 import {GEO_AVAILABILITY_COPY, hasBatchOne} from './geo-availability.ts';
 import {fillSalesTokens} from './sales-model.ts';
@@ -64,6 +66,10 @@ export type ShopifyCartDependencies = {
   removeCartLines?: (id: string, lineIds: string[]) => Promise<ShopifyCart>;
   /** `cartAttributesUpdate`: the first-touch attribution a cart form carries. Replaces the cart's whole list. */
   setAttributes?: (cartId: string, attributes: Array<{key: string; value: string}>) => Promise<void>;
+  /** The own visit statistics (app/lib/growth/visit-server.ts), absent while
+   *  they are off: the cart then gets no visit attribute. `checkoutStart` is
+   *  told when a buyer really leaves for Shopify's checkout. */
+  visits?: {checkoutStart: (start: CheckoutStart) => void};
   /** `cartDiscountCodesUpdate`: a retailer's personal code and its price groups. */
   setDiscountCodes?: (cartId: string, codes: string[]) => Promise<Array<{code: string; applicable: boolean}> | void>;
   logError?: (message: string) => void;
@@ -1112,6 +1118,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       // Shopify's own deny gate: a line it could not fill comes back short.
       if (shortfall(express, plan.lines, new Map()).length) return redirect(expressReturn(form, EXPRESS_REFUSED.stock));
       await recordAttribution(form, express, dependencies, 'buy-now');
+      startCheckout(form, express, 'buy-now', dependencies);
       return redirect(express.checkoutUrl);
     }
 
@@ -1203,6 +1210,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       await syncBuildDiscount(cart, env.BUILD_DISCOUNT_CODE, dependencies.setDiscountCodes, dependencies.logError);
       // A cart no add tagged (no JavaScript, a failed write) gets its source here.
       await recordAttribution(form, cart, dependencies, 'checkout');
+      startCheckout(form, cart, 'cart', dependencies);
       return redirect(cart.checkoutUrl);
     }
 
@@ -1317,10 +1325,11 @@ async function recordAttribution(
   step: 'add' | 'buy-now' | 'checkout' = 'add',
 ): Promise<void> {
   const {setAttributes, getCart} = dependencies;
-  if (!setAttributes || !attributesToWrite(form, cart)) return;
+  const visit = dependencies.visits ? formVisit(form) : null;
+  if (!setAttributes || !attributesToWrite(form, cart, step, visit)) return;
   const write = async () => {
     const latest = step === 'checkout' && getCart ? ((await getCart(cart.id)) ?? cart) : cart;
-    const attributes = attributesToWrite(form, latest);
+    const attributes = attributesToWrite(form, latest, step, visit);
     if (attributes) await setAttributes(cart.id, attributes);
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -1343,13 +1352,41 @@ async function recordAttribution(
 /** The cart's attribute list with the form's first touch added, or null when
  *  there is nothing to write. First touch wins across sessions too: a cart
  *  that already carries one (a returning buyer's later session, direct
- *  included) keeps it. */
-function attributesToWrite(form: FormData, cart: ShopifyCart): Array<{key: string; value: string}> | null {
+ *  included) keeps it. The same goes for `_visit`, the visit of the first
+ *  add; `_visit_checkout` is the visit that went to checkout last. */
+function attributesToWrite(
+  form: FormData,
+  cart: ShopifyCart,
+  step: 'add' | 'buy-now' | 'checkout',
+  visit: string | null,
+): Array<{key: string; value: string}> | null {
   const current = (cart.attributes ?? []).map(({key, value}) => ({key, value}));
   const touched = new Set<string>(Object.values(ORDER_ATTRIBUTE));
-  if (current.some(({key}) => touched.has(key))) return null;
-  const touch = cartAttributesFromForm(form);
-  return touch.length ? [...current, ...touch] : null;
+  const added = current.some(({key}) => touched.has(key)) ? [] : cartAttributesFromForm(form);
+  if (visit && step !== 'checkout' && !current.some(({key}) => key === VISIT_ATTRIBUTE.added)) {
+    added.push({key: VISIT_ATTRIBUTE.added, value: visit});
+  }
+  if (visit && step !== 'add' && !current.some(({key, value}) => key === VISIT_ATTRIBUTE.checkout && value === visit)) {
+    added.push({key: VISIT_ATTRIBUTE.checkout, value: visit});
+  }
+  if (!added.length) return null;
+  const replaced = new Set(added.map(({key}) => key));
+  return [...current.filter(({key}) => !replaced.has(key)), ...added];
+}
+
+/** The visit a cart form carries, or null. */
+function formVisit(form: FormData): string | null {
+  const value = form.get(VISIT_FIELD);
+  return typeof value === 'string' && VISIT_ID.test(value) ? value : null;
+}
+
+/** Tell the visit statistics that this cart goes to checkout. A form without
+ *  a visit (statistics off or refused, no JavaScript) is not counted. */
+function startCheckout(form: FormData, cart: ShopifyCart, entry: CheckoutStart['entry'], dependencies: ShopifyCartDependencies): void {
+  const visit = formVisit(form);
+  if (!dependencies.visits || !visit) return;
+  const product = [...new Set(cart.lines.map((line) => line.handle))].join('+');
+  dependencies.visits.checkoutStart({visit, entry, product, value: cart.subtotal});
 }
 
 /**
