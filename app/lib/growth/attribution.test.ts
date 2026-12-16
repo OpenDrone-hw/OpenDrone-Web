@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {attributionFields, cartAttributesFromForm, contentValue, referrerHost, refSlug} from './attribution.ts';
+import {attributionFields, cartAttributesFromForm, contentValue, landingValue, referrerHost, refSlug, sendAttributionWith} from './attribution.ts';
 
 describe('attribution', () => {
   it('accepts creator slugs only', () => {
@@ -44,6 +44,43 @@ describe('attribution', () => {
     bad.set('attr_landing', 'https://evil.example/');
     bad.set('attr_ref', '../x');
     assert.deepEqual(cartAttributesFromForm(bad), []);
+  });
+
+  it('cuts an unusual landing path instead of losing the marker', () => {
+    assert.equal(landingValue('/products/openfc'), '/products/openfc');
+    assert.equal(landingValue('/blog/a:b'), '/blog/a');
+    assert.equal(landingValue('/a,b&c@d'), '/a');
+    assert.equal(landingValue('/@x'), '/');
+    assert.equal(landingValue('/caf%C3%A9/' + 'x'.repeat(80))?.length, 64);
+    assert.equal(landingValue('/' + 'x'.repeat(61) + '%C3%A9'), '/' + 'x'.repeat(61));
+    assert.equal(landingValue('https://evil.example/'), undefined);
+    assert.equal(landingValue(''), undefined);
+    const form = new FormData();
+    form.set('attr_landing', '/products/x:y');
+    assert.deepEqual(cartAttributesFromForm(form), [{key: '_landing', value: '/products/x'}]);
+  });
+
+  it('adds the record to a form the browser posts itself, once, and never throws', () => {
+    const form = new EventTarget() as unknown as HTMLFormElement;
+    const submit = () => {
+      const formData = new FormData();
+      formData.set('intent', 'buy-now');
+      form.dispatchEvent(Object.assign(new Event('formdata'), {formData}));
+      return Object.fromEntries(formData);
+    };
+    const store = new Map([['od-attribution', JSON.stringify({source: 'alice', ref: 'alice', landing: '/', ts: 1})]]);
+    const g = globalThis as unknown as {window?: unknown};
+    g.window = {sessionStorage: {getItem: (k: string) => store.get(k) ?? null}};
+    try {
+      sendAttributionWith(form);
+      assert.deepEqual(submit(), {intent: 'buy-now', attr_ref: 'alice', attr_landing: '/'});
+      assert.deepEqual(submit(), {intent: 'buy-now'});
+      store.set('od-attribution', JSON.stringify({source: 'x', get landing() { return 1; }}));
+      sendAttributionWith(form);
+      assert.equal(submit().intent, 'buy-now');
+    } finally {
+      delete g.window;
+    }
   });
 
   it('keeps a direct visit as a record that still writes the landing marker', () => {

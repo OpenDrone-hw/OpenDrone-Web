@@ -11,7 +11,8 @@ utm_* on inbound links we control
   -> first-touch UTM in sessionStorage (session-scoped, not persistent)
   -> Plausible props on every funnel event, including the Checkout Click
      fired as the visitor leaves for the shop
-  -> first add to cart of the session: cart attributes `_ref`,
+  -> every add to cart, Buy now and Checkout, unless the cart already
+     has a first touch: cart attributes `_ref`,
      `_utm_source`, `_utm_medium`, `_utm_campaign`, `_utm_content` (the
      video id, case kept), `_referrer` (host of an external referrer),
      `_landing`
@@ -34,10 +35,14 @@ this repository keeps no subscriber or order data.
   to cents; a missing or zero amount is dropped, never sent as 0).
 - `app/lib/growth/attribution.ts`: first-touch capture in `sessionStorage`;
   `ref=<slug>` is kept as `ref` and is the `source` fallback when no
-  `utm_source` is given. `postCart` (`app/lib/cart-client.ts`) sends the
-  record as `attr_*` fields with the session's first add; the cart action
-  validates them (`cartAttributesFromForm`) and writes them as cart
-  attributes, best effort: a failed write never fails the add.
+  `utm_source` is given. The record goes out as `attr_*` fields with every
+  add (`postCart`, `app/lib/cart-client.ts`) and with the Buy now and
+  Checkout forms (`sendAttributionWith`, a `formdata` listener). The cart
+  action validates them (`cartAttributesFromForm`) and adds them to the cart
+  attributes when the cart has no first touch yet, best effort: a failed
+  write never fails the add, and checkout waits at most 1.5 s for it. A
+  landing path is cut before its first unusual character, so a captured
+  visit always leaves `_landing`.
 - `app/lib/growth/checkout-beacon.ts`: `trackCheckoutClick`, one helper so
   every checkout entry point fires the same event shape.
 - `app/lib/growth/shopify-newsletter.ts`: the footer signup
