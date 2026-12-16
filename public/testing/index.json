@@ -133,7 +133,7 @@
       "order": 20,
       "domain": "THM",
       "runId": "esc-18-2026-08-21",
-      "chip": "OpenESC-20x20, channel 4, no thermal guard",
+      "chip": "OpenESC-20x20 run to destruction, 13 inch propeller, no thermal guard",
       "caveats": 3,
       "flagged": 0
     },
