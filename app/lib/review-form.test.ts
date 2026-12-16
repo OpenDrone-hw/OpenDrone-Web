@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, it, mock} from 'node:test';
 import type {AppEnv} from './commerce/app-api.ts';
-import {asksFirmware, checkValues, cleanForm, loadReviewForm, openItems, ownReviewsEnabled, packForm, startValues, stopReviews, submitReviewForm, tokenShaped} from './review-form.ts';
+import {asksFirmware, checkValues, cleanForm, loadReviewForm, openItems, ownReviewsEnabled, packForm, standingErrors, standingProblem, startValues, stopReviews, submitReviewForm, tokenShaped} from './review-form.ts';
 
 const ENV = {APP_API_URL: 'https://app.example', APP_PROJECT: 'p', SESSION_SECRET: 's', REVIEWS_SOURCE: 'app'} as AppEnv & {REVIEWS_SOURCE: string};
 const TOKEN = `r1.7.${'a'.repeat(43)}`;
@@ -79,6 +79,18 @@ describe('review form', () => {
     assert.deepEqual(all({0: {...v, rating: 5}}, 'jo@example.com').errors, {name: 'name_email'});
     assert.deepEqual(all({0: {...v, rating: 5}, 1: {...v, body: 'x'}}).errors, {rating_1: 'rating_missing'});
     assert.deepEqual(all({0: {...v, rating: 5, body: 'x'.repeat(4001), firmware: 'x'.repeat(41)}}, 'x'.repeat(41)).errors, {body_0: 'body_long', firmware_0: 'firmware_long', name: 'name_long'});
+  });
+
+  it('drops the error of a changed field, and the message with the last one', () => {
+    const errors = {rating_0: 'rating_missing', firmware_1: 'firmware_long'} as const;
+    const one = standingErrors('check_fields', errors, ['rating_0', 'body_0']);
+    assert.deepEqual(one, {firmware_1: 'firmware_long'});
+    assert.equal(standingProblem('check_fields', one), 'check_fields');
+    assert.equal(standingProblem('check_fields', standingErrors('check_fields', errors, ['rating_0', 'firmware_1'])), null);
+    // Stars on any product answer "rate at least one"; other fields do not.
+    assert.deepEqual(standingErrors('none_rated', {rating_0: 'rating_missing'}, ['rating_2']), {});
+    assert.deepEqual(standingErrors('none_rated', {rating_0: 'rating_missing'}, ['name']), {rating_0: 'rating_missing'});
+    assert.equal(standingProblem('down', {}), 'down');
   });
 
   it('sends the rated products only, as plain text, and keeps a title on edit', async () => {

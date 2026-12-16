@@ -45,6 +45,9 @@ export default function ReviewOrder({loaderData, actionData}: Route.ComponentPro
   return <ReviewFrame>{content(loaderData, actionData)}</ReviewFrame>;
 }
 
+/** One object, so a form without errors is the same on every render. */
+const NO_ERRORS = {};
+
 function content(loaded: Route.ComponentProps['loaderData'], acted: Route.ComponentProps['actionData']) {
   // A failed POST is drawn from what it carried: the app may be the thing that is down.
   if (acted?.state === 'failed') {
@@ -57,5 +60,5 @@ function content(loaded: Route.ComponentProps['loaderData'], acted: Route.Compon
   if (state === 'down' || loaded.state !== 'ok') return <LinkDown saved={loaded.saved} />;
   const {form} = loaded;
   const open = openItems(form, loaded.edit);
-  return <ReviewForm form={form} open={open} values={startValues(form, open)} editing={open.some((i) => form.items[i]!.review)} saved={loaded.saved} problem={null} errors={{}} />;
+  return <ReviewForm form={form} open={open} values={startValues(form, open)} editing={open.some((i) => form.items[i]!.review)} saved={loaded.saved} problem={null} errors={NO_ERRORS} />;
 }

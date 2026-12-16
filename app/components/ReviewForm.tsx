@@ -6,13 +6,13 @@
  * without JavaScript. Links out of the frame are plain anchors, so leaving
  * loads a new document and the secret path stays behind.
  */
-import {useEffect, useRef, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {Form, Link, useNavigation, useRouteLoaderData} from 'react-router';
 import {Notice} from '~/components/Notice';
 import {ReviewStars} from '~/components/ProductReviews';
 import {SiteWordmark} from '~/components/SiteWordmark';
 import {copyFill, copyText} from '~/lib/copy';
-import {asksFirmware, LIMITS, packForm, type FieldError, type FormItem, type FormValues, type ItemValues, type Problem, type ReviewFormData} from '~/lib/review-form';
+import {asksFirmware, LIMITS, packForm, standingErrors, standingProblem, type FieldError, type FormItem, type FormValues, type ItemValues, type Problem, type ReviewFormData} from '~/lib/review-form';
 import {EXPERIENCE, FLOWN, USE} from '~/lib/reviews';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import type {RootLoader} from '~/root';
@@ -219,8 +219,8 @@ export function ReviewForm({
   values,
   editing,
   saved,
-  problem,
-  errors,
+  problem: answered,
+  errors: answeredErrors,
 }: {
   form: ReviewFormData;
   /** Products drawn as fields; the others show the review that was sent. */
@@ -232,15 +232,20 @@ export function ReviewForm({
   errors: Record<string, FieldError>;
 }) {
   const busy = useNavigation().state !== 'idle';
+  // The fields touched since this answer: their errors are out of date. A new answer starts over.
+  const [touched, setTouched] = useState<{since: object; names: string[]}>({since: answeredErrors, names: []});
+  const changed = touched.since === answeredErrors ? touched.names : [];
+  const errors = standingErrors(answered, answeredErrors, changed);
+  const problem = standingProblem(answered, errors);
   const top = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const about = useRef<HTMLFieldSetElement>(null);
-  // `errors` is a new object with every answer, so a second try moves the focus again.
+  // `answeredErrors` is a new object with every answer, so a second try moves the focus again; typing never does.
   useEffect(() => {
-    if (!problem && !saved) return;
+    if (!answered && !saved) return;
     const field = [list.current, about.current].map((el) => el?.querySelector<HTMLElement>('[data-invalid] input, input[aria-invalid], textarea[aria-invalid]')).find(Boolean);
-    (problem && field ? field : top.current)?.focus();
-  }, [problem, saved, errors]);
+    (answered && field ? field : top.current)?.focus();
+  }, [answered, saved, answeredErrors]);
 
   const submit = editing ? t('submit_edit') : t(open.length === 1 ? 'submit_one' : 'submit_many');
   const cards = form.items.map((item, i) => {
@@ -269,7 +274,15 @@ export function ReviewForm({
         </div>
       ) : null}
       {open.length ? (
-        <Form method="post" noValidate className={open.length > 1 ? 'rv-form is-many' : 'rv-form'}>
+        <Form
+          method="post"
+          noValidate
+          className={open.length > 1 ? 'rv-form is-many' : 'rv-form'}
+          onChange={(e) => {
+            const {name} = e.target as unknown as {name?: string};
+            if (answered && name) setTouched({since: answeredErrors, names: [...changed, name]});
+          }}
+        >
           <input type="hidden" name="form" value={packForm(form)} />
           <ul className="rv-list" ref={list}>{cards}</ul>
           <fieldset className="rv-about" ref={about}>

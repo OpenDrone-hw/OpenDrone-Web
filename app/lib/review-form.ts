@@ -210,6 +210,20 @@ export function checkValues(values: FormValues): {problem: Problem | null; error
   return {problem: null, errors};
 }
 
+/**
+ * The errors still standing once the fields in `changed` were touched again:
+ * a field's own error goes, and any stars answer "rate at least one product".
+ */
+export function standingErrors(problem: Problem | null, errors: Record<string, FieldError>, changed: readonly string[]): Record<string, FieldError> {
+  if (problem === 'none_rated' && changed.some((name) => name.startsWith('rating_'))) return {};
+  return Object.fromEntries(Object.entries(errors).filter(([name]) => !changed.includes(name)));
+}
+
+/** The message above the form: one about fields goes with the last field error, any other stays until the next answer. */
+export function standingProblem(problem: Problem | null, standing: Record<string, FieldError>): Problem | null {
+  return (problem === 'none_rated' || problem === 'check_fields') && !Object.keys(standing).length ? null : problem;
+}
+
 /** The rated products as `reviews.submit` takes them. */
 export function submitItems(form: ReviewFormData, values: FormValues) {
   return Object.entries(values.items)
