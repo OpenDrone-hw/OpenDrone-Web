@@ -66,8 +66,8 @@ export function targetByName(name: string): FlasherTarget | undefined {
  *
  * Both sizes passed QC with the same bootloader V17, AM32 2.21
  * OPENESC_20_F421 and EEPROM v4 defaults. The name slot cannot tell them apart.
- * `OPENESC_30X30` is a page key. Upstream's OPENESC_30_F421 belongs to a
- * different build: https://github.com/am32-firmware/AM32/blob/v2.22/Inc/targets.h#L2239-L2257
+ * `OPENESC_30X30` is a page key. Upstream's OPENESC_30_F421 (from 2.22)
+ * has the same settings as OPENESC_20_F421 under another name: https://github.com/am32-firmware/AM32/blob/v2.22/Inc/targets.h#L2239-L2257
  */
 export type EscMcu = 'AT32F421';
 
