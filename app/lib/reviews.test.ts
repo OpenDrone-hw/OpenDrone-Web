@@ -70,6 +70,14 @@ describe('reviews', () => {
     assert.deepEqual(review!.photos, ['https://judgeme.imgix.net/x.jpg']);
   });
 
+  it('breaks a line of a reply once, whichever side of the <br> the source breaks on, and keeps blank lines', () => {
+    const reply = (html: string) =>
+      reviewsFromMetafields(null, [{handle: 'x', value: JSON.stringify({reviews: [shop('r', '2026-12-01T10:00:00Z', {reply_content: html})]})}])[0]!.reply;
+    for (const br of ['<br>', '<br />\n', '\n<br />', '<br/>\r\n']) assert.equal(reply(`<p>one${br}two</p>`), 'one\ntwo', JSON.stringify(br));
+    assert.equal(reply('one<br />\n<br />\ntwo'), 'one\n\ntwo');
+    assert.equal(reply('<p>one\n<br />two</p>\n\n<p>three</p>'), 'one\ntwo\n\nthree');
+  });
+
   it('skips broken entries and survives broken JSON', () => {
     assert.deepEqual(reviewsFromMetafields('{not json', [{handle: 'x', value: JSON.stringify({reviews: [{uuid: 'z', rating: 9, created_at: '2026'}]})}]), []);
   });
