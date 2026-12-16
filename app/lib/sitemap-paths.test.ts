@@ -60,6 +60,8 @@ const EXCLUDED: Record<string, 'noindex' | 'robots' | 'redirect'> = {
   '/newsletter/unsubscribe': 'noindex',
   '/policies': 'redirect',
   '/policies/:handle': 'redirect',
+  '/review/:token': 'noindex',
+  '/review/:token/stop': 'noindex',
   '/shop': 'noindex',
   '/shop/:handle': 'noindex',
   '/shop/cart': 'noindex',

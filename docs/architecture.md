@@ -169,6 +169,27 @@ policy beside both. No Judge.me script runs on the page, and only the plain-text
 body is rendered. A product without reviews shows no trace of the feature, and
 `aggregateRating` in its JSON-LD comes from product reviews only.
 
+`REVIEWS_SOURCE` picks the source. Unset or `judgeme` is the above. `app` reads
+our own reviews from the incutec app (`reviews.published`), `both` merges the two
+and shows a review the app imported from Judge.me once, as the app has it. The
+app's answer is fresh for a minute, so a removed review leaves the site quickly,
+and its last copy serves for a day when the app does not answer. With either
+value the review policy names the wait every review gets (`hold_days`), and the
+product rating counts the listed reviews only. In `both`, a review removed in the
+app but still published in Judge.me shows until it is removed there too.
+
+The same two values open `/review/<token>`, the form behind the link in the
+review mail, and `/review/<token>/stop`, which ends those mails by POST only.
+Both need the `APP_*` values of `env.d.ts` and answer 404 otherwise.
+`app/lib/review-form.ts` checks the input and calls `reviews.form`,
+`reviews.submit` and `reviews.optout`; the app decides who may review and when a
+review is published. The form works without JavaScript and carries its own order
+in a hidden field, so typed text survives an app that is down. The token in the
+path is the only key: `app/lib/review-path.ts` keeps it out of logs, attribution,
+caches and referrers, and the page loads no analytics, chat or captcha. Because
+`no-referrer` makes a browser send `Origin: null` with a plain form POST,
+`server.ts` restores the origin there when `Sec-Fetch-Site` says same-origin.
+
 **Newsletter.** Posts are written in Shopify admin (Content, Blog posts, blog
 `News`). A visible post shows at `/newsletter/<handle>`, in `/newsletter.rss`
 and in the sitemap; a hidden one does not exist on the site; the tag
