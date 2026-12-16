@@ -94,10 +94,13 @@ export function shortName(name: string | null | undefined, anonymous = false): s
   return parts.length === 1 ? parts[0]! : `${parts[0]} ${parts[1]![0]!.toUpperCase()}.`;
 }
 
-/** Judge.me's reply is HTML; keep its text only. */
+/**
+ * Judge.me's reply is HTML; keep its text only. A `<br>` takes the line end
+ * written beside it in the source along, or every line would break twice.
+ */
 function plain(html: string | null | undefined): string {
   return (html ?? '')
-    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/(?:\r?\n)?[ \t]*<br\s*\/?>[ \t]*(?:\r?\n)?/gi, '\n')
     .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
     .replace(/<[^>]*>/g, '')
     .replace(/&amp;/g, '&')
