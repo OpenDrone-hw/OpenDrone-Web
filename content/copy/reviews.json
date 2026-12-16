@@ -2,13 +2,10 @@
   "$route": "/reviews",
   "$title": "Reviews",
   "meta_title": "Reviews",
-  "meta_description": "Every published review of OpenDrone parts and the shop, from verified buyers, unedited.",
-  "eyebrow": "Buyers",
+  "meta_description": "Every published review of OpenDrone parts and the shop, from verified buyers.",
   "title": "Reviews",
-  "lead": "Average {average} from {count} {ratings}, newest first.",
-  "rating_one": "rating",
-  "rating_many": "ratings",
-  "sort_newest": "Newest first",
-  "sort_low": "Lowest first",
+  "sort_newest": "Newest",
+  "sort_low": "Lowest rating",
+  "parts_label": "Our parts",
   "none": "No reviews yet."
 }
