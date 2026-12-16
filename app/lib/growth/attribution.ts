@@ -106,13 +106,22 @@ let memoryRecord: Attribution | null = null;
  */
 let captured = false;
 
+/** The stored record as text, or null: none yet, or a browser that blocks sessionStorage. */
+function storedRecord(): string | null {
+  try {
+    return window.sessionStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function captureAttribution(): void {
   if (typeof window === 'undefined') return;
   // Only the landing URL counts: later client-side navigations reuse it.
   if (captured) return;
   captured = true;
   try {
-    if (window.sessionStorage.getItem(STORAGE_KEY)) return; // first touch wins
+    if (storedRecord()) return; // first touch wins
     const params = new URLSearchParams(window.location.search);
     const utmSource = clean(params.get('utm_source'));
     const ref = refSlug(params.get('ref'));

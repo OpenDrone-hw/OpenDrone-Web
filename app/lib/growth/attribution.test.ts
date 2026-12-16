@@ -83,6 +83,24 @@ describe('attribution', () => {
     }
   });
 
+  it('keeps the record in memory when the browser blocks sessionStorage', async () => {
+    const g = globalThis as unknown as {window?: unknown; document?: unknown};
+    g.window = {
+      get sessionStorage() { throw new Error('SecurityError'); },
+      location: {search: '?ref=alice', pathname: '/products/openfc', hostname: 'opendrone.be'},
+    };
+    g.document = {referrer: ''};
+    try {
+      const copy = './attribution.ts?blocked';
+      const fresh = (await import(copy)) as typeof import('./attribution.ts');
+      fresh.captureAttribution();
+      assert.deepEqual(fresh.attributionFields(), [['attr_ref', 'alice'], ['attr_landing', '/products/openfc']]);
+    } finally {
+      delete g.window;
+      delete g.document;
+    }
+  });
+
   it('keeps a direct visit as a record that still writes the landing marker', () => {
     // No utm, no ref, no referrer: the marker alone says the visit was captured and had no source.
     assert.deepEqual(attributionFields({source: '', landing: '/products/openfc', ts: 1}), [['attr_landing', '/products/openfc']]);
