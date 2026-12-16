@@ -33,7 +33,6 @@ const LABELS: Record<ChapterType, string> = {
   specs: 'Datasheet',
   testing: 'Testing',
   inTheBox: 'In the box',
-  downloads: 'Downloads',
   firmware: 'Firmware',
   contributors: 'Contributors',
   reviews: 'Reviews',

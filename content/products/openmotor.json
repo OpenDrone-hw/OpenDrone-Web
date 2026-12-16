@@ -26,7 +26,7 @@
     "pins": [
       {
         "ref": "①",
-        "part": "Bell: carries the magnets and the shaft"
+        "part": "Bell with magnets and shaft"
       },
       {
         "ref": "②",
@@ -34,7 +34,7 @@
       },
       {
         "ref": "③",
-        "part": "Base with four M2 holes on a 9 mm bolt circle"
+        "part": "Base, 9x9 M2"
       }
     ],
     "frameViewer": {
@@ -67,36 +67,20 @@
       "2850"
     ],
     [
-      "KV tolerance",
-      "±5%"
-    ],
-    [
       "Mount",
-      "4 × M2"
-    ],
-    [
-      "Bolt circle",
-      "9 mm"
+      "9x9, M2"
     ],
     [
       "Prop mount",
-      "2 × M2, 5 mm apart"
+      "2 × M2"
     ],
     [
       "Shaft",
-      "1.5 mm, T-mount"
+      "1.5 mm"
     ],
     [
-      "Exposed shaft",
-      "2.9 mm"
-    ],
-    [
-      "Body diameter",
-      "21.2 ± 0.05 mm"
-    ],
-    [
-      "Body height",
-      "12.5 ± 0.05 mm"
+      "Dimensions",
+      "Ø21.2 × 12.5 mm"
     ],
     [
       "Sold as",
@@ -257,11 +241,7 @@
         ],
         [
           "Mount",
-          "4 × M3"
-        ],
-        [
-          "Bolt circle",
-          "16 mm"
+          "16x16, M3"
         ],
         [
           "Prop mount",
@@ -269,25 +249,17 @@
         ],
         [
           "Shaft",
-          "M5, 7.5 mm threaded"
+          "M5"
         ],
         [
-          "Exposed shaft",
-          "12 mm"
-        ],
-        [
-          "Body diameter",
-          "29.1 ± 0.1 mm"
-        ],
-        [
-          "Body height",
-          "17.7 ± 0.1 mm"
+          "Dimensions",
+          "Ø29.1 × 17.7 mm"
         ]
       ],
       "pins": [
         {
           "ref": "①",
-          "part": "Bell: carries the magnets and the shaft"
+          "part": "Bell with magnets and shaft"
         },
         {
           "ref": "②",
@@ -295,7 +267,7 @@
         },
         {
           "ref": "③",
-          "part": "Base with four M3 holes on a 16 mm bolt circle"
+          "part": "Base, 16x16 M3"
         }
       ],
       "frameViewer": {

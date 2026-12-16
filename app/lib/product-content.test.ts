@@ -322,11 +322,9 @@ describe('openmotor 4S and 6S windings', () => {
     const {groups} = JSON.parse(readFileSync(spec, 'utf8')) as {groups: {item: string; count: number}[]};
     assert.deepEqual(groups.slice(1).map(({item, count}) => ({qty: `${count}×`, item})), screws);
   });
-  it('shows bolt circle diameters for both motor bases', () => {
+  it('shows the mounting pattern of both motor bases', () => {
     for (const cells of ['4S', '6S']) {
-      const sheet = specSheet(content, cells);
-      assert.deepEqual(cell(sheet, 'Mount'), ['4 × M2', '4 × M3']);
-      assert.deepEqual(cell(sheet, 'Bolt circle'), ['9 mm', '16 mm']);
+      assert.deepEqual(cell(specSheet(content, cells), 'Mount'), ['9x9, M2', '16x16, M3']);
     }
   });
   it('shows a Cells axis after the Model ladder, 6S before 4S', () => {
@@ -344,12 +342,8 @@ describe('openmotor 4S and 6S windings', () => {
     for (const cells of [undefined, '4S', '6S']) {
       const sheet = specSheet(content, cells);
       assert.deepEqual(cell(sheet, 'Stator'), ['1604', '2306']);
-      assert.deepEqual(cell(sheet, 'KV tolerance'), ['±5%', '±5%']);
-      assert.deepEqual(cell(sheet, 'Shaft'), ['1.5 mm, T-mount', 'M5, 7.5 mm threaded']);
-      assert.deepEqual(cell(sheet, 'Exposed shaft'), ['2.9 mm', '12 mm']);
-      assert.deepEqual(cell(sheet, 'Prop mount'), ['2 × M2, 5 mm apart', 'M5 locknut']);
-      assert.deepEqual(cell(sheet, 'Body height'), ['12.5 ± 0.05 mm', '17.7 ± 0.1 mm']);
-      assert.deepEqual(cell(sheet, 'Body diameter'), ['21.2 ± 0.05 mm', '29.1 ± 0.1 mm']);
+      assert.deepEqual(cell(sheet, 'Shaft'), ['1.5 mm', 'M5']);
+      assert.deepEqual(cell(sheet, 'Prop mount'), ['2 × M2', 'M5 locknut']);
       for (const row of sheet.rows) {
         assert.ok(row.values.every(Boolean), row.key);
         for (const col of sheet.columns) assert.equal(isPlaceholderSpec(content, col, row.key, cells), false);
@@ -439,18 +433,16 @@ describe('spec sheet', () => {
     assert.equal(terseSpecValue('Mounting', '20 × 20 mm, 3.0 mm holes', box), '20x20, M2');
     assert.equal(terseSpecValue('Mounting', '20 × 20 mm, 3.0 mm holes'), '20x20');
   });
-  it('gives motor bolt circles for each frame size', () => {
-    const {rows} = specSheet(PRODUCT_CONTENT.openframe);
-    const mounts = rows.find((row) => row.key === 'Motor mount');
-    assert.deepEqual(mounts?.values, ['M3, 16 mm bolt circle', 'M2, 9 / 12 mm bolt circles']);
-  });
-  it('shows the mounting hardware requirement on both board spec sheets', () => {
-    for (const handle of ['openfc-lite', 'openesc']) {
-      const {columns, rows} = specSheet(PRODUCT_CONTENT[handle]!);
-      const fit = rows.find((row) => row.key === 'Frame fit');
-      assert.match(fit?.values[columns.indexOf('20×20')] ?? '', /5″ needs separate hardware/);
-      assert.equal(fit?.values[columns.indexOf('30×30')], 'OpenFrame 5″');
+  it('keeps every spec cell short', () => {
+    for (const handle of ['openframe', 'openesc', 'openfc-lite', 'openmotor', 'openrx']) {
+      for (const row of specSheet(PRODUCT_CONTENT[handle]!).rows) {
+        for (const value of row.values) assert.ok((value ?? '').length <= 34, `${handle} ${row.key}: ${value}`);
+      }
     }
+  });
+  it('lists every video system the frame takes', () => {
+    const row = specSheet(PRODUCT_CONTENT.openframe).rows.find((r) => r.key === 'Video systems');
+    assert.deepEqual(row?.values, Array(2).fill('Analog, DJI, Walksnail, HDZero'));
   });
   it('puts one column per variant and drops rows with no value', () => {
     const sheet = specSheet({

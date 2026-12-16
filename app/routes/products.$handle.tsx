@@ -1,3 +1,4 @@
+import {Download} from 'lucide-react';
 import {ChooseCountryLine} from '~/components/CountryPicker';
 import {imageTier} from '~/lib/gallery-tier';
 import {BOARD_ART_VERSION} from '~/data/board-art-version';
@@ -133,7 +134,6 @@ import {CART_COUNTRY_ACTION} from '~/lib/cart-client';
 import type {
   ChapterPin,
   DownloadAsset,
-  DownloadKind,
 } from '~/lib/product-content';
 import '../styles/routes/pdp.css';
 
@@ -396,72 +396,21 @@ function loadDeferredData({context, params}: Route.LoaderArgs) {
   return {recommendations, contributors};
 }
 
-const DOWNLOAD_ICONS: Record<DownloadKind, string> = {
-  schematic: '▱',
-  step: '⬢',
-  bom: '☰',
-  gerber: '▦',
-  manual: '✎',
-  wiring: '⎔',
-  flash: '⚡',
-  changelog: '↻',
-  sbom: '◫',
-  doc: '✓',
-  firmware_manifest: '⌘',
-  other: '↓',
-};
-
-function DownloadsGrid({
-  downloads,
-  editBase,
-  editableCount = downloads.length,
-}: {
-  downloads: DownloadAsset[];
-  /** Studio tag prefix, `<handle>.downloads`; the grid is per-product. */
-  editBase?: string;
-  /** Entries at this index or later are computed, not editorial: they get no Studio edit tag, since
-   *  `content/products/<handle>.json` has no matching downloads entry to
-   *  point at. Defaults to every entry being editable. */
-  editableCount?: number;
-}) {
+/** The selected design's files, under the open-source cards. */
+function DownloadLinks({downloads}: {downloads: DownloadAsset[]}) {
   if (downloads.length === 0) return null;
-  const edit = (i: number, field: string) =>
-    editBase && i < editableCount ? editAttrs(`${editBase}.${i}.${field}`) : {};
   return (
-    <div className="downloads-grid">
-      {downloads.map((d, i) => (
-        <a
-          key={d.href}
-          href={d.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="download-card"
-        >
-          <span className="download-icon" aria-hidden="true">
-            {DOWNLOAD_ICONS[d.kind] ?? DOWNLOAD_ICONS.other}
-          </span>
-          <span className="download-label" {...edit(i, 'label')}>
-            {d.label}
-          </span>
-          {d.note ? (
-            <span className="download-note" {...edit(i, 'note')}>
-              {d.note}
-            </span>
-          ) : null}
-          {d.size ? (
-            <span className="download-size" {...edit(i, 'size')}>
-              {d.size}
-            </span>
-          ) : null}
-          <Txt
-            id="product-chrome.download_cta"
-            as="span"
-            className="download-cta"
-            aria-hidden="true"
-          />
-        </a>
+    <ul className="download-links">
+      {downloads.map((d) => (
+        <li key={d.href}>
+          <a href={d.href} target="_blank" rel="noopener noreferrer">
+            <Download size={16} aria-hidden="true" />
+            {copyText(`product-chrome.download_${d.kind}`) ?? d.label}
+            {d.size ? <span className="download-size">{d.size}</span> : null}
+          </a>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -484,12 +433,6 @@ function buyingOrder<T extends {type: string; number: string}>(chapters: T[]): T
 /** DOM ids of the spec and box chapters. */
 const SPECS_ID = 'specs';
 const IN_THE_BOX_ID = 'in-the-box';
-
-/** "OpenFC-Lite-Mini" from https://github.com/OpenDrone-hw/OpenFC-Lite-Mini. */
-function repoName(url: string | null | undefined): string | null {
-  const m = url ? /github\.com\/[^/]+\/([^/?#]+)/.exec(url) : null;
-  return m ? m[1] : null;
-}
 
 /**
  * Client-only loader for the exploded 3D frame viewer. The viewer pulls in
@@ -942,9 +885,6 @@ function ProductPage() {
   const {title} = product;
 
   const content = pageContent(product.handle);
-  // The Downloads chapter's editorial assets. Declarations of Conformity are
-  // internal records: no DoC entry is rendered.
-  const downloads = content.downloads;
   // Star aggregate from the catalog's `rating` field. Gated on count > 0, so
   // a product with no published rating renders no trace of the feature.
   const reviewAggregate = toReviewAggregate(product.rating);
@@ -2214,8 +2154,6 @@ function ProductPage() {
         return testingFigure !== null;
       case 'inTheBox':
         return content.inTheBox.length > 0 || Boolean(content.bundle);
-      case 'downloads':
-        return downloads.length > 0;
       // The firmware credit needs no price, so it shows even while the
       // product is coming soon.
       case 'firmware':
@@ -2514,15 +2452,6 @@ function ProductPage() {
                   as="p"
                   className="open-source-card-sub"
                 />
-                {/* The repository's own name, which can differ from the
-                    shop name (the 20x20 FC is OpenFC-Lite-Mini). */}
-                {repoName(activeRepoUrl) ? (
-                  <p className="open-source-card-repo">
-                    {say('product-chrome.os_card_repo_name', 'Design files: {repo}', {
-                      repo: repoName(activeRepoUrl) ?? '',
-                    })}
-                  </p>
-                ) : null}
               </a>
               {content.video && !content.whatIsThis ? null : (
                 <a
@@ -2636,11 +2565,14 @@ function ProductPage() {
         {/* One quiet mono link under the card row: the why behind the cards
             lives once, on /open-source, same idiom as the firmware chapter's
             "All firmware partners →". */}
-        <p className="open-source-story-link">
-          <Link prefetch="intent" to="/open-source">
-            <Txt id="product-chrome.os_link_story" />
-          </Link>
-        </p>
+        <div className="open-source-foot">
+          <p className="open-source-story-link">
+            <Link prefetch="intent" to="/open-source">
+              <Txt id="product-chrome.os_link_story" />
+            </Link>
+          </p>
+          <DownloadLinks downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))} />
+        </div>
       </Chapter>
     ),
     /** What it is made of: board art or exploded frame, plus the pin map. */
@@ -3056,27 +2988,6 @@ function ProductPage() {
             </div>
           ) : null}
           {isBoard && mergedBox.length === 0 ? <ProvenanceCard /> : null}
-        </Chapter>
-    ),
-    /** The files themselves. */
-    downloads: (n, title) => (
-        <Chapter
-          number={n}
-          label="Downloads"
-          title={title}
-          noMedia
-          titleId="product-chrome.ch_downloads_title"
-        >
-          <Txt
-            id="product-chrome.downloads_intro"
-            as="p"
-            className="chapter-body"
-          />
-          <DownloadsGrid
-            downloads={downloads}
-            editBase={`${product.handle}.downloads`}
-            editableCount={content.downloads.length}
-          />
         </Chapter>
     ),
     /** The open firmware the board runs, and how to support its devs. */

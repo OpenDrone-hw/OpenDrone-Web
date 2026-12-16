@@ -20,7 +20,7 @@
     "intro": "A receiver picks up the commands from your radio and passes them over serial (CRSF) to a controller, such as a flight controller. OpenRX runs ExpressLRS, which uses LoRa, so it keeps a solid link even on the busy 2.4 GHz band. It connects to the flight controller with CRSF over one UART, runs on 5 V, and updates over Betaflight passthrough or UART. Two versions are made: Lite-UFL, 2.4 GHz with a U.FL antenna, and Mono, 2.4 GHz and sub-GHz on one LR1121 radio.",
     "needs": [
       "A radio with an ExpressLRS transmitter, internal or module, on 2.4 GHz",
-      "DJI remotes and motion controllers do not use ExpressLRS and cannot control this receiver. You need a radio with ExpressLRS built in, or a radio with a module bay and an ExpressLRS module.",
+      "With a DJI air unit, a DJI remote controller works through the air unit, and you do not need this receiver.",
       "Binding pairs the receiver with your radio so it only listens to you. With ExpressLRS you either set the same binding phrase (a password) on the radio and the receiver, or put the receiver in bind mode and press Bind on the radio. The quick-start card in the box shows the steps.",
       "A flight controller with a free UART and a 5 V pad",
       "The rest of the drone"
