@@ -1,11 +1,15 @@
 {
   "battery-strap": {
-    "subtitle": "20 × 220 mm · woven · metal buckle",
-    "metaDescription": "One woven battery strap, 20 x 220 mm, with non-slip backing and a black-nickel metal buckle, for OpenDrone frame builds.",
+    "subtitle": "Pack of 2 · 20 × 220 mm · woven · metal buckle",
+    "metaDescription": "Two woven battery straps, 20 x 220 mm, with non-slip backing and a black-nickel metal buckle, for OpenDrone frame builds.",
     "specs": [
       [
         "Size",
         "20 × 220 mm"
+      ],
+      [
+        "In the pack",
+        "2 straps"
       ],
       [
         "Material",
@@ -25,11 +29,15 @@
     ]
   },
   "battery-strap-15-x-200-mm-woven-logo": {
-    "subtitle": "15 × 200 mm · woven · metal buckle",
+    "subtitle": "Pack of 2 · 15 × 200 mm · woven · metal buckle",
     "specs": [
       [
         "Size",
         "15 × 200 mm"
+      ],
+      [
+        "In the pack",
+        "2 straps"
       ],
       [
         "Material",
