@@ -119,7 +119,7 @@ CHATFPV_POST_LOGOUT_REDIRECTS = "https://chatfpv.com/"
 PILOT_MAP_ENABLED = "0"
 # The shop's own visit statistics (docs/growth-architecture.md "Own visit statistics"):
 # only "1" turns them on.
-VISIT_STATS_ENABLED = "0"
+VISIT_STATS_ENABLED = "1"
 # Ops alerts (app/lib/ops-alerts.ts): a failed ChatFPV erase or a data request
 # waiting on the founder posts to DISCORD_STAFF_METADATA_CHANNEL_ID once per
 # UTC day. Production only: wrangler.toml never sets it.
