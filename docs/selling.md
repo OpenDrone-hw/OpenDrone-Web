@@ -87,7 +87,7 @@ Founder decision 2026-11-15: equal margins, but US prices do not go down.
 | --- | --- | --- |
 | Belgium and the EU | the EUR list price, VAT inside | the product price |
 | International (every non-EU country but the US; the UK until a UK VAT number exists) | the base price: list / 1.21, no EU VAT, nearest `.00`, `.50` or `.90` | one fixed EUR price per variant on the International price list; its `-17.3554%` adjustment prices only a variant without one |
-| United States | the EUR list price + `priceUpliftPct` (25) in USD, duties included | the US price list's `PERCENTAGE_INCREASE` adjustment, no fixed prices |
+| United States | the EUR list price + `priceUpliftPct` (25) in USD, duties included | the US price list's `PERCENTAGE_INCREASE` adjustment; one exception: battery straps (pack of 2) have a fixed USD 8.00 (Stan, 16 Dec 2026) |
 | United Kingdom (later, own GBP market) | base x `gbpPerEur` x (1 + `ukVatPct` / 100), with an ending | one fixed GBP price per variant |
 
 The rule lives in `content/us-sales.json`: `priceUpliftPct` for the US,
