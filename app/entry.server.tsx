@@ -5,6 +5,7 @@ import {renderToReadableStream} from 'react-dom/server';
 import {chatFpvFrameSrc, createContentSecurityPolicy} from '~/lib/csp';
 import type {EntryContext} from 'react-router';
 import type {AppLoadContext} from '~/lib/context';
+import {loggableError, redactReviewPath} from '~/lib/review-path';
 
 // Minimal ambient declaration for Cloudflare Workers' HTMLRewriter, which
 // Oxygen's edge runtime provides but isn't in the default TS lib and
@@ -19,6 +20,11 @@ interface HRHandlers {
 declare class HTMLRewriter {
   on(selector: string, handlers: HRHandlers): HTMLRewriter;
   transform(response: Response): Response;
+}
+
+/** React Router's own logging, without the token of a review link: its 405 and 404 errors name the path. */
+export function handleError(error: unknown, {request}: {request: Request}) {
+  if (!request.signal.aborted) console.error(loggableError(error, request.url));
 }
 
 export default async function handleRequest(
@@ -101,9 +107,9 @@ export default async function handleRequest(
         console.error(
           '[ssr]',
           request.method,
-          request.url,
+          redactReviewPath(request.url),
           ray ? `cf-ray=${ray}` : '',
-          error,
+          loggableError(error, request.url),
         );
         responseStatusCode = 500;
       },

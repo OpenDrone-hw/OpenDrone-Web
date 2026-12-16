@@ -31,6 +31,7 @@ import {isInternationalRegion} from '~/lib/preorder-campaign';
 import {usSalesRate} from '~/lib/us-sales';
 import {commerceHandoff, customerAccountUrl, SHOPIFY_CART_PATH} from '~/lib/shop-links';
 import {MARKETS_PATH} from '~/lib/country-picker';
+import {isReviewLinkPath} from '~/lib/review-path';
 import {appCommerceEnabled, readCart} from '~/lib/commerce/app-api';
 import {accountsEnabled} from '~/lib/accounts/config';
 import {hasSessionCookie} from '~/lib/accounts/sessions';
@@ -244,14 +245,22 @@ export async function loader(args: Route.LoaderArgs) {
     ...(usRate != null ? {usShippingRate: usRate} : {}),
     // Plausible counts the production site only: staging, previews and
     // local runs would otherwise add review crawls to the shop's numbers.
-    analytics: /^(www\.)?opendrone\.be$/i.test(new URL(args.request.url).hostname),
+    // Never on a review link: its path is a secret (app/lib/review-path.ts).
+    analytics:
+      /^(www\.)?opendrone\.be$/i.test(new URL(args.request.url).hostname) && !isReviewLinkPath(new URL(args.request.url).pathname),
   };
 }
 
 async function loadCriticalData({context, request}: Route.LoaderArgs) {
   // Shipping rules on /markets stand on their own. Omit header offers
-  // and dispatch dates there if the catalog is unavailable.
+  // and dispatch dates there if the catalog is unavailable. A review link
+  // shows no offers at all, so it never waits on the shop being up.
+  const onReview = isReviewLinkPath(new URL(request.url).pathname);
   const catalog = await context.catalog.forBuyer().catch((error: unknown) => {
+    if (onReview) {
+      console.warn('[review] Catalog unavailable');
+      return null;
+    }
     if (request.method !== 'GET' || !onMarkets(new URL(request.url)) || error instanceof Response) throw error;
     console.warn('[markets] Catalog unavailable');
     return null;
@@ -289,7 +298,7 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
       : accountsEnabled(context.env)
       ? hasSessionCookie(request)
         ? '/account'
-        : `/account/login?return_to=${encodeURIComponent(new URL(request.url).pathname)}`
+        : `/account/login?return_to=${encodeURIComponent(onReview ? '/account' : new URL(request.url).pathname)}`
       : customerAccountUrl(context.env),
     accountSignedIn: !appMode && accountsEnabled(context.env) && hasSessionCookie(request),
     appAccounts: appAccountsEnabled(context.env),
@@ -492,7 +501,9 @@ export default function App() {
     return <Outlet />;
   }
 
-  if (!data) {
+  // A review link has its own bare frame (app/components/ReviewForm.tsx):
+  // no analytics, chat, captcha or account link around a secret URL.
+  if (!data || isReviewLinkPath(pathname)) {
     return <Outlet />;
   }
 

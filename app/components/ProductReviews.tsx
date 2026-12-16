@@ -1,13 +1,13 @@
 /**
  * Review UI for product pages and /reviews. The reviews come from
- * app/lib/reviews.ts (Judge.me's copies in Shopify); no third-party script.
+ * app/lib/reviews.ts (the app or Judge.me's copies in Shopify); no third-party script.
  *
  * Styles: the "Reviews" section in app/styles/app.css.
  */
 
 import type {CSSProperties} from 'react';
 import {copyFill, copyText} from '~/lib/copy';
-import type {Review} from '~/lib/reviews';
+import type {Review, ReviewTags} from '~/lib/reviews';
 
 export type ReviewAggregate = {value: number; count: number};
 export type ReviewedProduct = {title: string; image: string | null};
@@ -76,6 +76,30 @@ function reviewDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
 }
 
+/** The buyer's answers as short words, in one order everywhere. An "other" use says nothing, so it is left out. */
+function tagWords(tags: ReviewTags | undefined): string[] {
+  if (!tags) return [];
+  return [
+    tags.experience ? copyText(`product-chrome.reviews_tag_${tags.experience}`) : null,
+    tags.use && tags.use !== 'other' ? copyText(`product-chrome.reviews_tag_${tags.use}`) : null,
+    tags.flown ? copyText(`product-chrome.reviews_tag_flown_${tags.flown}`) : null,
+    tags.firmware ? copyFill('product-chrome.reviews_tag_firmware', 'Firmware {value}', {value: tags.firmware}) : null,
+    tags.revision ? copyFill('product-chrome.reviews_tag_revision', 'Board {value}', {value: tags.revision}) : null,
+  ].filter((w): w is string => Boolean(w));
+}
+
+function ReviewTagList({tags}: {tags: ReviewTags | undefined}) {
+  const words = tagWords(tags);
+  if (!words.length) return null;
+  return (
+    <ul className="review-tags">
+      {words.map((w) => (
+        <li key={w}>{w}</li>
+      ))}
+    </ul>
+  );
+}
+
 /** A link as people read it: "OpenFC-Lite #80" for an issue, else the address without its scheme. */
 function linkText(url: string): string {
   const issue = /^https:\/\/github\.com\/[^/]+\/([^/]+)\/issues\/(\d+)$/.exec(url);
@@ -131,17 +155,28 @@ export function ReviewEntry({review: r, product}: {review: Review; product?: Rev
             ))}
           </div>
         ) : null}
+        <ReviewTagList tags={r.tags} />
         <p className="review-by">
           <ReviewStars rating={r.rating} />
           <span className="review-name">{r.name ?? copyText('product-chrome.reviews_anonymous') ?? 'Anonymous'}</span>
           {!product && r.handle && r.variant ? <span>{r.variant}</span> : null}
           <time dateTime={r.date}>{reviewDate(r.date)}</time>
+          {r.fixed ? (
+            <a className="review-fixed" href={r.fixed.issueUrl} target="_blank" rel="noopener noreferrer">
+              {r.fixed.revision
+                ? copyFill('product-chrome.reviews_fixed_in', 'Fixed in {revision}', {revision: r.fixed.revision})
+                : (copyText('product-chrome.reviews_fixed') ?? 'Fixed')}
+            </a>
+          ) : null}
           {r.verified ? null : <span>{copyText('product-chrome.reviews_unverified') ?? 'Purchase not verified'}</span>}
         </p>
       </div>
       {r.reply ? (
         <div className="review-reply">
-          <p className="review-reply-name">{copyText('product-chrome.reviews_reply_by') ?? 'OpenDrone'}</p>
+          <p className="review-reply-name">
+            {copyText('product-chrome.reviews_reply_by') ?? 'OpenDrone'}
+            {r.replyDate ? <time dateTime={r.replyDate}>{reviewDate(r.replyDate)}</time> : null}
+          </p>
           <ReplyText text={r.reply} />
         </div>
       ) : null}
@@ -173,13 +208,15 @@ export function ReviewItems({reviews, products}: {reviews: readonly Review[]; pr
 
 /**
  * How reviews get here, beside every list of them: EU consumer law makes whether and how reviews are
- * checked material information. The short line is always visible, the rest opens.
+ * checked material information. The short line is always visible, the rest opens. `holdDays` is set when
+ * our own reviews are on (ReviewSet): the text then names that wait.
  */
-export function ReviewPolicy() {
+export function ReviewPolicy({holdDays}: {holdDays?: number}) {
+  const days = copyFill(holdDays === 1 ? 'product-chrome.reviews_day_one' : 'product-chrome.reviews_day_many', '{n} days', {n: holdDays ?? 0});
   return (
     <details className="review-policy">
       <summary>{copyText('product-chrome.reviews_policy_short')}</summary>
-      <p>{copyText('product-chrome.reviews_policy')}</p>
+      <p>{holdDays === undefined ? copyText('product-chrome.reviews_policy') : copyFill('product-chrome.reviews_policy_own', '', {days})}</p>
     </details>
   );
 }

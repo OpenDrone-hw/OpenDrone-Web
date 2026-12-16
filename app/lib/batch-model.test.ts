@@ -126,9 +126,10 @@ describe('batch model: failures read as what they are', () => {
     const root = fs.readFileSync(new URL('../root.tsx', import.meta.url), 'utf8');
     assert.match(root, /errorStatus === 503 && errorMessage \?/);
   });
-  it('only a visit to /markets tolerates an unavailable header catalog (source guard)', () => {
+  it('only /markets and a review link tolerate an unavailable header catalog (source guard)', () => {
     const root = fs.readFileSync(new URL('../root.tsx', import.meta.url), 'utf8');
     assert.match(root, /request\.method !== 'GET' \|\| !onMarkets\(new URL\(request\.url\)\) \|\| error instanceof Response\) throw error/);
+    assert.match(root, /const onReview = isReviewLinkPath\(/);
     assert.match(root, /onMarkets\(currentUrl\) !== onMarkets\(nextUrl\)\) return true/);
     assert.match(root, /familyProducts: catalog \? toRootCards\(catalog\) : \[\]/);
   });

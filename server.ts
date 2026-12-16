@@ -10,6 +10,7 @@ import {warmPaidCounts} from '~/lib/catalog-client';
 import {createAppLoadContext} from '~/lib/context';
 import {createTimings, loaderTimingName} from '~/lib/server-timing';
 import {httpsRedirect} from '~/lib/https-redirect';
+import {isReviewLinkPath, loggableError, REVIEW_LINK_HEADERS, withReviewOrigin} from '~/lib/review-path';
 import {handleStagingFirmware} from '~/lib/flasher/staging-serve';
 import {stagingChallenge, stagingCredentialsOk} from '~/lib/staging-auth';
 import {NO_FRAMING_HEADERS, NO_FRAMING_PATH} from '~/lib/csp';
@@ -165,7 +166,7 @@ async function handleFetch(
       executionContext,
       timing,
     );
-    let response = await handleRequest(request, context);
+    let response = await handleRequest(withReviewOrigin(request), context);
     const serverTiming = [timing.header(), `total;dur=${(performance.now() - started).toFixed(1)}`].filter(Boolean).join(', ');
     try {
       response.headers.append('Server-Timing', serverTiming);
@@ -198,9 +199,16 @@ async function handleFetch(
       }
     }
 
+    // A review link is a secret in the path (app/lib/review-path.ts): data
+    // requests, redirects and errors included.
+    if (isReviewLinkPath(url.pathname)) {
+      response = new Response(response.body, response);
+      for (const [k, v] of Object.entries(REVIEW_LINK_HEADERS)) response.headers.set(k, v);
+    }
+
     return response;
   } catch (error) {
-    console.error(error);
+    console.error(loggableError(error, request.url));
     return new Response('An unexpected error occurred', {status: 500});
   }
 }

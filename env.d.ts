@@ -90,6 +90,10 @@ declare global {
     APP_ACCESS_CLIENT_SECRET?: string;
     APP_STOREFRONT_TOKEN?: string;
     APP_PROJECT?: string;
+    // Where product reviews come from (app/lib/reviews.ts): unset or 'judgeme' is Judge.me's copies in Shopify,
+    // 'app' our own reviews from the app, 'both' the two together. 'app' and 'both' also open /review/<token>, and
+    // need APP_API_URL, the two APP_ACCESS_* values, APP_STOREFRONT_TOKEN and APP_PROJECT, not COMMERCE_SOURCE.
+    REVIEWS_SOURCE?: string;
     // The public path the app's copied shop images are served at (app mode); the app's [commerce] media_path is the
     // same value. Default /shop-media (app/lib/commerce/app-media.ts).
     APP_MEDIA_PATH?: string;

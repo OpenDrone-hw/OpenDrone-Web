@@ -136,8 +136,7 @@ import type {
   ChapterPin,
   DownloadAsset,
 } from '~/lib/product-content';
-import {loadReviews, productReviews, summarize} from '~/lib/reviews';
-import type {AdminEnv} from '~/lib/preorder-fulfilment';
+import {loadReviews, productReviews, summarize, type ReviewsEnv} from '~/lib/reviews';
 import '../styles/routes/pdp.css';
 
 /** The new-tab notice for links whose ::after is taken (app.css excludes them
@@ -283,7 +282,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   );
 
   // Published reviews: memory or edge copy, so this rarely waits on Shopify.
-  const reviewsPromise = loadReviews(context.env as unknown as Partial<AdminEnv>);
+  const reviewsPromise = loadReviews(context.env as unknown as Partial<ReviewsEnv>);
   const catalog = await context.catalog.forBuyer();
   const entry = byHandle(catalog, handle);
 
@@ -324,6 +323,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     build.parts.some((part) => part.handle === handle),
   );
 
+  const reviewSet = await reviewsPromise;
   return {
     product,
     bundleProducts,
@@ -334,7 +334,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     // concept renders the concept plate. Undefined for products off the
     // roadmap (accessories).
     roadmapStatus: statusForHandle(handle, await statusFlagsPromise),
-    reviews: productReviews(await reviewsPromise, handle),
+    reviews: productReviews(reviewSet, handle),
+    ...(reviewSet.holdDays === undefined ? {} : {reviewHoldDays: reviewSet.holdDays}),
   };
 }
 
@@ -712,6 +713,7 @@ function ProductPage() {
     chatfpvHandoff,
     testingCards,
     reviews,
+    reviewHoldDays,
   } = useLoaderData<typeof loader>();
   useChapterReveal(product.handle);
 
@@ -894,8 +896,9 @@ function ProductPage() {
   const content = pageContent(product.handle);
   // Star aggregate from the product's published reviews (Shopify's standard
   // rating when Judge.me fills it). Null without reviews, so a product
-  // without any shows no trace of the feature.
-  const reviewAggregate = toReviewAggregate(product.rating) ?? summarize(reviews);
+  // without any shows no trace of the feature. With our own reviews on, the
+  // listed reviews are the only count: Shopify's rating knows Judge.me's alone.
+  const reviewAggregate = reviewHoldDays === undefined ? (toReviewAggregate(product.rating) ?? summarize(reviews)) : summarize(reviews);
 
   // Comparison-ladder state for product lines (OpenRX/OpenESC). The
   // editorial `variants` map is the tier source of truth; the active tier
@@ -3151,7 +3154,7 @@ function ProductPage() {
                 ) ?? '',
               )}
           </p>
-          <ReviewPolicy />
+          <ReviewPolicy holdDays={reviewHoldDays} />
           <ReviewItems reviews={reviews} />
           <p className="review-more">
             <Link prefetch="intent" to="/reviews">{say('product-chrome.reviews_all_link', 'All reviews')}</Link>

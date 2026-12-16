@@ -1,6 +1,9 @@
 /**
- * Published reviews, read from the copies Judge.me keeps in Shopify: the shop
- * metafield `judgeme.reviews_grid` (every review, store reviews included) and
+ * Published reviews. Two sources, picked by REVIEWS_SOURCE: unset or
+ * `judgeme` reads Judge.me's copies in Shopify, `app` our own reviews from the
+ * incutec app (`reviews.published`), `both` the two together.
+ *
+ * Judge.me's copies in Shopify: the shop metafield `judgeme.reviews_grid` (every review, store reviews included) and
  * each product's `judgeme.review_widget_data`. Judge.me writes only published
  * reviews there, so nothing hidden can reach a page. One Admin API read gives
  * the whole set; it is kept at the edge for ten minutes and, when Shopify does
@@ -9,6 +12,7 @@
  * The page never loads a Judge.me script and never renders review HTML: only
  * the plain-text body, which React escapes.
  */
+import {appOp, type AppEnv} from './commerce/app-api.ts';
 import {adminGraphql, type AdminEnv} from './preorder-fulfilment.ts';
 
 export type Review = {
@@ -25,11 +29,38 @@ export type Review = {
   variant: string | null;
   reply: string | null;
   photos: string[];
+  /** The rest comes with a review of the app source only. */
+  tags?: ReviewTags;
+  replyDate?: string | null;
+  /** The issue this review was filed under is closed, in `revision` when known. */
+  fixed?: {issueUrl: string; revision: string | null} | null;
 };
+
+/** The buyer's optional answers, and the board revision that was shipped. */
+export type ReviewTags = {
+  experience?: 'first' | 'some' | 'veteran';
+  use?: 'freestyle' | 'racing' | 'longrange' | 'cinewhoop' | 'other';
+  flown?: 'yes' | 'no';
+  firmware?: string;
+  revision?: string;
+};
+
+export const EXPERIENCE = ['first', 'some', 'veteran'] as const;
+export const USE = ['freestyle', 'racing', 'longrange', 'cinewhoop', 'other'] as const;
+export const FLOWN = ['yes', 'no'] as const;
 
 export type ReviewSummary = {value: number; count: number};
 
-export type ReviewSet = {reviews: Review[]};
+/** `holdDays` is set when the app source is on: how long every review waits before it is published. */
+export type ReviewSet = {reviews: Review[]; holdDays?: number};
+
+export type ReviewsEnv = AdminEnv & AppEnv & {REVIEWS_SOURCE?: string};
+
+/** Where reviews come from. Anything but `both` or `app` is Judge.me, as before our own reviews existed. */
+export function reviewsSource(env: {REVIEWS_SOURCE?: string}): 'judgeme' | 'both' | 'app' {
+  const v = env.REVIEWS_SOURCE?.trim();
+  return v === 'both' || v === 'app' ? v : 'judgeme';
+}
 
 export const REVIEWS_QUERY = `#graphql
   query OpenDroneReviews {
@@ -158,15 +189,16 @@ let memo: {at: number; value: ReviewSet} | null = null;
 /** Test hook. */
 export function resetReviewsMemo(): void {
   memo = null;
+  appMemo = null;
 }
 
 type CachedSet = ReviewSet & {at: number};
 
 /**
- * The published reviews. Never throws: without Shopify access or any copy the
- * set is empty, and a page shows no review section rather than an error.
+ * Judge.me's published reviews. Never throws: without Shopify access or any
+ * copy the set is empty, and a page shows no review section rather than an error.
  */
-export async function loadReviews(
+async function loadJudgeMe(
   env: Partial<AdminEnv>,
   cache: Cache | null = (globalThis as {caches?: {default?: Cache}}).caches?.default ?? null,
   fetcher: typeof fetch = fetch,
@@ -207,4 +239,149 @@ export async function loadReviews(
     }
     return memo?.value ?? EMPTY;
   }
+}
+
+// ---- Our own reviews, from the app ----
+
+/** The hold every review gets in the app when its answer does not say. */
+export const DEFAULT_HOLD_DAYS = 3;
+const APP_CACHE_KEY = 'https://reviews.invalid/app/v1';
+/** Short: a review that is removed or erased in the app leaves the site within a minute. */
+const APP_FRESH_SECONDS = 60;
+/** A product page waits on this call, so a stalled app is given up on early. */
+const APP_TIMEOUT_MS = 3000;
+
+type AppReview = Review & {externalId?: string; imported: boolean};
+type AppSet = {reviews: AppReview[]; holdDays: number};
+/** `at`: when the app was last asked. `since`: when it gave `value`, which serves for a day at most. */
+let appMemo: {at: number; since: number; value: AppSet | null} | null = null;
+
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | undefined => list.find((x) => x === v);
+
+/** The known tags of an app answer; anything unknown is dropped. */
+export function cleanTags(raw: unknown): ReviewTags {
+  const t = (raw ?? {}) as Record<string, unknown>;
+  const tags: ReviewTags = {
+    experience: oneOf(t.experience, EXPERIENCE),
+    use: oneOf(t.use, USE),
+    flown: oneOf(t.flown, FLOWN),
+    firmware: text(t.firmware) || undefined,
+    revision: text(t.revision) || undefined,
+  };
+  return Object.fromEntries(Object.entries(tags).filter(([, v]) => v !== undefined)) as ReviewTags;
+}
+
+/** The answer of `reviews.published` as reviews, newest first. Broken entries are skipped. */
+export function reviewsFromApp(data: unknown): AppSet {
+  const d = (data ?? {}) as {hold_days?: unknown; reviews?: unknown};
+  const reviews: AppReview[] = [];
+  for (const raw of Array.isArray(d.reviews) ? (d.reviews as Array<Record<string, unknown> | null>) : []) {
+    if (!raw) continue;
+    const rating = Number(raw.rating);
+    const id = raw.id === null || raw.id === undefined ? '' : String(raw.id);
+    const date = text(raw.date);
+    if (!id || !Number.isInteger(rating) || rating < 1 || rating > 5 || Number.isNaN(Date.parse(date))) continue;
+    const imported = raw.source === 'judgeme';
+    const fixed = raw.fixed as {issue_url?: unknown; revision?: unknown} | null | undefined;
+    const issueUrl = text(fixed?.issue_url);
+    reviews.push({
+      id,
+      rating,
+      title: text(raw.title),
+      body: text(raw.body),
+      // Our own form publishes the name as typed; an imported one can be a full name.
+      name: imported ? shortName(text(raw.name)) : text(raw.name) || null,
+      verified: raw.verified === true,
+      date,
+      handle: text(raw.handle) || null,
+      variant: text(raw.variant) || null,
+      reply: text(raw.reply) || null,
+      replyDate: text(raw.reply_date) || null,
+      photos: (Array.isArray(raw.photos) ? raw.photos : []).filter((u): u is string => typeof u === 'string' && u.startsWith('https://')),
+      tags: cleanTags(raw.tags),
+      fixed: issueUrl.startsWith('https://github.com/') ? {issueUrl, revision: text(fixed?.revision) || null} : null,
+      imported,
+      ...(text(raw.external_id) ? {externalId: text(raw.external_id)} : {}),
+    });
+  }
+  const hold = Number(d.hold_days);
+  return {
+    reviews: reviews.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)),
+    holdDays: Number.isInteger(hold) && hold > 0 ? hold : DEFAULT_HOLD_DAYS,
+  };
+}
+
+/** Same day, stars and words: one review, whatever id it carries. */
+const fingerprint = (r: Review) => [Math.floor(Date.parse(r.date) / 86_400_000), r.rating, r.body.replace(/\s+/g, ' ').trim()].join('|');
+
+/**
+ * The app's reviews plus those of Judge.me the app has not imported. The app's
+ * copy wins: it holds the reply and the fix. An import that names no product
+ * takes it from Judge.me's copy, or it would leave its product page.
+ */
+export function mergeReviews(own: readonly AppReview[], judgeme: readonly Review[]): Review[] {
+  const left = new Map(judgeme.map((r) => [r.id, r]));
+  const merged = own.map((r) => {
+    const same =
+      left.get(r.externalId ?? r.id) ??
+      (r.imported ? [...left.values()].find((j) => fingerprint(j) === fingerprint(r) && (r.handle === null || r.handle === j.handle)) : undefined);
+    if (!same) return publicReview(r);
+    left.delete(same.id);
+    return r.handle === null ? {...publicReview(r), handle: same.handle, variant: r.variant ?? same.variant} : publicReview(r);
+  });
+  return [...merged, ...left.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+}
+
+function publicReview({externalId: _externalId, imported: _imported, ...review}: AppReview): Review {
+  return review;
+}
+
+/** The app's published reviews, or null when the app does not answer and no copy is left. Never throws. */
+async function loadApp(env: Partial<ReviewsEnv>, cache: Cache | null, fetcher: typeof fetch, now: number): Promise<AppSet | null> {
+  if (appMemo && now - appMemo.at < APP_FRESH_SECONDS * 1000) return appMemo.value;
+  if (!env.APP_API_URL?.trim()) return null;
+  const key = new Request(`${APP_CACHE_KEY}/${encodeURIComponent(env.APP_PROJECT ?? '')}`);
+  const hit = cache ? ((await cache.match(key).then((r) => r?.json()).catch(() => null)) as (AppSet & {at: number}) | null) : null;
+  if (hit && now - hit.at < APP_FRESH_SECONDS * 1000) {
+    appMemo = {at: hit.at, since: hit.at, value: {reviews: hit.reviews, holdDays: hit.holdDays}};
+    return appMemo.value;
+  }
+  try {
+    const quick = ((url: string, init?: RequestInit) => fetcher(url, {...init, signal: AbortSignal.timeout(APP_TIMEOUT_MS)})) as typeof fetch;
+    const out = await appOp<unknown>(env as AppEnv, 'reviews.published', {}, quick);
+    if (!out.ok || !out.data) throw new Error(`reviews.published: ${out.error?.code ?? 'no data'}`);
+    const value = reviewsFromApp(out.data);
+    appMemo = {at: now, since: now, value};
+    await cache
+      ?.put(key, new Response(JSON.stringify({...value, at: now}), {headers: {'content-type': 'application/json', 'cache-control': `max-age=${STALE_SECONDS}`}}))
+      .catch(() => {});
+    return value;
+  } catch (error) {
+    console.error('[reviews]', error instanceof Error ? error.message : 'error');
+    // Kept for a minute too, so an app that is down does not slow every page.
+    const last = hit ? {since: hit.at, value: {reviews: hit.reviews, holdDays: hit.holdDays}} : appMemo;
+    const value = last && now - last.since < STALE_SECONDS * 1000 ? last.value : null;
+    appMemo = {at: now, since: last?.since ?? now, value};
+    return value;
+  }
+}
+
+/**
+ * The published reviews of the configured source. Never throws: a source that
+ * does not answer serves its last copy, and without one it adds nothing.
+ */
+export async function loadReviews(
+  env: Partial<ReviewsEnv>,
+  cache: Cache | null = (globalThis as {caches?: {default?: Cache}}).caches?.default ?? null,
+  fetcher: typeof fetch = fetch,
+  now = Date.now(),
+): Promise<ReviewSet> {
+  const source = reviewsSource(env);
+  if (source === 'judgeme') return loadJudgeMe(env, cache, fetcher, now);
+  const [own, judgeme] = await Promise.all([
+    loadApp(env, cache, fetcher, now),
+    source === 'both' ? loadJudgeMe(env, cache, fetcher, now) : EMPTY,
+  ]);
+  return {reviews: mergeReviews(own?.reviews ?? [], judgeme.reviews), holdDays: own?.holdDays ?? DEFAULT_HOLD_DAYS};
 }

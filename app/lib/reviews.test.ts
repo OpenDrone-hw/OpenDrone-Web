@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {loadReviews, productReviews, resetReviewsMemo, reviewsFromMetafields, shortName, summarize} from './reviews.ts';
+import {loadReviews, productReviews, resetReviewsMemo, reviewsFromApp, reviewsFromMetafields, reviewsSource, shortName, summarize} from './reviews.ts';
 
 const shop = (id: string, date: string, extra: Record<string, unknown> = {}) => ({
   uuid: id,
@@ -110,6 +110,105 @@ describe('reviews', () => {
     const down = (async () => new Response('', {status: 502})) as typeof fetch;
     await loadReviews(env, null, ok, 0);
     assert.equal((await loadReviews(env, null, down, 10 * 60_000 + 1)).reviews.length, 2);
+    resetReviewsMemo();
+  });
+});
+
+const own = (id: string, date: string, extra: Record<string, unknown> = {}) => ({
+  id, handle: 'openfc-lite', variant: '30×30', sku: 'X', rating: 2, title: '', body: 'OSD blank', name: 'Marek', verified: true, date,
+  tags: {experience: 'veteran', use: 'sailing', flown: 'yes', firmware: '4.5.2', revision: null}, reply: 'Found it.', reply_date: '2026-12-11', photos: [], source: 'own',
+  fixed: {issue_url: 'https://github.com/o/r/issues/80', revision: '2026.6.3'}, ...extra,
+});
+
+describe('reviews from the app', () => {
+  const ENV = {APP_API_URL: 'https://app.example', APP_PROJECT: 'p', SHOPIFY_STORE_DOMAIN: 'x.myshopify.com', SHOPIFY_ADMIN_API_TOKEN: 't'};
+  const both = (appAnswer: () => Response) => {
+    const urls: string[] = [];
+    const fetcher = (async (url: string) => {
+      urls.push(String(url));
+      return String(url).includes('/api/ops/')
+        ? appAnswer()
+        : new Response(JSON.stringify({data: {shop: {metafield: {value: grid}}, products: {nodes: [{handle: 'openfc-lite', metafield: {value: fc}}]}}}));
+    }) as unknown as typeof fetch;
+    return {urls, fetcher};
+  };
+  const answer = (reviews: unknown[]) => () =>
+    new Response(JSON.stringify({ok: true, data: {version: '1', hold_days: 3, reviews}}), {headers: {'content-type': 'application/json'}});
+
+  it('stays on Judge.me unless the source is exactly app or both', async () => {
+    for (const v of [undefined, '', 'judgeme', 'App', '1']) assert.equal(reviewsSource({REVIEWS_SOURCE: v}), 'judgeme');
+    resetReviewsMemo();
+    const {urls, fetcher} = both(answer([own('o', '2026-12-10T00:00:00Z')]));
+    const set = await loadReviews(ENV, null, fetcher, 1000);
+    assert.deepEqual(Object.keys(set), ['reviews']);
+    assert.equal(set.reviews.length, 3);
+    assert.ok(urls.every((u) => !u.includes('/api/ops/')));
+  });
+
+  it('reads tags, the reply date and the fix, and drops what it does not know', () => {
+    const {reviews, holdDays} = reviewsFromApp({hold_days: 5, reviews: [own('o', '2026-12-10T00:00:00Z'), own('bad', 'never'), own('zero', '2026-12-10', {rating: 0}), null, own('evil', '2026-12-09', {fixed: {issue_url: 'javascript:x', revision: '1'}})]});
+    assert.equal(holdDays, 5);
+    assert.deepEqual(reviews.map((r) => r.id), ['o', 'evil']);
+    assert.deepEqual(reviews[0]!.tags, {experience: 'veteran', flown: 'yes', firmware: '4.5.2'});
+    assert.deepEqual(reviews[0]!.fixed, {issueUrl: 'https://github.com/o/r/issues/80', revision: '2026.6.3'});
+    assert.equal(reviews[0]!.replyDate, '2026-12-11');
+    assert.equal(reviews[1]!.fixed, null);
+  });
+
+  it('shows an imported review once: by external id, or by its words when there is none', async () => {
+    resetReviewsMemo();
+    const imported = [
+      own('i1', '2026-12-01T10:00:00Z', {source: 'judgeme', external_id: 'c', body: 'changed'}),
+      own('i2', '2026-11-16T12:02:03Z', {source: 'judgeme', handle: null, rating: 5, body: 'Excellent workmanship.', name: 'Pablo Carracedo García'}),
+    ];
+    const {fetcher} = both(answer([...imported, own('o', '2026-12-10T00:00:00Z')]));
+    const set = await loadReviews({...ENV, REVIEWS_SOURCE: 'both'}, null, fetcher, 1000);
+    assert.deepEqual(set.reviews.map((r) => r.id), ['b', 'o', 'i1', 'i2']);
+    assert.equal(set.reviews[3]!.name, 'Pablo C.');
+    assert.equal(set.holdDays, 3);
+    assert.ok(set.reviews.every((r) => !('imported' in r) && !('externalId' in r)));
+  });
+
+  it('keeps an import that names no product on its product page, with or without an external id', async () => {
+    for (const extra of [{external_id: 'c'}, {date: '2026-12-01', rating: 3, body: 'OSD <b>blank</b> with LEDs on'}]) {
+      resetReviewsMemo();
+      const {fetcher} = both(answer([own('i1', '2026-12-01', {source: 'judgeme', handle: null, variant: null, ...extra})]));
+      const set = await loadReviews({...ENV, REVIEWS_SOURCE: 'both'}, null, fetcher, 1000);
+      assert.deepEqual(productReviews(set, 'openfc-lite').map((r) => [r.id, r.variant]), [['i1', '30×30']]);
+      assert.equal(set.reviews.length, 3);
+    }
+  });
+
+  it('reads the app alone with source app', async () => {
+    resetReviewsMemo();
+    const {urls, fetcher} = both(answer([own('o', '2026-12-10T00:00:00Z')]));
+    assert.deepEqual((await loadReviews({...ENV, REVIEWS_SOURCE: 'app'}, null, fetcher, 1000)).reviews.map((r) => r.id), ['o']);
+    assert.equal(urls.length, 1);
+  });
+
+  it('serves the edge copy when the app fails, and asks again only after a minute', async () => {
+    resetReviewsMemo();
+    const store = new Map<string, string>();
+    const cache = {
+      match: async (k: Request) => (store.has(k.url) ? new Response(store.get(k.url)) : undefined),
+      put: async (k: Request, r: Response) => void store.set(k.url, await r.text()),
+    } as unknown as Cache;
+    const env = {...ENV, REVIEWS_SOURCE: 'app'};
+    await loadReviews(env, cache, both(answer([own('o', '2026-12-10T00:00:00Z')])).fetcher, 0);
+    resetReviewsMemo();
+    const down = both(() => new Response('down', {status: 502}));
+    assert.equal((await loadReviews(env, cache, down.fetcher, 60_001)).reviews.length, 1);
+    assert.equal((await loadReviews(env, cache, down.fetcher, 60_002)).reviews.length, 1);
+    assert.equal(down.urls.length, 1);
+    resetReviewsMemo();
+    assert.deepEqual(await loadReviews(env, null, down.fetcher, 0), {reviews: [], holdDays: 3});
+    // The copy in memory serves a day, counted from the app's answer, not from the last failed try.
+    resetReviewsMemo();
+    const day = 86_400_000;
+    await loadReviews(env, null, both(answer([own('o', '2026-12-10T00:00:00Z')])).fetcher, 0);
+    assert.equal((await loadReviews(env, null, down.fetcher, day / 2)).reviews.length, 1);
+    assert.equal((await loadReviews(env, null, down.fetcher, day - 1)).reviews.length, 1);
+    assert.equal((await loadReviews(env, null, down.fetcher, day + 60_000)).reviews.length, 0);
     resetReviewsMemo();
   });
 });
