@@ -1,14 +1,13 @@
 /**
- * Review UI for the PDP. The aggregate (average and count) comes from
- * the catalog's `rating` field, which the Shopify adapter leaves null, so
- * the chapter renders only once a rating source is wired in. No third
- * party.
+ * Review UI for product pages and /reviews. The reviews come from
+ * app/lib/reviews.ts (Judge.me's copies in Shopify); no third-party script.
  *
  * Engineering-document styling: hairline rows, JetBrains Mono numerals,
  * tokens only (see the "PDP reviews" section in app/styles/app.css).
  */
 
 import {copyFill, copyText} from '~/lib/copy';
+import type {Review} from '~/lib/reviews';
 
 export type ReviewAggregate = {value: number; count: number};
 
@@ -64,38 +63,68 @@ export function ReviewAggregateLine({
   );
 }
 
+/** Review dates in one format on every page: "16 Dec 2026". */
+function reviewDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+}
+
 /**
- * The chapter body: the aggregate in full, and a link to the shop
- * product page where the reviews are read and written.
+ * Every published review in full, newest first: no histogram, no summary,
+ * no cut-off. `productNames` labels a review with its product on /reviews.
  */
-export function ReviewList({
-  aggregate,
-  shopUrl,
-}: {
-  aggregate: ReviewAggregate;
-  shopUrl: string | null;
-}) {
+export function ReviewItems({reviews, productNames}: {reviews: readonly Review[]; productNames?: Record<string, string>}) {
   return (
-    <>
-      <p className="review-count-line">
-        <ReviewStars rating={aggregate.value} />{' '}
-        {copyFill(
-          aggregate.count === 1
-            ? 'product-chrome.reviews_count_line_one'
-            : 'product-chrome.reviews_count_line_many',
-          aggregate.count === 1
-            ? '{average} out of 5, from {count} review.'
-            : '{average} out of 5, from {count} reviews.',
-          {average: aggregate.value.toFixed(1), count: aggregate.count},
-        )}
-      </p>
-      {shopUrl ? (
-        <p className="review-count-line">
-          <a href={shopUrl} target="_blank" rel="noopener noreferrer">
-            {copyText('product-chrome.reviews_read_link') ?? 'Read the reviews'}
-          </a>
-        </p>
-      ) : null}
-    </>
+    <ul className="review-list">
+      {reviews.map((r) => (
+        <li key={r.id} className="review-item">
+          <div className="review-head">
+            <ReviewStars rating={r.rating} />
+            <span className="review-name">{r.name ?? copyText('product-chrome.reviews_anonymous') ?? 'Anonymous'}</span>
+            {r.verified ? (
+              <span className="review-verified">{copyText('product-chrome.reviews_verified') ?? 'Verified buyer'}</span>
+            ) : null}
+            <time className="review-date" dateTime={r.date}>{reviewDate(r.date)}</time>
+          </div>
+          {productNames ? (
+            <p className="review-product">
+              {r.handle ? (
+                <a href={`/products/${r.handle}`}>{productNames[r.handle] ?? r.handle}</a>
+              ) : (
+                copyText('product-chrome.reviews_of_shop') ?? 'About the shop'
+              )}
+              {r.variant ? ` · ${r.variant}` : ''}
+            </p>
+          ) : r.variant ? (
+            <p className="review-product">{r.variant}</p>
+          ) : null}
+          {r.title ? <p className="review-title">{r.title}</p> : null}
+          {r.body ? <p className="review-body">{r.body}</p> : null}
+          {r.photos.length ? (
+            <div className="review-photos">
+              {r.photos.map((src) => (
+                <a key={src} href={src} target="_blank" rel="noopener noreferrer">
+                  <img src={src} alt="" loading="lazy" decoding="async" width={96} height={96} />
+                </a>
+              ))}
+            </div>
+          ) : null}
+          {r.reply ? (
+            <div className="review-reply">
+              <p className="review-reply-name">{copyText('product-chrome.reviews_reply_by') ?? 'OpenDrone replied'}</p>
+              <p className="review-body">{r.reply}</p>
+            </div>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
+}
+
+/**
+ * How reviews get here, beside every list of them: EU consumer law makes
+ * whether and how reviews are checked material information.
+ */
+export function ReviewPolicy() {
+  return <p className="review-policy">{copyText('product-chrome.reviews_policy')}</p>;
 }

@@ -28,6 +28,7 @@ export const STATIC_PATHS = [
   '/wholesale',
   '/markets',
   '/changes',
+  '/reviews',
   '/guides/flash',
 ];
 

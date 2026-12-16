@@ -159,10 +159,15 @@ Turnstile and rate limits protect submissions. Local development never sends.
 The page is in `app/routes/wholesale.tsx`; validation and the mail are in
 `app/lib/trade.ts`.
 
-**Reviews.** The PDP's rating line and reviews chapter read Shopify's standard
-`reviews.rating` and `reviews.rating_count` product metafields, maintained by
-the installed review app (Judge.me). No third-party script runs on the page. A
-product without those metafields renders no trace of the feature.
+**Reviews.** Judge.me collects reviews and keeps a copy of every published one
+in Shopify: the shop metafield `judgeme.reviews_grid` and each product's
+`judgeme.review_widget_data`. `app/lib/reviews.ts` reads both with one Admin
+API query, holds the result at the edge for ten minutes and serves the last
+good copy for a day when Shopify does not answer. Product pages list their own
+reviews; `/reviews` lists every review, store reviews included, with the review
+policy beside both. No Judge.me script runs on the page, and only the plain-text
+body is rendered. A product without reviews shows no trace of the feature, and
+`aggregateRating` in its JSON-LD comes from product reviews only.
 
 **Newsletter.** Posts are written in Shopify admin (Content, Blog posts, blog
 `News`). A visible post shows at `/newsletter/<handle>`, in `/newsletter.rss`

@@ -13924,3 +13924,72 @@ summary,
   font: inherit;
   cursor: pointer;
 }
+
+/* Reviews (app/components/ProductReviews.tsx): the product a review is
+   about, its photos, our reply, and how reviews get here. */
+.review-product {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--color-text-dim);
+}
+.review-product a {
+  color: var(--color-gold-text);
+}
+.review-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.review-photos img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--color-border);
+}
+.review-reply {
+  margin: 0.85rem 0 0;
+  padding: 0.6rem 0 0.1rem 0.9rem;
+  border-left: 2px solid var(--color-gold);
+}
+.review-reply-name {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  color: var(--color-gold-text);
+}
+.review-reply .review-body {
+  margin-top: 0.2rem;
+}
+.review-policy {
+  margin: 0.75rem 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+.review-more {
+  margin: 1rem 0 0;
+  font-size: var(--fs-sm);
+}
+.review-more a,
+.review-sort a {
+  color: var(--color-gold-text);
+}
+.review-sort {
+  display: flex;
+  gap: 1.25rem;
+  margin: 2rem 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.review-sort a[aria-current='page'] {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

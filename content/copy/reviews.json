@@ -1,0 +1,14 @@
+{
+  "$route": "/reviews",
+  "$title": "Reviews",
+  "meta_title": "Reviews",
+  "meta_description": "Every published review of OpenDrone parts and the shop, from verified buyers, unedited.",
+  "eyebrow": "Buyers",
+  "title": "Reviews",
+  "lead": "Average {average} from {count} {ratings}, newest first.",
+  "rating_one": "rating",
+  "rating_many": "ratings",
+  "sort_newest": "Newest first",
+  "sort_low": "Lowest first",
+  "none": "No reviews yet."
+}
