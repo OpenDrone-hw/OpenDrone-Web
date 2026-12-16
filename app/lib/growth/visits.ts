@@ -17,7 +17,10 @@ import {randomId, VISIT_FIELD, VISIT_ID} from './visit-shared.ts';
 
 const ENDPOINT = '/api/visit';
 const VISIT_KEY = 'od-visit';
-export const OPT_OUT_KEY = 'od-no-stats';
+/** Both are written by app/routes/cookie-settings.tsx, which imports nothing from here: that would split this
+ *  module into a chunk of its own, one more request for every page. A test holds the two together. */
+const OPT_OUT_KEY = 'od-no-stats';
+const OPT_OUT_EVENT = 'od:visit-stats';
 const IDLE_MS = 30 * 60 * 1000;
 /** How often activity on the page may refresh the stored time. */
 const TOUCH_MS = 15_000;
@@ -51,6 +54,7 @@ let early: Array<[name: string, opts: EventOptions | undefined, path: string]> =
 let queue: Queued[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 let sending = false;
+let refused = false;
 let failures = 0;
 /** The endpoint cannot be reached although the network is there. The visit id still goes with the cart. */
 let blocked = false;
@@ -63,28 +67,19 @@ let untouched: string | null = null;
 let view: {pv: string; visit: string; path: string; ms: number; since: number | null; scroll: number; sentMs: number; sentScroll: number} | null = null;
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** The visitor switched the statistics off on this browser. */
-export function optedOut(): boolean {
+/** The visitor switched the statistics off in this browser. */
+function optedOut(): boolean {
   try {
-    return window.localStorage.getItem(OPT_OUT_KEY) === '1';
+    return refused || window.localStorage.getItem(OPT_OUT_KEY) === '1';
   } catch {
-    return false;
+    return refused;
   }
 }
 
-/** Switch the statistics off or on for this browser. False when the browser refused to keep the choice. */
-export function setOptOut(off: boolean): boolean {
-  if (off) forget();
-  try {
-    if (off) window.localStorage.setItem(OPT_OUT_KEY, '1');
-    else window.localStorage.removeItem(OPT_OUT_KEY);
-  } catch {
-    // Reported below.
-  }
-  const kept = optedOut() === off;
-  if (off && !kept) state = 'off'; // at least for as long as this page is open
-  if (!off && state === 'off') state = 'on';
-  return kept;
+/** The switch on /cookie-settings (OPT_OUT_EVENT): it holds for this page even when the browser kept nothing. */
+function onSwitch(e: Event): void {
+  refused = (e as CustomEvent<{counted: boolean}>).detail?.counted === false;
+  if (refused) forget();
 }
 
 function forget(): void {
@@ -325,7 +320,10 @@ export function visitEvent(name: string, opts?: EventOptions): void {
       if (early.length < MAX_EVENTS) early.push([name, opts, window.location.pathname]);
       return;
     }
-    if (active()) namedEvent(name, opts, window.location.pathname);
+    if (!active()) return;
+    // The effects of a new page run before the root's: its page view comes first.
+    visitPage(window.location.pathname);
+    namedEvent(name, opts, window.location.pathname);
   } catch {
     // Not worth a broken page.
   }
@@ -399,6 +397,7 @@ function listen(): void {
   window.addEventListener('scroll', onScroll, {passive: true});
   window.addEventListener('pointerdown', touch, {passive: true});
   window.addEventListener('keydown', touch, {passive: true});
+  window.addEventListener(OPT_OUT_EVENT, onSwitch);
   document.addEventListener('click', onClick);
   document.addEventListener('auxclick', onClick);
 }

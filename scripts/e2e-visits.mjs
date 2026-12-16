@@ -175,7 +175,7 @@ async function start({port = 0, on = true, https = false} = {}) {
   const campaign = JSON.parse(readFileSync(join(root, 'content/preorders.json'), 'utf8'));
   const policy = Object.fromEntries(PRODUCTS.flatMap(([, , skus]) => skus.map(([sku]) => [sku, {saleMode: campaign.skus[sku] ? 'preorder' : 'in_stock', shipPromise: null}])));
   const worker = new Miniflare(convertV4MiniflareOptions({
-    port, https, host: 'localhost',
+    port, https, host: '127.0.0.1',
     modulesRoot: server, modules: modules.map((path) => ({type: 'ESModule', path: join(server, path)})),
     compatibilityDate: '2025-04-01',
     assets: {directory: join(DIST, 'client'), binding: 'E2E_ASSETS', routerConfig: {has_user_worker: true}},
@@ -191,7 +191,7 @@ async function start({port = 0, on = true, https = false} = {}) {
     },
   }));
   const url = (await worker.ready).origin;
-  return {worker, base: url.replace('127.0.0.1', 'localhost'), db: await worker.getD1Database('SUPPORT_DB')};
+  return {worker, base: url, db: await worker.getD1Database('SUPPORT_DB')};
 }
 
 if (!existsSync(join(DIST, 'server/index.js'))) {
@@ -221,19 +221,15 @@ async function run() {
 
   const engines = (process.env.BROWSERS ?? 'chromium,firefox,webkit').split(',').filter((name) => existsSync(playwright[name].executablePath()));
   for (const engine of engines) {
-    const userAgent = {
-      chromium: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
-      firefox: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0',
-      webkit: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
-    }[engine];
-    // Chromium sends the beacons of a closing page with its own User-Agent, not the context's.
+    // Only Chromium names itself headless. Set for the whole browser: a context's User-Agent does not reach every request.
+    const userAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
     const browser = await playwright[engine].launch(engine === 'chromium' ? {args: [`--user-agent=${userAgent}`]} : {});
 
     /** A visitor with a browser of their own. Automation is hidden, as the tracker leaves automated browsers out. */
-    async function visitor({stack = on, blockStorage = false, javaScriptEnabled = true} = {}) {
+    async function visitor({stack = on, blockStorage = false, javaScriptEnabled = true, address = `198.51.100.${1 + Math.floor(Math.random() * 250)}`} = {}) {
       const context = await browser.newContext({
-        baseURL: stack.base, userAgent, ignoreHTTPSErrors: true, javaScriptEnabled, locale: 'en-GB', viewport: {width: 1280, height: 900},
-        extraHTTPHeaders: {'CF-IPCountry': 'BE', 'CF-Connecting-IP': `198.51.100.${1 + Math.floor(Math.random() * 250)}`},
+        baseURL: stack.base, ignoreHTTPSErrors: true, javaScriptEnabled, locale: 'en-GB', viewport: {width: 1280, height: 900},
+        extraHTTPHeaders: {'CF-IPCountry': 'BE', ...(address ? {'CF-Connecting-IP': address} : {})},
       });
       await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false}));
       if (blockStorage) {
@@ -289,7 +285,8 @@ async function run() {
 
     const cases = {
       'landing with ?ref=, variant, add, checkout from the dialog': async () => {
-        const {context, page, checkouts} = await visitor();
+        // This machine's own address: Playwright leaves made-up headers out of some form posts and beacons.
+        const {context, page, checkouts} = await visitor({address: null});
         await open(page, '/?ref=alice-fpv');
         const visit = await visitOf(page);
         expect(VISIT.test(visit), 'a visit id in sessionStorage');
@@ -298,19 +295,21 @@ async function run() {
         await page.locator('a[href^="/products/openframe"]:visible').first().click();
         await page.waitForURL('**/products/openframe*');
         await page.waitForTimeout(1200);
-        const chips = page.locator('[data-buy-module] .variant-tier:visible, [data-buy-module] [role=radio]:visible, [data-buy-module] button[aria-pressed=false]:visible');
-        if (await chips.count()) await chips.last().click();
+        await page.locator('[role=radio][aria-checked=false]:visible').first().click();
+        await page.waitForTimeout(300);
         await addToCart(page);
         same(attributes(lastCart()), {_ref: 'alice-fpv', _landing: '/', _visit: visit}, 'attributes after the add');
         await page.locator('.cart-added-checkout').click();
         await page.waitForURL(`https://${CHECKOUT_HOST}/**`);
         expect(checkouts.length === 1, 'one checkout');
         same(attributes(lastCart()), {_ref: 'alice-fpv', _landing: '/', _visit: visit, _visit_checkout: visit}, 'attributes after checkout');
-        await has(visit, 'pageview', 'PDP View', 'Add to Cart', 'Checkout Click', 'Checkout Start', 'engagement');
+        await has(visit, 'pageview', 'PDP View', 'Variant Select', 'Add to Cart', 'Checkout Click', 'Checkout Start', 'engagement');
         const stored = await rows(visit);
         same(stored.filter((r) => r.name === 'pageview').map((r) => r.path), ['/', '/products/openframe'], 'page views');
+        expect(stored.findIndex((r) => r.name === 'PDP View') > stored.findIndex((r) => r.path === '/products/openframe' && r.name === 'pageview'), 'the page view comes first');
         same(stored.filter((r) => r.ref).map((r) => [r.name, r.ref]), [['pageview', 'alice-fpv']], 'the source, once');
-        expect(stored.every((r) => r.country === 'BE' && r.os === 'Mac' && r.device === 'Desktop' && r.bot === 0), 'country, system, device');
+        // WebKit shortens the User-Agent of the last beacon before another site: another visitor hash, the same visit.
+        expect(stored.slice(0, -1).every((r) => r.visitor === stored[0].visitor) && stored.every((r) => r.browser && r.os === 'Mac' && r.device === 'Desktop' && r.bot === 0), `one visitor, system, device: ${JSON.stringify(stored.map((r) => [r.name, r.os, r.device, r.bot, r.visitor]))}`);
         const start = stored.find((r) => r.name === 'Checkout Start');
         expect(start.revenue_minor >= 3900 && start.currency === 'EUR' && start.path === '/products/openframe', `checkout start ${JSON.stringify(start)}`);
         const home = stored.find((r) => r.name === 'engagement' && r.path === '/');

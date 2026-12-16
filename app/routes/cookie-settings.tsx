@@ -1,7 +1,6 @@
 import {useEffect, useState} from 'react';
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/cookie-settings';
-import {OPT_OUT_KEY, optedOut, setOptOut} from '~/lib/growth/visits';
 import {visitStatsOn} from '~/lib/growth/visit-shared';
 import {buildSeoMeta} from '~/lib/seo';
 import {alternateLocaleTags, getLocaleFromRequest, legalLabels, localeFromPathname, seoLocaleTag, type Locale} from '~/lib/i18n';
@@ -197,13 +196,35 @@ function renderIntro(parts: readonly (string | {strong: string} | {link: readonl
   });
 }
 
+const OPT_OUT_KEY = 'od-no-stats';
+
+function visitsCounted(): boolean {
+  try {
+    return window.localStorage.getItem(OPT_OUT_KEY) !== '1';
+  } catch {
+    return true;
+  }
+}
+
+/** Keep the choice and tell the running statistics (app/lib/growth/visits.ts). False when the browser kept nothing. */
+function countVisits(on: boolean): boolean {
+  try {
+    if (on) window.localStorage.removeItem(OPT_OUT_KEY);
+    else window.localStorage.setItem(OPT_OUT_KEY, '1');
+  } catch {
+    // Reported below.
+  }
+  window.dispatchEvent(new CustomEvent('od:visit-stats', {detail: {counted: on}}));
+  return visitsCounted() === on;
+}
+
 /** The right to object: switches the shop's own visit statistics off for this browser. */
 function StatisticsSwitch({locale}: {locale: Locale}) {
   const t = STRINGS[locale];
   // Unknown until the browser is read; the box then shows the stored choice.
   const [counted, setCounted] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
-  useEffect(() => setCounted(!optedOut()), []);
+  useEffect(() => setCounted(visitsCounted()), []);
   return (
     <>
       <h2>{t.statsHeading}</h2>
@@ -216,8 +237,8 @@ function StatisticsSwitch({locale}: {locale: Locale}) {
             disabled={counted === null}
             onChange={(event) => {
               const on = event.currentTarget.checked;
-              setFailed(!setOptOut(!on));
               setCounted(on);
+              setFailed(!countVisits(on));
             }}
           />{' '}
           {t.statsLabel}
@@ -245,9 +266,9 @@ export default function CookieSettingsRoute() {
     }
     try {
       // Clearing everything must not switch refused statistics back on.
-      const refused = optedOut();
+      const refused = window.localStorage.getItem(OPT_OUT_KEY);
       window.localStorage.clear();
-      if (refused) window.localStorage.setItem(OPT_OUT_KEY, '1');
+      if (refused) window.localStorage.setItem(OPT_OUT_KEY, refused);
       window.sessionStorage.clear();
     } catch {
       // ignore

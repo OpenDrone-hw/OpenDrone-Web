@@ -342,6 +342,15 @@ export function Layout({children}: {children?: React.ReactNode}) {
     initPlausible();
   }, []);
 
+  // The shop's own visit statistics: which page is on screen. With the flag
+  // off `startVisits` shuts them down and both calls do nothing.
+  const {pathname} = useLocation();
+  const visitStats = Boolean(data?.visitStats);
+  useEffect(() => {
+    startVisits(visitStats);
+    visitPage(pathname);
+  }, [visitStats, pathname]);
+
   return (
     <html lang={htmlLang} className="dark" suppressHydrationWarning>
       <head>
@@ -460,8 +469,6 @@ export function Layout({children}: {children?: React.ReactNode}) {
         ) : null}
       </head>
       <body className="bg-[var(--color-bg)] text-[var(--color-text)] min-h-screen flex flex-col">
-        {/* First, so a page view precedes the events of the page's own effects. Renders nothing. */}
-        <VisitPages on={Boolean(data?.visitStats)} />
         {data?.testBanner ? (
           <p className="top-strip test-banner" role="status">
             {data.testBanner}
@@ -478,16 +485,6 @@ export function Layout({children}: {children?: React.ReactNode}) {
       </body>
     </html>
   );
-}
-
-/** Tells the own visit statistics (app/lib/growth/visits.ts) which page is on screen. */
-function VisitPages({on}: {on: boolean}) {
-  const {pathname} = useLocation();
-  useEffect(() => {
-    startVisits(on);
-    visitPage(pathname);
-  }, [on, pathname]);
-  return null;
 }
 
 export default function App() {

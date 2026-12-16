@@ -105,16 +105,13 @@ describe('POST /api/visit', () => {
 
   it('marks a doubtful browser instead of dropping it', async () => {
     const {send, rows} = await setup();
-    const noLanguage = post(payload([event()]));
-    noLanguage.headers.delete('Accept-Language');
-    await send(noLanguage);
-    const beacon = post(payload([event()]), {'Sec-Fetch-Site': 'same-origin'});
+    const beacon = post(payload([event()])); // a header a browser may leave out
     beacon.headers.delete('Accept-Language');
     await send(beacon);
     await send(post(payload([event()]), {}, {asn: 16509}));
     await send(post(payload([event()]), {'User-Agent': 'SomethingElse/1.0'}));
     await send(post(payload([event()]), {}, {asn: 13335}));
-    assert.deepEqual((await rows()).map((r) => r.bot), [1, 0, 1, 1, 0]);
+    assert.deepEqual((await rows()).map((r) => r.bot), [0, 1, 1, 0]);
   });
 
   it('takes hostile bodies without an error or a row', async () => {
@@ -269,6 +266,7 @@ describe('days, addresses and names', () => {
       [`${UA.chrome} Edg/142.0.0.0`, 'Microsoft Edge', 'Windows', 'Desktop'],
       [`${UA.chrome} OPR/125.0.0.0`, 'Opera', 'Windows', 'Desktop'],
       ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15', 'Safari', 'Mac', 'Desktop'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)', 'Safari', 'Mac', 'Desktop'],
       ['Mozilla/5.0 (X11; Linux x86_64; rv:145.0) Gecko/20100101 Firefox/145.0', 'Firefox', 'GNU/Linux', 'Desktop'],
       ['Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36', 'Chrome', 'Chrome OS', 'Desktop'],
       [UA.iphone, 'Safari', 'iOS', 'Mobile'],

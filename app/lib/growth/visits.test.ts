@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {afterEach, beforeEach, describe, it, mock} from 'node:test';
 
 type Visits = typeof import('./visits.ts');
@@ -63,6 +64,9 @@ function show() {
   doc.dispatchEvent(new Event('visibilitychange'));
 }
 
+/** The switch on /cookie-settings. */
+const flip = (counted: boolean) => win.dispatchEvent(new CustomEvent('od:visit-stats', {detail: {counted}}));
+
 beforeEach(() => {
   mock.timers.enable({apis: ['setTimeout', 'Date'], now: T0});
   sent = [];
@@ -109,11 +113,13 @@ describe('visit statistics, browser half', () => {
     assert.deepEqual([all()[0].r, all()[0].q], ['www.youtube.com', {source: 'youtube', content: 'dQw4w9WgXcQ', ref: 'alice'}]);
     assert.equal(all()[1].q, undefined);
     at('/cart');
+    v.visitEvent('PDP View'); // an effect of the new page, before the root's
     v.visitPage('/cart');
     at('/products/openrx');
     v.visitPage('/products/openrx'); // back button
     await wait(1000);
     assert.deepEqual(byName('pageview').map((e) => e.p), ['/products/openrx', '/cart', '/products/openrx']);
+    assert.ok(all().findIndex((e) => e.p === '/cart' && e.n === 'pageview') < all().findIndex((e) => e.p === '/cart' && e.n === 'PDP View'));
     assert.equal(new Set(sent.map((s) => s.visit)).size, 1);
     assert.equal(new Set(all().map((e) => e.id)).size, all().length);
   });
@@ -233,7 +239,7 @@ describe('visit statistics, browser half', () => {
     await wait(1000);
     assert.equal(new Set(sent.map((s) => s.visit)).size, 1);
     assert.equal(v.visitFields()[0][1], sent[0].visit);
-    assert.equal(v.setOptOut(true), false, 'the page is told the choice was not kept');
+    flip(false); // holds for this page although nothing could be kept
     const before = sent.length;
     v.visitEvent('Add to Cart');
     await wait(5000);
@@ -298,7 +304,8 @@ describe('visit statistics, browser half', () => {
   it('opt-out forgets the visit and stops, also when another tab set it', async () => {
     const v = await load();
     v.startVisits(true);
-    assert.equal(v.setOptOut(true), true);
+    local.set('od-no-stats', '1');
+    flip(false);
     assert.deepEqual([[...session], [...local]], [[], [['od-no-stats', '1']]]);
     v.visitEvent('Add to Cart');
     v.visitPage('/cart');
@@ -306,7 +313,8 @@ describe('visit statistics, browser half', () => {
     await wait(5000);
     assert.deepEqual([sent, v.visitFields(), [...session]], [[], [], []]);
     show();
-    assert.equal(v.setOptOut(false), true);
+    local.delete('od-no-stats');
+    flip(true);
     v.visitPage('/products');
     await wait(1000);
     assert.equal(sent.length, 1);
@@ -315,6 +323,13 @@ describe('visit statistics, browser half', () => {
     await wait(5000);
     assert.equal(sent.length, 1);
     assert.deepEqual([...session], []);
+  });
+
+  it('reads the key and the event the cookie settings page writes', () => {
+    const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
+    for (const name of ["'od-no-stats'", "'od:visit-stats'"]) {
+      assert.ok(read('./visits.ts').includes(name) && read('../../routes/cookie-settings.tsx').includes(name), name);
+    }
   });
 
   it('reports outbound links and files without their query', async () => {

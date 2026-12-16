@@ -25,6 +25,8 @@ const BROWSERS: Array<[RegExp, string]> = [
   [/Firefox\/|FxiOS\//, 'Firefox'],
   [/Chrome\/|CriOS\/|Chromium\//, 'Chrome'],
   [/Version\/[\d.]+.*Safari\//, 'Safari'],
+  // WebKit sends the beacon of a page it leaves for another site without the Version and Safari part.
+  [/Macintosh.*AppleWebKit\/[\d.]+ \(KHTML, like Gecko\)$/, 'Safari'],
 ];
 
 export function isMachine(userAgent: string | null | undefined): boolean {

@@ -55,5 +55,5 @@ the client bundle; tokens and the SKU policy never do.
 | Support mail drafts | `SUPPORT_MAIL_SA_JSON`, `SUPPORT_MAIL_MAILBOX`, `SUPPORT_MAIL_ADDRESSES`, `SUPPORT_MAIL_OWN_DOMAINS`, `SUPPORT_MAIL_ALLOW`, `SUPPORT_MAIL_DENY`, `SUPPORT_MAIL_WINDOW_DAYS` | Worker secrets ([support.md](support.md#mail)) |
 | Shared accounts | `ACCOUNTS_ENABLED`, `CHATFPV_OAUTH_REDIRECTS`, `CHATFPV_POST_LOGOUT_REDIRECTS` (vars); `SHOPIFY_CUSTOMER_ACCOUNT_*`, `ACCOUNT_PAIRWISE_SALT`, `SESSION_ENC_KEY`, `CHATFPV_OAUTH_CLIENT_SECRET`, `WIDGET_ASSERTION_KEY` (secrets); `ACCOUNTS_TEST_IDP` never in production | see [accounts.md](accounts.md#shared-accounts) |
 | Roadmap | `GITHUB_STATUS_TOKEN` | Worker secret |
-| Analytics | `PLAUSIBLE_PURCHASE_EVENTS_ENABLED` (off unless `1`) | `[vars]` in `wrangler.production.toml` |
+| Analytics | `PLAUSIBLE_PURCHASE_EVENTS_ENABLED`, `VISIT_STATS_ENABLED` (off unless `1`; [growth-architecture.md](growth-architecture.md#own-visit-statistics)) | `[vars]` in the wrangler config |
 | Staging only | `STAGING_PASSWORD` | Worker secret |
