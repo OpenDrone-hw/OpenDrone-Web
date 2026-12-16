@@ -101,7 +101,11 @@ export const MINI_PIN: FirmwarePin = {
 
 export type FirmwareFamily = 'Betaflight' | 'AM32';
 
-/** The build a board leaves the bench with. */
+/**
+ * The build a board leaves the bench with. Where the QC record shows more than
+ * one build, `version` and `target` name each ("2026.12.0-alpha or 2026.6.3"):
+ * never claim one build the record cannot prove.
+ */
 export type ShippedBuild = {
   /** Version without the family name, e.g. "2.21" or "2026.6.3". */
   version: string;
@@ -110,6 +114,9 @@ export type ShippedBuild = {
   /** Bootloader the board passed QC with; null where the chip's boot ROM is the bootloader. */
   bootloader: string | null;
 };
+
+/** One build boards passed QC with (one row group of the QC record). */
+export type QcBuild = {version: string; git: string; target: string; sha256: string};
 
 /** An official upstream release file that matches the board. */
 export type UpstreamBuild = {
@@ -130,6 +137,8 @@ type BoardFirmware = {
   line: string;
   size: string;
   channelWhileUnpinned: FirmwareChannel;
+  /** FC only: every build that passed QC, oldest first. `shipped` is derived from it. */
+  qc?: readonly QcBuild[];
   shipped: ShippedBuild;
   upstream: UpstreamBuild | null;
   advice: string;
@@ -152,9 +161,21 @@ function escTarget(target: string) {
   return t;
 }
 
-/** An OpenFC Lite ships the build PINNED offers for it. */
-function fcBoard(target: string, line: string, size: string, pin: FirmwarePin): BoardFirmware {
-  const shipped = {version: bareVersion('Betaflight', pin.version), target: pin.source?.buildTarget ?? target, bootloader: null};
+/** Each distinct value, in order, joined with " or ". */
+function eitherOf(values: readonly string[]): string {
+  return [...new Set(values)].join(' or ');
+}
+
+/** The build PINNED offers for a board: what /guides/flash installs and `version` then shows. */
+export function publishedBuild(pin: FirmwarePin, target: string): {version: string; target: string} {
+  return {version: bareVersion('Betaflight', pin.version), target: pin.source?.buildTarget ?? target};
+}
+
+/** An OpenFC Lite ships one of the builds its QC record shows; the file to install is the PINNED one. */
+function fcBoard(target: string, line: string, size: string, qc: readonly QcBuild[], pin: FirmwarePin): BoardFirmware {
+  const shipped = {version: eitherOf(qc.map((b) => b.version)), target: eitherOf(qc.map((b) => b.target)), bootloader: null};
+  const install = publishedBuild(pin, target);
+  const builds = qc.map((b) => `${b.version} (${b.target})`);
   return {
     kind: 'betaflight-uf2',
     family: 'Betaflight',
@@ -162,11 +183,27 @@ function fcBoard(target: string, line: string, size: string, pin: FirmwarePin): 
     line,
     size,
     channelWhileUnpinned: 'alpha',
+    qc,
     shipped,
     upstream: null,
-    advice: `Install only the checked Betaflight ${shipped.version} file from /guides/flash (back up with diff all first); the CLI command version then shows ${shipped.target}.`,
+    advice: `Type version in the Betaflight CLI to see which build the board runs: boards passed QC with ${eitherOf(builds)}. To update, install only the checked Betaflight ${install.version} file from /guides/flash (back up with diff all first); version then shows ${install.target}.`,
   };
 }
+
+/**
+ * The builds OpenFC Lite boards passed QC with: testing Records/qc/fc-qc.csv,
+ * PASS rows (version, git, board, image_sha256). The 2026.12.0-alpha rows are
+ * the batch-1 bench (2026-10-24 to 10-31), the 2026.6.3 rows the 2026-12-03 run.
+ * Nothing records a reflash between QC and shipping, so a board may run either.
+ */
+const LITE_QC: readonly QcBuild[] = [
+  {version: '2026.12.0-alpha', git: 'd593400', target: 'OPENFC_LITE_RP2350B', sha256: 'cf94838a4207f89c196ff3ba5c4e0136eb6e9920eb68033876b90c0b6f4b4196'},
+  {version: '2026.6.3', git: 'd6939ca', target: 'OPENFC_LITE', sha256: 'af840beae0e4e5ccea949f0722ec63b84a0ae0f315dae8a0e967e30d757c6a45'},
+];
+const MINI_QC: readonly QcBuild[] = [
+  {version: '2026.12.0-alpha', git: 'd593400', target: 'OPENFC_LITE_MINI_RP2350A', sha256: '75dca15360c94c168b6fb81c58ae4ebb0432be64155e6e2afdbf4197288ea457'},
+  {version: '2026.6.3', git: 'f5f05a4', target: 'OPENFC_LITE_MINI_RP2350A', sha256: 'd489c7a7f2aca037af8bce38565ba8daab54338bbd73aadcc2047e39e1eedf53'},
+];
 
 /**
  * Both OpenESC sizes ship the same image: AM32 2.21 from the OpenDrone AM32
@@ -202,8 +239,8 @@ export function upstreamFileName(u: UpstreamBuild): string {
 }
 
 const BOARDS = {
-  OPENFC_LITE_RP2350B: fcBoard('OPENFC_LITE_RP2350B', 'OpenFC Lite', '30×30', LITE_PIN),
-  OPENFC_LITE_MINI_RP2350A: fcBoard('OPENFC_LITE_MINI_RP2350A', 'OpenFC Lite', '20×20', MINI_PIN),
+  OPENFC_LITE_RP2350B: fcBoard('OPENFC_LITE_RP2350B', 'OpenFC Lite', '30×30', LITE_QC, LITE_PIN),
+  OPENFC_LITE_MINI_RP2350A: fcBoard('OPENFC_LITE_MINI_RP2350A', 'OpenFC Lite', '20×20', MINI_QC, MINI_PIN),
   OPENESC_20_F421: escBoard('OPENESC_20_F421', 'OpenESC', '20×20', 'OPENESC_20_F421'),
   OPENESC_30X30: escBoard('OPENESC_30X30', 'OpenESC', '30×30', 'OPENESC_30_F421'),
 } as const satisfies Record<string, BoardFirmware>;
@@ -237,7 +274,7 @@ export const PINNED: Readonly<Record<PinnedTarget, FirmwarePin | null>> = {
  */
 export function pinToRelease(target: PinnedTarget, pin: FirmwarePin | null): FirmwareRelease {
   const b: BoardFirmware = BOARDS[target];
-  const firmware = `${b.family} (${b.shipped.target})`;
+  const firmware = `${b.family} (${pin?.source?.buildTarget ?? (b.qc ? target : b.shipped.target)})`;
   if (!pin) {
     return {
       target,
@@ -368,7 +405,7 @@ export function firmwareFacts(origin: string): FirmwareFactsJson {
         product: b.product,
         name: `${b.line} ${b.size}`,
         firmware: b.family,
-        shipped: {...b.shipped},
+        shipped: {version: b.shipped.version, target: b.shipped.target, bootloader: b.shipped.bootloader},
         published:
           release && release.url
             ? {version: bareVersion(b.family, release.version), url: new URL(release.url, origin).href, sha256: release.sha256}

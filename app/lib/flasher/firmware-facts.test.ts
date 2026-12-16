@@ -5,6 +5,7 @@ import {
   BOARD_FIRMWARE,
   FIRMWARE_MANIFEST,
   PINNED,
+  STAGING_PINNED,
   boardFirmware,
   firmwareFacts,
   upstreamFileName,
@@ -62,8 +63,27 @@ test('the facts match the flasher identity data: products, ESC image name, FC bu
     assert.ok(fc || esc, b.target);
     assert.equal(b.product, (fc ?? esc)!.product);
     if (esc) assert.equal(b.shipped.target, esc.firmwareName);
-    if (fc) assert.equal(b.shipped.target, PINNED[b.target]?.source?.buildTarget);
   }
+});
+
+test('an OpenFC shipped build names every build its QC record shows; the QC images are the pinned files', () => {
+  for (const t of ['OPENFC_LITE_RP2350B', 'OPENFC_LITE_MINI_RP2350A'] as const) {
+    const b = boardFirmware(t);
+    const qc = b.qc ?? [];
+    assert.equal(qc.length, 2, t);
+    assert.equal(b.shipped.version, '2026.12.0-alpha or 2026.6.3', t);
+    assert.equal(b.shipped.target, [...new Set(qc.map((q) => q.target))].join(' or '), t);
+    for (const q of qc) assert.match(q.sha256, /^[0-9a-f]{64}$/);
+    const pin = PINNED[t]!;
+    const pinned = qc.find((q) => q.sha256 === pin.sha256);
+    assert.ok(pinned, `${t}: the published file is one of the QC images`);
+    assert.equal(`Betaflight ${pinned.version}`, pin.version);
+    assert.equal(pinned.target, pin.source?.buildTarget);
+    assert.ok(qc.some((q) => q.sha256 === STAGING_PINNED[t]?.sha256), `${t}: the batch-1 bench image is a QC image`);
+    assert.match(b.advice, /version in the Betaflight CLI/);
+    assert.ok(b.advice.includes(`checked ${pin.version} file from /guides/flash`), t);
+  }
+  assert.equal(boardFirmware('OPENFC_LITE_RP2350B').shipped.target, 'OPENFC_LITE_RP2350B or OPENFC_LITE');
 });
 
 test('both OpenESC sizes ship the same image; upstream has a target per size, never a generic AT32 one', () => {
@@ -86,7 +106,7 @@ test('no other flasher module restates a shipped version or bootloader', () => {
   const literals = new Set<string>();
   for (const t of Object.keys(PINNED) as PinnedTarget[]) {
     const b = boardFirmware(t);
-    literals.add(`${b.family} ${b.shipped.version}`);
+    for (const v of b.qc?.map((q) => q.version) ?? [b.shipped.version]) literals.add(`${b.family} ${v}`);
     if (b.shipped.bootloader) literals.add(b.shipped.bootloader);
   }
   const files = readdirSync(dir, {recursive: true, encoding: 'utf8'}).filter(
