@@ -1,10 +1,14 @@
+import {useRouteLoaderData} from 'react-router';
 import {LoaderCircle} from 'lucide-react';
 import {copyText} from '~/lib/copy';
 import {formatPrice} from '~/lib/catalog';
 import {variantDisplayName} from '~/lib/product-content';
 import {shopifyImageUrl} from '~/lib/shopify-image';
+import {buildRowPrice, completeBuild} from '~/lib/build-discount';
 import type {BuildSuggestion} from '~/lib/build-recommendations';
+import type {RootLoader} from '~/root';
 import {parcelDelay} from './ParcelChip';
+import {Price} from './Price';
 
 function t(key: string, fallback: string, vars: Record<string, string> = {}): string {
   return (copyText(`cart.${key}`) ?? fallback).replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
@@ -32,6 +36,7 @@ export function BuildBundle({
   parts,
   label,
   cartPromises,
+  discountLines,
   busy,
   failed,
   onAdd,
@@ -41,13 +46,21 @@ export function BuildBundle({
   label: string | null;
   /** The ship promises of the cart as it is. */
   cartPromises: Array<string | null | undefined>;
+  /** The cart's lines, when the build discount can apply to this cart; a retailer's cart passes none. */
+  discountLines?: ReadonlyArray<{sku: string | null; quantity: number}>;
   busy: boolean;
   failed: boolean;
   onAdd: () => void;
 }) {
+  const discountOn = Boolean(useRouteLoaderData<RootLoader>('root')?.buildDiscount);
   if (!parts.length) return null;
   const currency = parts[0].variant.price.currencyCode;
-  const total = parts.reduce((sum, p) => sum + Number(p.variant.price.amount) * p.quantity, 0);
+  // Adding these parts makes the cart a whole build: they come in at the build's price.
+  const whole = discountOn && Boolean(discountLines) && completeBuild([...discountLines!, ...parts]) !== null;
+  const full = (p: BuildSuggestion) => Number(p.variant.price.amount) * p.quantity;
+  const now = (p: BuildSuggestion) => buildRowPrice(p.role, full(p), whole);
+  const was = parts.reduce((sum, p) => sum + full(p), 0);
+  const total = parts.reduce((sum, p) => sum + now(p), 0);
   // The latest part decides the parcel's date once they are all in.
   // A cart that ships from stock: any March part holds it (compared with the
   // cart alone, since the bundle's own dates would hide the stock parcel).
@@ -77,7 +90,7 @@ export function BuildBundle({
               )}
               <span className="build-bundle-name">{part.quantity > 1 ? `${part.quantity}x ${name}` : name}</span>
               <span className="build-bundle-price">
-                {formatPrice(Number(part.variant.price.amount) * part.quantity, part.variant.price.currencyCode)}
+                <Price was={full(part)} now={now(part)} currency={part.variant.price.currencyCode} />
               </span>
             </li>
           );
@@ -85,6 +98,7 @@ export function BuildBundle({
       </ul>
       <div className="build-bundle-foot">
         <span className="build-bundle-total">
+          {total < was ? <><s className="price-was">{formatPrice(was, currency)}</s>{' '}</> : null}
           {parts.length === 1
             ? t('bundle_total_one', '1 part, {price}', {price: formatPrice(total, currency)})
             : t('bundle_total', '{count} parts, {price}', {

@@ -41,6 +41,21 @@ p {
   line-height: 1.4;
 }
 
+/* Text that has to wrap never leaves one stray word on its last line. */
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
 a {
   color: #000;
 }

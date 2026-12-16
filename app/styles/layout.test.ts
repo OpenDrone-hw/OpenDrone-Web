@@ -128,9 +128,15 @@ describe('buy now or pre-order blocks', () => {
   });
 
   it('never cuts a part name in the home build block', () => {
-    const name = rule('.hero-build-choice .hero-build-name strong');
-    assert.match(name, /white-space:\s*normal/);
-    assert.match(name, /text-overflow:\s*clip/);
+    const name = rule('.hero-build-name strong');
+    assert.match(name, /overflow-wrap:\s*anywhere/);
+    assert.doesNotMatch(name, /nowrap|ellipsis|overflow:\s*hidden/);
+  });
+
+  it('gives the build card one look: no page sets its own type or button size', () => {
+    assert.match(rule('.hero-build-guide'), /max-width:\s*400px/);
+    const perPage = plain.match(/(?:\.home-mobile-build|\.pdp-build|\.hero-buy--guide)[^{}]*\.hero-build-(?:name|price|add|thumb|qty|total)[^{}]*\{[^}]*\}/g);
+    assert.equal(perPage, null);
   });
 
   it('drops the 3D hero highlight where there is no 3D hero beside the list', () => {
@@ -145,7 +151,7 @@ describe('buy now or pre-order blocks', () => {
 
   it('moves nothing when the home build mode changes: one price column, tabular digits', () => {
     assert.match(rule('.hero-build-choice .hero-build-price'), /min-width:\s*\d+px/);
-    assert.match(rule('.hero-build-choice .hero-build-price'), /tabular-nums/);
+    assert.match(rule('.hero-build-price'), /tabular-nums/);
   });
 
   it('buy box: one status line with a coloured dot per state, no text badges', () => {

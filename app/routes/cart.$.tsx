@@ -50,6 +50,7 @@ import {ShipChip, parcelPromise, soonerMonth, useGeoDutiesNote, useGeoParcel} fr
 import {LineShipChip, heldBy, parcelDelay} from '~/components/ParcelChip';
 import {trackEvent} from '~/lib/growth/plausible';
 import {BuildBundle, bundleFields} from '~/components/BuildBundle';
+import {Price} from '~/components/Price';
 import {buildSeoMeta} from '~/lib/seo';
 import {copyText} from '~/lib/copy';
 import {cartQuoteCountry, countryName, geoCountryForRequest, isInternationalQuote, offersPickup, shipCountryForRequest, shippingQuote} from '~/lib/shipping-rates';
@@ -527,6 +528,7 @@ function CartSuggestions({cart, group}: {cart: ShopifyCart; group: 'build' | 'ex
         parts={build}
         label={buildLabel}
         cartPromises={promises}
+        discountLines={cart.discountCodes?.length ? undefined : cart.lines}
         busy={busy === 'bundle' || revalidator.state !== 'idle'}
         failed={failed === 'bundle'}
         onAdd={() => void addAll()}
@@ -1139,10 +1141,7 @@ function CartLine({
           />
         </div>
         <div className="cart-sheet-total" style={pending ? {opacity: 0.5} : undefined}>
-          {line.undiscounted ? (
-            <s className="cart-sheet-was">{formatPrice(line.undiscounted.amount, line.undiscounted.currencyCode)}</s>
-          ) : null}
-          {formatPrice(line.total.amount, line.total.currencyCode)}
+          <Price was={line.undiscounted?.amount} now={line.total.amount} currency={line.total.currencyCode} />
           {line.quantity > 1 ? (
             <small className="cart-sheet-unit">
               {(copyText('cart.line_each') ?? '{price} each').replace(

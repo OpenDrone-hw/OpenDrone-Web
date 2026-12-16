@@ -271,7 +271,7 @@
       "synced": true
     }
   ],
-  "specsNote": "* Also runs on 2S; the 10 V VTX output then follows the battery voltage instead of holding 10 V.",
+  "specsNote": "* 2S also works. The 10 V output then drops to battery voltage.",
   "specs": [
     [
       "Firmware",

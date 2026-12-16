@@ -55,6 +55,11 @@ export type HeroBuild = {
   choice?: boolean;
 };
 
+/** A part's name in a build: the heading already says the size, so the propeller drops its "propeller set, 5 inch" tail. */
+export function buildPartName(title: string): string {
+  return title.replace(/ propeller set,.*$/i, '');
+}
+
 /** Use the same exact SKU recipes as the cart's build suggestions. */
 export function resolveHeroBuilds(
   config: BuildsConfig,

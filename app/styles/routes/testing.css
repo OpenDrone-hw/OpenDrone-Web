@@ -22,7 +22,7 @@
 }
 .testing-card-finding {
   margin: 12px 0 0;
-  max-width: 72ch;
+  max-width: none;
   font-size: 15px;
   color: var(--color-text)
 }

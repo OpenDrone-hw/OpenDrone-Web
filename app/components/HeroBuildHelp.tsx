@@ -13,7 +13,7 @@ export function HeroBuildHelp({build, canInspect}: {build: HeroBuild; canInspect
     ? copyText('home.build_explain') ?? 'Parts guide'
     : copyText('home.build_help_label') ?? 'About this build';
   return (
-    <InfoHint label={label} iconOnly={!guide}>
+    <InfoHint label={label} iconOnly>
       {guide ? (
         <div className="hero-part-guide">
           {build.parts.map((part) => (

@@ -38,6 +38,12 @@ export function buildDiscountRoles(config: Config = CONFIG): string[] {
   return config.buildDiscount?.roles ?? [];
 }
 
+/** One discounted row of a whole build: its price after the discount, or the price as it is for a part the discount leaves out. */
+export function buildRowPrice(role: string, amount: number, whole: boolean, config: Config = CONFIG): number {
+  if (!whole || !buildDiscountRoles(config).includes(role)) return amount;
+  return Math.round(amount * 100 * (1 - (config.buildDiscount?.off ?? 0))) / 100;
+}
+
 /** What one role of a build needs in the cart: any of `skus`, `quantity` units together. */
 export type BuildNeed = {role: string; skus: string[]; quantity: number};
 

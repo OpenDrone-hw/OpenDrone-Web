@@ -405,6 +405,7 @@ export function CartAddedDialog() {
           parts={bundle}
           label={buildLabel}
           cartPromises={cartPromises}
+          discountLines={rootData?.appCommerce || rootData?.wholesaleExport ? undefined : summary.lines}
           busy={busy === 'bundle' || switching}
           failed={failed === 'bundle'}
           onAdd={() => void addBundle()}

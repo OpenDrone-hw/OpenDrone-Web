@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {BUILD_DISCOUNT_OFF, buildDiscountCodes, completeBuild, isBuildCode, missingForBuild} from './build-discount.ts';
+import {BUILD_DISCOUNT_OFF, buildDiscountCodes, buildRowPrice, completeBuild, isBuildCode, missingForBuild} from './build-discount.ts';
 
 const core3 = [
   {sku: 'OPENFC-LITE-2020', quantity: 1},
@@ -17,6 +17,13 @@ test('10% off, for the flight controller, ESC, frame and four motors of one size
   assert.equal(completeBuild([
     {sku: 'OPENFC-LITE-3030', quantity: 1}, {sku: 'OPENESC-3030', quantity: 1}, {sku: 'OPENFRAME-5', quantity: 1}, {sku: 'OPENMOTOR-2306', quantity: 4},
   ]), '5-inch');
+});
+
+test('a row shows 10% off only for a discounted part of a whole build', () => {
+  assert.equal(buildRowPrice('esc', 81, true), 72.9);
+  assert.equal(buildRowPrice('motors', 132, true), 118.8);
+  assert.equal(buildRowPrice('receiver', 37, true), 37);
+  assert.equal(buildRowPrice('esc', 81, false), 81);
 });
 
 test('either motor of the size counts, and four units may be mixed', () => {

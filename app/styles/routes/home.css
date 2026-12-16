@@ -199,11 +199,15 @@
 .hero-wordmark {
   position: absolute;
   bottom: 2.5rem;
-  left: 2.5rem;
+  /* Where the settled wordmark starts. The splash centres it from this same
+     value, so a new resting place cannot push the splash off centre. In vw:
+     a percentage means the wordmark's own width inside transform. */
+  --mark-left: 2.5rem;
+  left: var(--mark-left);
   z-index: 35;
   margin: 0;
   transform-origin: center;
-  transform: translate(calc(50vw - 2.5rem - 50%), calc(-50vh + 2.5rem + 50%))
+  transform: translate(calc(50vw - var(--mark-left) - 50%), calc(-50vh + 2.5rem + 50%))
     scale(1.7);
   /* Snappy S-curve, same timing as the header drop-in so they land together. */
   transition: transform 0.65s cubic-bezier(0.72, 0, 0.28, 1);
@@ -340,8 +344,8 @@
 @media (max-width: 640px) {
   .hero-wordmark {
     bottom: 1.5rem;
-    left: 1.5rem;
-    transform: translate(calc(50vw - 1.5rem - 50%), calc(-50vh + 1.5rem + 50%))
+    --mark-left: 1.5rem;
+    transform: translate(calc(50vw - var(--mark-left) - 50%), calc(-50vh + 1.5rem + 50%))
       scale(1.5)
   }
   .hero-wordmark img {
