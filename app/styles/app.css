@@ -7144,8 +7144,8 @@ a.what-chain-chip:hover {
   color: inherit;
   opacity: 0.65;
 }
-/* In a list of parts the two prices stack, so the names keep their width. */
-:is(.hero-build-price, .build-bundle-price) .price-was {
+/* In a list of parts and on the build button the two prices stack, so they fit at every width. */
+:is(.hero-build-price, .hero-build-total, .build-bundle-price) .price-was {
   display: block;
   text-align: right;
 }

@@ -1319,7 +1319,10 @@
   .product-silhouette-light { opacity: 0.45 !important; }
 }
 
-.hero-buy--guide { width: 370px; max-width: calc(100vw - 40px); right: 24px; bottom: 36px; pointer-events: auto; }
+/* One look for the build card wherever it stands (home, phone home, product
+   page): the same width limit, type and button. Set sizes here, never per page. */
+.hero-build-guide { width: 100%; max-width: 400px; }
+.hero-buy--guide { width: 400px; max-width: calc(100vw - 40px); right: 24px; bottom: 36px; pointer-events: auto; }
 .hero-buy--guide, .home-mobile-build { display: flex; flex-direction: column; gap: 10px; }
 .hero-buy--guide:has(.hero-stack-offer) .hero-build-parts { max-height: min(390px, calc(100svh - 520px)); }
 .hero-stack-ships { margin-left: auto; padding: 3px 8px; border-radius: 999px; background: var(--color-gold-soft); color: var(--color-gold-text); font-size: 11px; font-weight: 500; white-space: nowrap; }
@@ -1339,9 +1342,9 @@
 .hero-part-guide a + a { border-top: 1px solid var(--color-border); }
 .hero-part-guide strong { display: flex; align-items: center; gap: 6px; color: var(--color-gold-text); font-weight: 500; }
 .hero-build-parts { list-style: none; padding: 0 8px; margin: 0; max-height: min(390px, calc(100svh - 340px)); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.hero-build-part { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 24px; align-items: center; gap: 6px; min-height: 52px; margin: 0; padding: 4px; border-radius: 8px; }
+.hero-build-part { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 24px; align-items: center; gap: 6px; min-height: 52px; margin: 0; padding: 4px; border-radius: 8px; }
 .hero-build-part.is-active { background: var(--color-gold-soft); }
-.hero-build-check { position: relative; display: grid; place-items: center; width: 20px; height: 36px; cursor: pointer; }
+.hero-build-check { position: relative; display: grid; place-items: center; width: 24px; height: 44px; cursor: pointer; }
 .hero-build-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .hero-build-check > span { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--color-field-border); border-radius: 4px; color: transparent; }
 .hero-build-check input:checked + span { background: var(--color-gold-fill); border-color: var(--color-gold-fill); color: var(--color-on-accent); }
@@ -1350,10 +1353,11 @@
 .hero-build-thumb { display: grid; place-items: center; flex: none; width: 38px; height: 38px; overflow: hidden; border-radius: 6px; background: var(--color-bg-elevated); color: var(--color-text-muted); }
 .hero-build-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .hero-build-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.hero-build-name strong { font-size: 12px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-.hero-build-name small { color: var(--color-text-muted); font-size: 11px; }
-.hero-build-price { font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
-.hero-build-detail { display: grid; place-items: center; width: 24px; min-height: 36px; color: var(--color-text-muted); }
+/* A part name is never cut: it wraps onto a second line instead. */
+.hero-build-name strong { font-size: 14px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; text-wrap: wrap; }
+.hero-build-name small { color: var(--color-text-muted); font-size: 12px; }
+.hero-build-price { font-family: var(--font-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-build-detail { display: grid; place-items: center; width: 24px; min-height: 44px; color: var(--color-text-muted); }
 .hero-build-detail:hover, .hero-build-inspect:hover { color: var(--color-gold-text); }
 .hero-build-part.is-excluded .hero-build-inspect, .hero-build-part.is-excluded .hero-build-price { opacity: 0.4; }
 .hero-build-buy { padding: 10px 12px 12px; border-top: 1px solid var(--color-border); }
@@ -1362,24 +1366,23 @@
 .hero-build-guide > .hero-build-ship { margin: 0; padding: 0 16px 8px; }
 /* The stack card's title row has no 44 px info button to give it height. */
 .hero-stack-offer .hero-build-heading { padding: 10px 12px 8px 16px; }
-.hero-build-add { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 10px 13px; border: 0; border-radius: 10px; background: var(--color-gold-fill); color: var(--color-on-accent); font-size: 13px; font-weight: 600; cursor: pointer; }
+.hero-build-add { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; padding: 4px 14px; border: 0; border-radius: 10px; background: var(--color-gold-fill); color: var(--color-on-accent); font-size: 15px; font-weight: 600; cursor: pointer; }
 a.hero-build-add { text-decoration: none; }
 .hero-build-add .btn-label { display: flex; align-items: center; gap: 7px; width: 100%; }
-.hero-build-total { margin-left: auto; font-variant-numeric: tabular-nums; }
+.hero-build-total { margin-left: auto; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; }
 /* The home block's buy row: one quantity and one button, the same in both modes. */
 .hero-build-buyrow { display: flex; align-items: stretch; gap: 8px; }
 .hero-build-buyrow > form, .hero-build-buyrow > .hero-build-add { flex: 1 1 auto; min-width: 0; }
 .hero-build-buyrow .add-to-cart-form { display: flex; }
 .hero-build-buyrow .add-to-cart-form .hero-build-add { flex: 1 1 auto; }
 .hero-build-qty { flex: none; margin: 0; border-radius: 10px; }
-.hero-build-qty .product-qty-step { width: 2rem; min-height: 44px; }
-.hero-build-qty .product-qty-value { display: flex; align-items: center; justify-content: center; width: 2rem; font-variant-numeric: tabular-nums; }
+.hero-build-buyrow .hero-build-qty .product-qty-step { flex: none; width: 34px; min-width: 0; min-height: 50px; padding: 0; }
+.hero-build-buyrow .hero-build-qty .product-qty-value { display: flex; flex: none; align-items: center; justify-content: center; width: 28px; min-width: 0; font-variant-numeric: tabular-nums; }
 .hero-build-buyrow .hero-build-add .btn-label { white-space: nowrap; }
-@media (max-width: 480px) {
-  .hero-build-buyrow .cta-size,
-  .hero-build-buyrow .hero-build-add svg { display: none; }
-  .hero-build-buyrow .hero-build-qty .product-qty-value { flex-basis: 32px; width: 32px; }
-  .hero-build-buyrow .hero-build-add .btn-label { white-space: normal; line-height: 1.25; text-align: left; }
+.hero-build-add svg { flex: none; }
+/* The smallest phones have no room for the pictures. */
+@media (max-width: 350px) {
+  .hero-build-guide :is(.hero-build-thumb, .hero-build-add svg) { display: none; }
 }
 .hero-build-add:hover { background: var(--color-gold-fill-hover); }
 .hero-build-add:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -1416,33 +1419,7 @@ a.hero-build-add { text-decoration: none; }
      overflow:auto box with overscroll-behavior: contain in the scroll chain
      and swallows a vertical swipe that starts on the card. */
   .home-mobile-build .hero-build-parts { max-height: none; overflow: visible; overscroll-behavior: auto; }
-  .hero-build-heading { padding: 4px 4px 4px 12px; }
-  .hero-stack-offer .hero-build-heading { padding: 10px 10px 8px 12px; }
-  .hero-build-guide > .hero-build-ship { padding: 0 12px 8px; }
-  .hero-build-part { min-height: 58px; grid-template-columns: 24px minmax(0, 1fr) auto 28px; }
-  .hero-build-thumb { width: 32px; height: 32px; }
-  .hero-build-inspect { gap: 7px; }
-  .hero-build-name strong { white-space: normal; }
-  .hero-build-detail { width: 28px; min-height: 44px; }
-  /* Phone build card: every row control is at least 44 x 44 px. */
-  /* One 12 px inset for the rows, the buy row and the ship line, so their
-     left edges line up. Columns stay narrow (the tick and the arrow keep a
-     44 px tall target) and the name gets the width, one line where it fits. */
-  :is(.home-mobile-build, .pdp-build) .hero-build-parts { padding: 0 4px 4px 8px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-part { grid-template-columns: 28px minmax(0, 1fr) auto 32px; gap: 8px; min-height: 52px; padding: 2px 0; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-check { width: 28px; height: 44px; justify-content: start; padding-left: 4px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-inspect { align-self: stretch; min-height: 44px; gap: 10px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-thumb { width: 36px; height: 36px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-name strong { font-size: 13px; line-height: 1.3; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-choice .hero-build-price { font-size: 12px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-detail { width: 32px; min-height: 44px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-sizes button { min-height: 44px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-buy { padding: 12px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-buyrow { gap: 8px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-qty { border-color: var(--color-border-strong); }
-  :is(.home-mobile-build, .pdp-build) .hero-build-qty .product-qty-step { width: 2.5rem; min-height: 48px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-add { min-height: 48px; font-size: 15px; padding: 0 16px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-buy .hero-build-ship { margin: 10px 0 0; min-height: 0; text-align: left; font-size: 13px; }
+  .hero-build-sizes button { min-height: 44px; }
   /* The whole row ticks its part: the checkbox covers the row, the name is
      plain text (the arrow at the right still opens the part's page), and the
      arrow and a Pre-order tag stay above the checkbox. */
@@ -1452,20 +1429,6 @@ a.hero-build-add { text-decoration: none; }
   :is(.home-mobile-build, .pdp-build) .hero-build-inspect { pointer-events: none; }
   :is(.home-mobile-build, .pdp-build) .hero-build-detail,
   :is(.home-mobile-build, .pdp-build) .hero-build-later { position: relative; z-index: 2; }
-}
-@media (max-width: 480px) {
-  :is(.home-mobile-build, .pdp-build) .hero-build-buyrow .hero-build-add { padding: 4px 8px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-add .btn-label { flex-wrap: wrap; justify-content: center; gap: 1px 6px; white-space: nowrap; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-total { margin-left: 0; }
-}
-@media (max-width: 380px) {
-  .home-mobile-build { margin-inline: -12px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-part { gap: 4px; }
-  :is(.home-mobile-build, .pdp-build) .hero-build-inspect { gap: 6px; }
-  .home-mobile-build .hero-build-heading .info-hint-trigger { white-space: nowrap; }
-}
-@media (max-width: 350px) {
-  :is(.home-mobile-build, .pdp-build) .hero-build-choice .hero-build-thumb { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-build-guide { animation: none; }
@@ -2717,8 +2680,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .hero-choice-option:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .hero-choice-option strong { font-size: 13px; font-weight: 600; line-height: 1.25; }
 .hero-build-choice .hero-build-parts { padding: 0 8px 4px; }
-/* A part name is never cut: it wraps onto a second line instead. */
-.hero-build-choice .hero-build-name strong { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
 /* The link to the part's page is a quiet affordance, not a second button. */
 .hero-build-choice .hero-build-detail { opacity: 0.45; }
 .hero-build-choice .hero-build-detail:hover,
@@ -2731,20 +2692,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .hero-build-later:hover { background: var(--color-gold-fill-hover); }
 .hero-build-later:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* One width for a price and for the "Pre-order" tag, so a part name wraps the same way in both modes. */
-.hero-build-choice .hero-build-price { min-width: 78px; text-align: right; font-variant-numeric: tabular-nums; }
-.hero-build-choice .hero-build-total { font-variant-numeric: tabular-nums; }
-/* Laptop: the block beside the 3D hero is set in readable type and holds one
-   place: right edge, bottom anchored, the same height in both modes. */
-@media (min-width: 1024px) {
-  .hero-buy--guide:has(.hero-build-choice) { width: 400px; }
-  .hero-buy--guide .hero-build-choice .hero-choice-option strong { font-size: 14px; }
-  .hero-buy--guide .hero-build-choice .hero-build-name strong { font-size: 14px; }
-  .hero-buy--guide .hero-build-choice .hero-build-name small { font-size: 12px; }
-  .hero-buy--guide .hero-build-choice .hero-build-price { min-width: 84px; font-size: 13px; }
-  .hero-buy--guide .hero-build-choice .hero-build-later { font-size: 12px; }
-  .hero-buy--guide .hero-build-choice .hero-build-add { min-height: 48px; font-size: 14px; }
-  .hero-buy--guide .hero-build-choice .hero-build-status { font-size: 12px; }
-}
+.hero-build-choice .hero-build-price { min-width: 76px; }
 /* The gold row marks the part the 3D hero is showing. Without that scene
    (phones, narrow windows, a product page) it would read as a choice. */
 .home-mobile-build .hero-build-choice .hero-build-part.is-active,
@@ -2754,9 +2702,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 }
 /* With the mode switch above it, the list gets less of a short laptop screen. */
 .hero-buy--guide .hero-build-choice .hero-build-parts { max-height: min(390px, calc(100svh - 420px)); }
-@media (max-width: 768px) {
-  .hero-build-choice .hero-build-heading { padding: 6px 2px 2px 12px; }
-}
 /* /preorder with buy now or pre-order on: "How ordering works". Two lanes
    side by side, stacked on a phone; the type of the home build block. */
 .ho { display: grid; gap: var(--sp-5); }

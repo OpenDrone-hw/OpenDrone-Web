@@ -15,7 +15,7 @@ import {useProductStatusResolver} from '~/lib/coming-soon';
 import {Price} from '~/components/Price';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
-import {BUILD_ROLES, buildModes, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
+import {BUILD_ROLES, buildModes, buildPartName, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {shortCampaignDate} from '~/lib/preorder-campaign';
@@ -152,7 +152,7 @@ export function HeroBuildChoice({
               <span className="hero-build-name">
                 <strong>
                   {part.quantity > 1 ? `${part.quantity}× ` : ''}
-                  {part.title}
+                  {buildPartName(part.title)}
                 </strong>
               </span>
             </>
