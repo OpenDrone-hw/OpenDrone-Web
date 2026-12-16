@@ -169,7 +169,7 @@ async function card(p, ctx) {
   const h = p.h ?? 55;
   const c = sheetCanvas(w, h);
   const g = c.getContext('2d');
-  g.fillStyle = '#17171a';
+  g.fillStyle = '#f4f4f2';
   g.fillRect(0, 0, c.width, c.height);
   const foil = sheetCanvas(w, h);
   const f = foil.getContext('2d');
@@ -177,20 +177,23 @@ async function card(p, ctx) {
   f.fillRect(0, 0, foil.width, foil.height);
   const markW = c.width * 0.56;
   const markY = p.illustration ? c.height * 0.1 : c.height * 0.3;
-  await drawArt(g, ctx.assets.opendrone, (c.width - markW) / 2, markY, markW, c.height * 0.12, '#ffb700');
-  await drawArt(f, ctx.assets.opendrone, (c.width - markW) / 2, markY, markW, c.height * 0.12, '#fff');
+  await drawArt(g, ctx.assets.incutecLight, (c.width - markW) / 2, markY, markW, c.height * 0.12);
   if (p.illustration) {
     const re = new RegExp(p.illustration, 'i');
     const objs = ctx.parts.filter((pt) => re.test(pt.name)).flatMap((pt) => pt.objects);
-    const art = silhouette(objs, c.width * 0.7, 'rgba(236,236,232,0.85)', 1.6 * (PX_PER_MM / 16) * 2);
+    const art = silhouette(objs, c.width * 0.7, 'rgba(30,32,34,0.9)', 1.6 * (PX_PER_MM / 16) * 2);
     const sc = Math.min((c.width * 0.72) / art.width, (c.height * 0.56) / art.height);
-    g.drawImage(art, (c.width - art.width * sc) / 2, c.height * 0.27, art.width * sc, art.height * sc);
+    g.drawImage(art, (c.width - art.width * sc) / 2, c.height * 0.25, art.width * sc, art.height * sc);
+  }
+  if (p.qr) {
+    const im = new Image(); im.src = p.qr; await im.decode();
+    const q = 15 * PX_PER_MM; g.drawImage(im, (c.width - q) / 2, c.height - q - 7 * PX_PER_MM, q, q);
   }
   if (p.caption) {
-    g.fillStyle = 'rgba(229,229,229,0.72)';
+    g.fillStyle = '#2a2d30';
     g.font = `500 ${Math.round(Math.min(c.height * 0.034, c.width * 0.045))}px Helvetica, Arial, sans-serif`;
     g.textAlign = 'center';
-    g.fillText(p.caption, c.width / 2, p.illustration ? c.height * 0.9 : c.height * 0.7);
+    g.fillText(p.caption, c.width / 2, p.illustration ? c.height * 0.235 : c.height * 0.6);
   }
   const geo = footprintUv(new THREE.ExtrudeGeometry(roundedRect(w, h, 3), {depth: 0.35, bevelEnabled: false})
     .rotateX(Math.PI / 2).translate(0, 0.35, 0));
@@ -308,13 +311,6 @@ async function esdBag(p, ctx) {
     a.lineTo(x, 8 * P);
     a.fill();
   }
-  // Black wordmark across the middle of the pocket.
-  const ww = w * 0.74 * P;
-  const wh = ww * 0.16;
-  const wy = (BAG.zip + (h - BAG.zip - BAG.bottom) * 0.5) * P - wh / 2 - 13 * P;
-  await drawArt(g, ctx.assets.opendrone, (W - ww) / 2, wy, ww, wh, '#0b0b0c');
-  await drawArt(a, ctx.assets.opendrone, (W - ww) / 2, wy, ww, wh, '#ffffff');
-  await drawArt(k, ctx.assets.opendrone, (W - ww) / 2, wy, ww, wh, '#ffffff');
   const id = `bag-${w}x${h}`;
   const texs = {color: ctx.tex(`${id}-c`, col), alpha: ctx.tex(`${id}-a`, alpha), height: ctx.tex(`${id}-h`, hgt),
     ink: ctx.tex(`${id}-k`, ink)};
@@ -350,7 +346,7 @@ async function esdBag(p, ctx) {
     const uv = [];
     const idx = [];
     const [bw, bd, bh] = content ?? [0, 0, 0];
-    const cz = (pz0 + pz1) / 2;
+    const cz = (pz0 + pz1) / 2 - (p.sticker ? 10.5 : 0);
     for (let j = 0; j <= NZ; j++) {
       for (let i = 0; i <= NX; i++) {
         const x = -w / 2 + (w * i) / NX;
@@ -396,11 +392,15 @@ async function esdBag(p, ctx) {
   const backGeo = new THREE.BoxGeometry(w - 0.4, 0.08, h - 0.4).translate(0, 0.04, 0);
   const front = mesh(sheet(null), film);
   const out = wrap(mesh(backGeo, back), front);
+  if (p.sticker) {
+    const q = new THREE.PlaneGeometry(50, 20); q.rotateX(-Math.PI / 2); q.translate(0, 2.3, h / 2 - BAG.bottom - 12);
+    out.add(...wrap(mesh(q, tagged('image', {color: ctx.tex(`stk-${w}`, {url: p.sticker})}))).children);
+  }
   // Board inside: rebuild the front over it; returns where the board goes.
   out.userData.bagFit = (bwMm, bdMm, bhMm) => {
     front.geometry.dispose();
     front.geometry = sheet([bwMm, bdMm, bhMm]);
-    return {y: 0.1 * MM, z: ((pz0 + pz1) / 2 - h / 2) * MM};
+    return {y: 0.1 * MM, z: ((pz0 + pz1) / 2 - h / 2 - (p.sticker ? 10.5 : 0)) * MM};
   };
   return out;
 }
@@ -601,9 +601,9 @@ function cupWasher(p, ctx) {
 // waist, 4.5 mm long, 2 mm bore. M3: 6.5 / 4.6 / 5.5 / 3 mm.
 function grommet(p, ctx) {
   const m3 = p.size === 'M3';
-  const R = m3 ? 3.25 : 2.5;
-  const rw = m3 ? 2.3 : 1.7;
-  const L = m3 ? 5.5 : 4.5;
+  const R = m3 ? 3.0 : 2.2;
+  const rw = m3 ? 2.2 : 1.6;
+  const L = 6.6;
   const fl = m3 ? 1.4 : 1.1;
   const bore = m3 ? 1.5 : 1.0;
   const prof = [
@@ -1019,7 +1019,27 @@ function nut(p, ctx) {
   return wrap(mesh(body, steel), mesh(collarSteel, steel), mesh(ring, ctx.material('nylon', '#ecebe6')));
 }
 
-const BUILDERS = {screw, nut, card, sticker, esdBag, strap, cupWasher, grommet, wireSet, xtPigtail, capacitor, jstCable,
+function oring(p, ctx) {
+  const r = p.size === 'M3' ? 2.1 : 1.6;
+  const t = mesh(new THREE.TorusGeometry(r, 0.6, 16, 48), ctx.material('rubber', '#3a3c41'));
+  t.rotation.x = Math.PI / 2; t.position.y = 0.6;
+  return wrap(t);
+}
+async function pad(p, ctx) {
+  const m = mesh(new THREE.BoxGeometry(p.w, 3, p.h).translate(0, 1.5, 0), ctx.material('rubber', '#232427'));
+  return wrap(m);
+}
+// closed box: printed top and the front side, artwork as images
+async function box(p, ctx) {
+  const {l, w, d} = p;
+  const body = mesh(new THREE.BoxGeometry(l - 0.1, d - 0.1, w - 0.1).translate(0, d / 2, 0), ctx.material('plastic', '#f1f1ef'));
+  const top = new THREE.PlaneGeometry(l, w); top.rotateX(-Math.PI / 2); top.translate(0, d, 0);
+  const side = new THREE.PlaneGeometry(l, d); side.translate(0, d / 2, w / 2);
+  const im = (id, u) => tagged('image', {color: ctx.tex(id, {url: u})});
+  return wrap(body, mesh(top, im(`${p.id}-t`, p.top)), mesh(side, im(`${p.id}-s`, p.side)));
+}
+
+const BUILDERS = {box, oring, pad, screw, nut, card, sticker, esdBag, strap, cupWasher, grommet, wireSet, xtPigtail, capacitor, jstCable,
   heatShrink, boardCard};
 
 export async function buildProcedural(spec, ctx) {

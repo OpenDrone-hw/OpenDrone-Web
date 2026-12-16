@@ -110,6 +110,7 @@ function loadAssets(designDir) {
   const assets = {opendrone: readFileSync(join(root, 'public', 'opendrone-wordmark.svg'), 'utf8')};
   const incutec = join(designDir, 'assets', 'logos', 'dark', 'incutec.svg');
   if (existsSync(incutec)) assets.incutec = readFileSync(incutec, 'utf8');
+  assets.incutecLight = readFileSync(join(designDir, 'assets', 'logos', 'light', 'incutec.svg'), 'utf8');
   return assets;
 }
 
@@ -262,7 +263,7 @@ try {
       g.procedural?.kind === 'boardCard' ? {...g, procedural: {...g.procedural, ...boardArt(g.procedural.board, base)}} : g);
     const needs = JSON.stringify(spec).includes('"incutec"');
     if (needs && !assets.incutec) throw new Error(`Incutec wordmark not found under ${opts.designDir}; pass --design-dir`);
-    const job = {...spec, groups, assets, boxList: boxList(spec),
+    const job = {...JSON.parse(JSON.stringify({...spec, groups}).replaceAll('@/', `${base}/public/tmp-pack/`)), assets, boxList: boxList(spec),
       sources: (spec.sources || []).map((s) => url(base, resolve(root, s)))};
     const t0 = Date.now();
     const out = await page.evaluate((j) => window.inTheBox.layout(j), job);
@@ -310,7 +311,7 @@ try {
       execFileSync('magick', [png, '-background', bg, '-flatten', join(opts.reviewDir, `${spec.handle}-${spec.variant}-${name}.png`)]);
     }
     if (opts.webp) webps(png);
-    if (spec.content) setContentImage(spec, out);
+    
     hashes[key] = inputHash;
     writeFileSync(hashFile, `${JSON.stringify(hashes, null, 2)}\n`);
     console.log(`${tag}: ${out.width}x${out.height} px, ${(out.width / out.layoutMm[0]).toFixed(2)} px/mm, ` +

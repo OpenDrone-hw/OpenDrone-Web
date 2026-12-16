@@ -1,15 +1,15 @@
 {
-  "openfc-lite/20x20": "a564aa55f87ccb48",
+  "openfc-lite/20x20": "e077e62bc5530aa5",
   "teststrap/a": "e8365d09702f0ae0",
-  "openframe/5in": "5477cc2855e05c92",
-  "openframe/3in": "53b6478d33950f1f",
-  "openfc-lite/30x30": "bb5599d0163c704f",
-  "openesc/20x20": "506fa51f5f8c676a",
-  "openesc/30x30": "48806c8e1bb9de46",
-  "openrx/mono": "19d010550c5d48ba",
+  "openframe/5in": "ecd291f67762d0d7",
+  "openframe/3in": "334ff9ad51bd300f",
+  "openfc-lite/30x30": "ea89601a3cd374f5",
+  "openesc/20x20": "f8cfbf4038ce0b65",
+  "openesc/30x30": "970d3d14e5f76540",
+  "openrx/mono": "edaff50aa4135b79",
   "openrx/gemini": "06c183bd07246dd9",
-  "openrx/lite-ufl": "398bb40589ca7452",
+  "openrx/lite-ufl": "109bb29b8c3b59b4",
   "openrx/lite": "d3c9bbf34f7215ee",
-  "openmotor/1604": "8d56a10a7547b82c",
-  "openmotor/2306": "deb27a6bd2df040c"
+  "openmotor/1604": "f36512b22c31d03e",
+  "openmotor/2306": "5e088b49d3883d6d"
 }
