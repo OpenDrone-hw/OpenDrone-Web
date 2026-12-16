@@ -253,7 +253,8 @@ const APP_TIMEOUT_MS = 3000;
 
 type AppReview = Review & {externalId?: string; imported: boolean};
 type AppSet = {reviews: AppReview[]; holdDays: number};
-let appMemo: {at: number; value: AppSet | null} | null = null;
+/** `at`: when the app was last asked. `since`: when it gave `value`, which serves for a day at most. */
+let appMemo: {at: number; since: number; value: AppSet | null} | null = null;
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | undefined => list.find((x) => x === v);
@@ -311,16 +312,25 @@ export function reviewsFromApp(data: unknown): AppSet {
   };
 }
 
-/** Same product, day, stars and words: one review, whatever id it carries. */
-const fingerprint = (r: Review) => [r.handle ?? '', Math.floor(Date.parse(r.date) / 86_400_000), r.rating, r.body.replace(/\s+/g, ' ').trim()].join('|');
+/** Same day, stars and words: one review, whatever id it carries. */
+const fingerprint = (r: Review) => [Math.floor(Date.parse(r.date) / 86_400_000), r.rating, r.body.replace(/\s+/g, ' ').trim()].join('|');
 
-/** The app's reviews plus those of Judge.me the app has not imported. The app's copy wins: it holds the reply and the fix. */
+/**
+ * The app's reviews plus those of Judge.me the app has not imported. The app's
+ * copy wins: it holds the reply and the fix. An import that names no product
+ * takes it from Judge.me's copy, or it would leave its product page.
+ */
 export function mergeReviews(own: readonly AppReview[], judgeme: readonly Review[]): Review[] {
-  const ids = new Set(own.flatMap((r) => [r.id, ...(r.externalId ? [r.externalId] : [])]));
-  const prints = new Set(own.filter((r) => r.imported).map(fingerprint));
-  return [...own.map(publicReview), ...judgeme.filter((r) => !ids.has(r.id) && !prints.has(fingerprint(r)))].sort(
-    (a, b) => Date.parse(b.date) - Date.parse(a.date),
-  );
+  const left = new Map(judgeme.map((r) => [r.id, r]));
+  const merged = own.map((r) => {
+    const same =
+      left.get(r.externalId ?? r.id) ??
+      (r.imported ? [...left.values()].find((j) => fingerprint(j) === fingerprint(r) && (r.handle === null || r.handle === j.handle)) : undefined);
+    if (!same) return publicReview(r);
+    left.delete(same.id);
+    return r.handle === null ? {...publicReview(r), handle: same.handle, variant: r.variant ?? same.variant} : publicReview(r);
+  });
+  return [...merged, ...left.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
 
 function publicReview({externalId: _externalId, imported: _imported, ...review}: AppReview): Review {
@@ -334,7 +344,7 @@ async function loadApp(env: Partial<ReviewsEnv>, cache: Cache | null, fetcher: t
   const key = new Request(`${APP_CACHE_KEY}/${encodeURIComponent(env.APP_PROJECT ?? '')}`);
   const hit = cache ? ((await cache.match(key).then((r) => r?.json()).catch(() => null)) as (AppSet & {at: number}) | null) : null;
   if (hit && now - hit.at < APP_FRESH_SECONDS * 1000) {
-    appMemo = {at: hit.at, value: {reviews: hit.reviews, holdDays: hit.holdDays}};
+    appMemo = {at: hit.at, since: hit.at, value: {reviews: hit.reviews, holdDays: hit.holdDays}};
     return appMemo.value;
   }
   try {
@@ -342,7 +352,7 @@ async function loadApp(env: Partial<ReviewsEnv>, cache: Cache | null, fetcher: t
     const out = await appOp<unknown>(env as AppEnv, 'reviews.published', {}, quick);
     if (!out.ok || !out.data) throw new Error(`reviews.published: ${out.error?.code ?? 'no data'}`);
     const value = reviewsFromApp(out.data);
-    appMemo = {at: now, value};
+    appMemo = {at: now, since: now, value};
     await cache
       ?.put(key, new Response(JSON.stringify({...value, at: now}), {headers: {'content-type': 'application/json', 'cache-control': `max-age=${STALE_SECONDS}`}}))
       .catch(() => {});
@@ -350,9 +360,10 @@ async function loadApp(env: Partial<ReviewsEnv>, cache: Cache | null, fetcher: t
   } catch (error) {
     console.error('[reviews]', error instanceof Error ? error.message : 'error');
     // Kept for a minute too, so an app that is down does not slow every page.
-    const last = hit ? {reviews: hit.reviews, holdDays: hit.holdDays} : (appMemo?.value ?? null);
-    appMemo = {at: now, value: last};
-    return last;
+    const last = hit ? {since: hit.at, value: {reviews: hit.reviews, holdDays: hit.holdDays}} : appMemo;
+    const value = last && now - last.since < STALE_SECONDS * 1000 ? last.value : null;
+    appMemo = {at: now, since: last?.since ?? now, value};
+    return value;
   }
 }
 

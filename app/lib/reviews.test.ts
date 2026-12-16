@@ -169,6 +169,16 @@ describe('reviews from the app', () => {
     assert.ok(set.reviews.every((r) => !('imported' in r) && !('externalId' in r)));
   });
 
+  it('keeps an import that names no product on its product page, with or without an external id', async () => {
+    for (const extra of [{external_id: 'c'}, {date: '2026-12-01', rating: 3, body: 'OSD <b>blank</b> with LEDs on'}]) {
+      resetReviewsMemo();
+      const {fetcher} = both(answer([own('i1', '2026-12-01', {source: 'judgeme', handle: null, variant: null, ...extra})]));
+      const set = await loadReviews({...ENV, REVIEWS_SOURCE: 'both'}, null, fetcher, 1000);
+      assert.deepEqual(productReviews(set, 'openfc-lite').map((r) => [r.id, r.variant]), [['i1', '30×30']]);
+      assert.equal(set.reviews.length, 3);
+    }
+  });
+
   it('reads the app alone with source app', async () => {
     resetReviewsMemo();
     const {urls, fetcher} = both(answer([own('o', '2026-12-10T00:00:00Z')]));
@@ -192,6 +202,13 @@ describe('reviews from the app', () => {
     assert.equal(down.urls.length, 1);
     resetReviewsMemo();
     assert.deepEqual(await loadReviews(env, null, down.fetcher, 0), {reviews: [], holdDays: 3});
+    // The copy in memory serves a day, counted from the app's answer, not from the last failed try.
+    resetReviewsMemo();
+    const day = 86_400_000;
+    await loadReviews(env, null, both(answer([own('o', '2026-12-10T00:00:00Z')])).fetcher, 0);
+    assert.equal((await loadReviews(env, null, down.fetcher, day / 2)).reviews.length, 1);
+    assert.equal((await loadReviews(env, null, down.fetcher, day - 1)).reviews.length, 1);
+    assert.equal((await loadReviews(env, null, down.fetcher, day + 60_000)).reviews.length, 0);
     resetReviewsMemo();
   });
 });
