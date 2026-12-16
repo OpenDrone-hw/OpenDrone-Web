@@ -3,11 +3,11 @@
  *
  * ePrivacy stance: no cookies, no localStorage - a `sessionStorage`
  * record only, so the data dies with the tab session. The cookie policy
- * names both keys (`od-attribution`, `od-attribution-sent`). The record
- * goes to the server only with the session's first add to cart
- * (`attributionFields`, sent by `postCart` in app/lib/cart-client.ts);
- * the cart action writes it as cart attributes, which Shopify copies onto
- * the order (`cartAttributesFromForm`, `ORDER_ATTRIBUTE`). Do NOT
+ * names the key (`od-attribution`). The record goes to the server only
+ * with a cart form: every add (`postCart` in app/lib/cart-client.ts), Buy
+ * now and Checkout (`sendAttributionWith`). The cart action writes it as
+ * cart attributes unless the cart already carries a first touch; Shopify
+ * copies them onto the order (`cartAttributesFromForm`, `ORDER_ATTRIBUTE`). Do NOT
  * "upgrade" this to persistent storage: the cookie policy says session.
  *
  * Every visit gets a record, a direct one too: a visit with no UTM and no
@@ -50,7 +50,6 @@ export type Attribution = {
 };
 
 const STORAGE_KEY = 'od-attribution';
-const SENT_KEY = 'od-attribution-sent';
 const MAX_LEN = 64;
 
 function clean(value: string | null | undefined): string | undefined {
@@ -95,9 +94,8 @@ export function referrerHost(referrer: string | null | undefined, ownHost?: stri
   return HOST.test(host) ? host : undefined;
 }
 
-/** The in-page copy of the record and of the sent latch, for a browser that blocks sessionStorage. */
+/** The in-page copy of the record, for a browser that blocks sessionStorage. */
 let memoryRecord: Attribution | null = null;
-let memorySent = false;
 
 /**
  * Capture first-touch UTM/ref params from the current URL into
@@ -108,13 +106,22 @@ let memorySent = false;
  */
 let captured = false;
 
+/** The stored record as text, or null: none yet, or a browser that blocks sessionStorage. */
+function storedRecord(): string | null {
+  try {
+    return window.sessionStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function captureAttribution(): void {
   if (typeof window === 'undefined') return;
   // Only the landing URL counts: later client-side navigations reuse it.
   if (captured) return;
   captured = true;
   try {
-    if (window.sessionStorage.getItem(STORAGE_KEY)) return; // first touch wins
+    if (storedRecord()) return; // first touch wins
     const params = new URLSearchParams(window.location.search);
     const utmSource = clean(params.get('utm_source'));
     const ref = refSlug(params.get('ref'));
@@ -238,10 +245,39 @@ export function attributionFields(record: Attribution | null = getAttribution())
     .map(([key, value]) => [`${FIELD_PREFIX}${key}`, value]);
 }
 
+/**
+ * Send the session's attribution with a form the browser posts itself
+ * (Buy now, Checkout). Call it from the form's submit handler: the fields
+ * join the entry list through the `formdata` event, so the page's own
+ * markup never changes. Without JavaScript, or before hydration, the form
+ * posts as it is. Never throws: it must not hold up a purchase.
+ */
+export function sendAttributionWith(form: Pick<HTMLFormElement, 'addEventListener'>): void {
+  form.addEventListener(
+    'formdata',
+    (event) => {
+      try {
+        for (const [name, value] of attributionFields()) event.formData.set(name, value);
+      } catch {
+        // The purchase goes on without its source.
+      }
+    },
+    {once: true},
+  );
+}
+
 /** A campaign value: what `clean` keeps, minus anything but URL-safe text. */
 const VALUE = /^[a-z0-9._~%+-]{1,64}$/;
-/** A landing path: a pathname of at most 64 characters. */
-const LANDING = /^\/[A-Za-z0-9._~%/-]{0,63}$/;
+/** The plain characters a landing path starts with, at most 64. */
+const LANDING = /^\/[A-Za-z0-9._~%/-]{0,63}/;
+
+/** A landing path, cut before its first character outside the plain set
+ *  (`:`, `,`, `&`, `@`) and at 64 characters, so a captured visit always
+ *  leaves its marker. Undefined for anything that is not a path. */
+export function landingValue(value: string | null | undefined): string | undefined {
+  // A cut through a percent escape (`%C3` to `%C`) drops the rest of it.
+  return value?.trim().match(LANDING)?.[0].replace(/%[0-9A-Fa-f]?$/, '');
+}
 
 /**
  * Server side: the cart attributes a cart form carries, validated. A
@@ -253,34 +289,11 @@ export function cartAttributesFromForm(form: FormData): Array<{key: string; valu
   for (const key of Object.keys(ORDER_ATTRIBUTE) as AttributionKey[]) {
     const raw = form.get(`${FIELD_PREFIX}${key}`);
     if (typeof raw !== 'string') continue;
-    const value = key === 'landing' ? raw.trim() : key === 'ref' ? refSlug(raw) : key === 'content' ? contentValue(raw) : clean(raw);
+    const value = key === 'landing' ? landingValue(raw) : key === 'ref' ? refSlug(raw) : key === 'content' ? contentValue(raw) : clean(raw);
     if (!value) continue;
     const pattern = key === 'landing' ? LANDING : key === 'content' ? CONTENT : key === 'referrer' ? HOST : VALUE;
     if (!pattern.test(value)) continue;
     attributes.push({key: ORDER_ATTRIBUTE[key], value});
   }
   return attributes;
-}
-
-/**
- * Once-per-session latch for the cart-attributes promotion, so repeated
- * adds don't re-submit the same AttributesUpdate. Check `wasAttributionSent`
- * before submitting, `markAttributionSent` immediately when submitting.
- */
-export function wasAttributionSent(): boolean {
-  if (typeof window === 'undefined') return true; // never submit during SSR
-  try {
-    return memorySent || window.sessionStorage.getItem(SENT_KEY) === '1';
-  } catch {
-    return memorySent; // storage blocked: the in-page latch alone
-  }
-}
-
-export function markAttributionSent(): void {
-  memorySent = true;
-  try {
-    window.sessionStorage.setItem(SENT_KEY, '1');
-  } catch {
-    // ignore
-  }
 }

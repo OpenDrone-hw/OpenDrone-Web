@@ -61,6 +61,7 @@ import {CountryPicker} from '~/components/CountryPicker';
 import {usePendingShipTo} from '~/lib/pending-ship-to';
 import {cartReplannedFor, planCartPage} from '~/lib/cart-replan';
 import {paysEuVat} from '~/lib/visitor-country';
+import {sendAttributionWith} from '~/lib/growth/attribution';
 import {trackCheckoutClick} from '~/lib/growth/checkout-beacon';
 import {cartDiscountCode} from '~/lib/wholesale-codes';
 import {Notice} from '~/components/Notice';
@@ -890,6 +891,7 @@ function PopulatedCart({
                   event.preventDefault();
                   return;
                 }
+                sendAttributionWith(event.currentTarget);
                 trackCheckoutClick(cart.subtotal, 'cart');
               }}
             >

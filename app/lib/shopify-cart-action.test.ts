@@ -5,6 +5,7 @@ import type {Catalog} from './catalog.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
 import {applyCampaign, campaignState, parseCampaignConfig, type CampaignConfig} from './preorder-campaign.ts';
 import {
+  ATTRIBUTES_WAIT_MS,
   handleShopifyCartAction as actualCartAction,
   handleShopifyCartLoader,
   loadSessionCart,
@@ -462,6 +463,98 @@ describe('Shopify cart action: update, remove, checkout', () => {
     });
     assert.equal(response.status, 303);
     assert.equal(response.headers.get('Location'), CHECKOUT);
+  });
+
+  it('tags an untagged cart at checkout, merged with what the cart holds by then', async () => {
+    let reads = 0;
+    let written: unknown;
+    const deps: ShopifyCartDependencies = {
+      fetchCatalog: async () => CATALOG,
+      getCartId: () => 'cart-a',
+      // Another tab wrote an attribute between the checkout's first read and the write.
+      getCart: async () => ({...cart([line()], 'cart-a'), attributes: reads++ ? [{key: 'note', value: 'x'}] : []}),
+      setAttributes: async (_id, attributes) => { written = attributes; },
+      ...MUST_NOT,
+    };
+    const response = await handleShopifyCartAction(request({intent: 'checkout', attr_landing: '/', attr_ref: 'alice'}), ENABLED_ENV, deps);
+    assert.equal(response.headers.get('Location'), CHECKOUT);
+    assert.deepEqual(written, [{key: 'note', value: 'x'}, {key: '_ref', value: 'alice'}, {key: '_landing', value: '/'}]);
+    // Tagged in the meantime: the other tab's first touch stays.
+    reads = 0;
+    written = undefined;
+    await handleShopifyCartAction(request({intent: 'checkout', attr_landing: '/'}), ENABLED_ENV, {
+      ...deps,
+      getCart: async () => ({...cart([line()], 'cart-a'), attributes: reads++ ? [{key: '_landing', value: '/x'}] : []}),
+    });
+    assert.equal(written, undefined);
+  });
+
+  it('costs a tagged cart no Shopify call and never holds up checkout', async () => {
+    let reads = 0;
+    const tagged = {...cart([line()], 'cart-a'), attributes: [{key: '_landing', value: '/'}]};
+    const deps: ShopifyCartDependencies = {
+      fetchCatalog: async () => CATALOG,
+      getCartId: () => 'cart-a',
+      getCart: async () => { reads++; return tagged; },
+      setAttributes: async () => { throw new Error('must not write'); },
+      ...MUST_NOT,
+    };
+    await handleShopifyCartAction(request({intent: 'checkout', attr_landing: '/'}), ENABLED_ENV, deps);
+    assert.equal(reads, 1);
+    for (const setAttributes of [async () => { throw new Error('upstream'); }, () => new Promise<void>(() => {})]) {
+      const logged: string[] = [];
+      const started = Date.now();
+      const response = await handleShopifyCartAction(request({intent: 'checkout', attr_landing: '/'}), ENABLED_ENV, {
+        ...deps,
+        getCart: async () => cart([line()], 'cart-a'),
+        setAttributes,
+        logError: (message) => logged.push(message),
+      });
+      assert.equal(response.headers.get('Location'), CHECKOUT);
+      assert.match(logged.join(), /attribution not recorded/);
+      assert.ok(Date.now() - started < ATTRIBUTES_WAIT_MS + 500);
+    }
+  });
+
+  it('never holds up an add for a slow attribute write, on a new and on an existing cart', async () => {
+    for (const existing of [false, true]) {
+      let finished = false;
+      const started = Date.now();
+      const response = await handleShopifyCartAction(
+        request({sku: 'OPENRX-LITE', qty: '1', response: 'summary', attr_landing: '/'}), ENABLED_ENV, {
+          fetchCatalog: async () => CATALOG,
+          createCart: async () => cart([line()]),
+          ...(existing ? {getCartId: () => 'cart-a', getCart: async () => cart([], 'cart-a'), addCartLines: async () => cart([line()], 'cart-a')} : {}),
+          setAttributes: () => new Promise<void>((resolve) => { setTimeout(() => { finished = true; resolve(); }, 2000); }),
+          logError: () => {},
+        },
+      );
+      assert.equal(response.status, 200);
+      const waited = Date.now() - started;
+      assert.ok(waited >= ATTRIBUTES_WAIT_MS - 50 && waited < 1900, `waited ${waited} ms`);
+      assert.equal(finished, false);
+      await new Promise((resolve) => { setTimeout(resolve, 700); });
+      assert.equal(finished, true, 'the write goes on');
+    }
+  });
+
+  it('tags the second cart of a session and an add after a failed write', async () => {
+    const written: unknown[] = [];
+    const deps: ShopifyCartDependencies = {
+      fetchCatalog: async () => CATALOG,
+      createCart: async () => cart([line()]),
+      setAttributes: async (_id, attributes) => {
+        written.push(attributes);
+        if (written.length === 1) throw new Error('upstream');
+      },
+      logError: () => {},
+    };
+    const add = () => request({sku: 'OPENRX-LITE', qty: '1', attr_landing: '/'});
+    await handleShopifyCartAction(add(), ENABLED_ENV, deps);
+    await handleShopifyCartAction(add(), ENABLED_ENV, {
+      ...deps, getCartId: () => 'cart-a', getCart: async () => cart([], 'cart-a'), addCartLines: async () => cart([line()], 'cart-a'),
+    });
+    assert.deepEqual(written, [[{key: '_landing', value: '/'}], [{key: '_landing', value: '/'}]]);
   });
 
   it('refreshes a preorder line whose ship promise moved, then shows the cart before payment', async () => {

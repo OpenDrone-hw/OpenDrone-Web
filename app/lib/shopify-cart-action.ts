@@ -62,7 +62,7 @@ export type ShopifyCartDependencies = {
   addCartLines?: (id: string, lines: CartLineInput[]) => Promise<ShopifyCart>;
   updateCartLines?: (id: string, lines: CartLineUpdate[]) => Promise<ShopifyCart>;
   removeCartLines?: (id: string, lineIds: string[]) => Promise<ShopifyCart>;
-  /** `cartAttributesUpdate`: the first-touch attribution an add carries. */
+  /** `cartAttributesUpdate`: the first-touch attribution a cart form carries. Replaces the cart's whole list. */
   setAttributes?: (cartId: string, attributes: Array<{key: string; value: string}>) => Promise<void>;
   /** `cartDiscountCodesUpdate`: a retailer's personal code and its price groups. */
   setDiscountCodes?: (cartId: string, codes: string[]) => Promise<Array<{code: string; applicable: boolean}> | void>;
@@ -1111,7 +1111,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       if (dealerCodes) await dependencies.setDiscountCodes!(express.id, dealerCodes);
       // Shopify's own deny gate: a line it could not fill comes back short.
       if (shortfall(express, plan.lines, new Map()).length) return redirect(expressReturn(form, EXPRESS_REFUSED.stock));
-      await recordAttribution(form, express, dependencies);
+      await recordAttribution(form, express, dependencies, 'buy-now');
       return redirect(express.checkoutUrl);
     }
 
@@ -1201,6 +1201,8 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       }
       // The build discount follows the cart as it goes to checkout.
       await syncBuildDiscount(cart, env.BUILD_DISCOUNT_CODE, dependencies.setDiscountCodes, dependencies.logError);
+      // A cart no add tagged (no JavaScript, a failed write) gets its source here.
+      await recordAttribution(form, cart, dependencies, 'checkout');
       return redirect(cart.checkoutUrl);
     }
 
@@ -1268,7 +1270,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
         if (settleUpdate) {
           updated = (await settleSessionCart(updated, catalog, region, globalComingSoon, euStockKnown, settleUpdate)).cart;
         }
-        await recordAttribution(form, updated, dependencies);
+        await recordAttribution(form, updated, dependencies, 'add');
         return wantsSummary
           ? Response.json(await withShippingFrom(cartSummary(updated, catalog), updated, destination, env), {headers: NO_STORE})
           : redirect('/cart');
@@ -1282,7 +1284,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
     if (settleUpdate) {
       cart = (await settleSessionCart(cart, catalog, region, globalComingSoon, euStockKnown, settleUpdate)).cart;
     }
-    await recordAttribution(form, cart, dependencies);
+    await recordAttribution(form, cart, dependencies, 'add');
     return wantsSummary
       ? Response.json(await withShippingFrom(cartSummary(cart, catalog), cart, destination, env), {headers: NO_STORE})
       : redirect('/cart');
@@ -1293,24 +1295,59 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
   }
 }
 
+/** The longest a buyer waits for the attribution write, on an add as on the way to checkout. */
+export const ATTRIBUTES_WAIT_MS = 1500;
+
 /**
- * Write the first-touch attribution an add carries (`attr_*` fields, see
- * app/lib/growth/attribution.ts) as cart attributes, so the order names
- * its source. Best effort: a failure is logged and the add still
- * succeeds.
+ * Write the first-touch attribution a cart form carries (`attr_*` fields,
+ * see app/lib/growth/attribution.ts) as cart attributes, so the order names
+ * its source. Best effort: a failure is logged and the add or the checkout
+ * still succeeds.
+ *
+ * Shopify replaces a cart's whole attribute list, so the write starts from
+ * what the cart holds. At checkout the cart is read again first: it was read
+ * before the checkout's other steps, and another tab may have written since.
+ * The buyer waits at most ATTRIBUTES_WAIT_MS; a slower write goes on after the
+ * answer (`setAttributes` keeps it alive with waitUntil).
  */
-async function recordAttribution(form: FormData, cart: ShopifyCart, dependencies: ShopifyCartDependencies): Promise<void> {
-  const attributes = cartAttributesFromForm(form);
-  if (!attributes.length || !dependencies.setAttributes) return;
-  // First touch wins across sessions too: the update replaces the cart's attributes, so a cart that already
-  // carries a touch (a returning buyer's later session, now always captured, direct included) keeps it.
-  const touched = new Set<string>(Object.values(ORDER_ATTRIBUTE));
-  if (cart.attributes?.some(({key}) => touched.has(key))) return;
+async function recordAttribution(
+  form: FormData,
+  cart: ShopifyCart,
+  dependencies: ShopifyCartDependencies,
+  step: 'add' | 'buy-now' | 'checkout',
+): Promise<void> {
+  const {setAttributes, getCart} = dependencies;
+  if (!setAttributes || !attributesToWrite(form, cart)) return;
+  const write = async () => {
+    const latest = step === 'checkout' && getCart ? ((await getCart(cart.id)) ?? cart) : cart;
+    const attributes = attributesToWrite(form, latest);
+    if (attributes) await setAttributes(cart.id, attributes);
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await dependencies.setAttributes(cart.id, attributes);
+    await Promise.race([
+      write(),
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('slow, no longer waited for')), ATTRIBUTES_WAIT_MS);
+      }),
+    ]);
   } catch (error) {
     dependencies.logError?.(`attribution not recorded: ${error instanceof Error ? error.message : 'unknown error'}`);
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+/** The cart's attribute list with the form's first touch added, or null when
+ *  there is nothing to write. First touch wins across sessions too: a cart
+ *  that already carries one (a returning buyer's later session, direct
+ *  included) keeps it. */
+function attributesToWrite(form: FormData, cart: ShopifyCart): Array<{key: string; value: string}> | null {
+  const current = (cart.attributes ?? []).map(({key, value}) => ({key, value}));
+  const touched = new Set<string>(Object.values(ORDER_ATTRIBUTE));
+  if (current.some(({key}) => touched.has(key))) return null;
+  const touch = cartAttributesFromForm(form);
+  return touch.length ? [...current, ...touch] : null;
 }
 
 /**

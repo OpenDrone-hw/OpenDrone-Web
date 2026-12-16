@@ -5,7 +5,7 @@
  * without a navigation.
  */
 import type {CartSummary} from '~/lib/shopify-cart-action';
-import {attributionFields, markAttributionSent, wasAttributionSent} from '~/lib/growth/attribution';
+import {attributionFields} from '~/lib/growth/attribution';
 export {withCountry} from '~/lib/shopify-cart-action';
 
 export const CART_ADDED_EVENT = 'opendrone:cart-added';
@@ -29,9 +29,10 @@ export class CartAddError extends Error {
 }
 
 /** Post any cart form (add, update, remove) in the background; resolves to
- *  the new cart summary and updates the header count. The session's first
- *  add also carries the first-touch attribution, which the cart action
- *  writes as cart attributes (they reach the order). */
+ *  the new cart summary and updates the header count. Every add carries the
+ *  first-touch attribution: the cart action writes it as cart attributes
+ *  (they reach the order) unless the cart already has a first touch, so a
+ *  new cart or a failed write is covered by the next add. */
 export async function postCart(
   action: string,
   fields: Array<[string, string]>,
@@ -39,8 +40,7 @@ export async function postCart(
   const body = new URLSearchParams(fields);
   body.set('response', 'summary');
   const intent = body.get('intent') ?? 'add';
-  const attribution = intent === 'add' && !wasAttributionSent() ? attributionFields() : [];
-  for (const [name, value] of attribution) body.set(name, value);
+  if (intent === 'add') for (const [name, value] of attributionFields()) body.set(name, value);
   const response = await fetch(action, {
     method: 'POST',
     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
@@ -51,7 +51,6 @@ export async function postCart(
     throw new CartAddError((await response.text()) || 'Could not add to cart.', response.status);
   }
   const summary = (await response.json()) as CartSummary;
-  if (attribution.length) markAttributionSent();
   window.dispatchEvent(
     new CustomEvent(CART_UPDATED_EVENT, {detail: {totalQuantity: summary.totalQuantity}}),
   );

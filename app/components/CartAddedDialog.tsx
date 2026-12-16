@@ -30,6 +30,7 @@ import {
 import buildsJson from '../../content/builds.json';
 import {beginCartAdd, endCartAdd} from './cart-add-lock';
 import {BuildBundle, bundleFields} from './BuildBundle';
+import {sendAttributionWith} from '~/lib/growth/attribution';
 import {trackCheckoutClick} from '~/lib/growth/checkout-beacon';
 import {DATES_SEEN_FIELD, hasMixedShipGroups, latestDeliveryBy, type CartSummary} from '~/lib/shopify-cart-action';
 import {trackEvent} from '~/lib/growth/plausible';
@@ -518,7 +519,10 @@ export function CartAddedDialog() {
             className="cart-added-bar"
             method="post"
             action={CART_ACTION}
-            onSubmit={() => trackCheckoutClick(subtotal, 'dialog')}
+            onSubmit={(event) => {
+              sendAttributionWith(event.currentTarget);
+              trackCheckoutClick(subtotal, 'dialog');
+            }}
           >
             <input type="hidden" name="intent" value="checkout" />
             {confirmed ? <input type="hidden" name="country" value={confirmed} /> : null}
