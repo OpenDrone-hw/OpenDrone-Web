@@ -4,7 +4,7 @@
  *   - OpenFC Lite 30x30 and 20x20 (Betaflight): download the checked .uf2
  *     (app/lib/flasher/fc-download.ts), then back up, boot mode, drag the file onto
  *     the RP2350 drive, restore, check. Works in every browser.
- *   - OpenESC 20x20 and 30x30 (AM32 2.21): change settings in
+ *   - OpenESC 20x20 and 30x30 (AM32): change settings in
  *     esc-configurator through the flight controller.
  *
  * The one-button installer (FcFlasher) is not on the page: it is hardware-proven only
@@ -23,6 +23,7 @@ import {buildBreadcrumbJsonLd, buildSeoMeta} from '~/lib/seo';
 import {ESC_FIRMWARE, ESC_UPDATE_NOTE, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
+import {BOARD_FIRMWARE} from '~/lib/flasher/firmware-manifest';
 import {saveBytes} from '~/lib/flasher/ui/status';
 import {SITE_ORIGIN} from '~/lib/seo';
 import '../styles/routes/guides.css';
@@ -45,12 +46,14 @@ type Board = {
   fc?: string;
 };
 
-export const FLASH_BOARDS: readonly Board[] = [
-  {key: 'openfc-lite', name: 'OpenFC Lite', size: '30×30', photo: 'openfc-lite', fc: 'OPENFC_LITE_RP2350B'},
-  {key: 'openfc-lite-mini', name: 'OpenFC Lite', size: '20×20', photo: 'openfc-lite-mini', fc: 'OPENFC_LITE_MINI_RP2350A'},
-  {key: 'openesc-20x20', name: 'OpenESC', size: '20×20', photo: 'openesc-20x20'},
-  {key: 'openesc-30x30', name: 'OpenESC', size: '30×30', photo: 'openesc-30x30'},
-];
+/** The boards of the flasher data (firmware-manifest.ts BOARDS), in its order. */
+export const FLASH_BOARDS: readonly Board[] = BOARD_FIRMWARE.map((b) => ({
+  key: b.product,
+  name: b.line,
+  size: b.size,
+  photo: b.product,
+  ...(b.family === 'Betaflight' ? {fc: b.target} : {}),
+}));
 
 function boardMeta(b: Board): string {
   if (b.fc) return publishedRelease(b.fc)?.version ?? 'Betaflight';

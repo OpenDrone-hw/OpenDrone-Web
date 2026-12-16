@@ -19,7 +19,7 @@
  * Pure module (no `~/` imports, no Vite globals) so `node --test` can load it.
  */
 
-import {LITE_PIN, MINI_PIN} from './flasher/firmware-manifest.ts';
+import {boardFirmware} from './flasher/firmware-manifest.ts';
 
 export type Callout = {kind: 'safety' | 'note'; title: string; text: string; /** Rendered as a numbered list under the text. */ items?: string[]};
 
@@ -104,12 +104,12 @@ export function guidePath(familyId: string, slug: string): string {
 }
 
 /** The board names Betaflight reports (`version` in the CLI) for the published builds. */
-export const LITE_TARGET = LITE_PIN.source?.buildTarget ?? 'OPENFC_LITE';
-export const MINI_TARGET = MINI_PIN.source?.buildTarget ?? 'OPENFC_LITE_MINI_RP2350A';
+export const LITE_TARGET = boardFirmware('OPENFC_LITE_RP2350B').shipped.target;
+export const MINI_TARGET = boardFirmware('OPENFC_LITE_MINI_RP2350A').shipped.target;
 /** The Betaflight version of the published builds, e.g. "2026.6.3". */
-export const FC_VERSION = LITE_PIN.version.replace(/^Betaflight\s+/, '');
-/** What every OpenESC ships with (QC record); both sizes run the same image. */
-export const ESC_FIRMWARE = 'AM32 2.21';
+export const FC_VERSION = boardFirmware('OPENFC_LITE_RP2350B').shipped.version;
+/** What every OpenESC ships with (firmware-manifest.ts BOARDS); both sizes run the same image. */
+export const ESC_FIRMWARE = `AM32 ${boardFirmware('OPENESC_20_F421').shipped.version}`;
 export const ESC_UPDATE_NOTE = `Keep the ${ESC_FIRMWARE} build supplied with your board. You can change settings without updating the firmware.`;
 
 const FC_SAFETY: Callout = {

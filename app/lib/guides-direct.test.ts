@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {directInstallEnabled} from './flasher/direct-install.ts';
+import {BOARD_FIRMWARE} from './flasher/firmware-manifest.ts';
 import {CHIP_PACKAGE_VERIFIED, PICOBOOT_WRITE_VERIFIED} from './flasher/targets.ts';
 import {GUIDE_FAMILIES} from './guides.ts';
 
@@ -47,9 +48,11 @@ test('firmware page: board cards with real photos, one Download button, no check
 
 test('firmware page lists all four boards; the OpenESC 30x30 is a normal card', () => {
   const flash = read('../routes/guides.flash.tsx');
-  for (const key of ['openfc-lite', 'openfc-lite-mini', 'openesc-20x20', 'openesc-30x30']) {
-    assert.match(flash, new RegExp(`key: '${key}'`), key);
-  }
+  assert.match(flash, /export const FLASH_BOARDS: readonly Board\[\] = BOARD_FIRMWARE\.map\(\(b\) => \(\{\s*key: b\.product,/);
+  assert.deepEqual(
+    BOARD_FIRMWARE.map((b) => b.product),
+    ['openfc-lite', 'openfc-lite-mini', 'openesc-20x20', 'openesc-30x30'],
+  );
   assert.doesNotMatch(flash, /comingSoon|disabled: true/);
 });
 

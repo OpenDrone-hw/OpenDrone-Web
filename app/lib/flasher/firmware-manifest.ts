@@ -22,12 +22,10 @@
  * served from public/firmware/ by Workers assets. The file in public/ must
  * hash to the pinned SHA-256 (firmware-publish.test.ts checks it).
  *
- *   - OpenFC Lite 30x30 and 20x20: PINNED, same-origin, Betaflight 2026.6.3 with
- *     the images that passed FC QC (LITE_PIN: ODRO OPENFC_LITE; MINI_PIN: OPDR
- *     OPENFC_LITE_MINI_RP2350A).
- *     Download and copy only: no one-button evidence for these SHAs yet.
- *   - Both OpenESC sizes use the checked AM32 2.21 OPENESC_20_F421 image.
- *     Upstream 2.22 has separate targets. Neither is pinned here.
+ * Every firmware fact a customer or support agent needs per board (family,
+ * the build boards ship with, the matching upstream file, advice) lives in
+ * BOARDS below, once. /guides/flash, the guides and GET /api/firmware.json read
+ * it from here (firmwareFacts()); do not restate a version or target elsewhere.
  */
 
 import {
@@ -39,6 +37,7 @@ import {
   type PinnedAsset,
 } from './manifest.ts';
 import {stagingBenchEnabled} from './staging.ts';
+import {ESC_TARGETS, FLASHER_TARGETS} from './targets.ts';
 
 export type FirmwareChannel = FirmwareRelease['channel'];
 
@@ -57,52 +56,15 @@ export type FirmwarePin = {
   source?: FirmwareSource;
 };
 
-/** Fixed facts per board; the pin carries everything that changes per release. */
-type BoardFirmware = {kind: FirmwareKind; firmware: string; channelWhileUnpinned: FirmwareChannel; notes: string};
-
-const BOARDS = {
-  OPENFC_LITE_RP2350B: {
-    kind: 'betaflight-uf2',
-    firmware: 'Betaflight (OPENFC_LITE_RP2350B)',
-    channelWhileUnpinned: 'alpha',
-    notes: 'Betaflight 2026.6.3, ODRO target OPENFC_LITE.',
-  },
-  OPENFC_LITE_MINI_RP2350A: {
-    kind: 'betaflight-uf2',
-    firmware: 'Betaflight (OPENFC_LITE_MINI_RP2350A)',
-    channelWhileUnpinned: 'alpha',
-    notes: 'Betaflight 2026.6.3, OPDR target OPENFC_LITE_MINI_RP2350A.',
-  },
-  OPENESC_20_F421: {
-    kind: 'am32-hex',
-    firmware: 'AM32 (OpenDrone fork, OPENESC_20_F421)',
-    channelWhileUnpinned: 'stable',
-    notes: 'Settings only for OpenESC-20x20. Keep the supplied AM32 2.21 build.',
-  },
-  OPENESC_30X30: {
-    kind: 'am32-hex',
-    firmware: 'AM32 (OpenDrone fork, OPENESC_20_F421, same image as the 20x20)',
-    channelWhileUnpinned: 'stable',
-    notes: 'Settings only for OpenESC-30x30. Keep the supplied AM32 2.21 build.',
-  },
-} as const satisfies Record<string, BoardFirmware>;
-
-export type PinnedTarget = keyof typeof BOARDS;
-
-// ---------------------------------------------------------------------------
-// PINNED: one line per board. null = not published.
-// ---------------------------------------------------------------------------
 /**
  * OpenFC Lite 30x30 and 20x20: the exact images that passed FC QC
- * (testing Records/qc/fc-qc.csv, 8 passes each). Betaflight 2026.6.3,
- * OPTIONS="USE_MAG USE_BARO".
+ * (testing Records/qc/fc-qc.csv), built with OPTIONS="USE_MAG USE_BARO".
  *   - 30x30: OpenDrone-hw opendrone/2026.6 d6939ca + the ODRO target of the
- *     upstream config PR (betaflight/config#1284, OPENFC_LITE, config 3b9d568).
- *   - 20x20: f5f05a4 + OPDR config 673b338, target OPENFC_LITE_MINI_RP2350A
- *     (the build the Mini passed QC with; the ODRO Mini build was never QC'd).
- * The upstream ODRO targets (https://github.com/betaflight/config/pull/1284)
- * do not change these pins. Neither SHA has one-button evidence
- * (DIRECT_INSTALL_VERIFIED), so the page offers the verified download and copy method.
+ *     upstream config PR (betaflight/config#1284, config 3b9d568).
+ *   - 20x20: f5f05a4 + OPDR config 673b338 (the build the Mini passed QC with;
+ *     the ODRO Mini build was never QC'd).
+ * Neither SHA has one-button evidence (DIRECT_INSTALL_VERIFIED), so the page
+ * offers the verified download and copy method.
  */
 const SOURCE_2026_6_3 = {
   firmwareUrl: 'https://github.com/OpenDrone-hw/betaflight/tree/d6939ca84d',
@@ -133,6 +95,134 @@ export const MINI_PIN: FirmwarePin = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// BOARDS: the firmware facts of each board, once.
+// ---------------------------------------------------------------------------
+
+export type FirmwareFamily = 'Betaflight' | 'AM32';
+
+/** The build a board leaves the bench with. */
+export type ShippedBuild = {
+  /** Version without the family name, e.g. "2.21" or "2026.6.3". */
+  version: string;
+  /** Target name compiled into the image (Betaflight board name, AM32 FILE_NAME). */
+  target: string;
+  /** Bootloader the board passed QC with; null where the chip's boot ROM is the bootloader. */
+  bootloader: string | null;
+};
+
+/** An official upstream release file that matches the board. */
+export type UpstreamBuild = {
+  family: FirmwareFamily;
+  /** First upstream release that has the board's own target. */
+  firstVersion: string;
+  target: string;
+  /** Releases page the file is downloaded from. */
+  releasesUrl: string;
+};
+
+type BoardFirmware = {
+  kind: FirmwareKind;
+  family: FirmwareFamily;
+  /** opendrone.be product key of the board (targets.ts `product`, /guides/flash ?board=). */
+  product: string;
+  /** Product line and size as the shop names them. */
+  line: string;
+  size: string;
+  channelWhileUnpinned: FirmwareChannel;
+  shipped: ShippedBuild;
+  upstream: UpstreamBuild | null;
+  advice: string;
+};
+
+/** "Betaflight 2026.6.3" -> "2026.6.3". */
+function bareVersion(family: FirmwareFamily, version: string): string {
+  return version.replace(new RegExp(`^${family}\\s+`), '');
+}
+
+function fcProduct(target: string): string {
+  const t = FLASHER_TARGETS.find((x) => x.target === target);
+  if (!t) throw new Error(`No flasher target ${target}`);
+  return t.product;
+}
+
+function escTarget(target: string) {
+  const t = ESC_TARGETS.find((x) => x.target === target);
+  if (!t) throw new Error(`No ESC target ${target}`);
+  return t;
+}
+
+/** An OpenFC Lite ships the build PINNED offers for it. */
+function fcBoard(target: string, line: string, size: string, pin: FirmwarePin): BoardFirmware {
+  const shipped = {version: bareVersion('Betaflight', pin.version), target: pin.source?.buildTarget ?? target, bootloader: null};
+  return {
+    kind: 'betaflight-uf2',
+    family: 'Betaflight',
+    product: fcProduct(target),
+    line,
+    size,
+    channelWhileUnpinned: 'alpha',
+    shipped,
+    upstream: null,
+    advice: `Install only the checked Betaflight ${shipped.version} file from /guides/flash (back up with diff all first); the CLI command version then shows ${shipped.target}.`,
+  };
+}
+
+/**
+ * Both OpenESC sizes ship the same image: AM32 2.21 from the OpenDrone AM32
+ * fork, target OPENESC_20_F421 (the name slot cannot tell the sizes apart), on
+ * bootloader F421 PB4 V17 with EEPROM v4 defaults (testing Records/qc/esc-qc.csv).
+ * Upstream AM32 has OPENESC_20_F421 and OPENESC_30_F421 from 2.22 on, with the
+ * same settings under two names:
+ * https://github.com/am32-firmware/AM32/blob/v2.22/Inc/targets.h#L2239-L2257
+ */
+const ESC_SHIPPED_VERSION = '2.21';
+const ESC_BOOTLOADER = 'F421 PB4 V17';
+const AM32_RELEASES = 'https://github.com/am32-firmware/AM32/releases';
+
+function escBoard(target: string, line: string, size: string, upstreamTarget: string): BoardFirmware {
+  const esc = escTarget(target);
+  const upstream: UpstreamBuild = {family: 'AM32', firstVersion: '2.22', target: upstreamTarget, releasesUrl: AM32_RELEASES};
+  return {
+    kind: 'am32-hex',
+    family: 'AM32',
+    product: esc.product,
+    line,
+    size,
+    channelWhileUnpinned: 'stable',
+    shipped: {version: ESC_SHIPPED_VERSION, target: esc.firmwareName, bootloader: ESC_BOOTLOADER},
+    upstream,
+    advice: `A working board needs no flashing: keep AM32 ${ESC_SHIPPED_VERSION} and change settings in esc-configurator. To update, use ${upstreamFileName(upstream)} from AM32 ${upstream.firstVersion} or newer, never a generic AT32 target.`,
+  };
+}
+
+/** AM32 release asset name, with <version> where the release number goes. */
+export function upstreamFileName(u: UpstreamBuild): string {
+  return `${u.family}_${u.target}_<version>.hex`;
+}
+
+const BOARDS = {
+  OPENFC_LITE_RP2350B: fcBoard('OPENFC_LITE_RP2350B', 'OpenFC Lite', '30×30', LITE_PIN),
+  OPENFC_LITE_MINI_RP2350A: fcBoard('OPENFC_LITE_MINI_RP2350A', 'OpenFC Lite', '20×20', MINI_PIN),
+  OPENESC_20_F421: escBoard('OPENESC_20_F421', 'OpenESC', '20×20', 'OPENESC_20_F421'),
+  OPENESC_30X30: escBoard('OPENESC_30X30', 'OpenESC', '30×30', 'OPENESC_30_F421'),
+} as const satisfies Record<string, BoardFirmware>;
+
+export type PinnedTarget = keyof typeof BOARDS;
+
+/** The firmware facts of one board (BOARDS). */
+export function boardFirmware(target: PinnedTarget): Readonly<BoardFirmware> {
+  return BOARDS[target];
+}
+
+/** Every board's firmware facts, in page order. */
+export const BOARD_FIRMWARE: readonly (Readonly<BoardFirmware> & {target: PinnedTarget})[] = (
+  Object.keys(BOARDS) as PinnedTarget[]
+).map((target) => ({target, ...BOARDS[target]}));
+
+// ---------------------------------------------------------------------------
+// PINNED: one line per board. null = not published.
+// ---------------------------------------------------------------------------
 export const PINNED: Readonly<Record<PinnedTarget, FirmwarePin | null>> = {
   OPENFC_LITE_RP2350B: LITE_PIN,
   OPENFC_LITE_MINI_RP2350A: MINI_PIN,
@@ -147,26 +237,27 @@ export const PINNED: Readonly<Record<PinnedTarget, FirmwarePin | null>> = {
  */
 export function pinToRelease(target: PinnedTarget, pin: FirmwarePin | null): FirmwareRelease {
   const b: BoardFirmware = BOARDS[target];
+  const firmware = `${b.family} (${b.shipped.target})`;
   if (!pin) {
     return {
       target,
       kind: b.kind,
       version: 'not published',
-      firmware: b.firmware,
+      firmware,
       channel: b.channelWhileUnpinned,
       released: '',
       url: null,
       size: 0,
       sha256: PLACEHOLDER_SHA256,
       published: false,
-      notes: b.notes,
+      notes: b.advice,
     };
   }
   return {
     target,
     kind: pin.kind ?? b.kind,
     version: pin.version,
-    firmware: b.firmware,
+    firmware,
     channel: pin.channel,
     released: '',
     url: pin.url,
@@ -248,4 +339,49 @@ export function releasesFor(target: string): FirmwareRelease[] {
 /** Whether the production manifest offers a file for this target (staging never counts). */
 export function targetPublished(target: string): boolean {
   return FIRMWARE_MANIFEST.some((r) => r.target === target && isPublished(r));
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/firmware.json: BOARDS and the production PINNED, read-only.
+// ---------------------------------------------------------------------------
+
+export type FirmwareFactsJson = {
+  source: string;
+  boards: {
+    product: string;
+    name: string;
+    firmware: FirmwareFamily;
+    shipped: ShippedBuild;
+    published: {version: string; url: string; sha256: string} | null;
+    upstream: {release: string; file: string; url: string} | null;
+    advice: string;
+  }[];
+};
+
+/** The firmware facts of every board, as /api/firmware.json serves them. `origin` makes same-origin file URLs absolute. */
+export function firmwareFacts(origin: string): FirmwareFactsJson {
+  return {
+    source: `${origin}/guides/flash`,
+    boards: BOARD_FIRMWARE.map((b) => {
+      const release = FIRMWARE_MANIFEST.find((r) => r.target === b.target && isPublished(r));
+      return {
+        product: b.product,
+        name: `${b.line} ${b.size}`,
+        firmware: b.family,
+        shipped: {...b.shipped},
+        published:
+          release && release.url
+            ? {version: bareVersion(b.family, release.version), url: new URL(release.url, origin).href, sha256: release.sha256}
+            : null,
+        upstream: b.upstream
+          ? {
+              release: `${b.upstream.family} ${b.upstream.firstVersion} or newer`,
+              file: upstreamFileName(b.upstream),
+              url: b.upstream.releasesUrl,
+            }
+          : null,
+        advice: b.advice,
+      };
+    }),
+  };
 }
