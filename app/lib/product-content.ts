@@ -140,7 +140,7 @@ export function heroCaption(handle: string): string | undefined {
 }
 
 /**
- * Downloadable asset rendered in the Downloads chapter. `kind` picks
+ * Downloadable asset rendered under the open-source cards. `kind` picks
  * the icon/label family; `href` can point anywhere - usually a file
  * in the product's GitHub repo (raw or releases), occasionally a
  * standalone CDN URL for heavy CAD.
@@ -799,6 +799,7 @@ export function mergeSpecs(
  *  board README names. */
 const SPEC_LABELS: Readonly<Record<string, string>> = {
   IMU: 'Gyro',
+  'General-purpose I/O': 'GPIO',
   Dimensions: 'Size',
   'Current sense': 'Current sensor',
   'ESC protocol': 'Protocol',
@@ -806,7 +807,7 @@ const SPEC_LABELS: Readonly<Record<string, string>> = {
 };
 
 /** Rows the spec sheet leaves out: covered by Pinout or not a spec. */
-const SPEC_HIDDEN = new Set(['Barometer', 'FC connector']);
+const SPEC_HIDDEN = new Set(['Barometer', 'Frame fit', 'FC connector', 'Connectors']);
 
 /** Row order. Rows not listed keep their data order, before Mounting. */
 const SPEC_ORDER = [
@@ -819,7 +820,7 @@ const SPEC_ORDER = [
   'Burst',
   'BEC',
   'UARTs',
-  'General-purpose I/O',
+  'GPIO',
   'Protocol',
   'Telemetry',
   'MOSFETs',
@@ -828,14 +829,12 @@ const SPEC_ORDER = [
   'Blackbox',
   'Current sensor',
   'USB',
-  'Connectors',
   'Frequency',
   'Radio',
   'Antenna',
   'Telemetry power',
   'Flashing',
   'Mounting',
-  'Frame fit',
   'Size',
   'PCB',
   'Install',
@@ -865,6 +864,7 @@ export function terseSpecValue(
   if (label === 'Input') v = v.replace(/\s*LiPo\b\s*(\([^)]*\))?/, '');
   if (label === 'MCU') v = v.replace(/^(.+), one per motor$/, '4x $1');
   if (label === 'Current sensor') v = v.replace(/^On-board, (\d+A)$/, '0-$1');
+  if (label === 'GPIO') v = v.replace(/^(\d+) PWM-capable pins.*$/, '$1x PWM');
   if (label === 'PCB') v = v.replace(/ copper$/, '');
   if (label === 'BEC') {
     v = v.replace(/^(\d+V) switchable \+ (\d+V) always-on, ([\d.]+A)$/, '$2 + $1, $3');

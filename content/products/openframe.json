@@ -16,7 +16,7 @@
     "lead": ""
   },
   "whatIsThis": {
-    "intro": "OpenFrame comes in two sizes. The 3″ frame has a 141 mm wheelbase and takes a 20 × 20 mm stack. The 5″ frame has a 226 mm wheelbase and comes with hardware for a 30.5 × 30.5 mm stack. Both use replaceable carbon arms and a pair of TPU inserts for the DJI O4 Pro camera.",
+    "intro": "A T700 carbon freestyle frame in 3-inch and 5-inch, with arms you replace one by one. It takes analog, DJI, Walksnail and HDZero video systems. The 3-inch frame mounts a 20 × 20 stack, the 5-inch a 30 × 30.",
     "needs": [
       "A flight controller and ESC stack",
       "Four motors and props",
@@ -48,7 +48,7 @@
       },
       {
         "ref": "④",
-        "part": "Arms: 6 mm carbon, replaced individually",
+        "part": "Arms: 6 mm carbon",
         "cost": "×4"
       },
       {
@@ -57,12 +57,12 @@
       },
       {
         "ref": "⑥",
-        "part": "Aluminium side plates: the camera mount",
+        "part": "Aluminium camera mount",
         "cost": "×2"
       },
       {
         "ref": "⑦",
-        "part": "20 mm aluminium standoffs, M3 female-female",
+        "part": "20 mm M3 standoffs",
         "cost": "×4"
       },
       {
@@ -75,7 +75,7 @@
       },
       {
         "ref": "⑩",
-        "part": "TPU camera inserts, arm boots, bumper, VTX mount and antenna mount",
+        "part": "TPU parts",
         "cost": "set"
       }
     ],
@@ -98,7 +98,7 @@
     },
     {
       "qty": "1×",
-      "item": "TPU parts set with camera inserts, arm boots, bumper, VTX mount and antenna mount"
+      "item": "TPU parts set"
     },
     {
       "qty": "1×",
@@ -106,7 +106,7 @@
     },
     {
       "qty": "1×",
-      "item": "Hardware kit: screws, lock nuts and standoffs, with 2 spares of every screw and nut"
+      "item": "Hardware kit, with spares"
     },
     {
       "qty": "1×",
@@ -146,15 +146,11 @@
     ],
     [
       "Stack mount",
-      "30.5 × 30.5 mm M3 inserts"
-    ],
-    [
-      "Extra holes",
-      "20 × 20 mm, Ø3.1 mm. Separate hardware required."
+      "30.5x30.5 M3, 20x20"
     ],
     [
       "Motor mount",
-      "M3, 16 mm bolt circle"
+      "16x16, M3"
     ],
     [
       "Stack height",
@@ -165,8 +161,8 @@
       "20 mm max"
     ],
     [
-      "Camera inserts",
-      "One TPU pair for DJI O4 Pro"
+      "Video systems",
+      "Analog, DJI, Walksnail, HDZero"
     ],
     [
       "Material",
@@ -178,7 +174,7 @@
     ],
     [
       "Weight",
-      "170 g, without TPU parts"
+      "170 g without TPU"
     ]
   ],
   "optionAxis": "Model",
@@ -336,15 +332,11 @@
         ],
         [
           "Stack mount",
-          "20 × 20 mm M2 inserts"
-        ],
-        [
-          "Extra holes",
-          "25.5 × 25.5 mm, Ø2.1 mm"
+          "25.5x25.5, 20x20, M2"
         ],
         [
           "Motor mount",
-          "M2, 9 / 12 mm bolt circles"
+          "9x9, 12x12, M2"
         ],
         [
           "Hardware",
@@ -352,7 +344,7 @@
         ],
         [
           "Weight",
-          "80 g, without TPU parts"
+          "80 g without TPU"
         ]
       ],
       "pins": [
@@ -370,7 +362,7 @@
         },
         {
           "ref": "④",
-          "part": "Arms: 4 mm carbon, replaced individually",
+          "part": "Arms: 4 mm carbon",
           "cost": "×4"
         },
         {
@@ -379,12 +371,12 @@
         },
         {
           "ref": "⑥",
-          "part": "Aluminium side plates: the camera mount",
+          "part": "Aluminium camera mount",
           "cost": "×2"
         },
         {
           "ref": "⑦",
-          "part": "20 mm aluminium standoffs, M3 female-female",
+          "part": "20 mm M3 standoffs",
           "cost": "×4"
         },
         {
@@ -397,7 +389,7 @@
         },
         {
           "ref": "⑩",
-          "part": "TPU camera inserts, arm boots, bumper, VTX mount, antenna mount and XT30 mount",
+          "part": "TPU parts",
           "cost": "set"
         }
       ],

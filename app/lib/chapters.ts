@@ -39,7 +39,6 @@ export const CHAPTER_TYPES = [
   'specs',
   'testing',
   'inTheBox',
-  'downloads',
   'firmware',
   'contributors',
   'reviews',
@@ -96,7 +95,6 @@ export const DEFAULT_CHAPTERS: ChapterEntry[] = [
   // Measured bench data, only on products that have some.
   {id: 'testing', type: 'testing'},
   {id: 'in-the-box', type: 'inTheBox'},
-  {id: 'downloads', type: 'downloads'},
   {id: 'firmware', type: 'firmware'},
   {id: 'contributors', type: 'contributors'},
   {id: 'reviews', type: 'reviews'},

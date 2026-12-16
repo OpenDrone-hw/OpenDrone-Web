@@ -48,68 +48,50 @@
 .product-buy-idea-repo:hover {
   border-bottom-color: var(--color-gold)
 }
-.downloads-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))
+.open-source-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem var(--sp-5);
+  margin-top: var(--sp-5)
 }
-.download-card {
-  display: grid;
-  grid-template-columns: 2rem 1fr;
-  grid-template-rows: auto auto auto auto;
-  column-gap: 0.85rem;
-  row-gap: 0.25rem;
-  padding: var(--sp-3) 0 0;
-  border-top: 2px solid color-mix(in srgb, var(--color-gold) 45%, var(--color-border));
+.open-source-foot .open-source-story-link {
+  margin: 0
+}
+.download-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none
+}
+.download-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--r-pill);
+  background: var(--color-bg-card);
   color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 500;
   text-decoration: none;
   transition: border-color 0.2s ease
 }
-.download-card:hover {
-  border-top-color: var(--color-gold)
+.download-links a:hover {
+  border-color: var(--color-gold)
 }
-.download-icon {
-  grid-column: 1;
-  grid-row: 1 / span 4;
-  align-self: center;
-  justify-self: center;
-  font-size: 1.2rem;
-  color: var(--color-gold-text);
-  line-height: 1
-}
-.download-label {
-  grid-column: 2;
-  grid-row: 1;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--color-text)
-}
-.download-note {
-  grid-column: 2;
-  grid-row: 2;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--color-text-muted)
+.download-links svg {
+  color: var(--color-gold-text)
 }
 .download-size {
-  grid-column: 2;
-  grid-row: 3;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-muted)
-}
-.download-cta {
-  grid-column: 2;
-  grid-row: 4;
-  margin-top: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  color: var(--color-gold-text)
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400
 }
 @media (min-width: 768px) {
   .product-specs[data-drawing='motor'] .specs-drawing {
@@ -1402,12 +1384,6 @@
     position: sticky;
     top: calc(var(--header-height) + 2.5rem)
   }
-}
-.open-source-card-repo {
-  margin: 0.4rem 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--color-text-muted)
 }
 /* The gallery fills its frame on the photo backdrop, no inner card. */
 .product-hero-media {
