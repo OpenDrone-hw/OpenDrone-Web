@@ -125,10 +125,12 @@ export function reviewsFromMetafields(
       if (review && !byId.has(review.id)) byId.set(review.id, review);
     }
   };
+  // Products first: the shop list can leave out the link of a product Judge.me
+  // calls out-of-store (ours are: none is on Shopify's Online Store).
+  for (const p of products) add(parse(p.value)?.reviews, p.handle);
   const g = parse(grid);
   add((g?.all_reviews as {reviews?: unknown} | undefined)?.reviews, null);
   add((g?.store_reviews as {reviews?: unknown} | undefined)?.reviews, null);
-  for (const p of products) add(parse(p.value)?.reviews, p.handle);
   return [...byId.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
