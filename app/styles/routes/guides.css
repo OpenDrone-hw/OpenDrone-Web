@@ -8,7 +8,6 @@
 
 .gd-lead {
   margin-top: var(--sp-3);
-  max-width: 38rem;
   color: var(--color-text-muted);
   font-size: var(--fs-md);
   line-height: 1.6;

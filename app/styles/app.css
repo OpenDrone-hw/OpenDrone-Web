@@ -6425,7 +6425,7 @@ a.what-chain-chip:hover {
 
 .firmware-support .chapter-body {
   margin: 0;
-  max-width: 52ch;
+  max-width: none;
 }
 
 .firmware-support-links {
@@ -7134,10 +7134,20 @@ a.what-chain-chip:hover {
   text-align: right;
 }
 
-/* A discount code lowered the line: its price before the code, struck. */
-.cart-sheet-was {
+/* The price before a discount, struck, in front of the new one (Price.tsx). */
+.price-was {
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.85em;
+  font-weight: 400;
+}
+.hero-build-total .price-was {
+  color: inherit;
+  opacity: 0.65;
+}
+/* In a list of parts the two prices stack, so the names keep their width. */
+:is(.hero-build-price, .build-bundle-price) .price-was {
+  display: block;
+  text-align: right;
 }
 
 .cart-register-row.is-discount dd {
@@ -8267,7 +8277,7 @@ a.what-chain-chip:hover {
      for labels and data on these pages, never body prose, so the column
      no longer needs mono's extra width. */
   width: var(--rail-width);
-  max-width: 640px;
+  max-width: 720px;
   margin: 0 auto;
   /* 1.25rem top below 1360 (restored to 4rem beside the sticky rail): the
      4rem only existed to align with the rail head and otherwise stacked
@@ -8333,7 +8343,7 @@ a.what-chain-chip:hover {
 
 .editorial-section p {
   margin: 0 0 0.7rem;
-  max-width: 68ch;
+  max-width: 76ch;
 }
 
 .editorial-section strong {
@@ -13601,7 +13611,6 @@ html.hero-header-in .homepage-layout .site-header {
   line-height: 1.5;
   color: var(--color-text-muted);
   margin: 0;
-  max-width: 60ch;
 }
 
 /* Product page: one quiet line closing the Specs chapter, outside the buy box. */

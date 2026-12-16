@@ -1357,7 +1357,7 @@
 .hero-build-detail:hover, .hero-build-inspect:hover { color: var(--color-gold-text); }
 .hero-build-part.is-excluded .hero-build-inspect, .hero-build-part.is-excluded .hero-build-price { opacity: 0.4; }
 .hero-build-buy { padding: 10px 12px 12px; border-top: 1px solid var(--color-border); }
-.hero-build-ship { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--color-text-muted); text-align: left; text-wrap: pretty; }
+.hero-build-ship { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--color-text-muted); text-align: left; }
 /* The note between the title and the list: the card's text inset, and the same gap to the first row as to the title. */
 .hero-build-guide > .hero-build-ship { margin: 0; padding: 0 16px 8px; }
 /* The stack card's title row has no 44 px info button to give it height. */
@@ -3048,7 +3048,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 /* Home hero (laptop): the wordmark and the build card sit on the content
    rail's edges, the same left and right edges as the sections below. */
 @media (min-width: 1024px) {
-  .homepage .hero-wordmark { left: calc((100% - var(--rail-width)) / 2); }
+  .homepage .hero-wordmark { --mark-left: max(var(--rail-gutter), (100vw - 1440px) / 2); }
   /* The GitHub mark follows the wordmark: its own rule still assumed the old 2.5rem start. */
   .homepage .hero-github { left: calc((100% - var(--rail-width)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem); }
   .homepage .hero-buy--guide { right: calc((100% - var(--rail-width)) / 2); }

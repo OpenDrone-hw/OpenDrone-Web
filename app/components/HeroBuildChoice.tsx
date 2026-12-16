@@ -12,6 +12,7 @@ import {Txt} from '~/components/Txt';
 import {useGeoShipLine} from '~/components/ShipChip';
 import {copyFill, copyText} from '~/lib/copy';
 import {useProductStatusResolver} from '~/lib/coming-soon';
+import {Price} from '~/components/Price';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
 import {BUILD_ROLES, buildModes, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
@@ -19,7 +20,7 @@ import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {shortCampaignDate} from '~/lib/preorder-campaign';
 import {SALES, salesDay} from '~/lib/sales-model';
-import {BUILD_DISCOUNT_OFF} from '~/lib/build-discount';
+import {BUILD_DISCOUNT_OFF, buildRowPrice} from '~/lib/build-discount';
 
 /**
  * One build block per drone size, with the two ways to order it:
@@ -88,7 +89,7 @@ export function HeroBuildChoice({
         ? say('build_ship_target', 'Ships by {date}', {date: shipBy})
         : null;
   const statusLine = shipLine && buildOff > 0
-    ? `${shipLine} · ${say('build_discount_included', '{percent}% build discount included', {percent: Math.round(BUILD_DISCOUNT_OFF * 100)})}`
+    ? `${shipLine} · ${say('build_discount_included', '{percent}% build discount', {percent: Math.round(BUILD_DISCOUNT_OFF * 100)})}`
     : shipLine;
 
   const options: Array<{mode: BuildMode; title: string}> = [
@@ -96,6 +97,7 @@ export function HeroBuildChoice({
     {mode: 'buy_now', title: say('choice_buy_now_short', 'Buy now')},
   ];
   const lineTotal = selection.total !== null ? Math.round((selection.total - buildOff) * 100 * qty) / 100 : null;
+  const fullTotal = selection.total !== null ? Math.round(selection.total * 100 * qty) / 100 : null;
 
   return (
     <section
@@ -193,7 +195,11 @@ export function HeroBuildChoice({
                 ) : part.price === null || !selection.showPrices ? (
                   ''
                 ) : (
-                  formatPrice((part.price * part.quantity).toFixed(2), part.currency)
+                  <Price
+                    was={part.price * part.quantity}
+                    now={buildRowPrice(part.role, part.price * part.quantity, included && buildOff > 0)}
+                    currency={part.currency}
+                  />
                 )}
               </span>
               <Link
@@ -248,7 +254,7 @@ export function HeroBuildChoice({
                 <ShoppingBag size={16} aria-hidden="true" />
                 {ordinary ? say('choice_add_in_stock', 'Add to cart') : say('choice_preorder_short', 'Pre-order')}
                 {lineTotal !== null && selection.currency ? (
-                  <span className="hero-build-total">{formatPrice(lineTotal.toFixed(2), selection.currency)}</span>
+                  <span className="hero-build-total"><Price was={fullTotal} now={lineTotal} currency={selection.currency} /></span>
                 ) : null}
               </AddToCartButton>
             )}

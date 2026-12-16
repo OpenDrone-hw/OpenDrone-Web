@@ -40,8 +40,9 @@
   margin-left: 0.35em
 }
 /* The table's footnote, right under it on the table's edge. */
-.specs-note {
+.chapter .specs-note {
   margin: var(--sp-3) 0 0;
+  max-width: none;
   font-size: var(--fs-sm, 0.875rem);
   color: var(--color-text-muted)
 }
@@ -1364,7 +1365,6 @@
 .firmware-freedom p,
 .firmware-support p {
   margin: 0;
-  max-width: 52ch;
   font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--color-text-muted)

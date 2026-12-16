@@ -67,5 +67,5 @@
   "community_test_title": "Help test",
   "community_test_body": "Report what you find on new firmware and early boards, and propose the next change in #proposals.",
   "choice_title": "build",
-  "build_discount_included": "{percent}% build discount included"
+  "build_discount_included": "{percent}% build discount"
 }

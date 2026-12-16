@@ -610,7 +610,7 @@ function DesktopHome({
                   ...(splashSettled
                     ? {}
                     : {
-                        transform: `translate(calc(50vw - 2.5rem - 50%), calc(-50vh + 2.5rem + 50%)) scale(${splashScale.toFixed(3)})`,
+                        transform: `translate(calc(50vw - var(--mark-left) - 50%), calc(-50vh + 2.5rem + 50%)) scale(${splashScale.toFixed(3)})`,
                         transition: 'none',
                       }),
                 }}
