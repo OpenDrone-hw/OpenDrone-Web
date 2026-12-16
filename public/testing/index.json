@@ -49,10 +49,11 @@
     },
     "esc-18-2026-08-21": {
       "date": "2026-08-21",
-      "setup": ["1 OpenESC-20x20, channel 4 driven alone", "Throttle ramp from 0 to full over 120 s, thermal limit disabled", "Fan cooling, fresh pack", "Reference: DC clamp meter on the battery lead"],
-      "chip": "OpenESC-20x20, channel 4, no thermal guard",
+      "setup": ["1 OpenESC-20x20, channel 4 driven alone", "EM4214 660Kv motor with a 13X12X3 propeller", "Throttle ramp from 0 to full over 120 s, thermal limit disabled", "Fan cooling, fresh pack", "Reference: DC clamp meter on the battery lead"],
+      "chip": "OpenESC-20x20 run to destruction, 13 inch propeller, no thermal guard",
       "table": [
         ["Unit", "OpenESC-20x20, channel 4 driven alone"],
+        ["Load", "EM4214 660Kv motor, 13X12X3 propeller"],
         ["Ramp", "Throttle 0 to full over 120 s, thermal limit disabled"],
         ["Cooling", "Fan, fresh pack"],
         ["Reference", "DC clamp meter on the battery lead"]
