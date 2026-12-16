@@ -339,6 +339,8 @@ async function esdBag(p, ctx) {
     const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
     return t * t * (3 - 2 * t);
   };
+  const STICKER = [50, 20];
+  let stickerTop = 2.3;
   const sheet = (content) => {
     const NX = 120;
     const NZ = 180;
@@ -376,6 +378,23 @@ async function esdBag(p, ctx) {
         uv.push(i / NX, 1 - j / NZ);
       }
     }
+    // A label sticks flat: the film under it is one plane at its highest point, eased out over 3 mm around it,
+    // and the label lies just on top, so no wrinkle or board bulge pokes through it.
+    if (p.sticker) {
+      const sx = STICKER[0] / 2, sz0 = h - BAG.bottom - 12 - STICKER[1] / 2, sz1 = sz0 + STICKER[1];
+      let top = 0;
+      for (let k = 0; k < pos.length; k += 3) {
+        const z = pos[k + 2] + h / 2;
+        if (Math.abs(pos[k]) <= sx && z >= sz0 && z <= sz1) top = Math.max(top, pos[k + 1]);
+      }
+      for (let k = 0; k < pos.length; k += 3) {
+        const z = pos[k + 2] + h / 2;
+        const d = Math.hypot(Math.max(0, Math.abs(pos[k]) - sx), Math.max(0, sz0 - z, z - sz1));
+        const t = 1 - smooth(0, 3, d);
+        pos[k + 1] = pos[k + 1] * (1 - t) + top * t;
+      }
+      stickerTop = top;
+    }
     for (let j = 0; j < NZ; j++) {
       for (let i = 0; i < NX; i++) {
         const q = j * (NX + 1) + i;
@@ -392,14 +411,21 @@ async function esdBag(p, ctx) {
   const backGeo = new THREE.BoxGeometry(w - 0.4, 0.08, h - 0.4).translate(0, 0.04, 0);
   const front = mesh(sheet(null), film);
   const out = wrap(mesh(backGeo, back), front);
-  if (p.sticker) {
-    const q = new THREE.PlaneGeometry(50, 20); q.rotateX(-Math.PI / 2); q.translate(0, 2.3, h / 2 - BAG.bottom - 12);
-    out.add(...wrap(mesh(q, tagged('image', {color: ctx.tex(`stk-${w}`, {url: p.sticker})}))).children);
-  }
-  // Board inside: rebuild the front over it; returns where the board goes.
+  let label = null;
+  const placeLabel = () => {
+    if (!p.sticker) return;
+    if (label) out.remove(label);
+    const q = new THREE.PlaneGeometry(...STICKER); q.rotateX(-Math.PI / 2);
+    q.translate(0, stickerTop + 0.06, h / 2 - BAG.bottom - 12);
+    label = wrap(mesh(q, tagged('image', {color: ctx.tex(`stk-${w}`, {url: p.sticker})}))).children[0];
+    out.add(label);
+  };
+  placeLabel();
+  // Board inside: rebuild the front over it, then the label on the new film; returns where the board goes.
   out.userData.bagFit = (bwMm, bdMm, bhMm) => {
     front.geometry.dispose();
     front.geometry = sheet([bwMm, bdMm, bhMm]);
+    placeLabel();
     return {y: 0.1 * MM, z: ((pz0 + pz1) / 2 - h / 2 - (p.sticker ? 10.5 : 0)) * MM};
   };
   return out;
