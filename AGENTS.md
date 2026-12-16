@@ -13,7 +13,7 @@ Validate: `npm run typecheck && npm run lint && npm test` (add `npm run build` w
 - Storefront gates in `wrangler.production.toml` (`PUBLIC_COMING_SOON`, `SHOPIFY_CHECKOUT_WRITE_ENABLED`) and `SUPPORT_EMAIL_NOTIFY_ENABLED` / `SUPPORT_MAIL_INTAKE_ENABLED` change only after Stan's yes (root AGENTS.md "Ask Stan first").
 - Prices, tax, shipping and inventory policy: Stan's yes first; `npm run us:prices --apply` writes to Shopify.
 - Box contents are owned by the InvenTree kit BOM; `inTheBox` in content/products is a copy and is checked against it before a publish.
-- Legal text in `app/content/legal/` is copied unchanged from `operations/documents/storefront-legal/` in one PR; never a legal draft or review PR here.
+- Legal text lives in `app/content/legal/`. Never put a legal draft or review PR here: publish only text Stan approved, in one PR.
 - Public appearance of opendrone.be does not change unless the task says so; use only real product photos and renders.
 - `public/testing/` and `public/lab-visit/` change only through `npm run sync:testing` and `npm run sync:lab-visit`.
 - No support email address on pages or chrome. The support mail client writes Gmail drafts only and never sends; other Worker mail goes out through Resend.
