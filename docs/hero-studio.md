@@ -176,7 +176,7 @@ Say you are adding the 5-inch.
 
 ### What will not work without code changes
 
-Be aware before you start. These are hardcoded in `HeroDroneScene.tsx`:
+These are hardcoded in `HeroDroneScene.tsx`:
 
 - **Props are found by occurrence name being all digits** (`occurrence_of_1`),
   which is Onshape's default part name. If the 5-inch props are named
@@ -188,11 +188,6 @@ Be aware before you start. These are hardcoded in `HeroDroneScene.tsx`:
   an asymmetric layout will be wrong.
 - **The teardown expects a part named exactly `Top`.** No match means the top
   plate never lifts, silently, while the caption still says it does.
-- **Board bounding boxes are padded on the wrong axes** (the code pads X and Y
-  as the board plane, but the scene is Y-up so the board normal is Y). It works
-  today only because `boardExclude` names every standoff and screw that the
-  wrong-axis over-grow would otherwise sweep in. Components taller than about
-  2.5 mm on a new board may not be claimed by it.
 - **`build-hero.mjs` culls anything beyond 0.25 m** from the origin. A 3-inch is
   ~0.14 m corner to corner; a 7-inch is ~0.30 m, so **real parts would be
   deleted**, logged only among hundreds of lines. Raise `FAR_RADIUS` before
@@ -211,31 +206,5 @@ it back, so the loop is tune, save, reload. Neither one hardcodes a value the
 other reads; each keeps a fallback copy of the file's contents only for the case
 where the fetch fails.
 
-Code is still duplicated: the teardown choreography, prop rigging, board merging
-and the four `select` shapes exist in both files. They agree today, but nothing
-enforces that. Changing one without the other will cause drift, and that
-duplication is the main maintenance limitation.
-
-## Current limitations
-
-- The choreography, prop rigging and group membership rules are code, not
-  config, so a new design with a different structure still needs edits.
-- The panel edits what a beat says and how it is presented, not the shape of the
-  timeline. Adding, deleting and reordering beats, and every `select` and
-  `choreo`, are file edits: a `select` has four valid shapes and a text box that
-  can produce a fifth is worse than no box.
-- Not exposed as controls, though carried through a save unchanged:
-  `spotlight.beamGain` (the panel's beam is a plain additive cone, not the
-  hero's shader, so the gain has nothing to act on), `scroll.minDwellS`, each
-  material's `id`/`label`/`match`, and `boards`/`boardExclude`/`videoModule`/
-  `notFrame`.
-- The studio and the site do not render materials identically: side by side at
-  the same beat, the site shows gold motor bells where the studio shows red.
-  Both apply the same profile table, so the divergence is in the renderer paths
-  rather than in the settings.
-- Failures are mostly `console.warn`, not visible. A beat that resolves to zero
-  nodes still runs, still spotlights nothing, and still shows its caption, which
-  reads as an animation bug rather than a config one.
-- `tidy()` does not undo three.js's character deletion.
-- `build-hero.mjs` still contains a dead non-`--all` code path that is the
-  default, and produces GLBs the studio cannot load.
+The teardown choreography, prop rigging, board merging and the four `select`
+shapes exist in both files: change both together.
