@@ -1,16 +1,16 @@
 # OpenDrone Web
 
 The storefront at [opendrone.be](https://opendrone.be): open-source FPV drone
-hardware designed and sold from Belgium. Flight controllers (OpenFC), 4-in-1
-ESCs (OpenESC), ExpressLRS receivers (OpenRX), carbon frames (OpenFrame) and
-the OpenStack bundle.
+hardware designed and sold from Belgium. What is for sale:
+[opendrone.be/products](https://opendrone.be/products).
 
 A React Router 7 app, built with the Cloudflare Vite plugin, running as a
 Cloudflare Worker. Shopify owns the catalog, prices, checkout, orders and
 newsletter consent; this repository owns the pages, the preorder campaign
 logic and the gates that open or close checkout. Support runs on tickets:
-the customer writes on the site, the team answers in Discord. Email is for
-sales only.
+the customer writes on the site, the team answers in Discord or the internal
+app. Customer mail gets a draft reply in Gmail that a person sends
+([docs/support.md](docs/support.md#mail)).
 
 Selling entity: Incutec BV. OpenDrone is the community project and product
 brand. This repository is MIT; the hardware repositories are CERN-OHL-S.
