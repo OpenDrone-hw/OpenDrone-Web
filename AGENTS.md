@@ -2,8 +2,6 @@
 
 The OpenDrone storefront (opendrone.be), a public repository.
 
-Incutec team agents: read `~/Incutec/AGENTS.md` (or `$INCUTEC_WORKSPACE/AGENTS.md`) first.
-
 Validate: `npm run typecheck && npm run lint && npm test` (add `npm run build` when routes, server entry or Vite config change)
 
 ## Boundaries
