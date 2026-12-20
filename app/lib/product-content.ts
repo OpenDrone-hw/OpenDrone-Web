@@ -578,8 +578,6 @@ export const PLUG_PIN_KINDS: readonly PlugPinKind[] = ['power', 'ground', 'signa
  *   GND_2 the small signal-row ground. Not the +BATT rail, not the CSA+ lug.
  * - 30x30 MOSFETs sit 10 on the front and 14 on the back. All 24 are listed;
  *   the viewer shows each side's subset on its own face.
- * - The 30x30 hides `Dimensions` (null) until a verified outline value is
- *   available from its repo.
  * - Specs come from the OpenESC repos (KiCad files + production BOMs). Field
  *   order follows FPV retail convention: firmware,
  *   current, input, protocol, silicon, sensing, connector, physical. Weight
@@ -600,9 +598,7 @@ export const PLUG_PIN_KINDS: readonly PlugPinKind[] = ['power', 'ground', 'signa
  * - The 20x20 (Mini) is its own repo and its own refdes layout: RP2354A
  *   QFN-60, no op-amp in the OSD front end.
  * - Specs come from the OpenFC-Lite / OpenFC-Lite-Mini repos (KiCad files and
- *   production BOMs). The shipping IMU is BMI270. The LGA-14 footprint also takes the LSM6DSV16X the
- *   rev2 build used, which is why the KiCad value, and so the teardown
- *   viewer, still reads LSM6DSV16X on the 30x30.
+ *   production BOMs). The IMU is BMI270.
  * - The stack BXGY discounts the added ESC, not this FC and not the pair.
  * - Downloads mirror the latest GitHub release assets (scripts/sync-downloads.mjs).
  *

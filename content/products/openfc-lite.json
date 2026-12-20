@@ -241,33 +241,33 @@
     {
       "kind": "schematic",
       "label": "Schematic (PDF) · 30×30",
-      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.3/OpenFC-Lite-rev3.3-schematic.pdf",
-      "note": "OpenFC-Lite rev3.3",
-      "size": "576 KB",
+      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.4/OpenFC-Lite-rev3.4-schematic.pdf",
+      "note": "OpenFC-Lite rev3.4",
+      "size": "432 KB",
       "synced": true
     },
     {
       "kind": "step",
       "label": "STEP model · 30×30",
-      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.3/OpenFC-Lite-rev3.3.step",
-      "note": "OpenFC-Lite rev3.3",
-      "size": "26.7 MB",
+      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.4/OpenFC-Lite-rev3.4.step",
+      "note": "OpenFC-Lite rev3.4",
+      "size": "9.6 MB",
       "synced": true
     },
     {
       "kind": "schematic",
       "label": "Schematic (PDF) · 20×20",
-      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.3/OpenFC-Lite-Mini-rev3.3-schematic.pdf",
-      "note": "OpenFC-Lite-Mini rev3.3",
-      "size": "512 KB",
+      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.4/OpenFC-Lite-Mini-rev3.4-schematic.pdf",
+      "note": "OpenFC-Lite-Mini rev3.4",
+      "size": "399 KB",
       "synced": true
     },
     {
       "kind": "step",
       "label": "STEP model · 20×20",
-      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.3/OpenFC-Lite-Mini-rev3.3.step",
-      "note": "OpenFC-Lite-Mini rev3.3",
-      "size": "5.7 MB",
+      "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.4/OpenFC-Lite-Mini-rev3.4.step",
+      "note": "OpenFC-Lite-Mini rev3.4",
+      "size": "8.3 MB",
       "synced": true
     }
   ],
@@ -678,9 +678,9 @@
               "title": "Ground"
             },
             {
-              "label": "RX1",
+              "label": "SBUS",
               "kind": "signal",
-              "title": "UART1 RX"
+              "title": "DJI SBUS, to UART1 RX only through solder jumper JP1 (open as shipped)"
             }
           ]
         },
@@ -868,7 +868,7 @@
   "specsExtra": [
     [
       "Connectors",
-      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, peripheral 6-pin"
+      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, GPS 4-pin"
     ],
     [
       "Weight",
@@ -955,9 +955,9 @@
           "title": "Ground"
         },
         {
-          "label": "RX1",
+          "label": "SBUS",
           "kind": "signal",
-          "title": "UART1 RX"
+          "title": "DJI SBUS, to UART1 RX only through solder jumper JP1 (open as shipped)"
         }
       ]
     },
@@ -966,9 +966,9 @@
       "kind": "jst-sh",
       "pins": [
         {
-          "label": "5V",
+          "label": "4.5V",
           "kind": "power",
-          "title": "5V"
+          "title": "4.5V, also powered from USB"
         },
         {
           "label": "GND",
@@ -988,13 +988,13 @@
       ]
     },
     {
-      "name": "Peripheral plug",
+      "name": "GPS plug",
       "kind": "jst-sh",
       "pins": [
         {
           "label": "4.5V",
           "kind": "power",
-          "title": "4.5V"
+          "title": "4.5V, also powered from USB"
         },
         {
           "label": "GND",
@@ -1004,22 +1004,12 @@
         {
           "label": "RX",
           "kind": "signal",
-          "title": "PIO UART1 RX"
+          "title": "PIO UART1 RX (shared with ESC telemetry)"
         },
         {
           "label": "TX",
           "kind": "signal",
           "title": "PIO UART1 TX"
-        },
-        {
-          "label": "SDA",
-          "kind": "signal",
-          "title": "I2C SDA"
-        },
-        {
-          "label": "SCL",
-          "kind": "signal",
-          "title": "I2C SCL"
         }
       ]
     },

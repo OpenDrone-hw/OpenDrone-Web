@@ -3,4 +3,4 @@
 // under public/boards (sources and derived rasters/thumbnails). BoardArt
 // appends it as ?v= to bust Oxygen's 1-year immutable asset cache when board
 // art is regenerated in place.
-export const BOARD_ART_VERSION = '70c8a1ff2d0d';
+export const BOARD_ART_VERSION = '0384772b562d';
