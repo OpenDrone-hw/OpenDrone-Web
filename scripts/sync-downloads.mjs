@@ -27,6 +27,11 @@
  *
  * A variant with `"downloads": false` in the config (not sold) is skipped.
  *
+ * A variant whose `sku` is in content/revisions.json (the batch to revision
+ * map, generated from the stock registry) mirrors the release of every
+ * revision a batch is built from, newest first, each entry carrying its
+ * `revision`; any other variant mirrors its latest release.
+ *
  * Only entries this script wrote (marked `"synced": true`) are replaced; a
  * hand-written download entry survives every run.
  */
@@ -51,6 +56,17 @@ if (!mode) {
 }
 
 const cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
+const REVISIONS = JSON.parse(fs.readFileSync(path.join(WEB_ROOT, 'content', 'revisions.json'), 'utf8')).skus;
+
+/** Newest first: rev3.4 before rev3.3. */
+function byRevisionDesc(a, b) {
+  const pa = a.replace(/^rev/, '').split('.').map(Number);
+  const pb = b.replace(/^rev/, '').split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pb[i] ?? 0) - (pa[i] ?? 0);
+  }
+  return 0;
+}
 
 function kindOf(name) {
   const n = name.toLowerCase();
@@ -74,10 +90,10 @@ function humanSize(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function latestRelease(repo) {
+function release(repo, tag) {
   const out = execFileSync(
     'gh',
-    ['release', 'view', '-R', `${ORG}/${repo}`, '--json', 'tagName,assets,url'],
+    ['release', 'view', ...(tag ? [tag] : []), '-R', `${ORG}/${repo}`, '--json', 'tagName,assets,url'],
     {encoding: 'utf8'},
   );
   return JSON.parse(out);
@@ -91,11 +107,13 @@ for (const product of cfg.products) {
   const skipped = [];
   for (const v of product.variants) {
     if (v.downloads === false) continue;
+    const tags = v.sku && REVISIONS[v.sku] ? [...new Set(Object.values(REVISIONS[v.sku]))].sort(byRevisionDesc) : [null];
+    for (const tag of tags) {
     let rel;
     try {
-      rel = latestRelease(v.repo);
+      rel = release(v.repo, tag);
     } catch {
-      console.warn(`${v.repo}: no release, skipped`);
+      console.warn(`${v.repo}: no release ${tag ?? ''}, skipped`);
       continue;
     }
     for (const a of rel.assets) {
@@ -109,9 +127,11 @@ for (const product of cfg.products) {
         label: `${LABEL[kind]} · ${v.tier}`,
         href: a.url,
         note: `${v.repo} ${rel.tagName}`,
+        ...(tag ? {revision: rel.tagName} : {}),
         size: humanSize(a.size),
         synced: true,
       });
+    }
     }
   }
   const kept = (data.downloads ?? []).filter((d) => !d.synced);

@@ -38,6 +38,8 @@ import {
 } from '~/lib/catalog';
 import {AddonRow} from '~/components/OfferChoice';
 import {BuyStatus} from '~/components/BuyStatus';
+import {boardRevision} from '~/lib/board-revision';
+import revisionsJson from '../../content/revisions.json';
 import {buyState, buyStateWords} from '~/lib/buy-state';
 import {BUILD_DISCOUNT_OFF} from '~/lib/build-discount';
 import {buyUrl, commerceHandoff} from '~/lib/shop-links';
@@ -402,9 +404,12 @@ function loadDeferredData({context, params}: Route.LoaderArgs) {
   return {recommendations, contributors};
 }
 
-/** The selected design's files, under the open-source cards. */
+/** The selected design's files, under the open-source cards. When the
+ *  in-stock and pre-order batches are different revisions, each file names
+ *  its revision. */
 function DownloadLinks({downloads}: {downloads: DownloadAsset[]}) {
   if (downloads.length === 0) return null;
+  const revisions = new Set(downloads.map((d) => d.revision).filter(Boolean));
   return (
     <ul className="download-links">
       {downloads.map((d) => (
@@ -412,6 +417,7 @@ function DownloadLinks({downloads}: {downloads: DownloadAsset[]}) {
           <a href={d.href} target="_blank" rel="noopener noreferrer">
             <Download size={16} aria-hidden="true" />
             {copyText(`product-chrome.download_${d.kind}`) ?? d.label}
+            {revisions.size > 1 && d.revision ? <span className="download-rev">{d.revision}</span> : null}
             {d.size ? <span className="download-size">{d.size}</span> : null}
           </a>
         </li>
@@ -1928,6 +1934,10 @@ function ProductPage() {
   });
   const stateWords = buyStateWords(state, notDirectNote);
   const later = state.kind === 'later';
+  // Batch 1 stock and the batch 2 pre-order are different board revisions of one SKU.
+  const statusRevision = later || isBundle
+    ? null
+    : boardRevision(preorders, revisionsJson, pickedVariant?.sku, state.kind === 'order' ? 'stock' : 'preorder');
   // A version that is not for sale shows no price; a sold-out one keeps it.
   const priceShown = !later || state.reason === 'sold_out' || state.reason === 'not_direct';
   const notify = later
@@ -2013,7 +2023,7 @@ function ProductPage() {
         </div>
       ) : null}
       {/* A version not for sale keeps its own note ("Expected in spring", a restock date). */}
-      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? shipPromise : stateWords.detail} />
+      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? shipPromise : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', 'Board {revision}', {revision: statusRevision}) : null} />
       {status === 'idea' ? (
         <Txt id="product-chrome.buy_idea_pitch" as="p" className="buybox-note" />
       ) : null}

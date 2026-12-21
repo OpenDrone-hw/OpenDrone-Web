@@ -1,5 +1,5 @@
 {
-  "$comment": "Repo -> product spec mapping for scripts/import-specs.mjs and scripts/sync-downloads.mjs. The board repo READMEs are the canonical spec source; this file says which repo feeds which variant of which product JSON. The FIRST variant listed for a product is the base: its README table becomes the shared `specs` array, the other variants become per-tier overrides. `root` is the container holding the board checkouts; OPENDRONE_HARDWARE overrides it so the mirror can be regenerated from any machine. `siteOverrides` replace one README spec value (`from`, after typography) with `value` in every variant that carries it, for a hardware figure the storefront must not publish; each entry names its reason in `source`, and the importer fails when an override matches no row. `\"downloads\": false` keeps a variant that is not sold out of the Downloads chapter.",
+  "$comment": "Repo -> product spec mapping for scripts/import-specs.mjs and scripts/sync-downloads.mjs. The board repo READMEs are the canonical spec source; this file says which repo feeds which variant of which product JSON. The FIRST variant listed for a product is the base: its README table becomes the shared `specs` array, the other variants become per-tier overrides. `root` is the container holding the board checkouts; OPENDRONE_HARDWARE overrides it so the mirror can be regenerated from any machine. `siteOverrides` replace one README spec value (`from`, after typography) with `value` in every variant that carries it, for a hardware figure the storefront must not publish; each entry names its reason in `source`, and the importer fails when an override matches no row. `\"downloads\": false` keeps a variant that is not sold out of the Downloads chapter. `sku` names the Shopify SKU of a variant: scripts/sync-downloads.mjs mirrors the release of every revision content/revisions.json gives it.",
   "root": "../hardware",
   "products": [
     {
@@ -7,11 +7,13 @@
       "variants": [
         {
           "tier": "20×20",
-          "repo": "OpenESC-20x20"
+          "repo": "OpenESC-20x20",
+          "sku": "OPENESC-2020"
         },
         {
           "tier": "30×30",
-          "repo": "OpenESC-30x30"
+          "repo": "OpenESC-30x30",
+          "sku": "OPENESC-3030"
         }
       ]
     },
@@ -20,11 +22,13 @@
       "variants": [
         {
           "tier": "30×30",
-          "repo": "OpenFC-Lite"
+          "repo": "OpenFC-Lite",
+          "sku": "OPENFC-LITE-3030"
         },
         {
           "tier": "20×20",
-          "repo": "OpenFC-Lite-Mini"
+          "repo": "OpenFC-Lite-Mini",
+          "sku": "OPENFC-LITE-2020"
         }
       ]
     },
@@ -38,11 +42,13 @@
         },
         {
           "tier": "Lite-UFL",
-          "repo": "OpenRX-Lite-UFL"
+          "repo": "OpenRX-Lite-UFL",
+          "sku": "OPENRX-LITE-UFL"
         },
         {
           "tier": "Mono",
-          "repo": "OpenRX-Mono"
+          "repo": "OpenRX-Mono",
+          "sku": "OPENRX-MONO"
         },
         {
           "tier": "Gemini",

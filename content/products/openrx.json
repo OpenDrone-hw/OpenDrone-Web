@@ -135,6 +135,7 @@
       "label": "Schematic (PDF) · Lite-UFL",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.4/OpenRX-Lite-UFL-rev2.4-schematic.pdf",
       "note": "OpenRX-Lite-UFL rev2.4",
+      "revision": "rev2.4",
       "size": "137 KB",
       "synced": true
     },
@@ -143,6 +144,7 @@
       "label": "STEP model · Lite-UFL",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.4/OpenRX-Lite-UFL-rev2.4.step",
       "note": "OpenRX-Lite-UFL rev2.4",
+      "revision": "rev2.4",
       "size": "3.0 MB",
       "synced": true
     },
@@ -151,6 +153,7 @@
       "label": "Schematic (PDF) · Mono",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.3/OpenRX-Mono-rev2.3-schematic.pdf",
       "note": "OpenRX-Mono rev2.3",
+      "revision": "rev2.3",
       "size": "143 KB",
       "synced": true
     },
@@ -159,6 +162,7 @@
       "label": "STEP model · Mono",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.3/OpenRX-Mono-rev2.3.step",
       "note": "OpenRX-Mono rev2.3",
+      "revision": "rev2.3",
       "size": "4.5 MB",
       "synced": true
     }

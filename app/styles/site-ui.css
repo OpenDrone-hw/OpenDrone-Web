@@ -2454,6 +2454,15 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .buybox-status.is-order .buybox-status-label { color: var(--color-stock); }
 .buybox-status.is-later .buybox-status-label { color: var(--color-text-muted); }
 .buybox-status-detail { color: var(--color-text-muted); }
+.buybox-status-rev {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0 0.45rem;
+  line-height: 1.25rem;
+}
 .buybox-note {
   margin: 0;
   font-size: var(--fs-sm);
@@ -2623,6 +2632,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 
 /* The pinned bar: chips, price and the one primary button; for a version
    that cannot be ordered, its status in the button's place. */
+.buy-rail.is-pinned .buybox-status-rev { display: none; }
 .buy-rail.is-pinned .buybox-status,
 .buy-rail.is-pinned .buybox-note,
 .buy-rail.is-pinned .offer-addon,
