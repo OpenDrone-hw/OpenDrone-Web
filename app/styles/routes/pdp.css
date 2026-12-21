@@ -89,6 +89,11 @@
 .download-links svg {
   color: var(--color-gold-text)
 }
+.download-rev {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--color-text-muted)
+}
 .download-size {
   color: var(--color-text-muted);
   font-size: 0.85rem;

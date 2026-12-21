@@ -167,6 +167,9 @@ export type DownloadAsset = {
   label: string;
   href: string;
   note?: string;
+  /** The board revision of the release (`rev3.3`), set by scripts/sync-downloads.mjs
+   *  when a SKU's batches are built from more than one revision. */
+  revision?: string;
   size?: string;
 };
 
