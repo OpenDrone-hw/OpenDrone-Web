@@ -56,6 +56,8 @@
     "e2e:batch-model": "node scripts/e2e-batch-model.mjs",
     "goals:update": "node scripts/update-goals.mjs",
     "sync:specs": "node scripts/import-specs.mjs --write",
+    "sync:esc-thermal": "node scripts/sync-esc-thermal.mjs",
+    "sync:esc-thermal:check": "node scripts/sync-esc-thermal.mjs --check",
     "sync:testing": "node scripts/sync-testing.mjs --write",
     "sync:testing:check": "node scripts/sync-testing.mjs --check",
     "sync:downloads": "node scripts/sync-downloads.mjs --check",
