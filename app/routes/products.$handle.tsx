@@ -505,6 +505,7 @@ function ClientFrameViewer(props: FrameViewerProps) {
  */
 function ClientEscThermal(props: EscThermalProps) {
   const [Section, setSection] = useState<React.ComponentType<EscThermalProps> | null>(null);
+  const [failed, setFailed] = useState(false);
   const probe = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -528,16 +529,21 @@ function ClientEscThermal(props: EscThermalProps) {
   useEffect(() => {
     if (!near) return;
     let alive = true;
-    void import('~/components/EscThermal').then((m) => {
-      if (alive) setSection(() => m.EscThermal);
-    });
+    import('~/components/EscThermal')
+      .then((m) => {
+        if (alive) setSection(() => m.EscThermal);
+      })
+      .catch((error: unknown) => {
+        console.warn('[EscThermal] section failed to load', error);
+        if (alive) setFailed(true);
+      });
     return () => {
       alive = false;
     };
   }, [near]);
   if (Section) return <Section {...props} />;
   return (
-    <div ref={probe} className="esc-thermal esc-thermal--pending" aria-busy="true">
+    <div ref={probe} className={`esc-thermal${failed ? ' esc-thermal--failed' : ' esc-thermal--pending'}`} aria-busy={!failed}>
       <div className="esc-thermal-view">
         <div className="esc-thermal-stage">
           <div className="esc-thermal-flat">
@@ -545,7 +551,9 @@ function ClientEscThermal(props: EscThermalProps) {
           </div>
         </div>
       </div>
-      <div className="esc-thermal-panel" />
+      <div className="esc-thermal-panel">
+        {failed ? <p className="esc-thermal-note">The estimate could not load. Reload the page to try again.</p> : null}
+      </div>
     </div>
   );
 }

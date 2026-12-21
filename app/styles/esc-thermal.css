@@ -196,7 +196,12 @@
 }
 .esc-thermal-chips .variant-tier-name {
   font-size: var(--fs-xs);
-  white-space: nowrap;
+}
+/* Cooling names are long: a narrow phone stacks them. */
+@media (max-width: 419px) {
+  .esc-thermal-choice + .esc-thermal-choice .esc-thermal-chips {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .esc-thermal-readout {

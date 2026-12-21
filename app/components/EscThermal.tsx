@@ -412,7 +412,10 @@ function ThermalStage({table, heat, images, airspeed}: {
       if (!frame.current) frame.current = requestAnimationFrame(tick);
     };
     kick.current();
-    return () => cancelAnimationFrame(frame.current);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    };
   }, []);
   useEffect(() => kick.current(), [heat, side, table, moving, view]);
 
@@ -429,59 +432,82 @@ function ThermalStage({table, heat, images, airspeed}: {
   }, []);
 
   // 3D: on screen, then idle, then WebGL 2 on a connection that allows it.
+  // Leaving the screen cancels a pending idle call, and a model (the first,
+  // or another board's after a Model switch) only loads while on screen.
   const [wants3d, setWants3d] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
   useEffect(() => {
     const el = stage.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    let idle = 0;
+    let idle: number | null = null;
+    const cancel = () => {
+      if (idle === null) return;
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+      idle = null;
+    };
     const io = new IntersectionObserver(([e]) => {
       live.current.visible = e.isIntersecting;
-      if (e.isIntersecting) kick.current();
-      if (e.isIntersecting && !idle) {
-        const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
-        idle = ric(() => setWants3d(true)) as number;
+      setOnScreen(e.isIntersecting);
+      if (!e.isIntersecting) {
+        cancel();
+        return;
+      }
+      kick.current();
+      if (idle === null) {
+        const done = () => {
+          idle = null;
+          if (live.current.visible) setWants3d(true);
+        };
+        idle = window.requestIdleCallback ? window.requestIdleCallback(done, {timeout: 2000}) : window.setTimeout(done, 200);
       }
     }, {threshold: 0.25});
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      cancel();
+      io.disconnect();
+    };
   }, []);
+  const [shownModel, setShownModel] = useState<string | null>(null);
   useEffect(() => {
-    if (!wants3d) return;
+    if (!wants3d || !onScreen || shownModel === table.board) return;
     const conn = (navigator as Navigator & {connection?: NetworkInformation}).connection;
     if (!connectionAllows3d(conn) || !model.current?.getContext('webgl2')) return;
     let alive = true;
+    const t = table;
     void (async () => {
       try {
         if (!scene.current) {
           const {createThermalScene} = await import('~/lib/esc-thermal-scene');
-          if (!alive || !model.current || !stamp.current) return;
+          if (!alive || !model.current || !stamp.current || scene.current) return;
           scene.current = createThermalScene(model.current, stamp.current);
         }
-        const t = table;
         const board = await scene.current.load(t, `/models/esc-thermal/${t.board}.glb?v=${MODEL_VERSION}`, glowDiameter(t));
-        if (!alive || live.current.table !== t) return;
+        if (!alive || live.current.table !== t || !scene.current) return;
         scene.current.show(board, t);
         scene.current.orient(live.current.side);
         const el = stage.current!;
         scene.current.resize(el.clientWidth, el.clientHeight, Math.min(window.devicePixelRatio || 1, 2));
         scene.current.setHeat(rgbCss(heatRgb(live.current.shown)), 0.74 + live.current.shown * 0.26);
+        setShownModel(t.board);
         setView('3d');
         kick.current();
       } catch (error) {
-        // The board art and its glow stay; the estimate does not need 3D.
+        // The board art and its glow stay; the estimate does not need 3D. A
+        // superseded request changes nothing.
+        if (!alive || live.current.table !== t) return;
         console.warn('[EscThermal] 3D board unavailable', error);
-        scene.current = null;
         setView('2d');
       }
     })();
     return () => {
       alive = false;
     };
-  }, [wants3d, table]);
+  }, [wants3d, onScreen, table, shownModel]);
   // A table change shows its art until its model is ready.
   useEffect(() => {
-    if (!scene.current) return;
     setView('2d');
+    setShownModel(null);
   }, [table]);
   useEffect(() => () => scene.current?.dispose(), []);
   useEffect(() => {
@@ -532,7 +558,8 @@ function ThermalStage({table, heat, images, airspeed}: {
         e.preventDefault();
       }}
       onPointerDown={(e) => {
-        if (!in3d || !e.isPrimary || e.button !== 0) return;
+        // The view's own buttons keep their clicks.
+        if (!in3d || !e.isPrimary || e.button !== 0 || (e.target as Element).closest('button')) return;
         live.current.drag = e.nativeEvent;
         e.currentTarget.setPointerCapture(e.pointerId);
       }}

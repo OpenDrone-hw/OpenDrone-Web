@@ -1698,8 +1698,23 @@ a.product-buy-vat-link:focus-visible {
 .esc-thermal-flat[data-side="B"] {
   transform: scaleX(-1)
 }
+/* Reserve what the loaded section measures (scale under the board, then
+   the panel), so nothing below moves when it arrives. */
+.esc-thermal--pending .esc-thermal-view {
+  padding-bottom: 28px
+}
 .esc-thermal--pending .esc-thermal-panel {
-  min-height: 30rem
+  min-height: 580px
+}
+@media (max-width: 879px) {
+  .esc-thermal--pending .esc-thermal-panel {
+    min-height: 516px
+  }
+}
+@media (max-width: 419px) {
+  .esc-thermal--pending .esc-thermal-panel {
+    min-height: 636px
+  }
 }
 .esc-thermal-note {
   margin: var(--sp-4) 0 0;

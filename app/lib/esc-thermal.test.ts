@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {existsSync, readFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {
   FILES,
   MANIFEST,
@@ -32,7 +33,7 @@ import {
 // next to this one (or at OPENDRONE_TOOLS) they must equal a fresh sync from
 // the recorded commit.
 
-const WEB = new URL('../..', import.meta.url).pathname;
+const WEB = fileURLToPath(new URL('../..', import.meta.url));
 const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8')) as {
   repository: string;
   commit: string;

@@ -26,6 +26,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {join, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 
 export const REPOSITORY = 'OpenDrone-hw/OpenDrone-Tools';
 const WEB = resolve(import.meta.dirname, '..');
@@ -96,4 +97,4 @@ function main() {
   console.log(`${stale.length} of ${expected.size} files changed, ${REPOSITORY}@${commit.slice(0, 12)}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
