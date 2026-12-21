@@ -133,33 +133,33 @@
     {
       "kind": "schematic",
       "label": "Schematic (PDF) · Lite-UFL",
-      "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.1/OpenRX-Lite-UFL-rev2.1-schematic.pdf",
-      "note": "OpenRX-Lite-UFL rev2.1",
-      "size": "176 KB",
+      "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.4/OpenRX-Lite-UFL-rev2.4-schematic.pdf",
+      "note": "OpenRX-Lite-UFL rev2.4",
+      "size": "137 KB",
       "synced": true
     },
     {
       "kind": "step",
       "label": "STEP model · Lite-UFL",
-      "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.1/OpenRX-Lite-UFL-rev2.1.step",
-      "note": "OpenRX-Lite-UFL rev2.1",
-      "size": "11.6 MB",
+      "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.4/OpenRX-Lite-UFL-rev2.4.step",
+      "note": "OpenRX-Lite-UFL rev2.4",
+      "size": "3.0 MB",
       "synced": true
     },
     {
       "kind": "schematic",
       "label": "Schematic (PDF) · Mono",
-      "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.1/OpenRX-Mono-rev2.1-schematic.pdf",
-      "note": "OpenRX-Mono rev2.1",
-      "size": "210 KB",
+      "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.3/OpenRX-Mono-rev2.3-schematic.pdf",
+      "note": "OpenRX-Mono rev2.3",
+      "size": "143 KB",
       "synced": true
     },
     {
       "kind": "step",
       "label": "STEP model · Mono",
-      "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.1/OpenRX-Mono-rev2.1.step",
-      "note": "OpenRX-Mono rev2.1",
-      "size": "16.7 MB",
+      "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.3/OpenRX-Mono-rev2.3.step",
+      "note": "OpenRX-Mono rev2.3",
+      "size": "4.5 MB",
       "synced": true
     }
   ],
@@ -234,13 +234,21 @@
         ],
         [
           "Dimensions",
-          "10.0 × 11.5 mm"
+          "10.6 × 11.8 mm"
         ]
       ],
       "specs": [
         [
           "Antenna",
-          "U.FL"
+          "U.FL (ELRS), ceramic (Wi-Fi)"
+        ],
+        [
+          "Telemetry power",
+          "13 dBm SX1281 setting (no PA), 5 dBm in EU firmware"
+        ],
+        [
+          "Dimensions",
+          "10.6 × 11.8 mm"
         ]
       ],
       "specsExtra": [
@@ -411,7 +419,7 @@
         ],
         [
           "Dimensions",
-          "10.0 × 17.3 mm"
+          "10.6 × 17.6 mm"
         ]
       ],
       "specs": [
@@ -425,7 +433,7 @@
         ],
         [
           "Antenna",
-          "U.FL"
+          "U.FL (ELRS), ceramic (Wi-Fi)"
         ],
         [
           "Telemetry power",
@@ -433,7 +441,7 @@
         ],
         [
           "Dimensions",
-          "10.0 × 17.3 mm"
+          "10.6 × 17.6 mm"
         ]
       ],
       "inTheBox": [

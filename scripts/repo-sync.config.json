@@ -62,6 +62,13 @@
     },
     {
       "handle": "openrx",
+      "key": "Telemetry power",
+      "from": "Up to 22 dBm LR1121 sub-GHz setting, fixed per band in EU firmware",
+      "value": "Fixed per band in EU firmware",
+      "source": "Same rule as the Gemini row: the storefront does not publish a transmit setting above the EU firmware cap. The README value names the LR1121 sub-GHz setting; the EU firmware build fixes the power per band."
+    },
+    {
+      "handle": "openrx",
       "key": "Flashing",
       "from": "Betaflight passthrough or Wi-Fi",
       "value": "Betaflight passthrough or UART",
