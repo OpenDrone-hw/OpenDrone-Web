@@ -61,7 +61,31 @@ export type Estimate = {
   beyond: boolean;
   /** 0 at ambient, 1 at the junction limit: the glow and the scale marker. */
   heat: number;
+  /** The same scale for the board itself. */
+  boardHeat: number;
 };
+
+/** Steady temperatures this close to the limit are called "at the limit": the
+ *  uncalibrated model cannot tell 148 from 152 °C, and the seconds to reach
+ *  the limit swing from forever to half a minute inside this band. */
+export const LIMIT_BAND_C = 5;
+
+export type Verdict = {kicker: string; answer: string; tone: 'holds' | 'edge' | 'limited'};
+
+/** Seconds as this model can honestly state them: to 5 s, from a minute to 10 s. */
+export function roundSeconds(s: number): number {
+  const step = s < 60 ? 5 : 10;
+  return Math.max(5, Math.round(s / step) * step);
+}
+
+/** The section's answer in words. */
+export function verdict(est: Estimate, limit: number): Verdict {
+  if (!est.beyond && Math.abs(est.junction - limit) <= LIMIT_BAND_C) {
+    return {kicker: `Settles near ${limit} °C`, answer: 'At the limit', tone: 'edge'};
+  }
+  if (est.seconds === null) return {kicker: 'Holds', answer: 'Continuous', tone: 'holds'};
+  return {kicker: `Reaches ${limit} °C in`, answer: `about ${roundSeconds(est.seconds)} s`, tone: 'limited'};
+}
 
 export function findCase(table: ThermalTable, cells: number, cooling: string): ThermalCase | null {
   return table.cases.find((c) => c.cells === cells && c.cooling === cooling) ?? null;
@@ -73,13 +97,14 @@ export function estimate(table: ThermalTable, row: ThermalCase, amps: number): E
   const {ambient_c: ambient, tj_max_c: limit} = table.fixed;
   const beyond = row.beyond_model[i];
   const junction = row.steady_junction_c[i];
-  const shown = beyond ? limit : junction;
+  const scale = (t: number) => Math.min(1, Math.max(0, ((beyond ? limit : t) - ambient) / (limit - ambient)));
   return {
     seconds: row.seconds_to_limit[i],
     junction,
     board: row.steady_board_c[i],
     beyond,
-    heat: Math.min(1, Math.max(0, (shown - ambient) / (limit - ambient))),
+    heat: scale(junction),
+    boardHeat: scale(row.steady_board_c[i]),
   };
 }
 

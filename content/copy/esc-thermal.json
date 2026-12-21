@@ -2,5 +2,5 @@
   "$route": "/products/openesc",
   "$title": "OpenESC thermal estimate",
   "chapter_title": "How hot does it get?",
-  "honesty": "Estimate from an open thermal model, not yet calibrated on our bench."
+  "honesty": "Estimate from our thermal model, not yet checked against bench measurements."
 }

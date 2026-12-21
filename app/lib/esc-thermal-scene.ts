@@ -13,6 +13,9 @@ import type {
 import {ModelLoader} from '~/lib/model-loader';
 import type {ThermalTable} from '~/lib/esc-thermal';
 
+/** Emissive strength of a board at the junction limit. */
+const BOARD_GLOW = 0.3;
+
 export type ThermalScene = ReturnType<typeof createThermalScene>;
 
 const FILTERS: Record<
@@ -91,7 +94,13 @@ function embeddedImages(parser: GLTFParser): GLTFLoaderPlugin {
     },
   };
 }
-type Board = {assembly: THREE.Group; material: THREE.MeshStandardMaterial};
+type Board = {
+  assembly: THREE.Group;
+  /** The MOSFET bodies' material. */
+  material: THREE.MeshStandardMaterial;
+  /** Every other material: the board and the parts at its temperature. */
+  rest: THREE.MeshStandardMaterial[];
+};
 
 export function createThermalScene(
   canvas: HTMLCanvasElement,
@@ -151,6 +160,7 @@ export function createThermalScene(
   const yAxis = new THREE.Vector3(0, 1, 0);
   let span = 45;
   let body: THREE.MeshStandardMaterial | null = null;
+  let rest: THREE.MeshStandardMaterial[] = [];
 
   async function build(
     table: ThermalTable,
@@ -164,12 +174,16 @@ export function createThermalScene(
     model.updateMatrixWorld(true);
     let surface = 0;
     let material: THREE.MeshStandardMaterial | null = null;
+    const others = new Set<THREE.MeshStandardMaterial>();
     model.traverse((part) => {
       if (!(part instanceof THREE.Mesh)) return;
       const name = (part.material as THREE.Material).name;
       part.castShadow = name === 'Component' || name === 'MOSFET';
       part.receiveShadow = true;
-      if (name !== 'MOSFET') return;
+      if (name !== 'MOSFET') {
+        others.add(part.material as THREE.MeshStandardMaterial);
+        return;
+      }
       material = part.material as THREE.MeshStandardMaterial;
       part.geometry.computeBoundingBox();
       surface = part.geometry
@@ -199,7 +213,7 @@ export function createThermalScene(
     const assembly = new THREE.Group();
     assembly.rotation.x = Math.PI / 2;
     assembly.add(model, decals);
-    return {assembly, material};
+    return {assembly, material, rest: [...others]};
   }
 
   return {
@@ -217,6 +231,7 @@ export function createThermalScene(
     show(board: Board, table: ThermalTable) {
       orbit.clear().add(board.assembly);
       body = board.material;
+      rest = board.rest;
       span = Math.max(table.outline_mm.w, table.outline_mm.h);
     },
     orient(side: 'F' | 'B') {
@@ -241,12 +256,19 @@ export function createThermalScene(
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
     },
-    setHeat(color: string, strength: number) {
+    /** heat colour and strength of the MOSFETs, then of the board. */
+    setHeat(color: string, strength: number, boardColor: string, boardHeat: number) {
       glow.map!.needsUpdate = true;
       glow.opacity = strength;
       if (body) {
         body.emissive.set(color);
         body.emissiveIntensity = 0.018 * strength;
+      }
+      // The board warms as one: the model gives it one temperature. Quadratic,
+      // so a cool board keeps its own colours.
+      for (const material of rest) {
+        material.emissive.set(boardColor);
+        material.emissiveIntensity = BOARD_GLOW * boardHeat ** 2;
       }
     },
     draw(dt: number) {

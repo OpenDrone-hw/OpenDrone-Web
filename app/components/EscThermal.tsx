@@ -16,6 +16,7 @@ import {
   initialAmps,
   rgbCss,
   tickAmps,
+  verdict,
   type ThermalTable,
 } from '~/lib/esc-thermal';
 import type {ThermalScene} from '~/lib/esc-thermal-scene';
@@ -73,6 +74,7 @@ export function EscThermal({board, name, maxCells, ratedAmps, images}: EscTherma
   const est = estimate(table, row, amps) ?? estimate(table, row, table.current_a[0])!;
   const air = table.cooling.find((c) => c.id === row.cooling)!;
   const {ambient_c: ambient, tj_max_c: limit, motors} = table.fixed;
+  const answer = verdict(est, limit);
   const index = table.current_a.indexOf(amps);
   const progress = (100 * index) / (table.current_a.length - 1);
   const ids = useId();
@@ -80,7 +82,7 @@ export function EscThermal({board, name, maxCells, ratedAmps, images}: EscTherma
   return (
     <div className="esc-thermal">
       <div className="esc-thermal-view">
-        <ThermalStage table={table} heat={est.heat} images={images} airspeed={air.airspeed} />
+        <ThermalStage table={table} heat={est.heat} boardHeat={est.boardHeat} images={images} airspeed={air.airspeed} />
         <div className="esc-thermal-scale" role="img" aria-label={`Colour scale, ${ambient} °C to the ${limit} °C junction limit`}>
           <span>{ambient} °C</span>
           <span className="esc-thermal-ramp" style={{background: `linear-gradient(to right in oklab, ${SPECTRUM.join(',')})`}}>
@@ -121,16 +123,16 @@ export function EscThermal({board, name, maxCells, ratedAmps, images}: EscTherma
             options={table.cooling.map((c) => [c.id, coolingLabel(c)])} />
         </div>
 
-        <div className={`esc-thermal-readout${est.seconds !== null ? ' is-limited' : ''}`} role="status" aria-atomic="true">
-          <span className="esc-thermal-kicker">{est.seconds === null ? 'Holds' : `Reaches ${limit} °C in`}</span>
-          <span className="esc-thermal-answer">{est.seconds === null ? 'Continuous' : `about ${est.seconds} s`}</span>
+        <div className={`esc-thermal-readout${answer.tone === 'holds' ? '' : ` is-${answer.tone}`}`} role="status" aria-atomic="true">
+          <span className="esc-thermal-kicker">{answer.kicker}</span>
+          <span className="esc-thermal-answer">{answer.answer}</span>
           <span className="esc-thermal-temps">
             {est.beyond ? (
               'No survivable steady state'
             ) : (
               <>
-                <span>Steady junction <strong>{est.junction.toFixed(1)} °C</strong></span>
-                <span>Board <strong>{est.board.toFixed(1)} °C</strong></span>
+                <span>Steady junction <strong>{Math.round(est.junction)} °C</strong></span>
+                <span>Board <strong>{Math.round(est.board)} °C</strong></span>
               </>
             )}
           </span>
@@ -337,9 +339,10 @@ function paintStamp(stamp: HTMLCanvasElement, heat: number) {
 type Side = 'F' | 'B';
 type NetworkInformation = {saveData?: boolean; effectiveType?: string};
 
-function ThermalStage({table, heat, images, airspeed}: {
+function ThermalStage({table, heat, boardHeat, images, airspeed}: {
   table: ThermalTable;
   heat: number;
+  boardHeat: number;
   images: {front: string; back: string};
   airspeed: number;
 }) {
@@ -354,8 +357,9 @@ function ThermalStage({table, heat, images, airspeed}: {
   const moving = playing && !reduce;
 
   // Everything the frame loop reads, without re-running effects on change.
-  const live = useRef({heat, shown: heat, side, table, moving, in3d: false, visible: false, drag: null as PointerEvent | null});
+  const live = useRef({heat, shown: heat, boardHeat, boardShown: boardHeat, side, table, moving, in3d: false, visible: false, drag: null as PointerEvent | null});
   live.current.heat = heat;
+  live.current.boardHeat = boardHeat;
   live.current.side = side;
   live.current.table = table;
   live.current.moving = moving;
@@ -388,6 +392,15 @@ function ThermalStage({table, heat, images, airspeed}: {
     const scale = Math.min(w / t.outline_mm.w, h / t.outline_mm.h);
     const size = glowDiameter(t) * scale;
     ctx.clearRect(0, 0, w, h);
+    // The board's own warmth: its silhouette in the heat colour of its
+    // temperature, as in the 3D view.
+    const fit = Math.min(w / image.naturalWidth, h / image.naturalHeight);
+    const [iw, ih] = [image.naturalWidth * fit, image.naturalHeight * fit];
+    ctx.drawImage(image, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = rgbCss(heatRgb(live.current.boardShown), 0.42 * live.current.boardShown ** 2);
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
     for (const fet of t.fets) {
       if (fet.side !== live.current.side) continue;
       const x = w / 2 + (fet.x_mm - t.outline_mm.w / 2) * scale;
@@ -395,6 +408,11 @@ function ThermalStage({table, heat, images, airspeed}: {
       ctx.drawImage(s, x - size / 2, y - size / 2, size, size);
     }
     c.style.opacity = String(0.74 + live.current.shown * 0.26);
+  };
+
+  const heatScene = () => {
+    const {shown, boardShown} = live.current;
+    scene.current?.setHeat(rgbCss(heatRgb(shown)), 0.74 + shown * 0.26, rgbCss(heatRgb(boardShown)), boardShown);
   };
 
   // One frame loop for both views: ease the heat, turn the 3D board.
@@ -414,15 +432,20 @@ function ThermalStage({table, heat, images, airspeed}: {
         L.shown += (L.heat - L.shown) * (1 - Math.exp(-dt * 11));
         if (Math.abs(L.shown - L.heat) < 0.002 || reduced()) L.shown = L.heat;
       }
+      if (L.boardShown !== L.boardHeat) {
+        L.boardShown += (L.boardHeat - L.boardShown) * (1 - Math.exp(-dt * 11));
+        if (Math.abs(L.boardShown - L.boardHeat) < 0.002 || reduced()) L.boardShown = L.boardHeat;
+        painted = -1;
+      }
       if (painted !== L.shown) {
         paintStamp(s, L.shown);
         painted = L.shown;
-        scene.current?.setHeat(rgbCss(heatRgb(L.shown)), 0.74 + L.shown * 0.26);
+        heatScene();
       }
       const turning = Boolean(L.in3d && scene.current && L.moving && !L.drag && L.visible);
       if (L.in3d && scene.current) scene.current.draw(turning ? dt : 0);
       else drawFlat();
-      if (turning || L.shown !== L.heat) frame.current = requestAnimationFrame(tick);
+      if (turning || L.shown !== L.heat || L.boardShown !== L.boardHeat) frame.current = requestAnimationFrame(tick);
       else last = 0;
     };
     kick.current = () => {
@@ -434,7 +457,7 @@ function ThermalStage({table, heat, images, airspeed}: {
       frame.current = 0;
     };
   }, []);
-  useEffect(() => kick.current(), [heat, side, table, moving, view]);
+  useEffect(() => kick.current(), [heat, boardHeat, side, table, moving, view]);
 
   // Keep the canvases sized to the stage.
   useEffect(() => {
@@ -508,7 +531,7 @@ function ThermalStage({table, heat, images, airspeed}: {
         scene.current.orient(live.current.side);
         const el = stage.current!;
         scene.current.resize(el.clientWidth, el.clientHeight, Math.min(window.devicePixelRatio || 1, 2));
-        scene.current.setHeat(rgbCss(heatRgb(live.current.shown)), 0.74 + live.current.shown * 0.26);
+        heatScene();
         setShownModel(t.board);
         setView('3d');
         kick.current();
