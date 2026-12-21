@@ -1,20 +1,20 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T10:51:42.331Z",
+  "updatedAt": "2026-12-21T13:00:57.755Z",
   "repos": {
     "OpenESC-20x20": {
       "createdAt": "2026-03-09",
       "status": "beta",
       "statusSince": "2026-09-26",
       "archived": false,
-      "releases": 4
+      "releases": 5
     },
     "OpenESC-30x30": {
       "createdAt": "2026-03-14",
       "status": "beta",
       "statusSince": "2026-09-26",
       "archived": false,
-      "releases": 4
+      "releases": 5
     },
     "OpenDrone-Web": {
       "createdAt": "2026-03-21",
@@ -35,7 +35,7 @@
       "status": "beta",
       "statusSince": "2026-09-26",
       "archived": false,
-      "releases": 4
+      "releases": 5
     },
     "OpenVTX": {
       "createdAt": "2026-03-26",
@@ -56,7 +56,7 @@
       "status": "beta",
       "statusSince": "2026-09-26",
       "archived": false,
-      "releases": 3
+      "releases": 4
     },
     "KiCad-Library": {
       "createdAt": "2026-06-29",
@@ -127,7 +127,7 @@
       "status": "alpha",
       "statusSince": "2026-09-02",
       "archived": false,
-      "releases": 3
+      "releases": 4
     },
     "OpenRX-Lite": {
       "createdAt": "2026-09-01",
@@ -141,7 +141,7 @@
       "status": "alpha",
       "statusSince": "2026-09-02",
       "archived": false,
-      "releases": 3
+      "releases": 4
     },
     "discord": {
       "createdAt": "2026-09-27",
@@ -878,6 +878,72 @@
       "prerelease": false,
       "url": "https://github.com/OpenDrone-hw/KiCad-Library/releases/tag/pcm-v1.2.0",
       "observed": "2026-12-12"
+    },
+    {
+      "id": "release:OpenFC-Lite-Mini:rev3.4",
+      "kind": "release",
+      "repo": "OpenFC-Lite-Mini",
+      "date": "2026-12-20",
+      "tag": "rev3.4",
+      "name": "OpenFC-Lite-Mini Rev 3.4",
+      "prerelease": false,
+      "url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/tag/rev3.4",
+      "observed": "2026-12-21"
+    },
+    {
+      "id": "release:OpenFC-Lite:rev3.4",
+      "kind": "release",
+      "repo": "OpenFC-Lite",
+      "date": "2026-12-20",
+      "tag": "rev3.4",
+      "name": "OpenFC-Lite Rev 3.4",
+      "prerelease": false,
+      "url": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/tag/rev3.4",
+      "observed": "2026-12-21"
+    },
+    {
+      "id": "release:OpenRX-Lite-UFL:rev2.4",
+      "kind": "release",
+      "repo": "OpenRX-Lite-UFL",
+      "date": "2026-12-20",
+      "tag": "rev2.4",
+      "name": "OpenRX Lite UFL Rev 2.4",
+      "prerelease": false,
+      "url": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/tag/rev2.4",
+      "observed": "2026-12-21"
+    },
+    {
+      "id": "release:OpenRX-Mono:rev2.3",
+      "kind": "release",
+      "repo": "OpenRX-Mono",
+      "date": "2026-12-20",
+      "tag": "rev2.3",
+      "name": "OpenRX Mono Rev 2.3",
+      "prerelease": false,
+      "url": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/tag/rev2.3",
+      "observed": "2026-12-21"
+    },
+    {
+      "id": "release:OpenESC-20x20:rev3.4",
+      "kind": "release",
+      "repo": "OpenESC-20x20",
+      "date": "2026-12-21",
+      "tag": "rev3.4",
+      "name": "OpenESC-20x20 Rev 3.4",
+      "prerelease": false,
+      "url": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/tag/rev3.4",
+      "observed": "2026-12-21"
+    },
+    {
+      "id": "release:OpenESC-30x30:rev3.4",
+      "kind": "release",
+      "repo": "OpenESC-30x30",
+      "date": "2026-12-21",
+      "tag": "rev3.4",
+      "name": "OpenESC-30x30 Rev 3.4",
+      "prerelease": false,
+      "url": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/tag/rev3.4",
+      "observed": "2026-12-21"
     }
   ]
 }
