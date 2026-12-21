@@ -12,6 +12,7 @@
  */
 
 import {AM32_GATES, type Am32Gates} from './am32-layout.ts';
+import {fcIdentities} from './firmware-manifest.ts';
 import {isPublished, type FirmwareRelease} from './manifest.ts';
 import {stagingBenchEnabled} from './staging.ts';
 import {
@@ -45,9 +46,10 @@ export type MspReport = {boardName: string; targetName: string; manufacturerId: 
  * Hard target-mismatch check for the flight controller. Returns the
  * problems; empty means every source that is present names `chosen`.
  *  - manifest entry target must equal the chosen board;
- *  - the image must name the chosen target and no other known OpenFC target;
- *  - an MSP report, when present, must come from the same manufacturer and
- *    name the chosen target, and must not name a different known target.
+ *  - the image must carry an identity of the chosen board and of no other;
+ *  - an MSP report, when present, must be exactly one of the chosen board's
+ *    shipped builds (board name AND manufacturer ID, fcIdentities), and must
+ *    not name another board's build.
  */
 export function fcTargetProblems(input: {
   chosen: FlasherTarget;
@@ -70,22 +72,35 @@ export function fcTargetProblems(input: {
   if (input.reported) {
     const r = input.reported;
     const names = [r.boardName, r.targetName].filter(Boolean);
-    const otherKnown = names.find((n) => n !== chosen.target && FLASHER_TARGETS.some((t) => t.target === n));
-    if (r.manufacturerId !== chosen.manufacturerId) {
+    const own = fcIdentities(chosen.target);
+    const makers = new Set(FLASHER_TARGETS.flatMap((t) => fcIdentities(t.target).map((i) => i.manufacturerId)));
+    const other = FLASHER_TARGETS.find(
+      (t) =>
+        t.target !== chosen.target &&
+        fcIdentities(t.target).some((i) => names.includes(i.boardName) && !own.some((o) => o.boardName === i.boardName)),
+    );
+    if (!makers.has(r.manufacturerId)) {
       problems.push(`The connected board is from "${r.manufacturerId}", not an OpenDrone board.`);
     }
-    if (otherKnown) {
-      problems.push(`The connected board reports ${otherKnown}, but you chose ${chosen.target}.`);
-    } else if (!names.includes(chosen.target)) {
-      problems.push(`The connected board reports "${r.boardName || r.targetName || 'nothing'}", not ${chosen.target}.`);
+    if (other) {
+      problems.push(`The connected board reports ${other.target}, but you chose ${chosen.target}.`);
+    } else if (!own.some((i) => i.manufacturerId === r.manufacturerId && names.includes(i.boardName))) {
+      problems.push(
+        `The connected board reports "${r.boardName || r.targetName || 'nothing'}" from "${r.manufacturerId}", not a ${chosen.target} build.`,
+      );
     }
   }
   return problems;
 }
 
-/** Which known FC target names a predicate finds in an image. */
+/**
+ * The FC boards whose firmware an image (or flash) carries: a board counts when
+ * one of its build names (fcIdentities) appears NUL-terminated, the way the C
+ * string is stored. The terminator keeps OPENFC_LITE (30x30, 2026.6.3) from
+ * matching inside OPENFC_LITE_MINI_RP2350A.
+ */
 export function knownFcNamesIn(contains: (name: string) => boolean): string[] {
-  return FLASHER_TARGETS.map((t) => t.target).filter(contains);
+  return FLASHER_TARGETS.filter((t) => fcIdentities(t.target).some((i) => contains(`${i.boardName}\0`))).map((t) => t.target);
 }
 
 /** Same for ESC identity names (the AM32 name slot string, EscTarget.firmwareName), each once (two ESCs can share one). */

@@ -3,10 +3,9 @@
  * entry whose target is not here is dropped, so a bad manifest cannot add a
  * board the page was never reviewed for.
  *
- * Identity facts come from the public Betaflight configs
- * (OpenDrone-hw/betaflight-config, configs/OPENFC_LITE_*_RP2350{A,B}/config.h):
- * BOARD_NAME and MANUFACTURER_ID are what MSP_BOARD_INFO reports while
- * Betaflight runs, and the target name string is compiled into the image.
+ * `target` is the board's key here and in the manifest. What a board reports
+ * over MSP (BOARD_NAME, MANUFACTURER_ID) depends on the build it runs: each
+ * shipped build is a QC row in firmware-manifest.ts, read through fcIdentities.
  *
  * RP2354A = RP2350A die (QFN-60) + 2 MB stacked flash; RP2354B = RP2350B
  * (QFN-80) + 2 MB. Betaflight names the targets after the die (RP2350A/B).
@@ -18,9 +17,8 @@ import {UF2_FAMILY} from './uf2.ts';
 export type ChipPackage = 'QFN60' | 'QFN80';
 
 export type FlasherTarget = {
-  /** Betaflight target / BOARD_NAME, e.g. OPENFC_LITE_MINI_RP2350A. */
+  /** Board key, e.g. OPENFC_LITE_MINI_RP2350A (the BOARD_NAME of its first build). */
   target: string;
-  manufacturerId: string;
   product: string;
   displayName: string;
   /** RP2350 package the board uses: lets the bootloader rule out the other board family. */
@@ -32,7 +30,6 @@ export type FlasherTarget = {
 export const FLASHER_TARGETS: readonly FlasherTarget[] = [
   {
     target: 'OPENFC_LITE_MINI_RP2350A',
-    manufacturerId: 'OPFC',
     product: 'openfc-lite-mini',
     displayName: 'OpenFC Lite 20×20 (RP2354A)',
     chipPackage: 'QFN60',
@@ -41,7 +38,6 @@ export const FLASHER_TARGETS: readonly FlasherTarget[] = [
   },
   {
     target: 'OPENFC_LITE_RP2350B',
-    manufacturerId: 'OPFC',
     product: 'openfc-lite',
     displayName: 'OpenFC Lite 30×30 (RP2354B)',
     chipPackage: 'QFN80',
