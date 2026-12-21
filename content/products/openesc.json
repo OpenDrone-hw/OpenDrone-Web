@@ -291,19 +291,19 @@
     {
       "kind": "schematic",
       "label": "Schematic (PDF) · 20×20",
-      "href": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/download/rev3.3/OpenESC-20x20-rev3.3-schematic.pdf",
-      "note": "OpenESC-20x20 rev3.3",
-      "revision": "rev3.3",
-      "size": "513 KB",
+      "href": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/download/rev3.3.1/OpenESC-20x20-rev3.3.1-schematic.pdf",
+      "note": "OpenESC-20x20 rev3.3.1",
+      "revision": "rev3.3.1",
+      "size": "327 KB",
       "synced": true
     },
     {
       "kind": "step",
       "label": "STEP model · 20×20",
-      "href": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/download/rev3.3/OpenESC-20x20-rev3.3.step",
-      "note": "OpenESC-20x20 rev3.3",
-      "revision": "rev3.3",
-      "size": "12.9 MB",
+      "href": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/download/rev3.3.1/OpenESC-20x20-rev3.3.1.step",
+      "note": "OpenESC-20x20 rev3.3.1",
+      "revision": "rev3.3.1",
+      "size": "2.1 MB",
       "synced": true
     },
     {
@@ -327,19 +327,19 @@
     {
       "kind": "schematic",
       "label": "Schematic (PDF) · 30×30",
-      "href": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/download/rev3.3/OpenESC-30x30-rev3.3-schematic.pdf",
-      "note": "OpenESC-30x30 rev3.3",
-      "revision": "rev3.3",
-      "size": "522 KB",
+      "href": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/download/rev3.3.1/OpenESC-30x30-rev3.3.1-schematic.pdf",
+      "note": "OpenESC-30x30 rev3.3.1",
+      "revision": "rev3.3.1",
+      "size": "331 KB",
       "synced": true
     },
     {
       "kind": "step",
       "label": "STEP model · 30×30",
-      "href": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/download/rev3.3/OpenESC-30x30-rev3.3.step",
-      "note": "OpenESC-30x30 rev3.3",
-      "revision": "rev3.3",
-      "size": "13.9 MB",
+      "href": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/download/rev3.3.1/OpenESC-30x30-rev3.3.1.step",
+      "note": "OpenESC-30x30 rev3.3.1",
+      "revision": "rev3.3.1",
+      "size": "2.3 MB",
       "synced": true
     }
   ],

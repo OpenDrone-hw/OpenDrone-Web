@@ -13,7 +13,7 @@ export function BuyStatus({kind, label, detail, revision}: {kind: BuyKind; label
       <span className="buybox-dot" aria-hidden="true" />
       <span className="buybox-status-label">{label}</span>
       {detail ? <span className="buybox-status-detail">{detail}</span> : null}
-      {revision ? <span className="buybox-status-rev" data-board-revision={revision}>{revision}</span> : null}
+      {revision ? <span className="buybox-status-rev" data-board-revision>{revision}</span> : null}
     </p>
   );
 }

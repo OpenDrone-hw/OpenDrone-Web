@@ -2023,7 +2023,7 @@ function ProductPage() {
         </div>
       ) : null}
       {/* A version not for sale keeps its own note ("Expected in spring", a restock date). */}
-      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? shipPromise : stateWords.detail} revision={statusRevision} />
+      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? shipPromise : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', 'Board {revision}', {revision: statusRevision}) : null} />
       {status === 'idea' ? (
         <Txt id="product-chrome.buy_idea_pitch" as="p" className="buybox-note" />
       ) : null}
