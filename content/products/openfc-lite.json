@@ -1010,7 +1010,7 @@
       ]
     },
     {
-      "name": "Receiver plug",
+      "name": "Serial plug",
       "kind": "jst-sh",
       "pins": [
         {
