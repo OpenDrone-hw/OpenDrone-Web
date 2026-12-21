@@ -5,6 +5,8 @@ import {
   PRODUCT_CONTENT,
   PRODUCT_CONTENT_FALLBACK,
   hiddenWhileSoldOut,
+  isPausedVariant,
+  pausedAccessory,
   canonicalOptionValue,
   isInternalSku,
   pausedNotifyHandle,
@@ -600,5 +602,38 @@ describe('paused tiers', () => {
     assert.equal(pausedNotifyHandle('openrx', 'Gemini'), 'openrx-gemini');
     assert.equal(pausedNotifyHandle('openrx', 'Lite'), 'openrx-lite');
     assert.equal(pausedNotifyHandle('openrx', 'Lite-UFL'), 'openrx-lite-ufl');
+  });
+});
+
+describe('accessories no longer sold', () => {
+  const gemfan3 = 'gemfan-3020-3-propeller-set-3-inch-t-mount';
+  const gemfan5 = 'gemfan-hurricane-51466-v2-propeller-set-5-inch';
+  const sold = {nodes: [{availableForSale: true}]};
+
+  it('retires both Gemfan sets and names the HQProp set that replaces each', () => {
+    const paused = Object.keys(ACCESSORY_SPECS).filter((h) => ACCESSORY_SPECS[h].paused);
+    assert.deepEqual(paused.sort(), [gemfan3, gemfan5]);
+    assert.equal(pausedAccessory(gemfan3)?.replacedBy?.handle, 'hqprop-durable-t3x2x3-propeller-set-3-inch-t-mount');
+    assert.equal(pausedAccessory(gemfan5)?.replacedBy?.handle, 'hqprop-5x4-3x3-v2s-propeller-set-5-inch');
+    assert.equal(pausedAccessory('hqprop-5x4-3x3-v2s-propeller-set-5-inch'), null);
+  });
+
+  it('points every replacement at a sold accessory of the same diameter class and mount', () => {
+    for (const handle of [gemfan3, gemfan5]) {
+      const to = pausedAccessory(handle)!.replacedBy!;
+      const target = ACCESSORY_SPECS[to.handle];
+      assert.ok(target && !target.paused, `${to.handle} is listed and sold`);
+      const row = (h: string, key: string) => ACCESSORY_SPECS[h].specs.find(([k]) => k === key)?.[1];
+      assert.equal(row(handle, 'Blades'), row(to.handle, 'Blades'));
+      assert.equal(row(handle, 'Mount'), row(to.handle, 'Mount'));
+      assert.equal(Math.round(parseFloat(row(handle, 'Diameter')!)), Math.round(parseFloat(row(to.handle, 'Diameter')!)));
+    }
+  });
+
+  it('leaves a retired set out of listings, even while Shopify still sells it, and calls it not in production', () => {
+    assert.equal(hiddenWhileSoldOut({handle: gemfan5, variants: sold}), true);
+    assert.equal(hiddenWhileSoldOut({handle: 'hqprop-5x4-3x3-v2s-propeller-set-5-inch', variants: sold}), false);
+    assert.equal(isPausedVariant(gemfan3, [{name: 'Title', value: 'Default Title'}]), true);
+    assert.equal(isPausedVariant('hqprop-durable-t3x2x3-propeller-set-3-inch-t-mount', [{name: 'Title', value: 'Default Title'}]), false);
   });
 });

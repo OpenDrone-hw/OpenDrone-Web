@@ -292,7 +292,13 @@
     ],
     "placeholders": [
       "Mount"
-    ]
+    ],
+    "paused": true,
+    "replacedBy": {
+      "handle": "hqprop-durable-t3x2x3-propeller-set-3-inch-t-mount",
+      "sku": "ACC-PROP-3-HQ-T3X2X3-DUR",
+      "name": "HQProp Durable T3x2x3 propeller set, 3 inch T-mount"
+    }
   },
   "hqprop-5x4-3x3-v2s-propeller-set-5-inch": {
     "subtitle": "5\" · tri-blade · 5 mm shaft · 4 props",
@@ -391,7 +397,13 @@
         "Pack",
         "4 (2 CW, 2 CCW)"
       ]
-    ]
+    ],
+    "paused": true,
+    "replacedBy": {
+      "handle": "hqprop-5x4-3x3-v2s-propeller-set-5-inch",
+      "sku": "ACC-PROP-5-HQ-5X43X3-V2S",
+      "name": "HQProp 5x4.3x3 V2S propeller set, 5 inch"
+    }
   },
   "openframe-spares": {
     "subtitle": "Replacement parts for OpenFrame 3\" and 5\"",

@@ -80,10 +80,10 @@ export const COMPAT_PARTS: Record<string, CompatPart> = {
   'ACC-PROP-3-HQ-T3X3X3': {kind: 'props', name: '3" T-mount props (3×3×3)', handle: 'hqprop-t3x3x3-propeller-set-3-inch-t-mount', size: 3, shaft: '1.5mm'},
   'ACC-PROP-3-HQ-T3X2X3-DUR': {kind: 'props', name: '3" T-mount props (3×2×3, durable)', handle: 'hqprop-durable-t3x2x3-propeller-set-3-inch-t-mount', size: 3, shaft: '1.5mm'},
   // Its mount is still a placeholder on the product page.
-  'ACC-PROP-3-GF-3020': {kind: 'props', name: '3" props (3020)', handle: 'gemfan-3020-3-propeller-set-3-inch-t-mount', size: 3, shaft: null},
+  'ACC-PROP-3-GF-3020': {kind: 'props', name: '3" props (3020)', handle: 'gemfan-3020-3-propeller-set-3-inch-t-mount', paused: true, size: 3, shaft: null},
   'ACC-PROP-5-HQ-5X43X3-V2S': {kind: 'props', name: '5" props (5×4.3×3)', handle: 'hqprop-5x4-3x3-v2s-propeller-set-5-inch', size: 5, shaft: '5mm'},
   'ACC-PROP-5-HQ-J37': {kind: 'props', name: '5" props (J37)', handle: 'hqprop-juicy-j37-propeller-set-5-inch', size: 5, shaft: '5mm'},
-  'ACC-PROP-5-GF-51466': {kind: 'props', name: '5" props (51466)', handle: 'gemfan-hurricane-51466-v2-propeller-set-5-inch', size: 5, shaft: '5mm'},
+  'ACC-PROP-5-GF-51466': {kind: 'props', name: '5" props (51466)', handle: 'gemfan-hurricane-51466-v2-propeller-set-5-inch', paused: true, size: 5, shaft: '5mm'},
 };
 
 /** The sub-GHz band a buyer's country uses, by ISO country code. Countries not listed are not checked. */

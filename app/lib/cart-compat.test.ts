@@ -170,7 +170,7 @@ describe('findConflicts', () => {
 
   it('never suggests a part that is not in production', () => {
     const paused = Object.keys(COMPAT_PARTS).filter((sku) => COMPAT_PARTS[sku].paused);
-    assert.deepEqual(paused.sort(), ['OPENRX-GEMINI', 'OPENRX-LITE']);
+    assert.deepEqual(paused.sort(), ['ACC-PROP-3-GF-3020', 'ACC-PROP-5-GF-51466', 'OPENRX-GEMINI', 'OPENRX-LITE']);
     for (const a of Object.keys(COMPAT_PARTS)) {
       for (const b of Object.keys(COMPAT_PARTS)) {
         for (const c of findConflicts([a, b], 'BE')) assert.ok(!c.alt || !paused.includes(c.alt), `${a} + ${b} suggests ${c.alt}`);

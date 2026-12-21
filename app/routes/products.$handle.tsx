@@ -127,7 +127,7 @@ import preorders from '../../content/preorders.json';
 import {trackEvent} from '~/lib/growth/plausible';
 import {attributionProps} from '~/lib/growth/attribution';
 import {NewsletterSignup} from '~/components/NewsletterSignup';
-import {pausedNotifyHandle} from '~/lib/product-content';
+import {pausedAccessory, pausedNotifyHandle} from '~/lib/product-content';
 import {ProductGhostTile} from '~/components/ProductGhostTile';
 import {StepBar} from '~/components/PreorderMeter';
 import {Availability, preorderWords} from '~/components/Availability';
@@ -987,8 +987,10 @@ function ProductPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogAxisValue]);
   const activeVariant = content.variants?.[activeTier];
-  // A version not in production (OpenRX Lite, Gemini): readable, not for sale.
-  const pausedTier = Boolean(activeVariant?.paused);
+  // A version not in production (OpenRX Lite, Gemini) or a resold part no
+  // longer sold (a Gemfan prop set): readable, not for sale.
+  const retired = pausedAccessory(product.handle);
+  const pausedTier = Boolean(activeVariant?.paused) || retired !== null;
   // ChatFPV's widget context: the product title plus the selected variant
   // (e.g. "OpenESC 30x30"), so an answer about specs matches the size the
   // visitor is actually looking at instead of the bare handle. Computed
@@ -1932,8 +1934,10 @@ function ProductPage() {
     campaign: offerChoice || isBundle ? null : campaign,
     geoInStock,
   });
-  const stateWords = buyStateWords(state, notDirectNote);
   const later = state.kind === 'later';
+  const stateWords = later && state.reason === 'paused' && retired
+    ? {label: say('product-chrome.buy_retired', 'No longer sold'), detail: null}
+    : buyStateWords(state, notDirectNote);
   // Batch 1 stock and the batch 2 pre-order are different board revisions of one SKU.
   const statusRevision = later || isBundle
     ? null
@@ -1941,7 +1945,9 @@ function ProductPage() {
   // A version that is not for sale shows no price; a sold-out one keeps it.
   const priceShown = !later || state.reason === 'sold_out' || state.reason === 'not_direct';
   const notify = later
-    ? state.reason === 'paused'
+    ? state.reason === 'paused' && retired
+      ? null
+      : state.reason === 'paused'
       ? {productHandle: pausedNotifyHandle(product.handle, activeTier), productTitle: `${product.title} ${activeVariant?.label ?? activeTier}`, paused: true}
       : state.reason === 'sold_out' && !preorder
         ? {productHandle: product.handle, productTitle: product.title, restock: true}
@@ -2023,7 +2029,7 @@ function ProductPage() {
         </div>
       ) : null}
       {/* A version not for sale keeps its own note ("Expected in spring", a restock date). */}
-      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? shipPromise : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', 'Board {revision}', {revision: statusRevision}) : null} />
+      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? (retired ? null : shipPromise) : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', 'Board {revision}', {revision: statusRevision}) : null} />
       {status === 'idea' ? (
         <Txt id="product-chrome.buy_idea_pitch" as="p" className="buybox-note" />
       ) : null}
@@ -2040,6 +2046,14 @@ function ProductPage() {
       {later ? null : stepBar}
       {/* Star aggregate + link to the reviews chapter. Renders nothing without reviews. */}
       <ReviewAggregateLine aggregate={reviewAggregate} />
+      {later && retired?.replacedBy ? (
+        <p className="buybox-note">
+          {say('product-chrome.buy_replaced_by', 'Replaced by')}{' '}
+          <Link prefetch="intent" to={`/products/${retired.replacedBy.handle}`}>
+            {retired.replacedBy.name}
+          </Link>
+        </p>
+      ) : null}
       {later ? (
         notify ? (
           <NewsletterSignup

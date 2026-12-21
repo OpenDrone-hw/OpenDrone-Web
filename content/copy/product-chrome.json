@@ -19,6 +19,8 @@
   "buy_stock_out": "Sold out",
   "buy_paused": "Not in production",
   "buy_paused_note": "We do not make this version now. Orders are closed; the design stays open source.",
+  "buy_retired": "No longer sold",
+  "buy_replaced_by": "Replaced by",
   "buy_cta_preorder": "Pre-order",
   "buy_cta_add": "Add to cart",
   "buy_stock_bundle_in": "Both boards in stock, ships from {{stock_from}}",
