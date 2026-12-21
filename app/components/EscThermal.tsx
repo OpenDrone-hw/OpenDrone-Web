@@ -138,7 +138,7 @@ export function EscThermal({board, name, maxCells, ratedAmps, images}: EscTherma
 
         <ThermalChart table={table} row={row} amps={amps} heat={est.heat} onAmps={setAmps} />
         <p className="esc-thermal-conditions">
-          {motors} motors · {table.fixed.throttle_pct}% throttle · {ambient} °C ambient · {air.airspeed ? `${air.airspeed} m/s air` : 'still air'}
+          {table.revision.split('-')[0]} board · {motors} motors · {table.fixed.throttle_pct}% throttle · {ambient} °C ambient · {air.airspeed ? `${air.airspeed} m/s air` : 'still air'}
         </p>
       </div>
     </div>
@@ -155,11 +155,20 @@ function Choice({label, value, options, onChange}: {
     <div className="esc-thermal-choice">
       <span className="esc-thermal-label">{label}</span>
       <div className="variant-ladder-track esc-thermal-chips" role="radiogroup" aria-label={label}>
-        {options.map(([v, text]) => (
+        {options.map(([v, text], i) => (
           <button
             key={v}
             type="button"
             role="radio"
+            onKeyDown={(e) => {
+              const step = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+              if (!step) return;
+              e.preventDefault();
+              const next = (i + step + options.length) % options.length;
+              onChange(options[next][0]);
+              (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+            }}
+            tabIndex={v === value ? 0 : -1}
             aria-checked={v === value}
             className={`variant-tier${v === value ? ' is-selected' : ''}`}
             onClick={() => onChange(v)}
@@ -240,7 +249,7 @@ function ThermalChart({table, row, amps, heat, onAmps}: {
         }}
         onPointerMove={(e) => {
           const p = press.current;
-          if (!p || p.id !== e.pointerId) return;
+          if (!p || p.id !== e.pointerId || !(e.buttons & 1)) return;
           if (!p.dragging) {
             const dx = Math.abs(e.clientX - p.x);
             const dy = Math.abs(e.clientY - p.y);
@@ -259,6 +268,9 @@ function ThermalChart({table, row, amps, heat, onAmps}: {
         }}
         onPointerCancel={() => {
           if (press.current?.dragging) onAmps(press.current.start);
+          press.current = null;
+        }}
+        onLostPointerCapture={() => {
           press.current = null;
         }}
       >
@@ -359,6 +371,11 @@ function ThermalStage({table, heat, images, airspeed}: {
     const image = img.current;
     const s = stamp.current;
     if (!c || !image || !s) return;
+    // A Model switch: no glow until the new board's art has loaded.
+    if (!image.complete || !image.naturalWidth || image.currentSrc !== image.src) {
+      c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+      return;
+    }
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.round(image.clientWidth * ratio);
     const h = Math.round(image.clientHeight * ratio);
@@ -451,6 +468,7 @@ function ThermalStage({table, heat, images, airspeed}: {
       setOnScreen(e.isIntersecting);
       if (!e.isIntersecting) {
         cancel();
+        setWants3d(false);
         return;
       }
       kick.current();
@@ -469,6 +487,7 @@ function ThermalStage({table, heat, images, airspeed}: {
     };
   }, []);
   const [shownModel, setShownModel] = useState<string | null>(null);
+  const [restores, setRestores] = useState(0);
   useEffect(() => {
     if (!wants3d || !onScreen || shownModel === table.board) return;
     const conn = (navigator as Navigator & {connection?: NetworkInformation}).connection;
@@ -482,6 +501,7 @@ function ThermalStage({table, heat, images, airspeed}: {
           if (!alive || !model.current || !stamp.current || scene.current) return;
           scene.current = createThermalScene(model.current, stamp.current);
         }
+        if (!connectionAllows3d((navigator as Navigator & {connection?: NetworkInformation}).connection)) return;
         const board = await scene.current.load(t, `/models/esc-thermal/${t.board}.glb?v=${MODEL_VERSION}`, glowDiameter(t));
         if (!alive || live.current.table !== t || !scene.current) return;
         scene.current.show(board, t);
@@ -503,7 +523,7 @@ function ThermalStage({table, heat, images, airspeed}: {
     return () => {
       alive = false;
     };
-  }, [wants3d, onScreen, table, shownModel]);
+  }, [wants3d, onScreen, table, shownModel, restores]);
   // A table change shows its art until its model is ready.
   useEffect(() => {
     setView('2d');
@@ -515,11 +535,19 @@ function ThermalStage({table, heat, images, airspeed}: {
     if (!c) return;
     const lost = (e: Event) => {
       e.preventDefault();
+      scene.current?.dispose();
       scene.current = null;
       setView('2d');
+      setShownModel(null);
     };
+    // A new scene on the restored context, for the board and face selected.
+    const restored = () => setRestores((n) => n + 1);
     c.addEventListener('webglcontextlost', lost);
-    return () => c.removeEventListener('webglcontextlost', lost);
+    c.addEventListener('webglcontextrestored', restored);
+    return () => {
+      c.removeEventListener('webglcontextlost', lost);
+      c.removeEventListener('webglcontextrestored', restored);
+    };
   }, []);
 
   const in3d = view === '3d';
