@@ -1,21 +1,26 @@
 #!/usr/bin/env node
 // Email the buyers of one preorder batch: the ship date moved, an item
 // missed its ship-by date and they choose a refund or to wait, or a product
-// is cancelled and they choose a refund or a switch to another product.
+// is cancelled and they choose a refund or a switch to another product. Or
+// tell the buyers of a resold part we no longer stock which set ships in its
+// place (nothing for them to do).
 //
 //   node --experimental-strip-types scripts/preorder-notify.mjs --kind moved  --sku OPENFC-LITE-2020 --batch 1 --new-date "mid November 2026"
 //   node --experimental-strip-types scripts/preorder-notify.mjs --kind missed --sku OPENRX-LITE --batch 1 --new-date "by the end of June 2027"
 //   node --experimental-strip-types scripts/preorder-notify.mjs --kind cancelled --sku OPENRX-GEMINI --switch-to OPENRX-MONO
+//   node --experimental-strip-types scripts/preorder-notify.mjs --kind replaced --sku ACC-PROP-5-GF-51466
 //   ... add --send to email them (dry run otherwise)
 //
 //   node --experimental-strip-types scripts/preorder-notify.mjs --record "#1001" --sku OPENRX-LITE --choice refund [--apply]
 //
 // Options:
-//   --kind moved|missed|cancelled  which email (terms 7bis.3 and 7bis.3bis): a moved ship date, an
-//                        item not shipped by its ship-by date (refund or wait), or a product we stopped
-//                        making (refund or switch; no reply means a refund, as for missed)
+//   --kind moved|missed|cancelled|replaced  which email (terms 7bis.3 and 7bis.3bis): a moved ship
+//                        date, an item not shipped by its ship-by date (refund or wait), a product we
+//                        stopped making (refund or switch; no reply means a refund, as for missed), or
+//                        an update that a resold part ships as its `replacedBy` set from
+//                        content/accessories.json (no choice, no deadline)
 //   --switch-to SKU      cancelled emails only: the campaign SKU offered in its place
-//   --sku SKU            campaign SKU from content/preorders.json
+//   --sku SKU            campaign SKU from content/preorders.json (replaced: a `shipsWith` SKU too)
 //   --batch N            only buyers whose units are in this batch (default: every batch)
 //   --new-date TEXT      the new ship date, as it reads after "ships", e.g. "mid November 2026"
 //   --new-date-nl TEXT   the same date in Dutch, e.g. "half november 2026" (default: --new-date)
@@ -40,7 +45,9 @@
 // missed or cancelled email records the reply deadline. Answers are recorded
 // as `preorder-refund:SKU`, `preorder-wait:SKU` or `preorder-switch:SKU`;
 // refunds and switches (an order edit) are made in Shopify admin. A cancelled
-// email skips wholesale orders: those are agreed with the trade buyer by hand.
+// or replaced email skips wholesale orders: those are agreed with the trade
+// buyer by hand. A replaced email goes to every counted order with a line of
+// the SKU still to ship, whatever its batch, and tags it `notified-replaced:SKU`.
 //
 // Env (environment or .env): SHOPIFY_STORE_DOMAIN, SHOPIFY_ADMIN_API_TOKEN,
 // SHOPIFY_ADMIN_API_VERSION; with --send also RESEND_API_KEY, and optionally
@@ -65,7 +72,7 @@ const SIGNATURE = ['Incutec BV (OpenDrone)', 'Stapelhuisstraat 15, 3000 Leuven, 
 // Pure parts (unit tested in app/lib/preorder-notify.test.ts)
 // ---------------------------------------------------------------------------
 
-export function parseArgs(argv, campaignSkus) {
+export function parseArgs(argv, campaignSkus, accessorySkus = []) {
   const opts = {kind: null, sku: null, switchTo: null, batch: null, newDate: null, newDateNl: null, newDateFr: null, reason: null, send: false, again: false, record: null, choice: null, apply: false};
   const value = (i) => {
     const v = argv[i];
@@ -92,6 +99,15 @@ export function parseArgs(argv, campaignSkus) {
       opts.batch = n;
     } else throw new Error(`unknown argument: ${arg}`);
   }
+  if (opts.kind === 'replaced') {
+    if (!opts.sku || !(campaignSkus.includes(opts.sku) || accessorySkus.includes(opts.sku))) {
+      throw new Error('--sku needs a SKU from content/preorders.json (skus or shipsWith)');
+    }
+    if (opts.switchTo || opts.newDate || opts.reason || opts.batch != null || opts.record) {
+      throw new Error('a replaced email takes only --sku (the replacement comes from content/accessories.json), --send and --again');
+    }
+    return opts;
+  }
   if (!opts.sku || !campaignSkus.includes(opts.sku)) {
     throw new Error(`--sku needs a campaign SKU (${campaignSkus.join(', ')})`);
   }
@@ -100,7 +116,7 @@ export function parseArgs(argv, campaignSkus) {
     if (opts.send) throw new Error('--record and --send do not go together');
     return opts;
   }
-  if (!['moved', 'missed', 'cancelled'].includes(opts.kind)) throw new Error('--kind must be moved, missed or cancelled');
+  if (!['moved', 'missed', 'cancelled'].includes(opts.kind)) throw new Error('--kind must be moved, missed, cancelled or replaced');
   if (opts.kind === 'cancelled') {
     if (!opts.switchTo || !campaignSkus.includes(opts.switchTo) || opts.switchTo === opts.sku) {
       throw new Error('--switch-to needs another campaign SKU: the product offered in place of the cancelled one');
@@ -166,6 +182,39 @@ export function selectRecipients(orders, {sku, batch, kind, again, isCounted, ba
   return out;
 }
 
+/**
+ * Orders to tell that `sku` ships as its replacement: counted, with a line of
+ * the SKU itself still to ship, not yet tagged `notified-replaced:SKU`
+ * (unless `again`).
+ * @param {any[]} orders
+ * @param {{sku: string, again: boolean, isCounted: (order: any) => boolean}} opts
+ */
+export function selectReplaced(orders, {sku, again, isCounted}) {
+  const tag = `notified-replaced:${sku}`;
+  const out = [];
+  for (const order of orders) {
+    if (!isCounted(order) || !order.email) continue;
+    const line = order.lineItems.nodes.find((l) => l.currentQuantity > 0 && l.sku?.trim() === sku);
+    if (!line) continue;
+    if (!again && order.tags.includes(tag)) continue;
+    out.push({order, line, batches: [], notifiedTags: [tag], others: order.lineItems.nodes.some((l) => l !== line && l.currentQuantity > 0)});
+  }
+  return out;
+}
+
+/**
+ * The set that ships in place of a resold part no longer sold: the
+ * `replacedBy` of its entry in content/accessories.json (found by the
+ * handle `COMPAT_PARTS` gives the SKU), or null.
+ * @param {string} sku
+ * @param {Record<string, {paused?: boolean, replacedBy?: {handle: string, sku: string, name: string}}>} accessories
+ */
+export function replacementOf(sku, accessories) {
+  const handle = COMPAT_PARTS[sku]?.handle;
+  const entry = handle ? accessories[handle] : undefined;
+  return entry?.paused && entry.replacedBy ? entry.replacedBy : null;
+}
+
 const COPY = {
   en: {
     movedSubject: (o, p) => `Your OpenDrone order ${o}: new ship date for ${p}`,
@@ -215,6 +264,16 @@ const COPY = {
       ...(others
         ? ['', 'The rest of your order does not change.', 'If a refund leaves nothing else in your order to ship, we refund the shipping costs too.']
         : ['', 'This is the only item left to ship in your order, so a refund includes the shipping costs you paid.']),
+    ],
+    replacedSubject: (o, p) => `Your OpenDrone order ${o}: update on ${p}`,
+    replaced: ({order, product, qty, replacement}) => [
+      'Hello,',
+      '',
+      `We no longer stock ${product}. In your order ${order} it is replaced by ${replacement} (quantity ${qty}): a very similar set, with the same size and mount.`,
+      '',
+      'You do not need to do anything. Nothing else in your order changes.',
+      '',
+      'If you have a question, just reply to this email.',
     ],
   },
   nl: {
@@ -266,6 +325,16 @@ const COPY = {
         ? ['', 'De rest van uw bestelling verandert niet.', 'Blijft er na een terugbetaling niets meer te verzenden, dan betalen wij ook de verzendkosten terug.']
         : ['', 'Dit is het enige product dat nog verzonden moet worden, dus een terugbetaling omvat ook de verzendkosten.']),
     ],
+    replacedSubject: (o, p) => `Uw OpenDrone-bestelling ${o}: wijziging voor ${p}`,
+    replaced: ({order, product, qty, replacement}) => [
+      'Hallo,',
+      '',
+      `Wij hebben ${product} niet meer in ons aanbod. In uw bestelling ${order} wordt het vervangen door ${replacement} (aantal: ${qty}): een zeer gelijkaardige set, met dezelfde maat en bevestiging.`,
+      '',
+      'U hoeft niets te doen. Verder verandert er niets aan uw bestelling.',
+      '',
+      'Hebt u een vraag, antwoord dan gewoon op deze e-mail.',
+    ],
   },
   fr: {
     movedSubject: (o, p) => `Votre commande OpenDrone ${o} : nouvelle date d’envoi pour ${p}`,
@@ -316,28 +385,43 @@ const COPY = {
         ? ['', 'Le reste de votre commande ne change pas.', 'Si un remboursement ne laisse plus rien à expédier dans votre commande, nous remboursons aussi les frais d’envoi.']
         : ['', 'C’est le seul article qui reste à expédier dans votre commande : un remboursement inclut donc les frais d’envoi.']),
     ],
+    replacedSubject: (o, p) => `Votre commande OpenDrone ${o} : changement pour ${p}`,
+    replaced: ({order, product, qty, replacement}) => [
+      'Bonjour,',
+      '',
+      `Nous ne proposons plus ${product}. Dans votre commande ${order}, il est remplacé par ${replacement} (quantité : ${qty}) : un jeu très similaire, de même taille et avec la même fixation.`,
+      '',
+      'Vous n’avez rien à faire. Le reste de votre commande ne change pas.',
+      '',
+      'Pour toute question, répondez simplement à ce courriel.',
+    ],
   },
 };
 
 /**
  * One rendered email.
- * @param {'moved' | 'missed' | 'cancelled'} kind
+ * @param {'moved' | 'missed' | 'cancelled' | 'replaced'} kind
  * @param {{order: string, product: string, qty: number, newDate?: string | null, email: string, locale: string,
- *   reason?: string | null, deadline?: string, replyBy?: string, others?: boolean, switchTo?: string, us?: boolean}} fields
+ *   reason?: string | null, deadline?: string, replyBy?: string, others?: boolean, switchTo?: string, us?: boolean,
+ *   replacement?: string}} fields
  * @returns {{to: string, subject: string, text: string, html: string}}
  */
-export function renderEmail(kind, {order, product, qty, newDate, reason, deadline, replyBy, others, switchTo, us, email, locale}) {
+export function renderEmail(kind, {order, product, qty, newDate, reason, deadline, replyBy, others, switchTo, us, replacement, email, locale}) {
   const copy = COPY[locale] ?? COPY.en;
   const body = kind === 'moved'
     ? copy.moved({order, product, qty, newDate, reason})
     : kind === 'cancelled'
       ? copy.cancelled({order, product, qty, switchTo, replyBy, others, us})
-      : copy.missed({order, product, qty, newDate, deadline, replyBy, others});
+      : kind === 'replaced'
+        ? copy.replaced({order, product, qty, replacement})
+        : copy.missed({order, product, qty, newDate, deadline, replyBy, others});
   const subject = kind === 'moved'
     ? copy.movedSubject(order, product)
     : kind === 'cancelled'
       ? copy.cancelledSubject(order, product)
-      : copy.missedSubject(order, product);
+      : kind === 'replaced'
+        ? copy.replacedSubject(order, product)
+        : copy.missedSubject(order, product);
   return {
     to: email,
     subject,
@@ -347,9 +431,9 @@ export function renderEmail(kind, {order, product, qty, newDate, reason, deadlin
 }
 
 const HEADINGS = {
-  en: {moved: 'New ship date.', missed: 'Your choice.', cancelled: 'Your choice.', order: 'Order'},
-  nl: {moved: 'Nieuwe verzenddatum.', missed: 'Uw keuze.', cancelled: 'Uw keuze.', order: 'Bestelling'},
-  fr: {moved: 'Nouvelle date d’envoi.', missed: 'Votre choix.', cancelled: 'Votre choix.', order: 'Commande'},
+  en: {moved: 'New ship date.', missed: 'Your choice.', cancelled: 'Your choice.', replaced: 'An update.', order: 'Order'},
+  nl: {moved: 'Nieuwe verzenddatum.', missed: 'Uw keuze.', cancelled: 'Uw keuze.', replaced: 'Een wijziging.', order: 'Bestelling'},
+  fr: {moved: 'Nouvelle date d’envoi.', missed: 'Votre choix.', cancelled: 'Votre choix.', replaced: 'Un changement.', order: 'Commande'},
 };
 
 // The plain-text lines become paragraphs (blank line = paragraph break). The
@@ -431,7 +515,13 @@ async function main() {
   const file = path.join(ROOT, '.env');
   if (fs.existsSync(file)) process.loadEnvFile(file);
   const preorders = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/preorders.json'), 'utf8'));
-  const opts = parseArgs(process.argv.slice(2), Object.keys(preorders.skus ?? {}));
+  const opts = parseArgs(process.argv.slice(2), Object.keys(preorders.skus ?? {}), Object.keys(preorders.shipsWith ?? {}));
+  const replacement = opts.kind === 'replaced'
+    ? replacementOf(opts.sku, JSON.parse(fs.readFileSync(path.join(ROOT, 'content/accessories.json'), 'utf8')))
+    : null;
+  if (opts.kind === 'replaced' && !replacement) {
+    throw new Error(`${opts.sku}: no paused entry with replacedBy in content/accessories.json`);
+  }
   const lib = await loadLib();
   const env = {
     SHOPIFY_STORE_DOMAIN: process.env.SHOPIFY_STORE_DOMAIN,
@@ -465,19 +555,21 @@ async function main() {
     lib.orderBatchesNow(order, assigned, preorders.shipsWith ?? {}, preorders.usStock)
       .filter((b) => b.sku === opts.sku)
       .map((b) => b.batch);
-  const selected = selectRecipients(orders, {
-    sku: opts.sku,
-    batch: opts.batch,
-    kind: opts.kind,
-    again: opts.again,
-    isCounted: lib.isCountedOrder,
-    batchesOf,
-    leadOf: (order, line) => lib.leadSkuOf(order, line, preorders),
-  });
-  // A trade order's cancellation is agreed with the buyer by hand.
-  const byHand = opts.kind === 'cancelled' ? selected.filter((r) => r.order.tags.includes('wholesale')) : [];
+  const selected = opts.kind === 'replaced'
+    ? selectReplaced(orders, {sku: opts.sku, again: opts.again, isCounted: lib.isCountedOrder})
+    : selectRecipients(orders, {
+      sku: opts.sku,
+      batch: opts.batch,
+      kind: opts.kind,
+      again: opts.again,
+      isCounted: lib.isCountedOrder,
+      batchesOf,
+      leadOf: (order, line) => lib.leadSkuOf(order, line, preorders),
+    });
+  // A trade order's cancellation or replacement is agreed with the buyer by hand.
+  const byHand = opts.kind === 'cancelled' || opts.kind === 'replaced' ? selected.filter((r) => r.order.tags.includes('wholesale')) : [];
   const recipients = selected.filter((r) => !byHand.includes(r));
-  for (const r of byHand) console.log(`${r.order.name}: wholesale, not emailed (agree the cancellation with the trade buyer)`);
+  for (const r of byHand) console.log(`${r.order.name}: wholesale, not emailed (agree the change with the trade buyer)`);
 
   const today = new Date().toISOString().slice(0, 10);
   const replyByDay = addDays(today, REPLY_DAYS);
@@ -500,6 +592,7 @@ async function main() {
       others: r.others,
       switchTo: opts.switchTo ? productName(opts.switchTo, opts.switchTo) : undefined,
       us: r.order.shippingAddress?.countryCodeV2 === 'US',
+      replacement: replacement?.name,
       email: r.order.email,
       locale,
     });
@@ -513,7 +606,7 @@ async function main() {
       // mail instead of Resend's 409, and an identical rerun is a no-op.
       await sendEmail(mail, `preorder-${crypto.createHash('sha256').update(JSON.stringify([r.order.id, r.notifiedTags, today, mail.subject, mail.text])).digest('hex')}`);
       const tags = [...r.notifiedTags];
-      if (opts.kind !== 'moved') tags.push(`reply-by:${replyByDay}`);
+      if (opts.kind === 'missed' || opts.kind === 'cancelled') tags.push(`reply-by:${replyByDay}`);
       const data = await lib.adminGraphql(env, lib.TAGS_ADD_MUTATION, {id: r.order.id, tags});
       if (data.tagsAdd.userErrors.length) {
         failed += 1;

@@ -1095,14 +1095,15 @@ export function hasExplicitPurchasableStatus(
 /**
  * A resold part with no editorial file (antenna, strap, spare parts) stays
  * out of the catalog grid and the Related strip while none of its variants
- * can be bought: a launched store does not lead with sold-out placeholders.
- * Editorial products stay listed when sold out, with their badge.
+ * can be bought, or once it is no longer sold (`paused` in
+ * `content/accessories.json`): a launched store does not lead with sold-out
+ * placeholders. Editorial products stay listed when sold out, with their badge.
  */
 export function hiddenWhileSoldOut(p: {
   handle: string;
   variants: {nodes: Array<{availableForSale: boolean}>};
 }): boolean {
-  return !PRODUCT_CONTENT[p.handle] && !p.variants.nodes.some((v) => v.availableForSale);
+  return !PRODUCT_CONTENT[p.handle] && (pausedAccessory(p.handle) !== null || !p.variants.nodes.some((v) => v.availableForSale));
 }
 
 /**
@@ -1256,6 +1257,12 @@ export type AccessorySpecs = {
   /** The page's meta description when Shopify's text is under 70
    *  characters, too short for a search result. */
   metaDescription?: string;
+  /** No longer sold (a resold part we stopped stocking). Its page stays
+   *  readable and reads "No longer sold" with a link to `replacedBy`; it is
+   *  left out of listings, cart extras and compatibility swaps. */
+  paused?: boolean;
+  /** The set that ships in its place, for orders that already hold it. */
+  replacedBy?: {handle: string; sku: string; name: string};
 };
 
 type AccessoryFile = {default: Record<string, AccessorySpecs>};
@@ -1311,15 +1318,24 @@ export function pausedNotifyHandle(productHandle: string, tier: string): string 
 }
 
 /** Whether a catalog variant is a paused tier of its product (by the
- *  product's option axis), e.g. OpenRX with Model = Gemini. */
+ *  product's option axis), e.g. OpenRX with Model = Gemini, or belongs to
+ *  an accessory no longer sold. */
 export function isPausedVariant(
   handle: string,
   options: ReadonlyArray<{name: string; value: string}>,
 ): boolean {
+  if (pausedAccessory(handle)) return true;
   const content = PRODUCT_CONTENT[handle];
   const axis = content?.optionAxis?.trim().toLowerCase();
   if (!axis || !content?.variants) return false;
   const value = options.find((o) => o.name.trim().toLowerCase() === axis)?.value.trim().toLowerCase();
   const key = Object.keys(content.variants).find((k) => k.trim().toLowerCase() === value);
   return Boolean(key && content.variants[key].paused);
+}
+
+/** A resold accessory no longer sold (`paused` in `content/accessories.json`):
+ *  what ships in its place, or `{}` without a replacement; null when it is sold. */
+export function pausedAccessory(handle: string): {replacedBy?: AccessorySpecs['replacedBy']} | null {
+  const accessory = PRODUCT_CONTENT[handle] ? undefined : ACCESSORY_SPECS[handle];
+  return accessory?.paused ? {replacedBy: accessory.replacedBy} : null;
 }

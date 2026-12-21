@@ -145,6 +145,6 @@ describe('extraSuggestionSpecs', () => {
   });
 
   it('leaves out what the cart holds and what the build parts already offer', () => {
-    assert.deepEqual(skus(['OPENFRAME-5', 'ACC-STRAP-20X220'], ['ACC-PROP-5-GF-51466']), ['ACC-FRM-ARM-5']);
+    assert.deepEqual(skus(['OPENFRAME-5', 'ACC-STRAP-20X220'], ['ACC-PROP-5-HQ-5X43X3-V2S']), ['ACC-FRM-ARM-5']);
   });
 });

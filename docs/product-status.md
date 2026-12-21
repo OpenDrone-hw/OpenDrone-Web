@@ -133,6 +133,16 @@ ship date or quick-add, and offer a signup tagged
 orders for it are open: the hold pass and `scripts/preorder-notify.mjs` read
 it.
 
+**A resold part is no longer sold:** set `paused: true` and `replacedBy`
+(`handle`, `sku`, `name`) on its entry in `content/accessories.json`,
+`paused: true` on its `COMPAT_PARTS` entry in `app/lib/cart-compat-data.ts`,
+move any `content/builds.json` extra to the replacement, and set its Shopify
+variant's inventory policy to DENY. Its page stays readable and reads "No
+longer sold" with a link to the replacement, without price or signup; it
+leaves the catalog grid, the Related strip, cart extras and compatibility
+swaps, and llms.txt calls it not in production. Tell its buyers with
+`scripts/preorder-notify.mjs --kind replaced` (docs/selling.md).
+
 **Emergency lock:** the JSON `development` override locks that handle's lifecycle
 resolution. Either `PUBLIC_COMING_SOON` other than `0` or checkout writes
 other than `1` closes cart POSTs before catalog access. Review the deployed

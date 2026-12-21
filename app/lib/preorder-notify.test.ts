@@ -8,7 +8,9 @@ import {
   parseArgs,
   productName,
   renderEmail,
+  replacementOf,
   selectRecipients,
+  selectReplaced,
 } from '../../scripts/preorder-notify.mjs';
 import {parseArgs as parseReleaseArgs, describeApply, describeOverfull, describePlans} from '../../scripts/release-batch.mjs';
 import {isCountedOrder} from './preorder-fulfilment.ts';
@@ -37,7 +39,7 @@ describe('preorder-notify', () => {
     assert.equal(opts.send, false);
     assert.equal(opts.batch, 1);
     assert.throws(() => parseArgs(['--kind', 'moved', '--sku', 'OPENRX-LITE', '--send'], SKUS), /--new-date is required/);
-    assert.throws(() => parseArgs(['--kind', 'late', '--sku', 'OPENRX-LITE', '--new-date', 'x'], SKUS), /moved, missed or cancelled/);
+    assert.throws(() => parseArgs(['--kind', 'late', '--sku', 'OPENRX-LITE', '--new-date', 'x'], SKUS), /moved, missed, cancelled or replaced/);
     assert.throws(() => parseArgs(['--kind', 'moved', '--sku', 'NOPE', '--new-date', 'x'], SKUS), /campaign SKU/);
     assert.throws(() => parseArgs(['--record', '1001', '--sku', 'OPENRX-LITE'], SKUS), /--choice/);
   });
@@ -158,6 +160,62 @@ describe('preorder-notify', () => {
     const fr = renderEmail('cancelled', {...fields, locale: 'fr', replyBy: formatDate('2027-01-03', 'fr')});
     assert.match(fr.text, /ÉCHANGE : nous le remplaçons par OpenRX Mono/);
     assert.match(fr.html, /<strong style="color: #ffb700;">ÉCHANGE<\/strong>/);
+  });
+
+  it('parses a replaced email: a shipsWith SKU, nothing else', () => {
+    const accessories = ['ACC-PROP-5-GF-51466'];
+    assert.equal(parseArgs(['--kind', 'replaced', '--sku', 'ACC-PROP-5-GF-51466'], SKUS, accessories).kind, 'replaced');
+    assert.throws(() => parseArgs(['--kind', 'replaced', '--sku', 'ACC-NOPE'], SKUS, accessories), /skus or shipsWith/);
+    assert.throws(() => parseArgs(['--kind', 'replaced', '--sku', 'ACC-PROP-5-GF-51466', '--switch-to', 'OPENRX-MONO'], SKUS, accessories), /takes only --sku/);
+    assert.throws(() => parseArgs(['--kind', 'replaced', '--sku', 'ACC-PROP-5-GF-51466', '--batch', '2'], SKUS, accessories), /takes only --sku/);
+    assert.throws(() => parseArgs(['--kind', 'moved', '--sku', 'ACC-PROP-5-GF-51466', '--new-date', 'x'], SKUS, accessories), /campaign SKU/);
+  });
+
+  it('finds the replacement of a retired prop set in the real content', async () => {
+    const fs = await import('node:fs');
+    const accessories = JSON.parse(fs.readFileSync(new URL('../../content/accessories.json', import.meta.url), 'utf8')) as Parameters<typeof replacementOf>[1];
+    assert.equal(replacementOf('ACC-PROP-3-GF-3020', accessories)?.sku, 'ACC-PROP-3-HQ-T3X2X3-DUR');
+    assert.equal(replacementOf('ACC-PROP-5-GF-51466', accessories)?.sku, 'ACC-PROP-5-HQ-5X43X3-V2S');
+    assert.equal(replacementOf('ACC-PROP-5-HQ-5X43X3-V2S', accessories), null);
+  });
+
+  it('selects every counted order with the replaced SKU still to ship, once', () => {
+    const gf = {sku: 'ACC-PROP-5-GF-51466', name: 'Gemfan Hurricane 51466 V2 propeller set, 5 inch', currentQuantity: 2};
+    const fc = {sku: 'OPENFC-LITE-3030', name: 'OpenFC Lite 30x30', currentQuantity: 1};
+    const orders = [
+      order('#2001', [gf, fc]),
+      order('#2002', [{...gf, currentQuantity: 0}, fc]),
+      order('#2003', [gf], {tags: ['notified-replaced:ACC-PROP-5-GF-51466']}),
+      order('#2004', [gf], {cancelledAt: '2026-10-01T00:00:00Z'}),
+      order('#2005', [fc]),
+    ];
+    const picked = selectReplaced(orders, {sku: 'ACC-PROP-5-GF-51466', again: false, isCounted: isCountedOrder});
+    assert.deepEqual(picked.map((r: {order: {name: string}}) => r.order.name), ['#2001']);
+    assert.deepEqual(picked[0].notifiedTags, ['notified-replaced:ACC-PROP-5-GF-51466']);
+    const again = selectReplaced(orders, {sku: 'ACC-PROP-5-GF-51466', again: true, isCounted: isCountedOrder});
+    assert.deepEqual(again.map((r: {order: {name: string}}) => r.order.name), ['#2001', '#2003']);
+  });
+
+  it('renders the replaced email: an update, no choice, no deadline, in three languages', () => {
+    const fields = {
+      order: '#2001',
+      product: 'Gemfan Hurricane 51466 V2 propeller set, 5 inch',
+      qty: 2,
+      replacement: 'HQProp 5x4.3x3 V2S propeller set, 5 inch',
+      email: 'buyer@example.com',
+      locale: 'en',
+    };
+    const en = renderEmail('replaced', fields);
+    assert.match(en.subject, /#2001: update on Gemfan Hurricane 51466 V2/);
+    assert.match(en.text, /it is replaced by HQProp 5x4\.3x3 V2S propeller set, 5 inch \(quantity 2\)/);
+    assert.match(en.text, /You do not need to do anything/);
+    assert.doesNotMatch(en.text, /REFUND|SWITCH|refund|If we do not hear/);
+    assert.doesNotMatch(en.text, /\u2014/);
+    assert.match(en.html, /An update\./);
+    const nl = renderEmail('replaced', {...fields, locale: 'nl'});
+    assert.match(nl.text, /vervangen door HQProp 5x4\.3x3 V2S/);
+    const fr = renderEmail('replaced', {...fields, locale: 'fr'});
+    assert.match(fr.text, /remplacé par HQProp 5x4\.3x3 V2S/);
   });
 
   it('masks addresses in the dry run', () => {

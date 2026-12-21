@@ -299,6 +299,21 @@ function preorderCards() {
       locale: 'en',
     }),
   );
+  for (const locale of ['en', 'nl', 'fr']) {
+    add(
+      `preorder-replaced-${locale}`,
+      `Resold part replaced by a similar set, ${locale.toUpperCase()}`,
+      locale,
+      renderPreorderEmail('replaced', {
+        order: '#9008',
+        product: 'Gemfan Hurricane 51466 V2 propeller set, 5 inch',
+        qty: 1,
+        replacement: 'HQProp 5x4.3x3 V2S propeller set, 5 inch',
+        email: 'guest.buyer@example.com',
+        locale,
+      }),
+    );
+  }
   return cards;
 }
 

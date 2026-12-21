@@ -349,6 +349,12 @@ in the buyer's language (English, Dutch or French):
   buyer that a refund stays open if the replacement cannot ship to the US in
   time. Wholesale orders
   are listed, not emailed.
+- A resold part we no longer stock: `--kind replaced --sku <SKU>` (a `shipsWith`
+  SKU works too). The email says which set ships in its place, the
+  `replacedBy` of its `paused` entry in `content/accessories.json`, and that
+  the buyer has nothing to do; no choice, no deadline, no refund. It reaches
+  every paid order with that line still to ship and tags it
+  `notified-replaced:<SKU>`. Wholesale orders are listed, not emailed.
 
 Without `--send` it prints every email and sends nothing. With `--send` it
 sends through Resend from `SUPPORT_FROM_EMAIL` with replies to
