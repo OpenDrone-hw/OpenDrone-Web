@@ -30,6 +30,7 @@ import {
   sectorsOf,
   type Uf2Image,
 } from './uf2.ts';
+import {fcIdentities} from './firmware-manifest.ts';
 import type {ReadResult} from './gates.ts';
 import {
   FLASHER_TARGETS,
@@ -301,11 +302,14 @@ export class Picoboot {
   }
 
   /**
-   * Scan the firmware currently on the board for any known OpenDrone target
-   * name. Read-only. Returns the names found (normally zero or one).
+   * Scan the firmware currently on the board for the build names of every
+   * known OpenFC (fcIdentities, NUL-terminated as gates.ts knownFcNamesIn).
+   * Read-only. Returns the boards found (normally zero or one).
    */
   async findInstalledTargets(start: number, end: number, onProgress?: (done: number, total: number) => void): Promise<string[]> {
-    const needles = FLASHER_TARGETS.map((t) => ({name: t.target, bytes: new TextEncoder().encode(t.target)}));
+    const needles = FLASHER_TARGETS.flatMap((t) =>
+      fcIdentities(t.target).map((i) => ({name: t.target, bytes: new TextEncoder().encode(`${i.boardName}\0`)})),
+    );
     const longest = Math.max(...needles.map((n) => n.bytes.length));
     const found = new Set<string>();
     let carry = new Uint8Array(0);

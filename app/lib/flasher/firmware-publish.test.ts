@@ -154,7 +154,7 @@ describe('size + SHA-256 before any parse or write', () => {
 });
 
 // A minimal flow rig: prepare runs the real fetch + verify + parse, like FcFlasher's prepareFor.
-function rig(o: {board: string; bytes: Uint8Array; installed?: string[]; pkg?: 'QFN60' | 'QFN80'}) {
+function rig(o: {board: string; maker?: string; bytes: Uint8Array; installed?: string[]; pkg?: 'QFN60' | 'QFN80'}) {
   const log: string[] = [];
   const flashedWith: unknown[] = [];
   const pb: PicobootLike = {
@@ -170,7 +170,7 @@ function rig(o: {board: string; bytes: Uint8Array; installed?: string[]; pkg?: '
     close: async () => {},
   };
   const conn: RebootConnection = {
-    identify: async () => ({fcVariant: 'BTFL', fcVersion: '', apiVersion: '', boardIdentifier: '', targetName: '', boardName: o.board, manufacturerId: 'OPFC'}),
+    identify: async () => ({fcVariant: 'BTFL', fcVersion: '', apiVersion: '', boardIdentifier: '', targetName: '', boardName: o.board, manufacturerId: o.maker ?? 'OPFC'}),
     rebootToBootloader: async () => void log.push('bl rom'),
     close: async () => {},
   };
@@ -316,6 +316,27 @@ describe('per-board direct install', () => {
     assert.equal(res.kind, 'refused');
     assert.match((res as {text: string}).text, /this board is OpenFC Lite 20×20, not OpenFC Lite 30×30/);
     assert.ok(!r.log.includes('flash'));
+  });
+
+  it('flow: a 30x30 on the shipped 2026.6.3 build (OPENFC_LITE, ODRO) is identified as the Lite', async () => {
+    const r = rig({board: 'OPENFC_LITE', maker: 'ODRO', bytes: alphaAsset});
+    await startUpdate(r.deps);
+    assert.equal(r.log[0], `prepare:${LITE.target}`);
+  });
+
+  it('flow: a 20x20 on the shipped 2026.6.3 build (OPDR) is identified as the Mini', async () => {
+    const r = rig({board: MINI.target, maker: 'OPDR', bytes: alphaAsset});
+    assert.deepEqual(await startUpdate(r.deps), {kind: 'refused', text: boardGatedText(MINI)});
+  });
+
+  it('each published file names only its own board, so the page accepts it', () => {
+    for (const release of [lite, mini]) {
+      const board = FLASHER_TARGETS.find((t) => t.target === release.target)!;
+      const image = parseUf2(new Uint8Array(read(`../../../public${release.url}`)), {familyId: board.uf2Family, flashSize: board.flashSize});
+      const names = knownFcNamesIn((n) => imageContainsAscii(image, n));
+      assert.deepEqual(names, [board.target], release.url!);
+      assert.deepEqual(fcTargetProblems({chosen: board, manifestTarget: release.target, imageNames: names}), [], release.url!);
+    }
   });
 
   it('Mini board + the Lite image: refused (identity, image name, write gate)', () => {

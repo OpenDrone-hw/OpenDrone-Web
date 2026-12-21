@@ -395,8 +395,29 @@ describe('target matching', () => {
   });
   it('blocks an MSP report for another board, an unknown board, or another manufacturer', () => {
     assert.match(fcTargetProblems({chosen: MINI, reported: report(LITE.target)})[0]!, /reports OPENFC_LITE_RP2350B/);
-    assert.match(fcTargetProblems({chosen: MINI, reported: report('SOME_BOARD')})[0]!, /not OPENFC_LITE_MINI/);
+    assert.match(fcTargetProblems({chosen: MINI, reported: report('SOME_BOARD')})[0]!, /not a OPENFC_LITE_MINI_RP2350A build/);
     assert.ok(fcTargetProblems({chosen: MINI, reported: report(MINI.target, 'XXXX')}).length >= 1);
+  });
+  // BOARD_NAME + MANUFACTURER_ID of every build boards shipped with, read from
+  // OpenDrone-hw/betaflight-config at each config commit (a2b6666, 3b9d568, 673b338).
+  const SHIPPED = [
+    {board: LITE, boardName: 'OPENFC_LITE_RP2350B', maker: 'OPFC', build: '2026.12.0-alpha d593400 + cfg a2b6666'},
+    {board: LITE, boardName: 'OPENFC_LITE', maker: 'ODRO', build: '2026.6.3 d6939ca + cfg 3b9d568'},
+    {board: MINI, boardName: 'OPENFC_LITE_MINI_RP2350A', maker: 'OPFC', build: '2026.12.0-alpha d593400 + cfg a2b6666'},
+    {board: MINI, boardName: 'OPENFC_LITE_MINI_RP2350A', maker: 'OPDR', build: '2026.6.3 f5f05a4 + cfg 673b338'},
+  ];
+  it('passes every shipped build on its own board and refuses it on the other', () => {
+    for (const s of SHIPPED) {
+      const r = {boardName: s.boardName, targetName: s.board.chipPackage === 'QFN80' ? 'RP2350B' : 'RP2350A', manufacturerId: s.maker};
+      assert.deepEqual(fcTargetProblems({chosen: s.board, reported: r}), [], s.build);
+      const other = s.board === LITE ? MINI : LITE;
+      assert.ok(fcTargetProblems({chosen: other, reported: r}).some((p) => p.includes(`reports ${s.board.target}`)), s.build);
+    }
+  });
+  it('refuses a board name and manufacturer pair that never shipped', () => {
+    assert.match(fcTargetProblems({chosen: LITE, reported: report(LITE.target, 'OPDR')})[0]!, /not a OPENFC_LITE_RP2350B build/);
+    assert.match(fcTargetProblems({chosen: LITE, reported: report('OPENFC_LITE', 'OPFC')})[0]!, /not a OPENFC_LITE_RP2350B build/);
+    assert.ok(fcTargetProblems({chosen: MINI, reported: report('OPENFC_LITE_MINI', 'ODRO')}).length > 0, 'ODRO Mini build was never QC\'d');
   });
   it('ESC: blocks image, MCU and firmware-name mismatches', () => {
     assert.deepEqual(

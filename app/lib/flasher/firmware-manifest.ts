@@ -115,8 +115,13 @@ export type ShippedBuild = {
   bootloader: string | null;
 };
 
-/** One build boards passed QC with (one row group of the QC record). */
-export type QcBuild = {version: string; git: string; target: string; sha256: string};
+/**
+ * One build boards passed QC with (one row group of the QC record). `target` is
+ * the config's BOARD_NAME and `manufacturerId` its MANUFACTURER_ID: what the
+ * board reports over MSP_BOARD_INFO while that build runs (the flasher's
+ * identity check, fcIdentities).
+ */
+export type QcBuild = {version: string; git: string; target: string; manufacturerId: string; sha256: string};
 
 /** An official upstream release file that matches the board. */
 export type UpstreamBuild = {
@@ -195,14 +200,16 @@ function fcBoard(target: string, line: string, size: string, qc: readonly QcBuil
  * PASS rows (version, git, board, image_sha256). The 2026.12.0-alpha rows are
  * the batch-1 bench (2026-10-24 to 10-31), the 2026.6.3 rows the 2026-12-03 run.
  * Nothing records a reflash between QC and shipping, so a board may run either.
+ * Board names and manufacturer IDs: OpenDrone-hw/betaflight-config at each
+ * build's config (a2b6666 configs/OPFC, 3b9d568 configs/ODRO, 673b338 configs/OPDR).
  */
 const LITE_QC: readonly QcBuild[] = [
-  {version: '2026.12.0-alpha', git: 'd593400', target: 'OPENFC_LITE_RP2350B', sha256: 'cf94838a4207f89c196ff3ba5c4e0136eb6e9920eb68033876b90c0b6f4b4196'},
-  {version: '2026.6.3', git: 'd6939ca', target: 'OPENFC_LITE', sha256: 'af840beae0e4e5ccea949f0722ec63b84a0ae0f315dae8a0e967e30d757c6a45'},
+  {version: '2026.12.0-alpha', git: 'd593400', target: 'OPENFC_LITE_RP2350B', manufacturerId: 'OPFC', sha256: 'cf94838a4207f89c196ff3ba5c4e0136eb6e9920eb68033876b90c0b6f4b4196'},
+  {version: '2026.6.3', git: 'd6939ca', target: 'OPENFC_LITE', manufacturerId: 'ODRO', sha256: 'af840beae0e4e5ccea949f0722ec63b84a0ae0f315dae8a0e967e30d757c6a45'},
 ];
 const MINI_QC: readonly QcBuild[] = [
-  {version: '2026.12.0-alpha', git: 'd593400', target: 'OPENFC_LITE_MINI_RP2350A', sha256: '75dca15360c94c168b6fb81c58ae4ebb0432be64155e6e2afdbf4197288ea457'},
-  {version: '2026.6.3', git: 'f5f05a4', target: 'OPENFC_LITE_MINI_RP2350A', sha256: 'd489c7a7f2aca037af8bce38565ba8daab54338bbd73aadcc2047e39e1eedf53'},
+  {version: '2026.12.0-alpha', git: 'd593400', target: 'OPENFC_LITE_MINI_RP2350A', manufacturerId: 'OPFC', sha256: '75dca15360c94c168b6fb81c58ae4ebb0432be64155e6e2afdbf4197288ea457'},
+  {version: '2026.6.3', git: 'f5f05a4', target: 'OPENFC_LITE_MINI_RP2350A', manufacturerId: 'OPDR', sha256: 'd489c7a7f2aca037af8bce38565ba8daab54338bbd73aadcc2047e39e1eedf53'},
 ];
 
 /**
@@ -246,6 +253,19 @@ const BOARDS = {
 } as const satisfies Record<string, BoardFirmware>;
 
 export type PinnedTarget = keyof typeof BOARDS;
+
+/** A Betaflight identity a board reports over MSP_BOARD_INFO and compiles into its image. */
+export type FcIdentity = {boardName: string; manufacturerId: string};
+
+/**
+ * Every identity an OpenFC board can have: one per build it passed QC with (the
+ * published and staging files are QC builds, firmware-facts.test.ts). Empty for
+ * anything else, so the flasher's checks fail closed.
+ */
+export function fcIdentities(target: string): readonly FcIdentity[] {
+  const qc = Object.hasOwn(BOARDS, target) ? (BOARDS[target as PinnedTarget] as BoardFirmware).qc : undefined;
+  return (qc ?? []).map((q) => ({boardName: q.target, manufacturerId: q.manufacturerId}));
+}
 
 /** The firmware facts of one board (BOARDS). */
 export function boardFirmware(target: PinnedTarget): Readonly<BoardFirmware> {

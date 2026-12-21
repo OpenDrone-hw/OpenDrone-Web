@@ -90,6 +90,21 @@ describe('C: on-board identity from real QC firmware bytes', {skip: haveReal ? f
   });
 });
 
+describe('C: on-board identity from the published 2026.6.3 files', () => {
+  const PUB = new URL('../../../public/firmware/', import.meta.url);
+  const LITE_PUB = new URL('openfc-lite/OpenFC-Lite_betaflight-2026.6.3-d6939ca_cfg-3b9d568_OPENFC_LITE.uf2', PUB);
+  const MINI_PUB = new URL('openfc-lite-mini/OpenFC-Lite-Mini_betaflight-2026.6.3-f5f05a4_cfg-673b338_OPENFC_LITE_MINI_RP2350A.uf2', PUB);
+  it('a board running the 30x30 OPENFC_LITE build is the Lite; the Mini build (OPENFC_LITE_ prefix) is only the Mini', async () => {
+    const lite = flashOf(readFileSync(LITE_PUB));
+    const mini = flashOf(readFileSync(MINI_PUB));
+    for (const range of [lite, mini]) {
+      assert.deepEqual(await boardWith(lite.flash).findInstalledTargets(range.start, range.end), [LITE.target]);
+      assert.deepEqual(await boardWith(mini.flash).findInstalledTargets(range.start, range.end), [MINI.target]);
+    }
+    assert.equal(gate(LITE, [LITE.target]).allowed, true);
+  });
+});
+
 describe('C: unknown, blank or third-party boards are still refused', () => {
   it('blank flash: no name found, refused with an actionable message', async () => {
     const found = await boardWith(new Map()).findInstalledTargets(0x10000000, 0x10010000);
@@ -105,7 +120,7 @@ describe('C: unknown, blank or third-party boards are still refused', () => {
     assert.equal(gate(LITE, found).allowed, false);
   });
   it('a name split across two 4 KB sectors is still found (carry-over)', async () => {
-    const name = new TextEncoder().encode(LITE.target);
+    const name = new TextEncoder().encode(`${LITE.target}\0`);
     const at = 0x10001000 - 7;
     const found = await boardWith(new Map([[at, name]])).findInstalledTargets(0x10000000, 0x10003000);
     assert.deepEqual(found, [LITE.target]);
