@@ -28,7 +28,9 @@ export function imageTier(url: string, altText: string | null | undefined, tiers
       const hit = short
         ? tokens.has(name) || tokens.has(name.replace(/"$/, '')) || altTokens.has(name.replace(/"$/, ''))
         : file.includes(name) || fileLoose.includes(loose(name)) || alt.includes(loose(name));
-      if (hit && (!best || name.length > best.len)) best = {tier, len: name.length};
+      // `5"` is matched as "5", so it counts as long as that: "3F" beats the 5 of "2.5 mm".
+      const len = short ? name.replace(/"$/, '').length : name.length;
+      if (hit && (!best || len > best.len)) best = {tier, len};
     }
   }
   return best?.tier ?? null;

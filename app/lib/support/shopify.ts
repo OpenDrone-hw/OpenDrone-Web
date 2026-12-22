@@ -159,7 +159,7 @@ function summarize(o: RawOrder): OrderSummary {
     batchTags: (o.tags ?? []).filter((t) => /^(batch:|preorder)/i.test(t)),
     ...(o.lineItems?.pageInfo?.hasNextPage ? {itemsTruncated: true} : {}),
     items: (o.lineItems?.nodes ?? []).map(({sku, title, variantTitle, quantity, currentQuantity}) => {
-      const variant = orderVariantName(sku, variantTitle?.trim() ?? '');
+      const variant = orderVariantName(sku, variantTitle?.trim() ?? '', title);
       return {
         sku,
         title: variant && variant !== 'Default Title' && !title.endsWith(variant) ? `${title} ${variant}` : title,

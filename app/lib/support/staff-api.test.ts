@@ -627,6 +627,7 @@ describe('customer card', {skip}, () => {
       {sku: 'M6', title: 'OpenMotor', variantTitle: '2306 / 6S', quantity: 4, currentQuantity: 2},
       {sku: null, title: 'Strap', variantTitle: 'Default Title', quantity: 1, currentQuantity: 1},
       {sku: 'P', title: 'Pad', quantity: 2},
+      {sku: null, title: 'OpenFrame', variantTitle: '5" Freestyle', quantity: 1},
     ]}};
     const shop = fakeShopify({customers: [{...SCRIPT.customers[0]!, orders: [order]}], orders: [order]});
     const queries: string[] = [];
@@ -643,6 +644,7 @@ describe('customer card', {skip}, () => {
       {sku: 'M6', title: 'OpenMotor 2306 / 6S', quantity: 2, originalQuantity: 4},
       {sku: null, title: 'Strap', quantity: 1, originalQuantity: 1},
       {sku: 'P', title: 'Pad', quantity: 2},
+      {sku: null, title: 'OpenFrame 5F', quantity: 1},
     ]);
     assert.ok(queries.some((q) => q.includes('SupportOrder')) && queries.some((q) => q.includes('SupportCustomer')));
     for (const q of queries) {

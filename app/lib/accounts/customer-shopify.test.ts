@@ -103,6 +103,14 @@ describe('readCustomerAccount', () => {
     assert.deepEqual(result!.orders[0].lines.map((l) => l.variant), ['5F', '30×30']);
   });
 
+  it('names a frame of an order line without a SKU by its product title', async () => {
+    const order = rawOrder({lines: [['OPENFRAME-5', 1]]});
+    order.lineItems.nodes = order.lineItems.nodes.map((l) => ({...l, sku: null, title: 'OpenFrame'}));
+    const {fetcher} = adminDouble({customer: {id: 'c', email: null, orders: {nodes: [order]}}});
+    const result = await readCustomerAccount(ENV, 'gid://shopify/Customer/1', CONFIG, fetcher);
+    assert.equal(result!.orders[0].lines[0].variant, '5F');
+  });
+
   it('reads email, consent and an empty order list', async () => {
     const {fetcher} = adminDouble({
       customer: {

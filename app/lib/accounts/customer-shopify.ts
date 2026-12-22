@@ -236,7 +236,7 @@ export async function readCustomerAccount(
           .map((l) => ({
             sku: l.sku,
             name: l.title,
-            variant: l.variantTitle && l.variantTitle !== 'Default Title' ? orderVariantName(l.sku, l.variantTitle) : null,
+            variant: l.variantTitle && l.variantTitle !== 'Default Title' ? orderVariantName(l.sku, l.variantTitle, l.title) : null,
             quantity: l.currentQuantity,
             image: l.image?.url ?? null,
           })),

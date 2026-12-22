@@ -23,6 +23,12 @@ test('alt text names a tier', () => {
   assert.equal(imageTier(cdn + 'IMG_1234.jpg', 'OpenFrame 3F, top view', frames), '3F');
 });
 
+test('a model name wins over a size number elsewhere in the alt text', () => {
+  assert.equal(imageTier(cdn + 'IMG_1234.jpg', 'OpenFrame 3F, 2.5 mm bottom plate', frames), '3F');
+  assert.equal(imageTier(cdn + 'openframe-3f-bottom.png', 'OpenFrame 3F, 2.5 mm bottom plate', frames), '3F');
+  assert.equal(imageTier(cdn + 'IMG_1234.jpg', 'OpenFrame 5F, 3 mm bottom plate', frames), '5F');
+});
+
 test('longest name wins for nested tier names', () => {
   const rx = {'Lite': ['lite'], 'Lite-UFL': ['lite-ufl']};
   assert.equal(imageTier(cdn + 'openrx-lite-ufl-top.png', null, rx), 'Lite-UFL');

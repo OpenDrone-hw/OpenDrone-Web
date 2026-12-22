@@ -346,6 +346,15 @@ describe('app catalog frame photos', () => {
       for (const media of [old, renamed]) assert.deepEqual(frames(names, media), [media[1].alt, media[0].alt], names.join());
     }
   });
+
+  it('looks for every option value before it tries another name of one', () => {
+    const media = [photo('3" 6S · 2850KV'), photo('3" 4S · 3800KV')];
+    const motor = mapAppCatalog({
+      products: [{id: 'm', handle: 'openmotor', title: 'OpenMotor', image: media[0], media, variants: ['6S', '4S'].map((cells) =>
+        ({id: cells, sku: `OPENMOTOR-1604${cells === '4S' ? '-4S' : ''}`, title: `1604 / ${cells}`, price_minor: 100, available: true, options: {Model: '1604', Cells: cells}}))}],
+    }).products[0].variants.map((x) => x.image_alt);
+    assert.deepEqual(motor, media.map((m) => m.alt));
+  });
 });
 
 describe('app catalog vendor', () => {
