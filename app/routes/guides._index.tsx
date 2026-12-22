@@ -7,8 +7,8 @@ import '../styles/routes/guides.css';
 
 /** OpenFrame build guides: static PDFs in public/build-guides/, built in the production repo (frames/OpenFrame/reviewer-guide). */
 const BUILD_GUIDES = [
-  {slug: 'openframe-3', title: 'OpenFrame 3″', height: 574, parts: 'https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.3'},
-  {slug: 'openframe-5', title: 'OpenFrame 5″', height: 446, parts: 'https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.3'},
+  {slug: 'openframe-3', title: 'OpenFrame 3F', height: 574, parts: 'https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/print/rev2.3'},
+  {slug: 'openframe-5', title: 'OpenFrame 5F', height: 446, parts: 'https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/print/rev2.3'},
 ];
 
 /**

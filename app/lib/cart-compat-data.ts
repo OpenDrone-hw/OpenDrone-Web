@@ -60,8 +60,8 @@ export const COMPAT_PARTS: Record<string, CompatPart> = {
   'OPENFC-LITE-3030': {kind: 'fc', name: 'OpenFC Lite 30×30', handle: 'openfc-lite', mount: '30.5x30.5', cells: [3, 8], escHarness: ESC_HARNESS, motorProtocols: ['DShot'], rxProtocols: ['CRSF', 'SBUS']},
   'OPENESC-2020': {kind: 'esc', name: 'OpenESC 20×20', handle: 'openesc', mount: '20x20', cells: [2, 6], fcHarness: ESC_HARNESS, protocol: 'DShot', batteryPlug: 'XT30'},
   'OPENESC-3030': {kind: 'esc', name: 'OpenESC 30×30', handle: 'openesc', mount: '30.5x30.5', cells: [2, 8], fcHarness: ESC_HARNESS, protocol: 'DShot', batteryPlug: 'XT60'},
-  'OPENFRAME-3': {kind: 'frame', name: 'OpenFrame 3"', handle: 'openframe', stackMounts: ['25.5x25.5', '20x20'], motorMounts: ['9x9', '12x12'], propSize: 3},
-  'OPENFRAME-5': {kind: 'frame', name: 'OpenFrame 5"', handle: 'openframe', stackMounts: ['30.5x30.5', '20x20'], motorMounts: ['16x16'], propSize: 5},
+  'OPENFRAME-3': {kind: 'frame', name: 'OpenFrame 3F', handle: 'openframe', stackMounts: ['25.5x25.5', '20x20'], motorMounts: ['9x9', '12x12'], propSize: 3},
+  'OPENFRAME-5': {kind: 'frame', name: 'OpenFrame 5F', handle: 'openframe', stackMounts: ['30.5x30.5', '20x20'], motorMounts: ['16x16'], propSize: 5},
   'OPENMOTOR-1604': {kind: 'motor', name: 'OpenMotor 1604 6S', handle: 'openmotor', mount: '9x9', ratedCells: 6, shaft: '1.5mm', propSize: 3},
   'OPENMOTOR-1604-4S': {kind: 'motor', name: 'OpenMotor 1604 4S', handle: 'openmotor', mount: '9x9', ratedCells: 4, shaft: '1.5mm', propSize: 3},
   'OPENMOTOR-2306': {kind: 'motor', name: 'OpenMotor 2306 6S', handle: 'openmotor', mount: '16x16', ratedCells: 6, shaft: '5mm', propSize: 5},
@@ -339,9 +339,9 @@ export function needsMiniStackHardware(skus: readonly string[]): boolean {
 }
 
 export const MINI_STACK: Record<CompatLocale, Message & {label: string}> = {
-  en: {problem: 'The OpenFrame 5″ comes with screws for a 30.5 × 30.5 mm stack.', fix: 'A 20 × 20 mm stack needs separate mounting hardware.', label: 'Frame specs'},
-  nl: {problem: 'Bij de OpenFrame 5″ zitten schroeven voor een stack van 30,5 × 30,5 mm.', fix: 'Voor een stack van 20 × 20 mm heb je apart montagemateriaal nodig.', label: 'Specificaties van het frame'},
-  fr: {problem: 'Les vis de l’OpenFrame 5″ sont prévues pour un entraxe de 30,5 × 30,5 mm.', fix: 'Pour un entraxe de 20 × 20 mm, prévoyez des fixations séparées.', label: 'Dimensions du châssis'},
+  en: {problem: 'The OpenFrame 5F comes with screws for a 30.5 × 30.5 mm stack.', fix: 'A 20 × 20 mm stack needs separate mounting hardware.', label: 'Frame specs'},
+  nl: {problem: 'Bij de OpenFrame 5F zitten schroeven voor een stack van 30,5 × 30,5 mm.', fix: 'Voor een stack van 20 × 20 mm heb je apart montagemateriaal nodig.', label: 'Specificaties van het frame'},
+  fr: {problem: 'Les vis de l’OpenFrame 5F sont prévues pour un entraxe de 30,5 × 30,5 mm.', fix: 'Pour un entraxe de 20 × 20 mm, prévoyez des fixations séparées.', label: 'Dimensions du châssis'},
 };
 
 /** The alert's own words. */

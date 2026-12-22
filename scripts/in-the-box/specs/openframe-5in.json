@@ -31,7 +31,7 @@
         "kind": "card",
         "w": 105,
         "h": 148,
-        "caption": "OpenFrame 5″ · Build card",
+        "caption": "OpenFrame 5F · Build card",
         "illustration": "^(Top|Base-Top|Base-Bot|Arm|Cross)$"
       },
       "row": 1,
