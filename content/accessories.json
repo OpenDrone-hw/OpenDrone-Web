@@ -407,6 +407,17 @@
   },
   "openframe-spares": {
     "subtitle": "Replacement parts for OpenFrame 3F and 5F",
+    "aliases": {
+      "3F": [
+        "3\""
+      ],
+      "5F": [
+        "5\""
+      ],
+      "3F and 5F": [
+        "3\" and 5\""
+      ]
+    },
     "specs": [
       [
         "Fits",

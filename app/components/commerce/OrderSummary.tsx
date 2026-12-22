@@ -8,6 +8,7 @@ import {ShipChip, parcelPromise} from '~/components/ShipChip';
 import {EarlyBirdNote, useAnyEarlySku} from '~/components/EarlyPriceCue';
 import {type CartChange, changeText} from '~/lib/commerce/app-cart-seen';
 import {countryName} from '~/lib/shipping-rates';
+import {orderVariantName} from '~/lib/product-content';
 
 export type SummaryImages = Record<string, {url: string; alt: string} | null>;
 
@@ -107,7 +108,7 @@ export function OrderSummary({quote, country, images, pending, code = '', change
                   </span>
                   <span className="co-line-text">
                     <span className="co-line-title">{l.title}</span>
-                    {l.variant_title && l.variant_title !== 'Default Title' ? <span className="co-dim">{l.variant_title}</span> : null}
+                    {l.variant_title && l.variant_title !== 'Default Title' ? <span className="co-dim">{orderVariantName(l.sku, l.variant_title)}</span> : null}
                     {l.sale_mode === 'preorder' && l.ship_promise ? <span className="co-dim">Preorder: {l.ship_promise}</span> : null}
                     <span className="co-line-tools">
                       <Stepper variant={l.variant} qty={l.qty} />

@@ -85,7 +85,7 @@ describe('findConflicts', () => {
         assert.equal(issues.length, 1);
         assert.match(issues[0].problem, /30[.,]5/);
         assert.match(issues[0].fix, /20 × 20/);
-        assert.equal(issues[0].link.href, '/products/openframe?Model=5%22%20Freestyle#specs');
+        assert.equal(issues[0].link.href, '/products/openframe?Model=5F#specs');
       }
       for (const cart of [mini, ['OPENFRAME-5'], ['OPENFRAME-3', ...mini], ['OPENFRAME-3', 'OPENFRAME-5', ...mini], ['OPENFRAME-5', 'OPENESC-3030', 'OPENFC-LITE-3030']]) {
         assert.deepEqual(cartCompatAlert(cart, 'BE', locale).issues, []);

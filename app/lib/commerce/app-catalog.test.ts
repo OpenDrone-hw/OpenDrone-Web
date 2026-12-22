@@ -97,8 +97,13 @@ const OPTION_WIRE: AppCatalogWire = {
   ],
 };
 
-describe('product page option params in app mode', () => {
-  const catalog = mapAppCatalog(OPTION_WIRE);
+// The same catalog after the frame and spare sizes are renamed at the source.
+const RENAMED_WIRE = JSON.parse(
+  JSON.stringify(OPTION_WIRE).replace(/([35])\\" Freestyle/g, '$1F').replace(/([35])\\"/g, '$1F'),
+) as typeof OPTION_WIRE;
+
+for (const [when, wire] of [['before', OPTION_WIRE], ['after', RENAMED_WIRE]] as const) describe(`product page option params in app mode, ${when} the 3F and 5F rename`, () => {
+  const catalog = mapAppCatalog(wire);
   const pick = (handle: string, search: string) => {
     const request = new Request(`https://shop.example/products/${handle}${search}`);
     const product = toProduct(catalog, byHandle(catalog, handle)!, selectedOptionsFromRequest(request));
@@ -107,7 +112,7 @@ describe('product page option params in app mode', () => {
 
   it('keeps the option names on every mapped variant', () => {
     const frame = byHandle(catalog, 'openframe')!;
-    assert.deepEqual(frame.variants.map((v) => v.options), [{Model: '5" Freestyle'}, {Model: '3" Freestyle'}]);
+    assert.deepEqual(frame.variants.map((v) => v.options), [{Model: '5F'}, {Model: '3F'}]);
   });
 
   it('selects the variant a one-option link names, percent encoded as a product card writes it', () => {
@@ -116,13 +121,18 @@ describe('product page option params in app mode', () => {
     assert.equal(pick('openframe', '?model=3%22+freestyle'), 'OPENFRAME-3');
   });
 
+  it('selects the frame a new, short or lowercase name asks for, never the other one', () => {
+    for (const name of ['3F', '3f', '3', '3%22', '3in', '3-inch']) assert.equal(pick('openframe', `?Model=${name}`), 'OPENFRAME-3', name);
+    for (const name of ['5F', '5f', '5', '5%22', '5in', '5-inch']) assert.equal(pick('openframe', `?Model=${name}`), 'OPENFRAME-5', name);
+  });
+
   it('keeps the linked model for preview if only its sibling is for sale', () => {
     const frame = byHandle(catalog, 'openframe')!;
     const request = new Request('https://shop.example/products/openframe?model=3%22+freestyle&country=BE');
     const wanted = selectedOptionsFromRequest(request);
     const product = toProduct(catalog, {...frame, variants: [frame.variants[0]]}, wanted);
     assert.equal(product.selectedOrFirstAvailableVariant, null);
-    assert.deepEqual(resolveVariant(product.variants.nodes, wanted), {variant: null, preview: '3" Freestyle'});
+    assert.deepEqual(resolveVariant(product.variants.nodes, wanted), {variant: null, preview: '3F'});
     const chosen = resolveVariant(product.variants.nodes, [{name: 'Model', value: '5" Freestyle'}]);
     assert.equal(chosen.variant?.sku, 'OPENFRAME-5');
   });
@@ -130,6 +140,8 @@ describe('product page option params in app mode', () => {
   it('selects the variant a two-option link names', () => {
     assert.equal(pick('openframe-spares', '?Part=Top%20plate&Size=5%22'), 'ACC-FRM-TOP-5');
     assert.equal(pick('openframe-spares', '?Part=Arm&Size=3%22'), 'ACC-FRM-ARM-3');
+    assert.equal(pick('openframe-spares', '?Part=Arm&Size=3F'), 'ACC-FRM-ARM-3');
+    assert.equal(pick('openframe-spares', '?Part=Top%20plate&Size=5F'), 'ACC-FRM-TOP-5');
   });
 
   it('keeps defaults for one unknown value, unrelated params and partial selections', () => {

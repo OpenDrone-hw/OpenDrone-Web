@@ -64,7 +64,7 @@ function rawOrder(partial: {
       nodes: (partial.lines ?? [['OPENFC-LITE-2020', 1]]).map(([sku, currentQuantity]) => ({
         sku,
         title: sku ?? 'Item',
-        variantTitle: sku === 'OPENFC-LITE-2020' ? '30×30' : 'Default Title',
+        variantTitle: sku === 'OPENFC-LITE-2020' ? '30×30' : sku === 'OPENFRAME-5' ? '5" Freestyle' : 'Default Title',
         currentQuantity,
       })),
     },
@@ -95,6 +95,12 @@ describe('readCustomerAccount', () => {
     const {fetcher} = adminDouble({customer: null});
     const result = await readCustomerAccount(ENV, 'gid://shopify/Customer/999', CONFIG, fetcher);
     assert.equal(result, null);
+  });
+
+  it('names a frame ordered under the old option value 5F', async () => {
+    const {fetcher} = adminDouble({customer: {id: 'c', email: null, orders: {nodes: [rawOrder({lines: [['OPENFRAME-5', 1], ['OPENFC-LITE-2020', 1]]})]}}});
+    const result = await readCustomerAccount(ENV, 'gid://shopify/Customer/1', CONFIG, fetcher);
+    assert.deepEqual(result!.orders[0].lines.map((l) => l.variant), ['5F', '30×30']);
   });
 
   it('reads email, consent and an empty order list', async () => {

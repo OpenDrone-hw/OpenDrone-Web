@@ -1,6 +1,6 @@
 /**
  * Which tier (variant) a gallery image belongs to, from its filename and alt
- * text. A tier is named by its key ("5\" Freestyle", "Lite-UFL") and its
+ * text. A tier is named by its key ("5F", "Lite-UFL") and its
  * aliases ("5", "5in", "5-inch"). Long names match as a substring
  * (openesc-20x20-back.png); short names (3 characters or fewer, like "5" or
  * "3in") only as a whole filename token, so a digit inside a Shopify upload

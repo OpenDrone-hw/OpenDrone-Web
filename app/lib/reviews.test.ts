@@ -50,6 +50,12 @@ describe('reviews', () => {
     assert.equal(set.reviews.find((r) => r.id === 'a')!.handle, null);
   });
 
+  it('names a review of a frame bought under the old option value 3F', () => {
+    const raw = shop('f', '2026-12-01T10:00:00Z', {is_shop_review: false, product_url: '/products/openframe', product_variant_title: '3" Freestyle'});
+    const [review] = reviewsFromMetafields(null, [{handle: 'openframe', value: JSON.stringify({reviews: [raw]})}]);
+    assert.equal(review!.variant, '3F');
+  });
+
   it('keeps the product of an out-of-store review the shop list has no link for', () => {
     const raw = shop('d', '2027-04-20T10:00:00Z', {is_shop_review: false, product_url: '/'});
     const reviews = reviewsFromMetafields(JSON.stringify({all_reviews: {reviews: [raw]}}), [{handle: 'openesc', value: JSON.stringify({reviews: [raw]})}]);

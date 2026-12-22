@@ -11,6 +11,7 @@
 import type {Catalog, CatalogAvailability, CatalogProduct, CatalogVariant} from '../catalog.ts';
 import type {CampaignState} from '../preorder-campaign.ts';
 import {memoCatalog} from '../catalog-memo.ts';
+import {currentVariantName} from '../product-content.ts';
 import type {CatalogClient, CatalogReader} from '../catalog-client.ts';
 import {edgeCache, snapshot, type AppEnv} from './app-api.ts';
 
@@ -109,11 +110,12 @@ export function mapAppCatalog(wire: AppCatalogWire, now: Date = new Date()): Cat
         const sku = v.sku as string;
         const mode = saleMode(v);
         const photo = variantImage(v, unique);
+        const options = Object.fromEntries(Object.entries(v.options ?? {}).map(([name, value]) => [name, currentVariantName(p.handle, value)]));
         return {
           sku,
-          title: v.title ?? '',
-          model: v.options?.Model ?? null,
-          options: {...(v.options ?? {})},
+          title: currentVariantName(p.handle, v.title ?? ''),
+          model: options.Model ?? null,
+          options,
           price,
           compare_price: compare,
           currency,

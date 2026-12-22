@@ -8,6 +8,8 @@ import {
   isPausedVariant,
   pausedAccessory,
   canonicalOptionValue,
+  currentVariantName,
+  orderVariantName,
   isInternalSku,
   pausedNotifyHandle,
   variantDisplayName,
@@ -29,6 +31,7 @@ import {
   type ProductContent,
   type VariantContent,
 } from './product-content.ts';
+import {normalise, sizes, termWords} from './catalog-search.ts';
 
 // Run with:
 //   node --experimental-strip-types --test app/lib/product-content.test.ts
@@ -291,6 +294,40 @@ describe('hiddenWhileSoldOut', () => {
   });
   it('keeps an editorial product listed when sold out', () => {
     assert.equal(hiddenWhileSoldOut(card('openmotor', [false, false])), false);
+  });
+});
+
+describe('frame sizes 3F and 5F', () => {
+  it('reads every older name of a frame as 3F or 5F', () => {
+    for (const size of ['3', '5']) {
+      for (const name of [`${size}" Freestyle`, `${size}"`, size, `${size}in`, `${size}-inch`, `${size} inch`, `${size}f`]) {
+        assert.equal(canonicalOptionValue('openframe', name), `${size}F`, name);
+      }
+      assert.equal(canonicalOptionValue('openframe', `${size}F`), null);
+    }
+    assert.equal(canonicalOptionValue('openframe', '7F'), null);
+  });
+
+  it('names a cart line made with the old value 3F or 5F', () => {
+    assert.equal(lineDisplayName('openframe', 'OpenFrame', currentVariantName('openframe', '5" Freestyle')), 'OpenFrame 5F');
+    assert.equal(currentVariantName('openframe-spares', 'Arm / 3"'), 'Arm / 3F');
+    assert.equal(currentVariantName('openframe-spares', 'Battery pad / 3" and 5"'), 'Battery pad / 3F and 5F');
+  });
+
+  it('names an order line by its SKU, and leaves other products as they are', () => {
+    assert.equal(orderVariantName('OPENFRAME-3', '3" Freestyle'), '3F');
+    assert.equal(orderVariantName('OPENMOTOR-2306', '2306 / 6S'), '2306 / 6S');
+    assert.equal(orderVariantName('OPENESC-3030', '30×30'), '30×30');
+    assert.equal(orderVariantName(null, '5" Freestyle'), '5" Freestyle');
+  });
+
+  it('is found by its size in inches', () => {
+    for (const size of ['3', '5']) {
+      const words = sizes(normalise((PRODUCT_CONTENT.openframe.variants![`${size}F`].keywords ?? []).join(' ')));
+      for (const term of [`${size} inch`, `${size}-inch`, `${size}"`, `${size}in`]) {
+        assert.ok(termWords(term).every((w) => words.includes(w)), term);
+      }
+    }
   });
 });
 

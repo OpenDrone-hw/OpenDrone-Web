@@ -28,15 +28,15 @@ describe('roadmapProductUrl', () => {
     }
   });
 
-  it('preserves the quoted frame size without choosing a batch', () => {
+  it('names the frame size without choosing a batch', () => {
     const nodes = [3, 5].map((size) => ({
       ...cards[0].variants.nodes[0],
       sku: `OPENFRAME-${size}`,
-      selectedOptions: [{name: 'Batch', value: 'Buy now'}, {name: 'Model', value: `${size}" Freestyle`}],
+      selectedOptions: [{name: 'Batch', value: 'Buy now'}, {name: 'Model', value: `${size}F`}],
     }));
     const frames = [{...cards[0], handle: 'openframe', variants: {nodes}}];
-    assert.equal(roadmapProductUrl(item('openframe'), frames), '/products/openframe?Model=3%22+Freestyle');
-    assert.equal(roadmapProductUrl(item('openframe_5'), frames), '/products/openframe?Model=5%22+Freestyle');
+    assert.equal(roadmapProductUrl(item('openframe'), frames), '/products/openframe?Model=3F');
+    assert.equal(roadmapProductUrl(item('openframe_5'), frames), '/products/openframe?Model=5F');
   });
 
   it('keeps the design link for a missing model or concept, and the family link for motors', () => {

@@ -1,5 +1,6 @@
 import {BATCH_OPTION, batchOfferOf, titleWithoutBatch, type BatchOffer, type Catalog, type CatalogProduct, type CatalogVariant} from './catalog.ts';
 import {devOverride} from './support/dev-overrides.ts';
+import {currentVariantName} from './product-content.ts';
 import {defaultSalePolicy, SALES, type SalesModel} from './sales-model.ts';
 
 const DEFAULT_API_VERSION = '2026-07';
@@ -525,7 +526,8 @@ export function mapShopifyCatalog(
         throw new Error(`shopify: closed SKU ${sku} must not carry a ship promise`);
       }
       const options = Object.fromEntries(
-        variant.selectedOptions.filter(({name}) => name !== BATCH_OPTION).map(({name, value}) => [name, value]),
+        variant.selectedOptions.filter(({name}) => name !== BATCH_OPTION)
+          .map(({name, value}) => [name, currentVariantName(product.handle, value)]),
       );
       if (paired && paired.price.currencyCode !== variant.price.currencyCode) {
         throw new Error(`shopify: ${sku} Buy now price currency differs`);
@@ -549,7 +551,7 @@ export function mapShopifyCatalog(
         : null;
       return {
         sku,
-        title: offerOf(variant) ? titleWithoutBatch(variant.title) : variant.title,
+        title: currentVariantName(product.handle, offerOf(variant) ? titleWithoutBatch(variant.title) : variant.title),
         model: options.Model ?? null,
         options,
         price,
@@ -735,11 +737,12 @@ function validatedCart(
         merchandiseId: line.merchandise.id,
         quantity: line.quantity,
         title: line.merchandise.product.title,
-        variantTitle: titleWithoutBatch(line.merchandise.title),
+        variantTitle: currentVariantName(line.merchandise.product.handle, titleWithoutBatch(line.merchandise.title)),
         handle: line.merchandise.product.handle,
         sku: line.merchandise.sku,
         image: line.merchandise.image,
-        selectedOptions: line.merchandise.selectedOptions.filter(({name}) => name !== BATCH_OPTION),
+        selectedOptions: line.merchandise.selectedOptions.filter(({name}) => name !== BATCH_OPTION)
+          .map(({name, value}) => ({name, value: currentVariantName(line.merchandise.product.handle, value)})),
         ...(batchOfferOf(line.merchandise.selectedOptions) ? {offer: batchOfferOf(line.merchandise.selectedOptions)!} : {}),
         shipPromise: own && preorder ? own : preorder,
         ...(deliveryBy && ownBy ? {deliveryBy: ownBy} : {}),

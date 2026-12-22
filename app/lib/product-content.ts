@@ -752,22 +752,41 @@ export function setSize(handle: string | null | undefined): number | null {
 /**
  * The catalog option value a link means, when it carries an alias
  * (`?Model=5"` or the retired `?Model=2207` for the value `2306`). Case, spaces and inch marks are
- * ignored. Null when the value is already canonical or unknown.
+ * ignored. An accessory's aliases are in `content/accessories.json`. Null when the value is already
+ * canonical or unknown.
  */
 export function canonicalOptionValue(
   handle: string | null | undefined,
   value: string | null | undefined,
 ): string | null {
   if (!handle || !value) return null;
-  const variants = PRODUCT_CONTENT[handle]?.variants;
-  if (!variants || value in variants) return null;
+  const names: Record<string, string[] | undefined> =
+    ACCESSORY_SPECS[handle]?.aliases ??
+    Object.fromEntries(Object.entries(PRODUCT_CONTENT[handle]?.variants ?? {}).map(([k, v]) => [k, v.aliases]));
+  if (value in names) return null;
   const norm = (v: string) => v.toLowerCase().replace(/["”″\s-]|inch|in$/g, '');
   const wanted = norm(value);
-  for (const [key, v] of Object.entries(variants)) {
+  for (const [key, aliases] of Object.entries(names)) {
     if (norm(key) === wanted) return key;
-    if (v.aliases?.some((a) => norm(a) === wanted)) return key;
+    if (aliases?.some((a) => norm(a) === wanted)) return key;
   }
   return null;
+}
+
+/**
+ * An option value or variant title as the content names it: `5" Freestyle` is
+ * "5F", `Arm / 3"` is "Arm / 3F". Applied where a name enters the site (the
+ * catalog, a cart line, an order, a review), so a value renamed in Shopify
+ * reads and links the same before and after the rename.
+ */
+export function currentVariantName(handle: string | null | undefined, name: string): string {
+  return name.split(' / ').map((part) => canonicalOptionValue(handle, part) ?? part).join(' / ');
+}
+
+/** {@link currentVariantName} for an order line, which carries the SKU and not the handle. */
+export function orderVariantName(sku: string | null | undefined, name: string): string {
+  const handle = Object.keys(PRODUCT_CONTENT).find((h) => sku && PRODUCT_CONTENT[h].skus?.includes(sku));
+  return currentVariantName(handle, name);
 }
 
 /**
@@ -1254,6 +1273,8 @@ export type AccessorySpecs = {
   specs: Array<[string, string]>;
   /** Spec keys whose value is a placeholder. Never rendered. */
   placeholders?: string[];
+  /** Other names per option value, as `VariantContent.aliases`. */
+  aliases?: Record<string, string[]>;
   /** The page's meta description when Shopify's text is under 70
    *  characters, too short for a search result. */
   metaDescription?: string;
