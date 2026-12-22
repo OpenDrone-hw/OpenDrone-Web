@@ -25,7 +25,7 @@ import type {
   ProductVariantFragment,
   SelectedOption,
 } from './product-shapes.ts';
-import {PRODUCT_CONTENT} from './product-content.ts';
+import {currentVariantName, PRODUCT_CONTENT} from './product-content.ts';
 import type {CampaignState} from './preorder-campaign.ts';
 
 export type {CartLine, CatalogAvailability};
@@ -442,7 +442,10 @@ export function resolveVariant(
   // Only real option names count: other query params on the page URL
   // (?image=1 from the gallery, ?country=US) must not void the match.
   const optionNames = new Set(variants.flatMap((v) => v.selectedOptions.map((o) => norm(o.name))));
-  const wanted = selectedOptions.filter((o) => o.value && optionNames.has(norm(o.name)));
+  // An older or shorter name of a value (`Size=5"` for 5F) picks the same variant.
+  const handle = variants[0]?.product.handle;
+  const named = selectedOptions.map((o) => ({...o, value: currentVariantName(handle, o.value)}));
+  const wanted = named.filter((o) => o.value && optionNames.has(norm(o.name)));
   if (wanted.length) {
     const matches = (v: ProductVariantFragment, w: SelectedOption) =>
       v.selectedOptions.some(
@@ -464,7 +467,7 @@ export function resolveVariant(
   const content = variants[0] && PRODUCT_CONTENT[variants[0].product.handle];
   if (content?.optionAxis && !content.secondAxis) {
     const axis = norm(content.optionAxis);
-    const value = selectedOptions.find((o) => norm(o.name) === axis)?.value;
+    const value = named.find((o) => norm(o.name) === axis)?.value;
     const preview = value && Object.keys(content.variants ?? {}).find((k) => norm(k) === norm(value));
     if (preview) return {variant: null, preview};
   }

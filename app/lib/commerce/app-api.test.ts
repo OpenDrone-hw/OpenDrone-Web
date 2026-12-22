@@ -59,6 +59,18 @@ describe('app commerce source', () => {
     assert.ok(seen[0].init.signal instanceof AbortSignal, 'a stalled app must time out');
   });
 
+  it('names the variant of every order line as the site does: cart, confirmation and account', async () => {
+    const answer = async (data: unknown) =>
+      (await appOp<any>(ENV, 'storefront.x', {}, (async () => new Response(JSON.stringify({ok: true, data}), {headers: {'content-type': 'application/json'}})) as unknown as typeof fetch)).data;
+    const quote = await answer({lines: [{sku: 'OPENFRAME-5', title: 'OpenFrame', variant_title: '5" Freestyle'}, {sku: 'ACC-FRM-ARM-3', title: 'OpenFrame spare parts', variant_title: 'Arm / 3"'}, {sku: 'OPENESC-3030', title: 'OpenESC', variant_title: '30×30'}]});
+    assert.deepEqual(quote.lines.map((l: any) => l.variant_title), ['5F', 'Arm / 3F', '30×30']);
+    const status = await answer({number: 'T1', quote: {lines: [{sku: 'OPENFRAME-3', title: 'OpenFrame', variant_title: '3" Freestyle'}]}});
+    assert.equal(status.quote.lines[0].variant_title, '3F');
+    // The account's lines carry the title and no SKU.
+    const account = await answer({orders: [{lines: [{title: 'OpenFrame', variant_title: '5" Freestyle'}, {title: 'OpenFrame spare parts', variant_title: 'Arm / 5"'}, {title: 'OpenFrame', variant_title: ''}], reorder: {lines: []}}]});
+    assert.deepEqual(account.orders[0].lines.map((l: any) => l.variant_title), ['5F', 'Arm / 5F', '']);
+  });
+
   it('treats a login page or a network error as the app being unavailable', async () => {
     const html = (async () => new Response('<html>', {status: 302, headers: {'content-type': 'text/html'}})) as unknown as typeof fetch;
     await assert.rejects(appOp(ENV, 'storefront.catalog', {}, html), AppUnavailable);

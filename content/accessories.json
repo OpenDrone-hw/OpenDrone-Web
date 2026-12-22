@@ -406,7 +406,38 @@
     }
   },
   "openframe-spares": {
+    "title": "OpenFrame spare parts",
+    "skus": [
+      "ACC-FRM-ARM-3",
+      "ACC-FRM-ARM-5",
+      "ACC-FRM-TOP-3",
+      "ACC-FRM-TOP-5",
+      "ACC-FRM-MID-3",
+      "ACC-FRM-MID-5",
+      "ACC-FRM-BOT-3",
+      "ACC-FRM-BOT-5",
+      "ACC-FRM-CROSS-3",
+      "ACC-FRM-CROSS-5",
+      "ACC-FRM-CAM-3",
+      "ACC-FRM-CAM-5",
+      "ACC-FRM-HW-3",
+      "ACC-FRM-HW-5",
+      "ACC-FRM-PAD-3",
+      "ACC-FRM-PAD-5",
+      "ACC-FRM-PAD"
+    ],
     "subtitle": "Replacement parts for OpenFrame 3F and 5F",
+    "aliases": {
+      "3F": [
+        "3\""
+      ],
+      "5F": [
+        "5\""
+      ],
+      "3F and 5F": [
+        "3\" and 5\""
+      ]
+    },
     "specs": [
       [
         "Fits",

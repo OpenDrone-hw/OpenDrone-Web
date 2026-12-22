@@ -116,13 +116,13 @@
   "downloads": [
     {
       "kind": "step",
-      "label": "STEP models, one per part · 5\" Freestyle",
+      "label": "STEP models, one per part · 5F",
       "href": "https://github.com/OpenDrone-hw/OpenFrame-5F/tree/main/releases/rev2.3/step",
       "note": "OpenFrame-5F rev2.3"
     },
     {
       "kind": "step",
-      "label": "STEP models, one per part · 3\" Freestyle",
+      "label": "STEP models, one per part · 3F",
       "href": "https://github.com/OpenDrone-hw/OpenFrame-3F/tree/main/releases/rev2.3/step",
       "note": "OpenFrame-3F rev2.3"
     }
@@ -179,7 +179,7 @@
   ],
   "optionAxis": "Model",
   "variants": {
-    "5\" Freestyle": {
+    "5F": {
       "subtitle": "5\" freestyle, 226 mm wheelbase, 6 mm arms",
       "highlights": [
         [
@@ -195,6 +195,7 @@
         "src": "/models/od5/frame.glb"
       },
       "aliases": [
+        "5\" Freestyle",
         "5",
         "5\"",
         "5in",
@@ -297,11 +298,12 @@
       },
       "repoUrl": "https://github.com/OpenDrone-hw/OpenFrame-5F",
       "keywords": [
+        "5 inch freestyle",
         "16x16",
         "30x30"
       ]
     },
-    "3\" Freestyle": {
+    "3F": {
       "subtitle": "3\" freestyle, 141 mm wheelbase, 4 mm arms",
       "highlights": [
         [
@@ -397,6 +399,7 @@
         "src": "/models/od3/frame.glb"
       },
       "aliases": [
+        "3\" Freestyle",
         "3",
         "3\"",
         "3in",
@@ -502,6 +505,7 @@
       },
       "repoUrl": "https://github.com/OpenDrone-hw/OpenFrame-3F",
       "keywords": [
+        "3 inch freestyle",
         "9x9",
         "12x12",
         "20x20"

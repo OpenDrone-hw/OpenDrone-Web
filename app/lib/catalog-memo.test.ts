@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {beforeEach, describe, it} from 'node:test';
-import {CATALOG_PERSIST_MAX_MS, CATALOG_STALE_MS, CATALOG_TTL_MS, clearCatalogMemo, memoCatalog} from './catalog-memo.ts';
-import type {Catalog} from './catalog.ts';
+import {CATALOG_PERSIST_MAX_MS, CATALOG_STALE_MS, CATALOG_TTL_MS, catalogPersist, clearCatalogMemo, memoCatalog} from './catalog-memo.ts';
+import {resolveVariant, toProduct, type Catalog} from './catalog.ts';
+import {mapAppCatalog} from './commerce/app-catalog.ts';
 
 const catalog = (tag: string) => ({currency: 'EUR', products: [{handle: tag}]}) as unknown as Catalog;
 
@@ -93,5 +94,28 @@ describe('memoCatalog', () => {
     const persist = {read: async () => ({catalog: catalog('old'), fetchedAt: 0}), write: async () => {}};
     const got = await memoCatalog('default', async () => catalog('new'), () => CATALOG_PERSIST_MAX_MS, () => {}, persist);
     assert.equal(got.products[0].handle, 'new');
+  });
+
+  it('never reads the copy of a release with other option names', async (t) => {
+    // The copy the release before the frames were renamed left at this location.
+    const frame = (value: string): Catalog => {
+      const c = mapAppCatalog({products: [{id: 'f', handle: 'openframe', title: 'OpenFrame', variants: [{id: 'v', sku: 'OPENFRAME-5', title: value, price_minor: 4410, available: true, options: {Model: value}}]}]});
+      const v = c.products[0].variants[0];
+      Object.assign(v, {title: value, model: value, options: {Model: value}});
+      return c;
+    };
+    const kept = new Map([['https://catalog.opendrone.internal/default', new Response(JSON.stringify(frame('5" Freestyle')), {headers: {'x-fetched-at': '1000'}})]]);
+    const g = globalThis as {caches?: unknown};
+    const before = g.caches;
+    g.caches = {default: {match: async (url: string) => kept.get(url)?.clone(), put: async (url: string, res: Response) => void kept.set(url, res)}};
+    t.after(() => void (g.caches = before));
+    const bg: Promise<unknown>[] = [];
+    const page = () => memoCatalog('default', async () => frame('5F'), () => 2000, (p) => bg.push(p), catalogPersist);
+    const sold = (c: Catalog) => resolveVariant(toProduct(c, c.products[0], []).variants.nodes, [{name: 'Model', value: '5F'}]).variant?.sku;
+    assert.equal(sold(await page()), 'OPENFRAME-5');
+    await Promise.all(bg);
+    clearCatalogMemo();
+    const cold = await memoCatalog('default', async () => { throw new Error('not read'); }, () => 2000, () => {}, catalogPersist);
+    assert.equal(sold(cold), 'OPENFRAME-5', 'its own copy is read');
   });
 });

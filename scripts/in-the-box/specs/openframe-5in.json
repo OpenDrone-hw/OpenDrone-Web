@@ -3,7 +3,7 @@
   "variant": "5in",
   "content": {
     "product": "openframe",
-    "variant": "5\" Freestyle"
+    "variant": "5F"
   },
   "sources": [
     "public/models/od5/frame.glb",

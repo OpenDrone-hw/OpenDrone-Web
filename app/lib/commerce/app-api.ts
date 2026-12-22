@@ -11,6 +11,7 @@
  * not answer, so browsing survives an app outage; checkout does not, and says so.
  */
 import {createCookie} from 'react-router';
+import {orderVariantName} from '../product-content.ts';
 
 export type AppEnv = Pick<
   Env,
@@ -52,7 +53,12 @@ export async function appOp<T>(env: AppEnv, name: string, args: Record<string, u
   }
   const type = res.headers.get('content-type') ?? '';
   if (!type.includes('application/json')) throw new AppUnavailable(`${name}: app answered HTTP ${res.status}`);
-  return (await res.json()) as Envelope<T>;
+  // Order lines (cart, order status, account) name their variant as the site does.
+  return JSON.parse(await res.text(), (_key, v: unknown) => {
+    const line = v as {sku?: string; title?: string; variant_title?: unknown} | null;
+    if (typeof line?.variant_title === 'string') line.variant_title = orderVariantName(line.sku, line.variant_title, line.title);
+    return v;
+  }) as Envelope<T>;
 }
 
 /**

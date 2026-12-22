@@ -1,6 +1,6 @@
 /**
  * Which tier (variant) a gallery image belongs to, from its filename and alt
- * text. A tier is named by its key ("5\" Freestyle", "Lite-UFL") and its
+ * text. A tier is named by its key ("5F", "Lite-UFL") and its
  * aliases ("5", "5in", "5-inch"). Long names match as a substring
  * (openesc-20x20-back.png); short names (3 characters or fewer, like "5" or
  * "3in") only as a whole filename token, so a digit inside a Shopify upload
@@ -28,7 +28,9 @@ export function imageTier(url: string, altText: string | null | undefined, tiers
       const hit = short
         ? tokens.has(name) || tokens.has(name.replace(/"$/, '')) || altTokens.has(name.replace(/"$/, ''))
         : file.includes(name) || fileLoose.includes(loose(name)) || alt.includes(loose(name));
-      if (hit && (!best || name.length > best.len)) best = {tier, len: name.length};
+      // `5"` is matched as "5", so it counts as long as that: "3F" beats the 5 of "2.5 mm".
+      const len = short ? name.replace(/"$/, '').length : name.length;
+      if (hit && (!best || len > best.len)) best = {tier, len};
     }
   }
   return best?.tier ?? null;

@@ -80,6 +80,23 @@ describe('Shopify Storefront catalog', () => {
     assert.equal(request?.redirect, 'manual');
   });
 
+  it('names a frame 5F before and after its option value is renamed', async () => {
+    for (const value of ['5" Freestyle', '5F']) {
+      const catalog = await fetchShopifyCatalog({...ENV, SHOPIFY_PREVIEW_POLICY_JSON: JSON.stringify({
+        'OPENFRAME-5': {saleMode: 'preorder', shipPromise: 'in about 10 weeks'},
+      })}, async () => response({products: {pageInfo: {hasNextPage: false}, nodes: [{
+        handle: 'openframe', title: 'OpenFrame', description: '', productType: 'Frame', vendor: 'OpenDrone',
+        featuredImage: null, images: {nodes: []},
+        variants: {pageInfo: {hasNextPage: false}, nodes: [{
+          id: 'gid://shopify/ProductVariant/5', title: value, sku: 'OPENFRAME-5', availableForSale: true, image: null,
+          price: {amount: '49.00', currencyCode: 'EUR'}, compareAtPrice: null, selectedOptions: [{name: 'Model', value}],
+        }]},
+      }]}}));
+      const [frame] = catalog.products[0].variants;
+      assert.deepEqual([frame.title, frame.model, frame.options], ['5F', '5F', {Model: '5F'}], value);
+    }
+  });
+
   it('fails closed when a SKU is missing or duplicated', async () => {
     const fetcher: typeof fetch = async () =>
       response({
@@ -124,6 +141,28 @@ describe('Shopify hosted checkout handoff', () => {
       }})),
       /supported line page/,
     );
+  });
+
+  it('names and links a cart line made with the old frame value as 5F', async () => {
+    const id = 'gid://shopify/Cart/test?key=secret';
+    const cart = await getCart(ENV, id, async () => response({cart: {
+      id,
+      checkoutUrl: 'https://checkout.opendrone.be/checkouts/cn/abc',
+      totalQuantity: 1,
+      cost: {subtotalAmount: {amount: '49.00', currencyCode: 'EUR'}, totalAmount: {amount: '49.00', currencyCode: 'EUR'}},
+      lines: {pageInfo: {hasNextPage: false}, nodes: [{
+        id: 'gid://shopify/CartLine/1?cart=a', quantity: 1, attributes: [],
+        cost: {totalAmount: {amount: '49.00', currencyCode: 'EUR'}},
+        merchandise: {
+          id: 'gid://shopify/ProductVariant/5', title: '5" Freestyle', sku: 'OPENFRAME-5', image: null,
+          selectedOptions: [{name: 'Model', value: '5" Freestyle'}], product: {title: 'OpenFrame', handle: 'openframe'},
+        },
+      }]},
+    }}));
+    const [line] = cart!.lines;
+    assert.equal(line.merchandiseId, 'gid://shopify/ProductVariant/5');
+    assert.equal(line.variantTitle, '5F');
+    assert.deepEqual(line.selectedOptions, [{name: 'Model', value: '5F'}]);
   });
 
   it('reads a mixed-order line as its own promise and keeps the order wording apart', async () => {

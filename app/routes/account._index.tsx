@@ -69,7 +69,7 @@ function devMockAccount(shopifyGid: string): AccountShopifyData | null {
           createdAt: '2026-09-29T09:00:00Z',
           statusPageUrl: 'https://opendrone-test.myshopify.com/orders/1/authenticate?key=mock',
           lines: [
-            {sku: 'OPENFRAME-5', name: 'OpenFrame', variant: '5" Freestyle', quantity: 1, image: null},
+            {sku: 'OPENFRAME-5', name: 'OpenFrame', variant: '5F', quantity: 1, image: null},
             {sku: 'OPENMOTOR-2306', name: 'OpenMotor', variant: '2306', quantity: 4, image: null},
             {sku: 'OPENRX-MONO', name: 'OpenRX', variant: 'Mono', quantity: 1, image: '/boards/openrx-mono/front-w528.webp'},
             {sku: 'PROP-HQ-5043', name: 'HQProp 5x4.3x3 V2S propeller set', variant: '5 inch', quantity: 1, image: null},

@@ -11,6 +11,7 @@ import {
   writeCart,
 } from '~/lib/commerce/app-api';
 import {ShopFrame} from '~/components/commerce/ShopFrame';
+import {currentVariantName} from '~/lib/product-content';
 
 export const meta: Route.MetaFunction = ({data: d}) => [
   {title: d?.product?.seo.title || d?.product?.title || 'Shop'},
@@ -56,7 +57,7 @@ export default function ShopProduct() {
               <select name="variant" defaultValue={first?.id} className="border p-2">
                 {product.variants.map((v) => (
                   <option key={v.id} value={v.id} disabled={!v.available}>
-                    {v.title} {formatMoney(v.price_minor, currency)}
+                    {currentVariantName(product.handle, v.title)} {formatMoney(v.price_minor, currency)}
                     {v.available ? '' : ' (not available)'}
                   </option>
                 ))}

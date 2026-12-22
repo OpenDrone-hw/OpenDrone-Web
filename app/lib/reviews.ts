@@ -10,6 +10,7 @@
  * the plain-text body, which React escapes.
  */
 import {adminGraphql, type AdminEnv} from './preorder-fulfilment.ts';
+import {currentVariantName} from './product-content.ts';
 
 export type Review = {
   id: string;
@@ -98,7 +99,7 @@ function toReview(raw: RawReview, handle: string | null): Review | null {
     verified: raw.verified_buyer === true,
     date: raw.created_at,
     handle: handleOf(raw, handle),
-    variant: raw.product_variant_title?.trim() || null,
+    variant: currentVariantName(handleOf(raw, handle), raw.product_variant_title?.trim() ?? '') || null,
     reply: plain(raw.reply_content) || null,
     photos: (raw.pictures_urls ?? [])
       .map((p) => (typeof p === 'string' ? p : (p.huge ?? p.original ?? '')))

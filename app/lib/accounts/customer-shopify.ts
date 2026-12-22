@@ -24,6 +24,7 @@
  * (`node --experimental-strip-types`) can load it directly.
  */
 import {adminGraphql, parseBatchTag, type AdminEnv} from '../preorder-fulfilment.ts';
+import {orderVariantName} from '../product-content.ts';
 import {
   campaignDate,
   configSoldUnder,
@@ -41,7 +42,7 @@ export type AccountOrderLine = {
   sku: string | null;
   /** Product title without the variant. */
   name: string;
-  /** Variant title ("5\" Freestyle", "30×30"); null for a single-variant product. */
+  /** Variant name ("5F", "30×30"); null for a single-variant product. */
   variant: string | null;
   quantity: number;
   /** Shopify's product or variant image, a small square thumbnail; null when the product has none. */
@@ -235,7 +236,7 @@ export async function readCustomerAccount(
           .map((l) => ({
             sku: l.sku,
             name: l.title,
-            variant: l.variantTitle && l.variantTitle !== 'Default Title' ? l.variantTitle : null,
+            variant: l.variantTitle && l.variantTitle !== 'Default Title' ? orderVariantName(l.sku, l.variantTitle, l.title) : null,
             quantity: l.currentQuantity,
             image: l.image?.url ?? null,
           })),

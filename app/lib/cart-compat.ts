@@ -154,7 +154,7 @@ export function cartCompatAlert(skus: readonly string[], country: string | null,
   const alert = explainConflicts(found, locale);
   if (needsMiniStackHardware(skus) && !found.some((c) => c.rule === 'stack-pair')) {
     const {problem, fix, label} = MINI_STACK[locale];
-    alert.issues.push({key: 'mini-stack', problem, fix, link: {href: '/products/openframe?Model=5%22%20Freestyle#specs', label}});
+    alert.issues.push({key: 'mini-stack', problem, fix, link: {href: '/products/openframe?Model=5F#specs', label}});
   }
   return alert;
 }

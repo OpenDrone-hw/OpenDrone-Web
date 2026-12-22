@@ -749,25 +749,64 @@ export function setSize(handle: string | null | undefined): number | null {
   return n && n > 1 ? n : null;
 }
 
+/** The other names of each option value of a product or accessory. */
+function valueAliases(handle: string): Record<string, string[] | undefined> {
+  return (
+    ACCESSORY_SPECS[handle]?.aliases ??
+    Object.fromEntries(Object.entries(PRODUCT_CONTENT[handle]?.variants ?? {}).map(([k, v]) => [k, v.aliases]))
+  );
+}
+
 /**
  * The catalog option value a link means, when it carries an alias
  * (`?Model=5"` or the retired `?Model=2207` for the value `2306`). Case, spaces and inch marks are
- * ignored. Null when the value is already canonical or unknown.
+ * ignored. An accessory's aliases are in `content/accessories.json`. Null when the value is already
+ * canonical or unknown.
  */
 export function canonicalOptionValue(
   handle: string | null | undefined,
   value: string | null | undefined,
 ): string | null {
   if (!handle || !value) return null;
-  const variants = PRODUCT_CONTENT[handle]?.variants;
-  if (!variants || value in variants) return null;
+  const names = valueAliases(handle);
+  if (value in names) return null;
   const norm = (v: string) => v.toLowerCase().replace(/["”″\s-]|inch|in$/g, '');
   const wanted = norm(value);
-  for (const [key, v] of Object.entries(variants)) {
+  for (const [key, aliases] of Object.entries(names)) {
     if (norm(key) === wanted) return key;
-    if (v.aliases?.some((a) => norm(a) === wanted)) return key;
+    if (aliases?.some((a) => norm(a) === wanted)) return key;
   }
   return null;
+}
+
+/** Every name of an option value: as given, as the content names it, then its other names. */
+export function optionValueNames(handle: string | null | undefined, value: string): string[] {
+  const current = currentVariantName(handle, value);
+  return [...new Set([value, current, ...((handle && valueAliases(handle)[current]) || [])])];
+}
+
+/**
+ * An option value or variant title as the content names it: `5" Freestyle` is
+ * "5F", `Arm / 3"` is "Arm / 3F". Applied where a name enters the site (the
+ * catalog, a cart line, an order, a review), so a value renamed in Shopify
+ * reads and links the same before and after the rename.
+ */
+export function currentVariantName(handle: string | null | undefined, name: string): string {
+  return name.split(' / ').map((part) => canonicalOptionValue(handle, part) ?? part).join(' / ');
+}
+
+/**
+ * {@link currentVariantName} for an order line, which carries the SKU and not
+ * the handle. The app's order history has no SKU either: there the product
+ * title names the product.
+ */
+export function orderVariantName(sku: string | null | undefined, name: string, title?: string | null): string {
+  const slug = title?.trim().toLowerCase().replace(/\s+/g, '-');
+  const products: Record<string, {skus?: string[]; title?: string}> = {...ACCESSORY_SPECS, ...PRODUCT_CONTENT};
+  const handle =
+    Object.keys(products).find((h) => sku && products[h].skus?.includes(sku)) ??
+    Object.keys(products).find((h) => title && (h === slug || products[h].title === title.trim()));
+  return currentVariantName(handle, name);
 }
 
 /**
@@ -1249,11 +1288,17 @@ export const PRODUCT_CONTENT_FALLBACK: ProductContent = loadedFallback ?? {
 /** Spec rows for a product with no editorial file (an accessory), from
  *  `content/accessories.json`, keyed by catalog handle. */
 export type AccessorySpecs = {
+  /** The product's title and SKUs in the shop, so an order line that names no
+   *  handle finds the entry (`orderVariantName`). */
+  title?: string;
+  skus?: string[];
   /** The spec line under the name on the product page. */
   subtitle?: string;
   specs: Array<[string, string]>;
   /** Spec keys whose value is a placeholder. Never rendered. */
   placeholders?: string[];
+  /** Other names per option value, as `VariantContent.aliases`. */
+  aliases?: Record<string, string[]>;
   /** The page's meta description when Shopify's text is under 70
    *  characters, too short for a search result. */
   metaDescription?: string;
