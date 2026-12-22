@@ -406,11 +406,11 @@
     }
   },
   "openframe-spares": {
-    "subtitle": "Replacement parts for OpenFrame 3\" and 5\"",
+    "subtitle": "Replacement parts for OpenFrame 3F and 5F",
     "specs": [
       [
         "Fits",
-        "OpenFrame 3\" or 5\""
+        "OpenFrame 3F or 5F"
       ],
       [
         "Carbon parts",

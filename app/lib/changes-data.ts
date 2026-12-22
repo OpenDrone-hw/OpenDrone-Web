@@ -12,8 +12,8 @@
 export const CHANGE_LABEL = 'next-revision';
 
 export const CHANGE_REPOS = [
-  {repo: 'OpenFrame-5F', name: 'OpenFrame 5″', href: '/products/openframe'},
-  {repo: 'OpenFrame-3F', name: 'OpenFrame 3″', href: '/products/openframe'},
+  {repo: 'OpenFrame-5F', name: 'OpenFrame 5F', href: '/products/openframe'},
+  {repo: 'OpenFrame-3F', name: 'OpenFrame 3F', href: '/products/openframe'},
   {repo: 'OpenFC-Lite', name: 'OpenFC Lite 30×30', href: '/products/openfc-lite'},
   {repo: 'OpenFC-Lite-Mini', name: 'OpenFC Lite 20×20', href: '/products/openfc-lite'},
   {repo: 'OpenESC-30x30', name: 'OpenESC 30×30', href: '/products/openesc'},
