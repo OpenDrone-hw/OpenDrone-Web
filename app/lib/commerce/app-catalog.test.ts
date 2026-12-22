@@ -331,6 +331,23 @@ describe('app catalog variant photos', () => {
   });
 });
 
+describe('app catalog frame photos', () => {
+  const photo = (alt: string) => ({url: `https://img.example/${alt.replace(/\W+/g, '-')}.jpg`, alt});
+  const frames = (names: [string, string], media: Array<{url: string; alt: string}>) =>
+    mapAppCatalog({
+      products: [{id: 'p', handle: 'openframe', title: 'OpenFrame', image: media[0], media, variants: names.map((n, i) =>
+        ({id: `f${i}`, sku: `OPENFRAME-${[3, 5][i]}`, title: n, price_minor: 100, available: true, options: {Model: n}}))}],
+    }).products[0].variants.map((x) => x.image_alt);
+
+  it('finds the photo of each frame whichever of the two names the option and the alt text use', () => {
+    const old = [photo('OpenFrame 5" Freestyle, front'), photo('OpenFrame 3" Freestyle, front')];
+    const renamed = [photo('OpenFrame 5F, front'), photo('OpenFrame 3F, front')];
+    for (const names of [['3F', '5F'], ['3" Freestyle', '5" Freestyle']] as Array<[string, string]>) {
+      for (const media of [old, renamed]) assert.deepEqual(frames(names, media), [media[1].alt, media[0].alt], names.join());
+    }
+  });
+});
+
 describe('app catalog vendor', () => {
   const wire = (vendor?: string | null): AppCatalogWire => ({
     products: [{id: 'p', handle: 'prop', title: 'Prop', vendor, variants: [{id: 'v', sku: 'S', price_minor: 100, available: true}]}],

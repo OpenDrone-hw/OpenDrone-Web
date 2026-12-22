@@ -32,6 +32,31 @@ export type CatalogPersist = {
 /** The oldest persisted catalog a cold isolate may show (refreshed behind). */
 export const CATALOG_PERSIST_MAX_MS = 5 * 60_000;
 
+/** Part of the copy's address. Raise it with every change to a name or field
+ *  of the mapped catalog: a release never reads the copy of another one, which
+ *  still has the old option values and would show a product as not for sale. */
+const COPY_VERSION = 2;
+const copyUrl = (market: string) => `https://catalog.opendrone.internal/v${COPY_VERSION}/${market}`;
+const edgeStore = () => (globalThis as {caches?: {default?: Cache}}).caches?.default;
+
+/** Catalog copy in this location's Cache API (JSON, `fetchedAt` in a header),
+ *  shared by every isolate there. Best effort: any failure reads as a miss. */
+export const catalogPersist: CatalogPersist = {
+  async read(market) {
+    const res = await edgeStore()?.match(copyUrl(market));
+    if (!res) return null;
+    return {fetchedAt: Number(res.headers.get('x-fetched-at')), catalog: (await res.json()) as Catalog};
+  },
+  async write(market, catalog, fetchedAt) {
+    await edgeStore()?.put(
+      copyUrl(market),
+      new Response(JSON.stringify(catalog), {
+        headers: {'cache-control': 'max-age=300', 'x-fetched-at': String(fetchedAt)},
+      }),
+    );
+  },
+};
+
 const catalogMemo = new Map<string, {catalog: Catalog; fetchedAt: number}>();
 
 /** The Shopify catalog for `market`, from the memo while it is younger than

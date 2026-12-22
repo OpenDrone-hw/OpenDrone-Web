@@ -19,7 +19,6 @@ import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {EmptyState} from '~/components/EmptyState';
 import {
   PRODUCT_CONTENT,
-  columnSpecs,
   hiddenWhileSoldOut,
   isConceptFor,
   shipMonth,
@@ -30,7 +29,7 @@ import {datedShipText, useGeoShipLine} from '~/components/ShipChip';
 import {useRoadmapStatusResolver} from '~/lib/coming-soon';
 import {Txt} from '~/components/Txt';
 import {copyText, editAttrs} from '~/lib/copy';
-import {helpText, normalise, sizes, termWords} from '~/lib/catalog-search';
+import {helpText, matchesTerm, normalise, searchCards, searchTextFor, termRelevance} from '~/lib/catalog-search';
 import '../styles/routes/plp.css';
 
 /**
@@ -125,6 +124,8 @@ type Card = {
   key: string;
   product: CatalogProduct;
   title: string;
+  /** The model's other names, see `SearchCard`. */
+  aliases?: string[];
   /** What the search box matches against: title, tier, handle, type. */
   searchText: string;
   to: string;
@@ -214,48 +215,6 @@ function joinTitle(title: string, value: string): string {
 
 const BUILDS = parseBuilds(buildsJson);
 
-function matchesTerm(haystack: string, term: string): boolean {
-  const words = termWords(term);
-  if (!words.length) return true;
-  const hay = sizes(normalise(haystack));
-  return words.every((w) => hay.includes(w));
-}
-
-/** The words that name what a card is: its product, handle and family. */
-function familyTextOf(product: ProductCardFragment): string {
-  return sizes(
-    normalise(
-      [
-        product.title,
-        product.handle,
-        product.productType,
-        PRODUCT_CONTENT[product.handle]?.family,
-      ]
-        .filter(Boolean)
-        .join(' '),
-    ),
-  );
-}
-
-/**
- * A search word that names a product family ("motor", "esc", "receiver")
- * keeps only the cards of that family: "5 inch motor" lists the 5" motor,
- * not the ESC whose spec table mentions a motor and a 5" frame. Words that
- * name no family (sizes, specs such as "BEC") narrow nothing.
- */
-function narrowToFamily<T extends {title: string; product: ProductCardFragment}>(
-  list: T[],
-  term: string,
-): T[] {
-  const words = termWords(term);
-  const familyWords = words.filter((w) => list.some((c) => familyTextOf(c.product).includes(w)));
-  if (!familyWords.length) return list;
-  return list.filter((c) => {
-    const own = `${sizes(normalise(c.title))} ${familyTextOf(c.product)}`;
-    return familyWords.every((w) => own.includes(w));
-  });
-}
-
 /**
  * Searches for things this shop does not sell, or sizes it does not make,
  * get a plain answer above the results instead of a bare "Nothing found".
@@ -288,73 +247,6 @@ function searchHelpFor(term: string) {
   if (!term) return null;
   const t = helpText(term);
   return SEARCH_HELP.find((h) => h.match.test(t)) ?? null;
-}
-
-/**
- * How well a card answers the search term, lower is better: the card's own
- * name equal to the term, then every word in its name, then every word in
- * its handle or family, then a match on specs and keywords only. Searching
- * "OpenRX" or "receiver" lists the receivers before the flight controller
- * whose spec table mentions a receiver.
- */
-function termRelevance(card: {title: string; product: ProductCardFragment}, term: string): number {
-  const words = termWords(term);
-  if (!words.length) return 0;
-  const name = sizes(normalise(card.title));
-  if (name === words.join(' ')) return 0;
-  if (words.every((w) => name.includes(w))) return 1;
-  const family = sizes(
-    normalise(
-      [
-        card.product.title,
-        card.product.handle,
-        card.product.productType,
-        PRODUCT_CONTENT[card.product.handle]?.family,
-      ]
-        .filter(Boolean)
-        .join(' '),
-    ),
-  );
-  if (words.every((w) => name.includes(w) || family.includes(w))) return 2;
-  return 3;
-}
-
-/** A tier's spec values: the shared table with the tier's rows replacing
- *  (or, when null, removing) the shared row of the same key, so a 20x20 card
- *  does not match on the 30x30 board's mount pattern. */
-function tierSpecValues(
-  base: Array<[string, string]>,
-  overrides: Array<[string, string | null]> | undefined,
-): string[] {
-  const table = new Map<string, string | null>(base);
-  for (const [k, v] of overrides ?? []) table.set(k, v);
-  // Label and value both, so "BEC" or "telemetry" finds the boards that
-  // list one. A row whose value is "None" is not a match for its label.
-  return [...table.entries()].flatMap(([k, v]) =>
-    v && !/^none$/i.test(v.trim()) ? [k, v] : [],
-  );
-}
-
-/** What a card is searched on: names, family, firmware and spec rows. */
-function searchTextFor(p: ProductCardFragment, value = '', second?: string): string {
-  const content = PRODUCT_CONTENT[p.handle];
-  const tier = value ? content?.variants?.[value] : undefined;
-  // A labelled tier is searched by its label only.
-  return [
-    p.title,
-    tier?.label ? '' : value,
-    tier?.label,
-    second && tier?.bySecond?.[second]?.name,
-    p.handle,
-    p.productType,
-    content?.family,
-    content?.firmware?.project,
-    ...(content?.keywords ?? []),
-    ...(tier?.keywords ?? []),
-    ...tierSpecValues(content ? columnSpecs(content, tier ? value : '', second) : [], undefined),
-  ]
-    .filter(Boolean)
-    .join(' ');
 }
 
 export default function ProductsIndex() {
@@ -435,6 +327,7 @@ export default function ProductsIndex() {
             key: `${p.handle}:${value}`,
             product: p,
             title: joinTitle(p.title, variantDisplayName(p.handle, display)),
+            aliases: tier.aliases,
             searchText,
             build: buildOf(BUILDS, sv?.sku),
             mount: mountOf(value),
@@ -522,7 +415,7 @@ export default function ProductsIndex() {
   // loader's fetch order.
   const visible = useMemo(() => {
     let list = cards;
-    if (term) list = narrowToFamily(list.filter((c) => matchesTerm(c.searchText, term)), term);
+    if (term) list = searchCards(list, term);
     if (activeType)
       list = list.filter((c) => (c.product.productType || 'Other') === activeType);
     if (onlySale) list = list.filter((c) => c.onSale);

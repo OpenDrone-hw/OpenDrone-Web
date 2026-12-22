@@ -319,6 +319,17 @@ describe('frame sizes 3F and 5F', () => {
     assert.equal(orderVariantName('OPENMOTOR-2306', '2306 / 6S'), '2306 / 6S');
     assert.equal(orderVariantName('OPENESC-3030', '30×30'), '30×30');
     assert.equal(orderVariantName(null, '5" Freestyle'), '5" Freestyle');
+    // Every spare SKU the shop sells, the older combined battery pad included.
+    const spares = Object.keys((JSON.parse(readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')) as {shipsWith: object}).shipsWith).filter((s) => s.startsWith('ACC-FRM-'));
+    assert.equal(spares.length, 17);
+    for (const sku of spares) {
+      const size = sku.endsWith('-3') ? '3' : sku.endsWith('-5') ? '5' : null;
+      assert.equal(orderVariantName(sku, size ? `Arm / ${size}"` : 'Battery pad / 3" and 5"'), size ? `Arm / ${size}F` : 'Battery pad / 3F and 5F', sku);
+    }
+    // The app's order history carries the product title only.
+    assert.equal(orderVariantName(undefined, '5" Freestyle', 'OpenFrame'), '5F');
+    assert.equal(orderVariantName(undefined, 'Arm / 3"', 'OpenFrame spare parts'), 'Arm / 3F');
+    assert.equal(orderVariantName(undefined, '5 inch', 'HQProp 5x4.3x3 V2S propeller set'), '5 inch');
   });
 
   it('is found by its size in inches', () => {

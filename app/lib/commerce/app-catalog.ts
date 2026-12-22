@@ -11,7 +11,7 @@
 import type {Catalog, CatalogAvailability, CatalogProduct, CatalogVariant} from '../catalog.ts';
 import type {CampaignState} from '../preorder-campaign.ts';
 import {memoCatalog} from '../catalog-memo.ts';
-import {currentVariantName} from '../product-content.ts';
+import {currentVariantName, optionValueNames} from '../product-content.ts';
 import type {CatalogClient, CatalogReader} from '../catalog-client.ts';
 import {edgeCache, snapshot, type AppEnv} from './app-api.ts';
 
@@ -83,11 +83,12 @@ function norm(text: string): string {
 /**
  * The photo of one variant. The app's own `image` wins. Until the app carries variant photos, the first product photo
  * whose alt text names the variant's option value as a whole word ("OpenFC Lite 30x30, front" for 30x30) stands in, so
- * the two sizes of a board do not show the same picture in the grid. No match: the product's first photo.
+ * the two sizes of a board do not show the same picture in the grid. An alt text may still use another name of the
+ * value (`5" Freestyle` for 5F). No match: the product's first photo.
  */
-export function variantImage(variant: WireVariant, images: Img[]): Img | null {
+export function variantImage(variant: WireVariant, images: Img[], handle?: string): Img | null {
   if (variant.image?.url) return variant.image;
-  const values = Object.values(variant.options ?? {}).map(norm).filter(Boolean);
+  const values = Object.values(variant.options ?? {}).flatMap((v) => optionValueNames(handle, v)).map(norm).filter(Boolean);
   for (const value of values) {
     const word = new RegExp(`(?<![\\w-])${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
     const hit = images.find((m) => m.alt && word.test(norm(m.alt)));
@@ -109,7 +110,7 @@ export function mapAppCatalog(wire: AppCatalogWire, now: Date = new Date()): Cat
         const compare = v.compare_at_minor != null ? v.compare_at_minor / 100 : null;
         const sku = v.sku as string;
         const mode = saleMode(v);
-        const photo = variantImage(v, unique);
+        const photo = variantImage(v, unique, p.handle);
         const options = Object.fromEntries(Object.entries(v.options ?? {}).map(([name, value]) => [name, currentVariantName(p.handle, value)]));
         return {
           sku,
