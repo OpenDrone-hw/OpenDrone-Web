@@ -152,8 +152,8 @@ export type AirframeDef = {
 };
 
 export const AIRFRAMES: AirframeDef[] = [
-  {size: '5', label: '5″ Freestyle', shopifyModel: '30×30'},
-  {size: '3', label: '3″ Freestyle', shopifyModel: '20×20'},
+  {size: '5', label: 'OpenFrame 5F', shopifyModel: '30×30'},
+  {size: '3', label: 'OpenFrame 3F', shopifyModel: '20×20'},
 ];
 
 // ─── Slots ───────────────────────────────────────────────────────────────────
