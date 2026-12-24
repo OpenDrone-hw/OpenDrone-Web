@@ -596,6 +596,7 @@
   "plugs_jst_sh": "JST-SH {n}-pin",
   "plugs_rails": "Regulated outputs",
   "plugs_pin1": "Pin 1",
+  "plugs_which_board": "Which board do you have?",
   "plugs_legend_power": "Power",
   "plugs_legend_ground": "Ground",
   "plugs_legend_signal": "Signal",

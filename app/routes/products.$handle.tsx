@@ -65,6 +65,7 @@ import {OptionChips} from '~/components/OptionChips';
 import {FlatVariantPicker, flatChoices} from '~/components/FlatVariantPicker';
 import {VariantLadder} from '~/components/VariantLadder';
 import {PlugDiagrams} from '~/components/PlugDiagrams';
+import {plugChoices, plugsOf} from '~/lib/plug-revisions';
 import {BoardArt} from '~/components/BoardArt';
 import {SchematicViewer} from '~/components/SchematicViewer';
 import type {FrameViewerProps} from '~/components/FrameViewer';
@@ -1110,8 +1111,9 @@ function ProductPage() {
   // The tier's own box render wins over the product's.
   const boxImage = activeVariant?.inTheBoxImage ?? content.inTheBoxImage;
   // Plug drawings: the tier's own list wins over the product's.
-  const activePlugs = activeVariant?.plugs ?? content.plugs ?? [];
-  const plugsEditBase = activeVariant?.plugs ? `variants.${activeTier}.plugs` : 'plugs';
+  const plugSet = activeVariant?.plugs ? activeVariant : content;
+  const plugsPrefix = activeVariant?.plugs ? `variants.${activeTier}.` : '';
+  const [pickedRevision, setPickedRevision] = useState<string | null>(null);
   // Printed circuit boards: the provenance card (designed in Leuven,
   // assembled in Shenzhen) describes these and nothing else.
   const isBoard =
@@ -1948,6 +1950,10 @@ function ProductPage() {
   const statusRevision = later || isBundle
     ? null
     : boardRevision(preorders, revisionsJson, pickedVariant?.sku, state.kind === 'order' ? 'stock' : 'preorder');
+  // The plugs of the board this order ships, until someone picks the board they have.
+  const revisionChoices = plugChoices(plugSet, revisionsJson, pickedVariant?.sku);
+  const plugRevision =
+    [pickedRevision, statusRevision].find((r) => revisionChoices.some((c) => c.revision === r)) ?? revisionChoices[0]?.revision ?? null;
   // A version that is not for sale shows no price; a sold-out one keeps it.
   const priceShown = !later || state.reason === 'sold_out' || state.reason === 'not_direct';
   const notify = later
@@ -2922,12 +2928,22 @@ function ProductPage() {
               </div>
             ) : null}
           </div>
-          {activePlugs.length ? (
+          {plugSet.plugs?.length ? (
             <PlugDiagrams
-              plugs={activePlugs}
-              editBase={plugsEditBase}
+              plugs={plugsOf(plugSet, plugsPrefix, plugRevision)}
               edit={prodEdit}
               title={say('product-chrome.connectors_title', 'Plugs and pin order')}
+              revision={
+                plugSet.plugRevisions && plugRevision
+                  ? {
+                      printed: plugSet.plugRevisions.printed,
+                      image: plugSet.plugRevisions.image,
+                      choices: revisionChoices,
+                      active: plugRevision,
+                      onPick: setPickedRevision,
+                    }
+                  : undefined
+              }
             />
           ) : null}
           {/* Questions go to the community, well away from the buy box. */}

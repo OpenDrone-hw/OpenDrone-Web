@@ -745,6 +745,55 @@
           ]
         }
       ],
+      "plugRevisions": {
+        "current": "rev3.4",
+        "printed": "Printed on the back, next to the ESC plug.",
+        "image": "/boards/openfc-lite-mini/revision.webp",
+        "before": [
+          {
+            "revision": "rev3.3",
+            "plugs": [
+              {
+                "name": "Video plug",
+                "kind": "jst-sh",
+                "pins": [
+                  {
+                    "label": "10V",
+                    "kind": "power",
+                    "title": "10V, switchable"
+                  },
+                  {
+                    "label": "GND",
+                    "kind": "ground",
+                    "title": "Ground"
+                  },
+                  {
+                    "label": "TX0",
+                    "kind": "signal",
+                    "title": "UART0 TX"
+                  },
+                  {
+                    "label": "RX0",
+                    "kind": "signal",
+                    "title": "UART0 RX"
+                  },
+                  {
+                    "label": "GND",
+                    "kind": "ground",
+                    "title": "Ground"
+                  },
+                  {
+                    "label": "SBUS",
+                    "kind": "signal",
+                    "title": "DJI SBUS, wired straight to UART1 RX, the receiver input"
+                  }
+                ],
+                "note": "Pin 6 shares the receiver input RX1: leave that wire out of the cable when a receiver is on RX1."
+              }
+            ]
+          }
+        ]
+      },
       "inTheBoxImage": {
         "src": "/boxes/openfc-lite/20x20.png",
         "width": 1600,
@@ -1098,5 +1147,117 @@
         }
       ]
     }
-  ]
+  ],
+  "plugRevisions": {
+    "current": "rev3.4",
+    "printed": "Printed on the back, next to the camera plug.",
+    "image": "/boards/openfc-lite/revision.webp",
+    "before": [
+      {
+        "revision": "rev3.3",
+        "plugs": [
+          {
+            "name": "Video plug",
+            "kind": "jst-sh",
+            "pins": [
+              {
+                "label": "10V",
+                "kind": "power",
+                "title": "10V, switchable"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "TX0",
+                "kind": "signal",
+                "title": "UART0 TX"
+              },
+              {
+                "label": "RX0",
+                "kind": "signal",
+                "title": "UART0 RX"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "SBUS",
+                "kind": "signal",
+                "title": "DJI SBUS, wired straight to UART1 RX, the receiver input"
+              }
+            ],
+            "note": "Pin 6 shares the receiver input RX1: leave that wire out of the cable when a receiver is on RX1."
+          },
+          {
+            "name": "Serial plug",
+            "kind": "jst-sh",
+            "pins": [
+              {
+                "label": "5V",
+                "kind": "power",
+                "title": "5V, not powered from USB"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "RX",
+                "kind": "signal",
+                "title": "PIO UART0 RX"
+              },
+              {
+                "label": "TX",
+                "kind": "signal",
+                "title": "PIO UART0 TX"
+              }
+            ]
+          },
+          {
+            "name": "GPS plug",
+            "kind": "jst-sh",
+            "pins": [
+              {
+                "label": "4.5V",
+                "kind": "power",
+                "title": "4.5V, also powered from USB"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "RX",
+                "kind": "signal",
+                "title": "PIO UART1 RX (shared with ESC telemetry), marked TP1 on the board"
+              },
+              {
+                "label": "TX",
+                "kind": "signal",
+                "title": "PIO UART1 TX, marked RP1 on the board"
+              },
+              {
+                "label": "SDA",
+                "kind": "signal",
+                "title": "I2C0 SDA"
+              },
+              {
+                "label": "SCL",
+                "kind": "signal",
+                "title": "I2C0 SCL"
+              }
+            ],
+            "note": "The printed labels TP1 and RP1 are swapped on this revision, here and on the pads on the other side: go by the pin order."
+          }
+        ]
+      }
+    ]
+  }
 }
