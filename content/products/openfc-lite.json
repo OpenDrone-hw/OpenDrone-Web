@@ -338,6 +338,10 @@
       "Analog and digital"
     ],
     [
+      "Analog VTX control",
+      "SmartAudio or IRC Tramp, on pad TP0"
+    ],
+    [
       "UARTs",
       "4"
     ],
