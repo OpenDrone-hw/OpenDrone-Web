@@ -401,6 +401,9 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
                 <span className="sp-optional"> ({t('optional')})</span>
               </span>
               <input name="firmware" maxLength={60} placeholder={t('firmware_placeholder')} className="sp-input" />
+              <span className="sp-hint">
+                {t('firmware_hint')} <a href="/changes">{t('known_issues_link')}</a>
+              </span>
             </label>
           ) : null}
 

@@ -1,5 +1,8 @@
 /**
- * /changes: issues labelled `next-revision` on each public product repo.
+ * /changes and /api/known-issues.json: issues labelled `known-issue` (a problem in
+ * something people already have) or `next-revision` (a planned change) on each public
+ * product repo. A known issue stays listed after it is closed: the fix is then in a
+ * newer revision, and whoever has the older one still needs to know what to do.
  * One GitHub search (GITHUB_STATUS_TOKEN, read-only) answers for every repo, so
  * the page is never part live and part old: the read works for all or for none.
  * Kept 10 minutes per isolate and per location (Cache API). A failed read shows
@@ -9,29 +12,26 @@
  * A milestone is a revision (`rev3.4`). An issue closes when its check passed;
  * the milestone closes when that revision is on sale.
  */
-export const CHANGE_LABEL = 'next-revision';
+import {CHANGE_REPOS} from './change-repos.ts';
 
-export const CHANGE_REPOS = [
-  {repo: 'OpenFrame-5F', name: 'OpenFrame 5F', href: '/products/openframe'},
-  {repo: 'OpenFrame-3F', name: 'OpenFrame 3F', href: '/products/openframe'},
-  {repo: 'OpenFC-Lite', name: 'OpenFC Lite 30×30', href: '/products/openfc-lite'},
-  {repo: 'OpenFC-Lite-Mini', name: 'OpenFC Lite 20×20', href: '/products/openfc-lite'},
-  {repo: 'OpenESC-30x30', name: 'OpenESC 30×30', href: '/products/openesc'},
-  {repo: 'OpenESC-20x20', name: 'OpenESC 20×20', href: '/products/openesc'},
-  {repo: 'OpenMotor', name: 'OpenMotor', href: '/products/openmotor'},
-  {repo: 'OpenRX-Mono', name: 'OpenRX Mono', href: '/products/openrx'},
-  {repo: 'OpenRX-Gemini', name: 'OpenRX Gemini', href: '/products/openrx'},
-  {repo: 'OpenRX-Lite', name: 'OpenRX Lite', href: '/products/openrx'},
-  {repo: 'OpenRX-Lite-UFL', name: 'OpenRX Lite U.FL', href: '/products/openrx'},
-] as const;
+export const CHANGE_LABEL = 'next-revision';
+export const KNOWN_LABEL = 'known-issue';
+
+export {CHANGE_REPOS};
 
 /** `revision`: the milestone, only when it says something true (see toProductChanges). */
 export type ChangeIssue = {number: number; title: string; url: string; revision: string | null};
+/** What the issue says after its bold lead-ins, first paragraph, as plain words. */
+export type IssueFacts = {affected: string | null; workaround: string | null; fix: string | null};
+/** `fixed`: closed because a newer revision or image solves it. A closed issue that is not fixed stays as it is. */
+export type KnownIssue = ChangeIssue & IssueFacts & {open: boolean; fixed: boolean};
 export type ProductChanges = {
   repo: string;
   name: string;
   href: string;
   issuesUrl: string;
+  /** Problems owners can have today, open or closed, worst first. Not repeated in the lists below. */
+  known: KnownIssue[];
   /** Open issues. */
   planned: ChangeIssue[];
   /** Closed, the revision is not on sale yet (or none is named). */
@@ -49,24 +49,60 @@ export type RawIssue = {
   labels?: {name: string}[];
   milestone?: {title: string; state: string} | null;
   pull_request?: unknown;
+  body?: string | null;
+  /** Read from `body` for a known issue; the body itself is not kept. */
+  facts?: IssueFacts;
 };
 export type ChangeList = {at: number; issues: RawIssue[]};
 
 const repoOf = (i: RawIssue) => i.html_url.split('/')[4];
+const has = (i: RawIssue, label: string) => (i.labels ?? []).some((l) => l.name === label);
+/** S1 (safety) to S4; an issue without a grade comes last. */
+const severity = (i: RawIssue) => Number((i.labels ?? []).find((l) => /^S[1-4]$/.test(l.name))?.name[1] ?? 9);
+
+/** Pure: the first paragraph (or list) after "**Affected:**" in the issue text, without Markdown. */
+export function leadIn(body: string, name: string): string | null {
+  const m = new RegExp(`^\\*\\*${name}\\b[^*\\n]*\\*\\*:?[ \\t]*\\n?((?:[^\\n]*\\S[^\\n]*(?:\\n|$))+)`, 'm').exec(body.replace(/\r/g, ''));
+  if (!m) return null;
+  const text = m[1]
+    .split('\n')
+    .map((line) => line.replace(/^\s*(?:[-*]|\d+\.)\s+/, '').trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[`*]/g, '')
+    .trim();
+  return text || null;
+}
+
+const factsOf = (body: string): IssueFacts => ({
+  affected: leadIn(body, 'Affected'),
+  workaround: leadIn(body, 'Workaround'),
+  fix: leadIn(body, 'Fix'),
+});
 
 /** Pure: one repo's part of the list. */
 export function toProductChanges(r: (typeof CHANGE_REPOS)[number], raw: RawIssue[]): ProductChanges {
   const planned: ChangeIssue[] = [];
   const fixed: ChangeIssue[] = [];
   const released: ChangeIssue[] = [];
+  const known: KnownIssue[] = [];
   const mine = raw
-    .filter((i) => repoOf(i) === r.repo && !i.pull_request && (i.labels ?? []).some((l) => l.name === CHANGE_LABEL))
+    .filter((i) => repoOf(i) === r.repo && !i.pull_request && (has(i, CHANGE_LABEL) || has(i, KNOWN_LABEL)))
     .sort((a, b) => a.number - b.number);
-  for (const i of mine) {
+  const bySeverity = mine.filter((i) => has(i, KNOWN_LABEL)).sort((a, b) => severity(a) - severity(b));
+  for (const i of [...bySeverity, ...mine.filter((m) => !has(m, KNOWN_LABEL))]) {
     const milestone = i.milestone && /^rev\d/i.test(i.milestone.title) ? i.milestone : null;
     const onSale = milestone?.state === 'closed';
     const item = {number: i.number, title: i.title, url: i.html_url, revision: milestone?.title ?? null};
-    if (i.state === 'open') {
+    if (has(i, KNOWN_LABEL)) {
+      if (i.state_reason === 'duplicate') continue;
+      const facts = i.facts ?? {affected: null, workaround: null, fix: null};
+      const open = i.state === 'open';
+      const solved = !open && i.state_reason !== 'not_planned';
+      // The revision that fixes it: not one it missed, and none when no fix is planned.
+      known.push({...item, ...facts, revision: (open ? !onSale : solved) ? item.revision : null, open, fixed: solved});
+    } else if (i.state === 'open') {
       // Still open on a revision that is already on sale: it missed that one.
       planned.push(onSale ? {...item, revision: null} : item);
     } else if (i.state_reason !== 'not_planned' && i.state_reason !== 'duplicate') {
@@ -75,7 +111,8 @@ export function toProductChanges(r: (typeof CHANGE_REPOS)[number], raw: RawIssue
   }
   return {
     ...r,
-    issuesUrl: `https://github.com/OpenDrone-hw/${r.repo}/issues?q=label%3A${CHANGE_LABEL}`,
+    issuesUrl: `https://github.com/OpenDrone-hw/${r.repo}/issues?q=label%3A${KNOWN_LABEL}%2C${CHANGE_LABEL}`,
+    known,
     planned,
     fixed,
     released,
@@ -85,7 +122,7 @@ export function toProductChanges(r: (typeof CHANGE_REPOS)[number], raw: RawIssue
 /** Every labelled issue of the listed repos, or null when GitHub did not give the whole list. */
 export async function readIssues(token?: string): Promise<RawIssue[] | null> {
   const issues: RawIssue[] = [];
-  const query = encodeURIComponent(`org:OpenDrone-hw is:issue label:${CHANGE_LABEL}`);
+  const query = encodeURIComponent(`org:OpenDrone-hw is:issue label:${CHANGE_LABEL},${KNOWN_LABEL}`);
   try {
     for (let page = 1; page <= 10; page++) {
       const res = await fetch(`https://api.github.com/search/issues?q=${query}&sort=created&order=asc&per_page=100&page=${page}`, {
@@ -125,6 +162,7 @@ function slim(i: RawIssue): RawIssue {
     state_reason: i.state_reason ?? null,
     labels: (i.labels ?? []).map((l) => ({name: l.name})),
     milestone: i.milestone ? {title: i.milestone.title, state: i.milestone.state} : null,
+    ...(has(i, KNOWN_LABEL) ? {facts: factsOf(i.body ?? '')} : {}),
   };
 }
 
@@ -151,7 +189,7 @@ const SNAPSHOT = loadSnapshot();
 const OK_TTL = 600_000;
 const FAIL_RETRY = 120_000;
 const KEEP_SECONDS = 30 * 86_400;
-const SHARED_URL = 'https://changes.opendrone.internal/v1';
+const SHARED_URL = 'https://changes.opendrone.internal/v2';
 
 let last: ChangeList | null = null;
 let retryAt = 0;

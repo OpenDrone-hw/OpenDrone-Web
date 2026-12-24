@@ -21,7 +21,7 @@ export const LIMITS = {
 export const TOPIC_FIELDS: Record<TicketTopic, {order: 'required' | 'optional' | null; product: 'required' | 'optional' | null; firmware: boolean}> = {
   order: {order: 'optional', product: null, firmware: false},
   product: {order: 'optional', product: 'required', firmware: true},
-  warranty: {order: 'optional', product: 'required', firmware: false},
+  warranty: {order: 'optional', product: 'required', firmware: true},
   other: {order: 'optional', product: null, firmware: false},
 };
 

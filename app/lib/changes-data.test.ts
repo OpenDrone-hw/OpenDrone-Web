@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {afterEach, beforeEach, test} from 'node:test';
-import {CHANGE_REPOS, fetchChanges, resetChangesMemo, toProductChanges, type RawIssue} from './changes-data.ts';
+import {CHANGE_REPOS, fetchChanges, leadIn, resetChangesMemo, toProductChanges, type RawIssue} from './changes-data.ts';
 
 const R = CHANGE_REPOS[0];
 const issue = (number: number, over: Partial<RawIssue> = {}): RawIssue => ({
@@ -48,6 +48,59 @@ test('closed: on sale only when the milestone is closed, declined ones are not l
   assert.deepEqual(p.planned, []);
   assert.deepEqual(p.fixed.map((i) => [i.number, i.revision]), [[1, 'rev3.4'], [3, null]]);
   assert.deepEqual(p.released.map((i) => [i.number, i.revision]), [[2, 'rev3.4']]);
+});
+
+const KNOWN = [{name: 'known-issue'}, {name: 'next-revision'}];
+
+test('a known issue stays listed after the fix, and only in that list', () => {
+  const closed = {state: 'closed', state_reason: 'completed', labels: KNOWN};
+  const p = toProductChanges(R, [
+    issue(1, {labels: [{name: 'known-issue'}]}),
+    issue(2, {...closed, milestone: rev('open')}),
+    issue(3, {...closed, milestone: rev('closed')}),
+    issue(4, {...closed, state_reason: 'not_planned', milestone: rev('open')}),
+    issue(5, {...closed, state_reason: 'duplicate'}),
+    issue(6, {labels: KNOWN, milestone: rev('closed')}),
+  ]);
+  assert.deepEqual(
+    p.known.map((i) => [i.number, i.open, i.fixed, i.revision]),
+    [[1, true, false, null], [2, false, true, 'rev3.4'], [3, false, true, 'rev3.4'], [4, false, false, null], [6, true, false, null]],
+  );
+  assert.deepEqual([p.planned, p.fixed, p.released], [[], [], []]);
+});
+
+test('known issues are listed worst first', () => {
+  const graded = (n: number, ...names: string[]) => issue(n, {labels: ['known-issue', ...names].map((name) => ({name}))});
+  const p = toProductChanges(R, [graded(1), graded(2, 'S3'), graded(3, 'S1'), graded(4, 'S3'), graded(5, 'S2')]);
+  assert.deepEqual(p.known.map((i) => i.number), [3, 5, 2, 4, 1]);
+});
+
+test('reads what to do from the issue text, as plain words', () => {
+  const body = [
+    '**Symptom:** the OSD is blank.',
+    '',
+    '**Affected:** boards before `rev3.4`, see [#119](https://example.com/119)',
+    'and the 20x20.',
+    '',
+    '**Workaround (until rev3.4):**',
+    '- solder to `TP0`',
+    '- set the port',
+    '',
+    '**Fix:**',
+    '',
+    'Later.',
+  ].join('\r\n');
+  assert.equal(leadIn(body, 'Affected'), 'boards before rev3.4, see #119 and the 20x20.');
+  assert.equal(leadIn(body, 'Workaround'), 'solder to TP0 set the port');
+  assert.equal(leadIn(body, 'Cause'), null);
+  assert.equal(leadIn(body, 'Fix'), null);
+});
+
+test('a live read keeps what to do, not the issue text', async () => {
+  globalThis.fetch = async () => answer([issue(1, {labels: KNOWN, body: '**Workaround:** use TP0.'}), issue(2, {body: '**Workaround:** none'})]);
+  const r = await fetchChanges();
+  assert.equal(r.products?.[0].known[0].workaround, 'use TP0.');
+  assert.ok(!JSON.stringify(r).includes('**'));
 });
 
 test('OpenFC-Core is never listed', () => {

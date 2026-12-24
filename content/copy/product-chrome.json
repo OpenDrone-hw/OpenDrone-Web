@@ -65,6 +65,7 @@
   "os_card_help_sub": "",
   "watch_aria": "Watch on YouTube: {title}",
   "os_link_story": "Open Source at OpenDrone →",
+  "os_link_changes": "Known issues",
   "commit_label": "Last commit:",
   "commit_history_label": "Changelog",
   "commit_history_title": "Commit history ↗",

@@ -74,7 +74,7 @@ export default function GuidesIndex() {
           </div>
           <p className="gd-note">
             {copyText('guides.print') ?? 'Print double-sided on the long edge and fold to A5.'}{' '}
-            <a href="/changes">{copyText('guides.changes_link') ?? 'What changes next'}</a>
+            <a href="/changes">{copyText('guides.changes_link') ?? 'Known issues and changes'}</a>
           </p>
         </section>
 

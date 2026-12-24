@@ -429,7 +429,7 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
     lastCommunityAt: null,
   };
   await deps.store.insertTicket(ticket);
-  const firmware = input.topic === 'product' && input.firmware ? input.firmware : undefined;
+  const firmware = TOPIC_FIELDS[input.topic].firmware && input.firmware ? input.firmware : undefined;
   await deps.store.addMessage({ref, discordId: firstId, role: 'customer', author: firstName(input.name), body: input.message, firmware, attachments, createdAt: now});
 
   const metaChannel = crm ? undefined : deps.env.DISCORD_STAFF_METADATA_CHANNEL_ID;

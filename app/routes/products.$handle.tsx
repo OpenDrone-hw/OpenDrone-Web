@@ -1,5 +1,6 @@
 import {Download} from 'lucide-react';
 import {ChooseCountryLine} from '~/components/CountryPicker';
+import {changesHref} from '~/lib/change-repos';
 import {imageTier} from '~/lib/gallery-tier';
 import {BOARD_ART_VERSION} from '~/data/board-art-version';
 import {ChatFpvWidget} from '~/components/ChatFpvWidget';
@@ -407,11 +408,16 @@ function loadDeferredData({context, params}: Route.LoaderArgs) {
 /** The selected design's files, under the open-source cards. When the
  *  in-stock and pre-order batches are different revisions, each file names
  *  its revision. */
-function DownloadLinks({downloads}: {downloads: DownloadAsset[]}) {
-  if (downloads.length === 0) return null;
+function DownloadLinks({downloads, issuesHref}: {downloads: DownloadAsset[]; issuesHref: string | null}) {
+  if (downloads.length === 0 && !issuesHref) return null;
   const revisions = new Set(downloads.map((d) => d.revision).filter(Boolean));
   return (
     <ul className="download-links">
+      {issuesHref ? (
+        <li>
+          <a href={issuesHref}>{copyText('product-chrome.os_link_changes') ?? 'Known issues'}</a>
+        </li>
+      ) : null}
       {downloads.map((d) => (
         <li key={d.href}>
           <a href={d.href} target="_blank" rel="noopener noreferrer">
@@ -2603,7 +2609,10 @@ function ProductPage() {
               <Txt id="product-chrome.os_link_story" />
             </Link>
           </p>
-          <DownloadLinks downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))} />
+          <DownloadLinks
+            downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))}
+            issuesHref={changesHref(activeRepoUrl)}
+          />
         </div>
       </Chapter>
     ),

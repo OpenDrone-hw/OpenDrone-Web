@@ -235,9 +235,8 @@ export function FcFlasher({
         <li>
           Back up your config: save <code>diff all</code> in the Betaflight CLI. Flashing resets settings.
         </li>
-        <li>Props off, battery out, USB only.</li>
+        <li>Props off. Connect the battery first, then USB.</li>
         <li>Computer only (Chrome/Edge), data-capable USB cable.</li>
-        <li>On a new board: test on USB before soldering.</li>
       </ol>
 
       <label htmlFor={backupId} className="mb-3 flex items-center gap-2">

@@ -400,6 +400,30 @@
 .gd-changes-num {
   color: var(--color-text-muted);
 }
+.gd-known {
+  margin-top: var(--sp-3);
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+.gd-known > li + li {
+  margin-top: var(--sp-4);
+}
+.gd-known dl {
+  margin: var(--sp-1) 0 0;
+}
+.gd-known dl > div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.gd-known dt {
+  color: var(--color-text-muted);
+}
+.gd-known dd {
+  margin: 0;
+}
 .gd-changes-sub {
   margin-top: var(--sp-4);
   font-size: var(--fs-sm);

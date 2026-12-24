@@ -1,13 +1,13 @@
 import type {Route} from './+types/changes';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {copyText} from '~/lib/copy';
-import {fetchChanges, type ChangeIssue} from '~/lib/changes-data';
+import {fetchChanges, type ChangeIssue, type KnownIssue} from '~/lib/changes-data';
 import '../styles/routes/guides.css';
 
-/** /changes: issues labelled next-revision per product repo (app/lib/changes-data.ts). */
+/** /changes: known issues and planned changes per product repo (app/lib/changes-data.ts). */
 export const meta: Route.MetaFunction = () =>
   buildSeoMeta({
-    title: copyText('changes.meta_title') ?? 'What changes next',
+    title: copyText('changes.meta_title') ?? 'Known issues and changes',
     description: copyText('changes.meta_description') ?? '',
     canonical: `${SITE_ORIGIN}/changes`,
   });
@@ -33,6 +33,39 @@ function IssueList({items, lead}: {items: ChangeIssue[]; lead?: string}) {
   );
 }
 
+/** What to do now, and which revision ends the problem. The words are those of the issue. */
+function KnownList({items}: {items: KnownIssue[]}) {
+  const fixIn = (i: KnownIssue) =>
+    i.revision
+      ? `${i.open ? (copyText('changes.known_planned') ?? 'Planned for') : (copyText('changes.known_fixed') ?? 'Fixed in')} ${i.revision}`
+      : i.fix;
+  return (
+    <ul className="gd-known">
+      {items.map((i) => (
+        <li key={i.number}>
+          <a href={i.url}>{i.title}</a> <span className="gd-changes-num">#{i.number}</span>
+          <dl>
+            {(
+              [
+                [copyText('changes.known_affects') ?? 'Affects', i.affected],
+                [copyText('changes.known_do') ?? 'What to do', i.workaround],
+                [copyText('changes.known_fix') ?? 'Fix', fixIn(i)],
+              ] as const
+            ).map(([label, text]) =>
+              text ? (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{text.charAt(0).toUpperCase() + text.slice(1)}</dd>
+                </div>
+              ) : null,
+            )}
+          </dl>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Changes({loaderData}: Route.ComponentProps) {
   const {products, asOf} = loaderData;
   return (
@@ -40,7 +73,7 @@ export default function Changes({loaderData}: Route.ComponentProps) {
       <div className="gd-column">
         <header className="page-header">
           <p className="page-eyebrow">{copyText('changes.eyebrow') ?? 'Hardware'}</p>
-          <h1 className="page-title">{copyText('changes.title') ?? 'What changes next'}</h1>
+          <h1 className="page-title">{copyText('changes.title') ?? 'Known issues and changes'}</h1>
           <p className="gd-lead">{copyText('changes.lead')}</p>
           {asOf ? <p className="gd-note">{`${copyText('changes.as_of') ?? 'GitHub does not answer right now. This list is from'} ${asOf}.`}</p> : null}
         </header>
@@ -50,10 +83,23 @@ export default function Changes({loaderData}: Route.ComponentProps) {
             <h2 id={`ch-${p.repo}`} className="gd-section-title">
               <a href={p.href}>{p.name}</a>
             </h2>
-            {p.planned.length ? <IssueList items={p.planned} /> : <p className="gd-note">{copyText('changes.none') ?? 'No planned changes.'}</p>}
+            {p.known.length ? (
+              <>
+                <h3 className="gd-changes-sub">{copyText('changes.known') ?? 'Known issues'}</h3>
+                <KnownList items={p.known} />
+              </>
+            ) : (
+              <p className="gd-note">{copyText('changes.known_none') ?? 'No known issues.'}</p>
+            )}
+            {p.planned.length ? (
+              <>
+                <h3 className="gd-changes-sub">{copyText('changes.planned') ?? 'Planned changes'}</h3>
+                <IssueList items={p.planned} />
+              </>
+            ) : null}
             {p.fixed.length ? (
               <>
-                <h3 className="gd-changes-sub">{copyText('changes.fixed') ?? 'Fixed in the files'}</h3>
+                <h3 className="gd-changes-sub">{copyText('changes.fixed') ?? 'Changed in the files'}</h3>
                 <IssueList items={p.fixed} lead={copyText('changes.fixed_in') ?? 'coming in'} />
               </>
             ) : null}
