@@ -19,7 +19,7 @@
  * Pure module (no `~/` imports, no Vite globals) so `node --test` can load it.
  */
 
-import {boardFirmware, LITE_PIN, MINI_PIN, publishedBuild} from './flasher/firmware-manifest.ts';
+import {boardFirmware, LITE_PIN, MINI_PIN, publishedBuild, upstreamFileName, type PinnedTarget} from './flasher/firmware-manifest.ts';
 
 export type Callout = {kind: 'safety' | 'note'; title: string; text: string; /** Rendered as a numbered list under the text. */ items?: string[]};
 
@@ -111,6 +111,14 @@ export const FC_VERSION = publishedBuild(LITE_PIN, 'OPENFC_LITE_RP2350B').versio
 /** What every OpenESC ships with (firmware-manifest.ts BOARDS); both sizes run the same image. */
 export const ESC_FIRMWARE = `AM32 ${boardFirmware('OPENESC_20_F421').shipped.version}`;
 export const ESC_UPDATE_NOTE = `Keep the ${ESC_FIRMWARE} build supplied with your board. You can change settings without updating the firmware.`;
+/** What the published Betaflight build needs before an analog video system shows the OSD. */
+export const ANALOG_OSD_NOTE = `Betaflight ${FC_VERSION} starts set up for a digital video system. In the OSD tab set Video Format to Auto, PAL or NTSC and save.`;
+/** The first firmware on an OpenESC someone built, or on a replaced chip. */
+export function escFirstFlashNote(target: PinnedTarget): string {
+  const {upstream} = boardFirmware(target);
+  if (!upstream) return '';
+  return `Load the AM32 bootloader for pin PB4 with an ST-LINK first, then ${upstreamFileName(upstream)} from AM32 ${upstream.firstVersion} or newer. Never use a generic AT32 file.`;
+}
 
 const FC_SAFETY: Callout = {
   kind: 'safety',
@@ -316,6 +324,10 @@ const OPENFC: GuideFamily = {
         {
           problem: 'The app does not list the board.',
           fix: 'Try another data cable and port. On Linux, add your user to the `dialout` group (`uucp` on Arch) and log in again.',
+        },
+        {
+          problem: 'Analog video shows no OSD.',
+          fix: ANALOG_OSD_NOTE,
         },
         {
           problem: 'The board name differs from step 2.',

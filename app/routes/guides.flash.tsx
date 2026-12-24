@@ -20,10 +20,10 @@ import {useCallback, useState} from 'react';
 import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/guides.flash';
 import {buildBreadcrumbJsonLd, buildSeoMeta} from '~/lib/seo';
-import {ESC_FIRMWARE, ESC_UPDATE_NOTE, jsonLd} from '~/lib/guides';
+import {ANALOG_OSD_NOTE, ESC_FIRMWARE, ESC_UPDATE_NOTE, escFirstFlashNote, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
-import {BOARD_FIRMWARE} from '~/lib/flasher/firmware-manifest';
+import {BOARD_FIRMWARE, type PinnedTarget} from '~/lib/flasher/firmware-manifest';
 import {saveBytes} from '~/lib/flasher/ui/status';
 import {SITE_ORIGIN} from '~/lib/seo';
 import '../styles/routes/guides.css';
@@ -42,6 +42,8 @@ type Board = {
   name: string;
   size: string;
   photo: string;
+  /** The board's name in the flasher data. */
+  target: PinnedTarget;
   /** fc: the manifest board slot. */
   fc?: string;
 };
@@ -52,6 +54,7 @@ export const FLASH_BOARDS: readonly Board[] = BOARD_FIRMWARE.map((b) => ({
   name: b.line,
   size: b.size,
   photo: b.product,
+  target: b.target,
   ...(b.family === 'Betaflight' ? {fc: b.target} : {}),
 }));
 
@@ -234,6 +237,8 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
           <dd>Use another cable: many only charge. Plug straight into the computer, not a hub. Hold BOOT before you connect power.</dd>
           <dt>The board won&apos;t boot after flashing</dt>
           <dd>Nothing is broken: boot mode lives in the chip and can&apos;t be erased. Hold BOOT while you connect the battery, plug in USB and flash again.</dd>
+          <dt>Analog video shows no OSD</dt>
+          <dd>{ANALOG_OSD_NOTE}</dd>
           <dt>
             <code>version</code> shows a different board name
           </dt>
@@ -249,7 +254,10 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
             your size. Review any CLI errors before trying again.
           </dd>
           <dt>Betaflight Configurator doesn&apos;t see the board</dt>
-          <dd>Use Chrome or Edge, try another USB port, and close any other tab or app using the board.</dd>
+          <dd>
+            Use app.betaflight.com in Chrome or Edge, not an installed app. Try another USB port, and close any other tab or
+            app using the board.
+          </dd>
         </dl>
       </section>
 
@@ -330,6 +338,8 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
           <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, then connect the battery and USB again.</dd>
           <dt>esc-configurator offers a firmware update</dt>
           <dd>{ESC_UPDATE_NOTE}</dd>
+          <dt>You built the board yourself, or replaced a chip</dt>
+          <dd>{escFirstFlashNote(board.target)}</dd>
         </dl>
       </section>
     </>
