@@ -1254,7 +1254,7 @@
                 "title": "I2C0 SCL"
               }
             ],
-            "note": "The printed labels TP1 and RP1 are swapped on this revision, here and on the pads on the other side: go by the pin order."
+            "note": "The printed labels TP1 and RP1 are swapped on this revision, here and on the pads on the other side: go by the pin order. The Video plug looks the same but has 10V on pin 1, which breaks a GPS."
           }
         ]
       }
