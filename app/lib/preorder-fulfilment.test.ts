@@ -449,6 +449,14 @@ describe('planRelease', () => {
     assert.deepEqual(plan.release, [{id: edited.fulfillmentOrders.nodes[0].id, holdIds: ['h7']}]);
   });
 
+  it('lists an order held only by hand, with nothing to release', () => {
+    const byHand = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD'});
+    byHand.fulfillmentOrders.nodes[0].fulfillmentHolds = [{id: 'h12', handle: null, reasonNotes: null}];
+    const [plan] = planRelease([byHand], 'OPENFC-LITE-2020', 1, new Set());
+    assert.deepEqual(plan.waitsFor, ['another hold (no handle), release it in Shopify admin']);
+    assert.deepEqual(plan.release, []);
+  });
+
   it('lists a board sold outside the EU with the pre-order batch, a retailer order from stock with batch 1', () => {
     const campaign = readCampaign();
     for (const [sku, {batches}] of Object.entries(campaign.skus)) {
