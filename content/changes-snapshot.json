@@ -1,12 +1,12 @@
 {
-  "taken": "2026-12-16T10:54:36.034Z",
+  "taken": "2026-12-25T13:06:57.316Z",
   "issues": [
     {
       "number": 49,
       "title": "0201 pads: reduce inner gap to about 0.22 mm (tombstone risk)",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/49",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "not_planned",
       "labels": [
         {
           "name": "enhancement"
@@ -27,8 +27,8 @@
       "number": 50,
       "title": "L1 (RP2350 VREG inductor): mark the orientation on silkscreen and the assembly drawing",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/50",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "bug"
@@ -49,8 +49,8 @@
       "number": 52,
       "title": "0201 pads: reduce inner gap to about 0.22 mm (tombstone risk)",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/52",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "not_planned",
       "labels": [
         {
           "name": "enhancement"
@@ -71,8 +71,8 @@
       "number": 53,
       "title": "L4 (RP2350 VREG inductor): mark the orientation on silkscreen and the assembly drawing",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/53",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "bug"
@@ -90,11 +90,32 @@
       }
     },
     {
-      "number": 66,
-      "title": "Split the 6-pin peripheral connector (U14: +4v5, GND, PIO UART1 RX/TX, I2C0 SDA/SCL) into a 4-pin serial and a 4-pin I2C connector",
-      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/66",
+      "number": 49,
+      "title": "High current draw and beeping issue",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/49",
       "state": "open",
       "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S1"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "an OpenESC 30x30 flashed with AM32 for another board.",
+        "workaround": "keep the AM32 your board came with. If you flash it yourself, use only AM32_OPENESC_30_F421 from AM32 2.22 or newer.",
+        "fix": null
+      }
+    },
+    {
+      "number": 66,
+      "title": "U14 becomes a 4-pin serial plug, I2C moves to the pads SDA and SCL",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/66",
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -110,10 +131,10 @@
     },
     {
       "number": 67,
-      "title": "Gyro (U9) still open. Candidate: BMI423",
+      "title": "Gyro: BMI270 stays, pins 2 and 3 left open so that the BMI423 fits too",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/67",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -131,8 +152,8 @@
       "number": 76,
       "title": "LED strip driver Q6: wire it like the OpenFC Lite 30x30 (gate to 3.3 V, GPIO8 to the source, drain to the pad)",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/76",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "not_planned",
       "labels": [
         {
           "name": "next-revision"
@@ -148,10 +169,10 @@
     },
     {
       "number": 77,
-      "title": "Gyro (U9) still open. Candidate: BMI423",
+      "title": "Gyro: BMI270 stays, pins 2 and 3 left open so that the BMI423 fits too",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/77",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -169,8 +190,8 @@
       "number": 57,
       "title": "More room on the solder pads",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/57",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -188,8 +209,8 @@
       "number": 58,
       "title": "Move the hole for the capacitor leads",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/58",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -204,14 +225,19 @@
       "milestone": {
         "title": "rev3.4",
         "state": "open"
+      },
+      "facts": {
+        "affected": "rev3.3. The current boards ship as they are.",
+        "workaround": "solder the capacitor flat on the battery pads, or put the leads through the holes without bending them against the edge.",
+        "fix": "move the holes inward."
       }
     },
     {
       "number": 59,
       "title": "Gate driver NSG2065Q (C41414478) -> SD6288Q (C44606223): pin for pin, same QFN-24 4.0 x 4.0 footprint, no schematic change",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/59",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "not_planned",
       "labels": [
         {
           "name": "next-revision"
@@ -229,8 +255,8 @@
       "number": 60,
       "title": "More room on the solder pads",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/60",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -248,8 +274,8 @@
       "number": 61,
       "title": "Move the hole for the capacitor leads",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/61",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -264,14 +290,19 @@
       "milestone": {
         "title": "rev3.4",
         "state": "open"
+      },
+      "facts": {
+        "affected": "rev3.3. The current boards ship as they are.",
+        "workaround": "solder the capacitor flat on the battery pads, or put the leads through the holes without bending them against the edge.",
+        "fix": "move the holes inward."
       }
     },
     {
       "number": 62,
       "title": "Gate driver NSG2065Q (C41414478) -> SD6288Q (C44606223): pin for pin, same QFN-24 4.0 x 4.0 footprint, no schematic change",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/62",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "not_planned",
       "labels": [
         {
           "name": "next-revision"
@@ -289,8 +320,8 @@
       "number": 17,
       "title": "Expand the board outline a little",
       "html_url": "https://github.com/OpenDrone-hw/OpenRX-Mono/issues/17",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -340,8 +371,8 @@
       "number": 20,
       "title": "Expand the board outline a little",
       "html_url": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/issues/20",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -432,14 +463,20 @@
       }
     },
     {
-      "number": 63,
-      "title": "Current sense taps planes, not Kelvin points on the shunts (31 % high reading)",
-      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/63",
-      "state": "open",
-      "state_reason": null,
+      "number": 72,
+      "title": "A DJI air unit on the stock cable disturbs the receiver: SBUS shares the receiver input",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/72",
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
+          "name": "question"
+        },
+        {
           "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
         },
         {
           "name": "S3"
@@ -448,14 +485,46 @@
       "milestone": {
         "title": "rev3.4",
         "state": "open"
+      },
+      "facts": {
+        "affected": "OpenFC Lite 30x30 and 20x20 before rev3.4, with the stock DJI cable.",
+        "workaround": "take the SBUS wire (pin 6) out of the DJI cable.",
+        "fix": "in rev3.4 pin 6 only connects through solder jumper JP1, which ships open."
+      }
+    },
+    {
+      "number": 63,
+      "title": "Battery current and mAh read too high",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/63",
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        {
+          "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": {
+        "title": "rev3.4",
+        "state": "open"
+      },
+      "facts": {
+        "affected": "OpenESC 30x30, all revisions, rev3.4 included. One rev1 board read 31 % high against a current clamp, at every load. Later revisions have the same layout there and have not been measured.",
+        "workaround": "correct the scale once. Charge the battery after a flight and compare the charged mAh with the mAh in the OSD. New scale = old scale x OSD mAh / charged mAh (Power & Battery tab, 100 as delivered).",
+        "fix": "none planned. The error is a fixed factor."
       }
     },
     {
       "number": 66,
       "title": "INA186 -IN taps the +BATT pour, not a Kelvin point on the shunt",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/66",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "not_planned",
       "labels": [
         {
           "name": "next-revision"
@@ -471,13 +540,16 @@
     },
     {
       "number": 74,
-      "title": "CN1 Receiver connector: not the default Serial RX port, no USB power",
+      "title": "A receiver on plug CN1 gives no channels: the receiver input is on the pads RX1 and TX1",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/74",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
         },
         {
           "name": "S3"
@@ -486,14 +558,19 @@
       "milestone": {
         "title": "rev3.4",
         "state": "open"
+      },
+      "facts": {
+        "affected": "OpenFC Lite 30x30 before rev3.4, where this plug was called the receiver plug.",
+        "workaround": "solder the receiver to the pads RX1, TX1, 4.5v and GND. To use CN1 instead, set PIO UART0 to Serial RX in the Ports tab, and connect the battery before rev3.4.",
+        "fix": "in rev3.4 CN1 is the serial plug and also has power on USB. The receiver input stays on the pads RX1 and TX1."
       }
     },
     {
       "number": 75,
       "title": "microSD: add 10k pull-ups on CMD and DAT0 to DAT2",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/75",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "not_planned",
       "labels": [
         {
           "name": "next-revision"
@@ -511,8 +588,8 @@
       "number": 24,
       "title": "SX1281 pin 5 (GND) is left floating",
       "html_url": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/issues/24",
-      "state": "open",
-      "state_reason": null,
+      "state": "closed",
+      "state_reason": "completed",
       "labels": [
         {
           "name": "next-revision"
@@ -546,6 +623,11 @@
       "milestone": {
         "title": "rev2.4",
         "state": "open"
+      },
+      "facts": {
+        "affected": "rev2.3 TPU parts Bumpr and TopBumpr, both in releases/rev2.3/step and in print/rev2.3. The rev2.2 bumper is right.",
+        "workaround": "print Bumpr rev2.2 and put an M3 washer under each screw, because its holes are 4.8 mm. There is no earlier TopBumpr.",
+        "fix": "put the holes back at 27.5 mm in both parts, then release and slice them again."
       }
     },
     {
@@ -568,6 +650,11 @@
       "milestone": {
         "title": "rev2.4",
         "state": "open"
+      },
+      "facts": {
+        "affected": "rev2.3 TPU part Bumper, both in releases/rev2.3/step and in print/rev2.3. The rev2.2 bumper is right.",
+        "workaround": "print Bumper rev2.2 and put an M3 washer under each screw, because its holes are 4.8 mm.",
+        "fix": "put the holes back at 27.5 mm, then release and slice the part again."
       }
     },
     {
@@ -590,6 +677,11 @@
       "milestone": {
         "title": "rev2.4",
         "state": "open"
+      },
+      "facts": {
+        "affected": "arm rev1, rev2, rev2.2 and rev2.3, with the 1604 motor. The centre hole is 4.0 mm in all of them. On the 5 inch arm it went from 6.0 to 7.0 mm in rev2.2; the 3 inch arm did not change.",
+        "workaround": "before powering up, spin every motor by hand. If one drags, reseat or replace the C-clip.",
+        "fix": "measure the clip's outer diameter and how far it sits below the motor base, against the 4.0 mm hole. Then either make the hole larger or check clip seating at motor assembly."
       }
     },
     {
@@ -612,6 +704,417 @@
       "milestone": {
         "title": "rev2.4",
         "state": "open"
+      },
+      "facts": {
+        "affected": "reported on a 5 inch kit with the first sample plates (rev1). Not yet checked on rev2.2 plates. The 3 inch frame locks its arms the same way, so the check covers both sizes.",
+        "workaround": "lightly sand the notch or the edge that hangs up. Wet-sand carbon and wear a mask.",
+        "fix": "set the clearance and tolerance of the notches in the plate specification."
+      }
+    },
+    {
+      "number": 80,
+      "title": "Analog OSD stays blank while the LED strip is on (old firmware images)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/80",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "rev3.3 boards that report 2026.6.0-alpha, or 2026.12.0-alpha with git d593400 (type version in the CLI tab). Our flash page gave out the second one until 4 December 2026. The image on it now (Betaflight 2026.6.3, d6939ca) contains the fix.",
+        "workaround": "install the image from opendrone.be/guides/flash. That image starts set up for a digital video system: in the OSD tab set Video Format to Auto, PAL or NTSC and save. Or turn the LED strip off in the CLI tab: feature -LED_STRIP, then save.",
+        "fix": "the current image runs the LED strip on PIO1."
+      }
+    },
+    {
+      "number": 81,
+      "title": "SmartAudio and IRC Tramp do not work with 2026.6.0-alpha, and never on TX0 or TX1",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/81",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "OpenFC Lite 30x30 and 20x20 with an image that reports 2026.6.0-alpha (type version in the CLI tab), on every port. With newer images it works, but only on a PIO UART, so not on TX0 or TX1.",
+        "workaround": "solder the control wire to pad TP0, install the image from opendrone.be/guides/flash and set PIO UART0 to VTX (TBS SmartAudio) or VTX (IRC Tramp) in the Ports tab.",
+        "fix": "the image on that page can do it on the PIO UARTs. UART0 and UART1 stay without it, also on rev3.4. PIO UART1 of the 30x30 works too; before rev3.4 its TX pad is the one marked RP1 (#119)."
+      }
+    },
+    {
+      "number": 86,
+      "title": "Analog OSD blank and wrong LED colours with the LED strip on (old firmware images)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/86",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "rev3.3 boards that report 2026.6.0-alpha, or 2026.12.0-alpha with git d593400 (type version in the CLI tab). 2026.12.0-alpha with git 0b1c266 and the image on our flash page contain the fix for both.",
+        "workaround": "install the image from opendrone.be/guides/flash. That image starts set up for a digital video system: in the OSD tab set Video Format to Auto, PAL or NTSC and save. Or turn the LED strip off in the CLI tab: feature -LED_STRIP, then save.",
+        "fix": "the current image runs the LED strip on PIO1 and corrects the colours."
+      }
+    },
+    {
+      "number": 89,
+      "title": "Analog OSD: no text or snow with some cameras (weak sync)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/89",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "all revisions, rev3.4 included. Seen with cameras that have a weak sync signal, or when the video line is terminated twice. Most cameras work.",
+        "workaround": "use another camera, or bypass the OSD: solder the camera video wire to the video input of the VTX.",
+        "fix": "not decided. A scope check of a failing camera comes first."
+      }
+    },
+    {
+      "number": 95,
+      "title": "Analog OSD: no text or snow with some cameras (weak sync)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/95",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "all revisions, rev3.4 included. Seen with cameras that have a weak sync signal, or when the video line is terminated twice. Most cameras work.",
+        "workaround": "use another camera, or bypass the OSD: solder the camera video wire to the video input of the VTX.",
+        "fix": "not decided. A scope check of a failing camera comes first."
+      }
+    },
+    {
+      "number": 100,
+      "title": "3.3 V and gyro regulators fail after USB plug-in (IMU dead, regulator output near input)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/100",
+      "state": "closed",
+      "state_reason": "completed",
+      "labels": [
+        {
+          "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S2"
+        }
+      ],
+      "milestone": {
+        "title": "rev3.4",
+        "state": "open"
+      },
+      "facts": {
+        "affected": "OpenFC Lite 20x20 before rev3.4. The 30x30 has the same supply circuit, with no failure reported: OpenDrone-hw/OpenFC-Lite#125.",
+        "workaround": "connect the battery before you plug in USB. The peak then stays at 5.4 V in simulation, with any cable. A shorter USB cable alone hardly helps.",
+        "fix": "3.3 V regulator U7: LP5912-3.3 replaced by TLV76733DRVR (same WSON-6 2x2 footprint, rated 16 V input, 18 V absolute maximum; the part already used on the OpenESC boards). Gyro regulator (LP5912-1.8, low noise kept) now fed from +3.3V instead of +4v5, with its own 4.7 uF input capacitor. Three 4.7 uF capacitors added on +4v5, which lowers and damps the plug-in spike. Regulator output capacitors 22 uF to 4.7 uF: the LP5912 allows 1 to 10 uF."
+      }
+    },
+    {
+      "number": 26,
+      "title": "OSC1 pin 1 (NC) is tied to GND",
+      "html_url": "https://github.com/OpenDrone-hw/OpenRX-Gemini/issues/26",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "next-revision"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null
+    },
+    {
+      "number": 119,
+      "title": "Before rev3.4 the labels TP1 and RP1 are swapped, on the front pads and at U14",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/119",
+      "state": "closed",
+      "state_reason": "completed",
+      "labels": [
+        {
+          "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": {
+        "title": "rev3.4",
+        "state": "open"
+      },
+      "facts": {
+        "affected": "OpenFC Lite 30x30 before rev3.4, on the front pads and on the U14 plug on the back. TP0 and RP0 are right on every revision.",
+        "workaround": "the pad or pin marked RP1 is TX and the one marked TP1 is RX. A GPS TX wire goes to TP1, its RX wire to RP1.",
+        "fix": "the labels are right in rev3.4, front and back."
+      }
+    },
+    {
+      "number": 94,
+      "title": "Front label 1 2 3 4 is printed mirrored",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/94",
+      "state": "closed",
+      "state_reason": "not_planned",
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "OpenESC 20x20 rev3 to rev3.4.",
+        "workaround": "none needed, the board works. Go by the pads and the README.",
+        "fix": "none in rev3.4. Later: write 4 3 2 1 without mirror at the same angle. No copper change."
+      }
+    },
+    {
+      "number": 36,
+      "title": "Hardware kit has no screws for the air unit (M2x5) and the camera (M2x10)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/36",
+      "state": "closed",
+      "state_reason": "completed",
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "the first 5 inch hardware kits.",
+        "workaround": "use four M2x5 countersunk screws for the air unit and four M2x10 button head screws for the camera, two per side. Or ask support for them.",
+        "fix": "the next hardware kits contain them, with spares: 4x M2x5 and 4x M2x10 (bom.csv)."
+      }
+    },
+    {
+      "number": 44,
+      "title": "Front stack screw heads catch the bottom plate: slots 0.5 mm off the stack holes",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/44",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": {
+        "title": "rev2.4",
+        "state": "open"
+      },
+      "facts": {
+        "affected": "bottom plate rev2.2, both stack patterns.",
+        "workaround": "put the four stack screws in the middle plate first, before the bottom plate goes on.",
+        "fix": "move the front end of the four slots 0.5 mm to the rear."
+      }
+    },
+    {
+      "number": 37,
+      "title": "Front stack screw heads catch the bottom plate: slots 0.5 mm off the stack holes",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/37",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": {
+        "title": "rev2.4",
+        "state": "open"
+      },
+      "facts": {
+        "affected": "bottom plate rev2.2, both stack patterns.",
+        "workaround": "put the four stack screws in the middle plate first, before the bottom plate goes on.",
+        "fix": "move the front end of the four slots 0.5 mm to the rear."
+      }
+    },
+    {
+      "number": 48,
+      "title": "3 inch camera mounts of the rev2.3 print set fit the DJI O3 camera, not the O4 Pro",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/48",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S2"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "Cam-Mount-L and Cam-Mount-R in print/rev2.3/ and releases/rev2.3/, and the A1 mini plate that holds them. The 5 inch camera mounts are fine.",
+        "workaround": "for the O4 Pro print the rev2.2 camera mounts.",
+        "fix": "put the O4 Pro camera mount back in the print set, and name each camera mount after the camera it takes. The parts list and README count two M2x10 for the camera; two holes per side need four."
+      }
+    },
+    {
+      "number": 123,
+      "title": "GPS on the U14 plug stays off with 2026.12.0-alpha: the ESC sensor holds the port",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/123",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "OpenFC Lite 30x30 that reports 2026.12.0-alpha, target OPENFC_LITE_RP2350B (type version in the CLI tab). Boards passed QC with this version or with 2026.6.3, which does not have the problem. The 20x20 does not have it either.",
+        "workaround": "free the port: paste the five lines from this issue in the CLI tab.",
+        "fix": "the image on opendrone.be/guides/flash (2026.6.3) leaves the port free, and also turns on the compass bus on SDA and SCL."
+      }
+    },
+    {
+      "number": 124,
+      "title": "Ports tab does not save with 2026.12.0-alpha and a Betaflight app older than 2026.12",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/124",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "OpenFC Lite 30x30 and 20x20 that report 2026.12.0-alpha (type version in the CLI tab), with a Betaflight app older than 2026.12.",
+        "workaround": "use Betaflight app 2026.12 or newer, app.betaflight.com, and choose the port in the tab of the function: Receiver, GPS, Video Transmitter or Motors. The Ports tab only shows the result.",
+        "fix": "the image on opendrone.be/guides/flash (2026.6.3) saves the Ports tab with older and newer apps."
+      }
+    },
+    {
+      "number": 125,
+      "title": "3.3 V and gyro regulators can fail when USB is plugged in without a battery",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/125",
+      "state": "closed",
+      "state_reason": "completed",
+      "labels": [
+        {
+          "name": "next-revision"
+        },
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S2"
+        }
+      ],
+      "milestone": {
+        "title": "rev3.4",
+        "state": "open"
+      },
+      "facts": {
+        "affected": "OpenFC Lite 30x30 before rev3.4. No failed 30x30 has been reported; it has the same supply circuit as the 20x20, where several failed (OpenDrone-hw/OpenFC-Lite-Mini#100).",
+        "workaround": "connect the battery before you plug in USB. The peak then stays at 5.4 V in simulation, with any cable. A shorter USB cable alone hardly helps.",
+        "fix": "in rev3.4 the 3.3 V regulator is a TLV76733, rated 18 V at most, the gyro regulator runs from 3.3 V, and +4v5 has more capacitance."
+      }
+    },
+    {
+      "number": 131,
+      "title": "The installed Betaflight app on Windows sees the board but does not connect",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/131",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "OpenFC Lite 30x30 and 20x20, every revision and image, with the installed Betaflight app on Windows. Reported with app 2026.6.1 and 2026.6.2; 2026.12.2 opens the port the same way.",
+        "workaround": "use app.betaflight.com in Chrome or Edge. If the blue LED has stopped blinking, unplug the board first and connect it again.",
+        "fix": "not decided. Either the app switches DTR on, or the firmware answers without it; both are changes in Betaflight. betaflight/betaflight#16237 only prevents the stop."
+      }
+    },
+    {
+      "number": 132,
+      "title": "Analog OSD sits about two characters too far to the right",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/132",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "seen on one OpenFC Lite 20x20 rev3.3 with a RunCam Racer Nano 4. The 30x30 and rev3.4 have the same circuit. How grey the outline looks depends on the camera.",
+        "workaround": "in the OSD tab, place the elements up to two columns further to the left. The setting vcd_h_offset has no effect with this OSD.",
+        "fix": "not decided. The position can be corrected in the firmware by starting each line 3 us earlier, or with a faster comparator in a later revision, together with #95."
       }
     }
   ]

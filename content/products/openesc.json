@@ -393,6 +393,10 @@
       "33.2 × 33.8 mm"
     ],
     [
+      "Dimensions, rev3.3",
+      "31.2 × 33.0 mm"
+    ],
+    [
       "PCB",
       "6-layer, 1.6 mm, 2 oz copper"
     ]
@@ -548,6 +552,10 @@
         [
           "Dimensions",
           "44.4 × 44.9 mm"
+        ],
+        [
+          "Dimensions, rev3.3",
+          "41.6 × 42.5 mm"
         ]
       ],
       "pins": [

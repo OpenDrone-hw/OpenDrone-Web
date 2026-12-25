@@ -1,5 +1,6 @@
 import {Download} from 'lucide-react';
 import {ChooseCountryLine} from '~/components/CountryPicker';
+import {changesHref} from '~/lib/change-repos';
 import {imageTier} from '~/lib/gallery-tier';
 import {BOARD_ART_VERSION} from '~/data/board-art-version';
 import {ChatFpvWidget} from '~/components/ChatFpvWidget';
@@ -64,6 +65,7 @@ import {OptionChips} from '~/components/OptionChips';
 import {FlatVariantPicker, flatChoices} from '~/components/FlatVariantPicker';
 import {VariantLadder} from '~/components/VariantLadder';
 import {PlugDiagrams} from '~/components/PlugDiagrams';
+import {plugChoices, plugsOf} from '~/lib/plug-revisions';
 import {BoardArt} from '~/components/BoardArt';
 import {SchematicViewer} from '~/components/SchematicViewer';
 import type {FrameViewerProps} from '~/components/FrameViewer';
@@ -407,11 +409,16 @@ function loadDeferredData({context, params}: Route.LoaderArgs) {
 /** The selected design's files, under the open-source cards. When the
  *  in-stock and pre-order batches are different revisions, each file names
  *  its revision. */
-function DownloadLinks({downloads}: {downloads: DownloadAsset[]}) {
-  if (downloads.length === 0) return null;
+function DownloadLinks({downloads, issuesHref}: {downloads: DownloadAsset[]; issuesHref: string | null}) {
+  if (downloads.length === 0 && !issuesHref) return null;
   const revisions = new Set(downloads.map((d) => d.revision).filter(Boolean));
   return (
     <ul className="download-links">
+      {issuesHref ? (
+        <li>
+          <a href={issuesHref}>{copyText('product-chrome.os_link_changes') ?? 'Known issues'}</a>
+        </li>
+      ) : null}
       {downloads.map((d) => (
         <li key={d.href}>
           <a href={d.href} target="_blank" rel="noopener noreferrer">
@@ -1104,8 +1111,9 @@ function ProductPage() {
   // The tier's own box render wins over the product's.
   const boxImage = activeVariant?.inTheBoxImage ?? content.inTheBoxImage;
   // Plug drawings: the tier's own list wins over the product's.
-  const activePlugs = activeVariant?.plugs ?? content.plugs ?? [];
-  const plugsEditBase = activeVariant?.plugs ? `variants.${activeTier}.plugs` : 'plugs';
+  const plugSet = activeVariant?.plugs ? activeVariant : content;
+  const plugsPrefix = activeVariant?.plugs ? `variants.${activeTier}.` : '';
+  const [pickedRevision, setPickedRevision] = useState<string | null>(null);
   // Printed circuit boards: the provenance card (designed in Leuven,
   // assembled in Shenzhen) describes these and nothing else.
   const isBoard =
@@ -1942,6 +1950,10 @@ function ProductPage() {
   const statusRevision = later || isBundle
     ? null
     : boardRevision(preorders, revisionsJson, pickedVariant?.sku, state.kind === 'order' ? 'stock' : 'preorder');
+  // The plugs of the board this order ships, until someone picks the board they have.
+  const revisionChoices = plugChoices(plugSet);
+  const plugRevision =
+    [pickedRevision, statusRevision].find((r) => r && revisionChoices.includes(r)) ?? revisionChoices[0] ?? null;
   // A version that is not for sale shows no price; a sold-out one keeps it.
   const priceShown = !later || state.reason === 'sold_out' || state.reason === 'not_direct';
   const notify = later
@@ -2603,7 +2615,10 @@ function ProductPage() {
               <Txt id="product-chrome.os_link_story" />
             </Link>
           </p>
-          <DownloadLinks downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))} />
+          <DownloadLinks
+            downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))}
+            issuesHref={changesHref(activeRepoUrl)}
+          />
         </div>
       </Chapter>
     ),
@@ -2913,12 +2928,22 @@ function ProductPage() {
               </div>
             ) : null}
           </div>
-          {activePlugs.length ? (
+          {plugSet.plugs?.length ? (
             <PlugDiagrams
-              plugs={activePlugs}
-              editBase={plugsEditBase}
+              plugs={plugsOf(plugSet, plugsPrefix, plugRevision)}
               edit={prodEdit}
               title={say('product-chrome.connectors_title', 'Plugs and pin order')}
+              revision={
+                plugSet.plugRevisions && plugRevision
+                  ? {
+                      printed: plugSet.plugRevisions.printed,
+                      image: plugSet.plugRevisions.image,
+                      choices: revisionChoices,
+                      active: plugRevision,
+                      onPick: setPickedRevision,
+                    }
+                  : undefined
+              }
             />
           ) : null}
           {/* Questions go to the community, well away from the buy box. */}

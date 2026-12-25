@@ -339,8 +339,9 @@ export type VariantContent = {
    *  label `5"`, `5in`). The PDP redirects them to the catalog value. */
   aliases?: string[];
   /** Per-tier plugs. They replace the product's `plugs` while this tier
-   *  is picked. */
+   *  is picked, with their own `plugRevisions`. */
   plugs?: Plug[];
+  plugRevisions?: PlugRevisions;
 };
 
 export type ProductContent = {
@@ -518,6 +519,8 @@ export type ProductContent = {
    *  table, pin order checked against the board schematic. Not part of the
    *  README-mirrored `specs`. */
   plugs?: Plug[];
+  /** Which board revision `plugs` shows, and what was different before. */
+  plugRevisions?: PlugRevisions;
 };
 
 /** What a pin carries; sets its colour in the plug drawing. */
@@ -549,6 +552,20 @@ export type Plug = {
   kind: 'jst-sh' | 'rail';
   pins?: PlugPin[];
   rails?: PlugRail[];
+  /** What an owner has to know before wiring this plug, one or two sentences. */
+  note?: string;
+};
+
+/** The plugs of the boards people have. */
+export type PlugRevisions = {
+  /** The revision `plugs` shows: "rev3.4". */
+  current: string;
+  /** Where the revision is printed on the board, and a picture of it. */
+  printed: string;
+  image: string;
+  /** Older revisions, newest first. Each holds only the plugs that were
+   *  different, under the name of the plug they stand for. */
+  before: {revision: string; plugs: Plug[]}[];
 };
 
 export const PLUG_KINDS: ReadonlyArray<Plug['kind']> = ['jst-sh', 'rail'];
@@ -839,6 +856,7 @@ const SPEC_LABELS: Readonly<Record<string, string>> = {
   IMU: 'Gyro',
   'General-purpose I/O': 'GPIO',
   Dimensions: 'Size',
+  'Dimensions, rev3.3': 'Size, rev3.3',
   'Current sense': 'Current sensor',
   'ESC protocol': 'Protocol',
   Band: 'Frequency',
@@ -875,6 +893,7 @@ const SPEC_ORDER = [
   'Flashing',
   'Mounting',
   'Size',
+  'Size, rev3.3',
   'PCB',
   'Install',
   'Weight',

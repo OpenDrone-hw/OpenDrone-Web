@@ -1,5 +1,6 @@
 import {copyFill, copyText} from '~/lib/copy';
-import {PLUG_PIN_KINDS, type Plug, type PlugPin, type PlugPinKind} from '~/lib/product-content';
+import type {PlacedPlug} from '~/lib/plug-revisions';
+import {PLUG_PIN_KINDS, type Plug, type PlugPin, type PlugPinKind, type PlugRevisions} from '~/lib/product-content';
 
 /*
  * The Specs chapter's plug drawings: each JST-SH plug as a housing outline
@@ -134,24 +135,56 @@ function PlugCard({plug, base, edit}: {plug: Plug; base: string; edit: EditFn}) 
           ))}
         </ul>
       ) : null}
+      {plug.note ? (
+        <p className="plug-note" {...edit(`${base}.note`)}>
+          {plug.note}
+        </p>
+      ) : null}
     </li>
   );
 }
 
+/** Which board someone has: one button per revision, and where it is printed. */
+function RevisionPicker({printed, image, choices, active, onPick}: PlugRevisionPick) {
+  const question = copyText('product-chrome.plugs_which_board') ?? 'Which board do you have?';
+  return (
+    <div className="plugs-rev">
+      <img src={image} alt="" width={96} height={96} loading="lazy" decoding="async" />
+      <div>
+        <p className="plugs-rev-q">{question}</p>
+        <div className="plugs-rev-row" role="group" aria-label={question}>
+          {choices.map((revision) => (
+            <button key={revision} type="button" aria-pressed={revision === active} onClick={() => onPick(revision)}>
+              {revision.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <p className="plugs-rev-where">{printed}</p>
+      </div>
+    </div>
+  );
+}
+
+export type PlugRevisionPick = Pick<PlugRevisions, 'printed' | 'image'> & {
+  choices: string[];
+  active: string;
+  onPick: (revision: string) => void;
+};
+
 export function PlugDiagrams({
   plugs,
-  editBase,
   edit,
   title,
+  revision,
 }: {
-  plugs: Plug[];
-  /** JSON path of `plugs` in the product file, for studio edit tags. */
-  editBase: string;
+  plugs: PlacedPlug[];
   edit: EditFn;
   title: string;
+  /** Set when owners have boards with different plugs. */
+  revision?: PlugRevisionPick;
 }) {
-  const used = new Set(plugs.flatMap((p) => (p.pins ?? []).map((pin) => pin.kind)));
-  if (plugs.some((p) => p.kind === 'rail')) used.add('power');
+  const used = new Set(plugs.flatMap(({plug}) => (plug.pins ?? []).map((pin) => pin.kind)));
+  if (plugs.some(({plug}) => plug.kind === 'rail')) used.add('power');
   const legend = PLUG_PIN_KINDS.filter((k) => used.has(k));
   return (
     <div className="plugs">
@@ -166,9 +199,10 @@ export function PlugDiagrams({
           ))}
         </ul>
       </div>
+      {revision ? <RevisionPicker {...revision} /> : null}
       <ul className="plugs-grid">
-        {plugs.map((plug, i) => (
-          <PlugCard key={`${plug.name}-${i}`} plug={plug} base={`${editBase}.${i}`} edit={edit} />
+        {plugs.map(({plug, base}, i) => (
+          <PlugCard key={`${plug.name}-${i}`} plug={plug} base={base} edit={edit} />
         ))}
       </ul>
     </div>

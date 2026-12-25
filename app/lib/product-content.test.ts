@@ -1,6 +1,6 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync, readFileSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {
   PRODUCT_CONTENT,
   PRODUCT_CONTENT_FALLBACK,
@@ -26,6 +26,7 @@ import {
   PLUG_PIN_KINDS,
   type BoxItem,
   type Plug,
+  type PlugRevisions,
   type ChapterPin,
   type DownloadAsset,
   type ProductContent,
@@ -157,6 +158,25 @@ function assertPlugs(plugs: Plug[], where: string) {
   }
 }
 
+function assertPlugRevisions(set: {plugs?: Plug[]; plugRevisions?: PlugRevisions}, where: string) {
+  const r = set.plugRevisions;
+  if (!r) return;
+  const names = (set.plugs ?? []).map((p) => p.name);
+  assert.match(r.current, /^rev\d+\.\d+(\.\d+)?$/, `${where}: plugRevisions.current`);
+  assert.notEqual(r.printed, '', `${where}: say where the revision is printed`);
+  assert.ok(existsSync(`public${r.image}`), `${where}: ${r.image} is missing`);
+  assert.ok(r.before.length, `${where}: plugRevisions without an older revision`);
+  for (const b of r.before) {
+    assert.match(b.revision, /^rev\d+\.\d+(\.\d+)?$/, `${where}: before ${b.revision}`);
+    assert.notEqual(b.revision, r.current, `${where}: ${b.revision} is the current one`);
+    assertPlugs(b.plugs, `${where} ${b.revision}`);
+    for (const p of b.plugs) {
+      assert.ok(names.includes(p.name), `${where} ${b.revision}: no "${p.name}" to stand for`);
+      assert.notDeepEqual(p, set.plugs?.find((q) => q.name === p.name), `${where} ${b.revision}: "${p.name}" is not different`);
+    }
+  }
+}
+
 function assertVariant(variant: VariantContent, where: string) {
   assert.ok(Array.isArray(variant.highlights), `${where}: highlights`);
   for (const [i, row] of variant.highlights.entries()) {
@@ -168,6 +188,7 @@ function assertVariant(variant: VariantContent, where: string) {
   if (variant.inTheBox) assertBoxItems(variant.inTheBox, where);
   if (variant.pins) assertPins(variant.pins, where);
   if (variant.plugs) assertPlugs(variant.plugs, where);
+  assertPlugRevisions(variant, where);
 }
 
 /** The fields {@link ProductContent} declares without `?`. */
@@ -253,6 +274,7 @@ describe('product content shape', () => {
 
       it('has well-formed plugs and no legacy connector rows', () => {
         if (content.plugs) assertPlugs(content.plugs, handle);
+        assertPlugRevisions(content, handle);
         const legacy = (o: object) => ['connectors', 'connectorsNote'].filter((k) => k in o);
         assert.deepEqual(legacy(content), [], `${handle}: connectors were replaced by plugs`);
         for (const [key, variant] of Object.entries(content.variants ?? {})) {
