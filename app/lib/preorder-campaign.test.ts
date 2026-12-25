@@ -936,6 +936,20 @@ describe('committed dates derive from content/preorders.json', () => {
     assert.equal(paidPromises(config, 'OPENRX-LITE').size, 0);
   });
 
+  it('keeps the ship date of the orders placed so far (terms 7bis.3)', () => {
+    // Orders as they were sold: a row never changes. After a new shipsBy, add an order sold with it.
+    const rows = [['2026-12-25T12:00:00Z', '2027-03-31', 'ships by 31 March 2027', '2027-04-15', '2027-04-30', '2027-04-30']];
+    for (const [createdAt, ...promised] of rows) {
+      const sold = configSoldUnder(config, createdAt);
+      const [batch] = sold.skus['OPENRX-MONO'].batches;
+      assert.deepEqual(
+        [sold.shipsBy, sold.pendingShips, batch.deliveryBy, batch.deliveryByUS, batch.deliveryByINT],
+        promised,
+        'content/preorders.json: a new shipsBy also needs a line in soldUnder, {"before": "<now, in UTC>", "shipsBy": "<the old date>"}, or orders already placed lose the date they were sold with',
+      );
+    }
+  });
+
   it('keeps the dates of an order from before a new shipsBy, from a soldUnder line with before and shipsBy', () => {
     const file = JSON.parse(read('content/preorders.json')) as {skus: object};
     const moved = parseCampaignConfig({

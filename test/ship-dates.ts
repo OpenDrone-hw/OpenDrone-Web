@@ -3,8 +3,8 @@ import fs from 'node:fs';
 /**
  * The dates of the pre-order batch as pages, carts and orders write them,
  * read from content/preorders.json: a test of the live campaign names them
- * from here, so moving `shipsBy` breaks none. A test of the rules themselves
- * keeps a campaign of its own with fixed dates.
+ * from here, so a new `shipsBy` with its `soldUnder` line breaks none. A test
+ * of the rules themselves keeps a campaign of its own with fixed dates.
  */
 const FILE = JSON.parse(fs.readFileSync(new URL('../content/preorders.json', import.meta.url), 'utf8')) as {
   shipsBy: string;

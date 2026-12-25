@@ -217,8 +217,8 @@ writer has set retail (it clears the compare-at price), going back to
 page, feed and mail follows it, and the delivery dates stay `deliveryDays`
 after it. When it changes, add `{"before": "<now, in UTC>", "shipsBy": "<the
 old date>"}` to `soldUnder` in the same change, so orders already placed keep
-their date (terms 7bis.3), and mail those buyers ("Tell buyers"). The legal
-text in `app/content/legal/` and the Shipping entry of
+their date (terms 7bis.3; a test fails without it), and mail those buyers
+("Tell buyers"). The legal text in `app/content/legal/` and the Shipping entry of
 `content/copy/legal-labels.json` name their dates themselves.
 
 `soldUnder` lists, oldest first, what orders created before each `before`
