@@ -284,14 +284,18 @@ describe('a missed email after the ship date moved', () => {
     shipsBy: '2027-05-31',
     soldUnder: [{before: '2027-01-15T12:00:00Z', shipsBy: '2027-03-31'}],
   });
-  const bought = (name: string, createdAt: string, {sku = 'OPENRX-MONO', status = 'ON_HOLD', country = 'BE'} = {}) => ({
-    ...order(name, [{sku, name: sku, currentQuantity: 1}], {createdAt, email: `${name}@example.com`, shippingAddress: {countryCodeV2: country}}),
-    lineItems: {nodes: [{sku, name: sku, currentQuantity: 1, customAttributes: country === 'US' ? [{key: '_ship_region', value: 'US'}] : []}]},
-    fulfillmentOrders: {nodes: [{id: `parcel-${name}`, status, fulfillBy: null, fulfillmentHolds: []}]},
+  /** `left` is what is not shipped of the one item, `text` the promise on its line. */
+  const bought = (name: string, createdAt: string, {sku = 'OPENRX-MONO', left = 1, country = 'BE', text = ''} = {}) => ({
+    ...order(name, [], {createdAt, email: `${name}@example.com`, shippingAddress: {countryCodeV2: country}}),
+    lineItems: {nodes: [{
+      sku, name: sku, currentQuantity: 1, unfulfilledQuantity: left,
+      customAttributes: [...(text ? [{key: 'Preorder', value: text}] : []), ...(country === 'US' ? [{key: '_ship_region', value: 'US'}] : [])],
+    }]},
+    fulfillmentOrders: {nodes: [{id: `parcel-${name}`, status: 'ON_HOLD', fulfillBy: null, fulfillmentHolds: []}]},
   });
   type Order = ReturnType<typeof bought>;
   /** One run on `today` with both writes faked; a tag lands on its order, as in Shopify. */
-  const run = async (t: TestContext, orders: Order[], today: string, args: string[] = ['--sku', 'OPENRX-MONO', '--batch', '1', '--send'], unreachable = '') => {
+  const run = async (t: TestContext, orders: Order[], today: string, args: string[] = ['--sku', 'OPENRX-MONO', '--batch', '1', '--send'], unreachable = '', texts: string[] = []) => {
     t.mock.method(console, 'log', () => {});
     const mails: string[] = [];
     const tagged: Record<string, string[]> = {};
@@ -303,6 +307,7 @@ describe('a missed email after the ship date moved', () => {
       send: async (mail: {to: string; text: string}) => {
         if (mail.to === unreachable) throw new Error('Resend answered 500');
         mails.push(`${mail.to}: ${/ship-by date, ([^.]+)\./.exec(mail.text)?.[1]}`);
+        texts.push(mail.text);
       },
       addTags: async (id: string, tags: string[]) => {
         const buyer = orders.find((o) => o.id === id)!;
@@ -316,8 +321,8 @@ describe('a missed email after the ship date moved', () => {
   it('writes to and tags only the buyers whose own date has passed', async (t) => {
     const orders = [
       bought('before', '2026-12-01T10:00:00Z'),
-      bought('shipped', '2026-12-02T10:00:00Z', {status: 'CLOSED'}),
-      bought('after', '2027-01-20T10:00:00Z'),
+      bought('shipped', '2026-12-02T10:00:00Z', {left: 0}),
+      bought('after', '2027-01-20T10:00:00Z', {text: 'ships by 31 May 2027'}),
     ];
     assert.deepEqual(await run(t, orders, '2027-03-31'), {mails: [], tagged: {}, failed: 0}, 'the last day is not over');
     assert.deepEqual(await run(t, orders, '2027-04-01'), {
@@ -332,6 +337,43 @@ describe('a missed email after the ship date moved', () => {
       tagged: {after: ['notified-missed:OPENRX-MONO:1', 'reply-by:2027-07-01']},
       failed: 0,
     });
+  });
+
+  it('holds a buyer to the date on their own order line, when the checkout stayed open across the change', async (t) => {
+    const orders = [
+      bought('open', '2027-01-16T10:00:00Z', {text: 'ships by 31 March 2027'}),
+      bought('early', '2026-09-27T10:00:00Z', {text: 'ships about 10 weeks after its target is reached: by 11 March 2027 if the target is reached by 31 December 2026, otherwise you choose a refund or to wait'}),
+    ];
+    assert.deepEqual((await run(t, orders, '2027-03-12')).mails, ['early@example.com: 11 March 2027']);
+    assert.deepEqual((await run(t, orders, '2027-04-01')).mails, ['open@example.com: 31 March 2027']);
+  });
+
+  it('writes to a US buyer by the ship-by date, with 30 days from that date (terms 7ter.4)', async (t) => {
+    const buyers = () => [
+      bought('us', '2026-12-01T10:00:00Z', {country: 'US'}),
+      bought('eu', '2026-12-01T10:00:00Z'),
+      bought('us-after', '2027-01-20T10:00:00Z', {country: 'US'}),
+    ];
+    assert.deepEqual((await run(t, buyers(), '2027-03-30')).mails, []);
+    assert.deepEqual((await run(t, buyers(), '2027-03-31')).tagged, {us: ['notified-missed:OPENRX-MONO:1', 'reply-by:2027-04-30']});
+    assert.deepEqual((await run(t, buyers(), '2027-04-06')).tagged, {
+      us: ['notified-missed:OPENRX-MONO:1', 'reply-by:2027-04-30'],
+      eu: ['notified-missed:OPENRX-MONO:1', 'reply-by:2027-05-06'],
+    });
+    // Past those 30 days there is nothing left to choose: cancelled and refunded by hand.
+    assert.deepEqual((await run(t, buyers(), '2027-05-01')).mails, ['eu@example.com: 31 March 2027']);
+  });
+
+  it('asks about the item that has not shipped, not about one that has', async (t) => {
+    const both = bought('both', '2026-12-01T10:00:00Z', {left: 0});
+    both.lineItems.nodes.push({sku: 'OPENRX-LITE', name: 'OPENRX-LITE', currentQuantity: 3, unfulfilledQuantity: 2, customAttributes: []});
+    const args = (sku: string) => ['--sku', sku, '--batch', '1', '--send'];
+    assert.deepEqual((await run(t, [both], '2027-04-01', args('OPENRX-MONO'))).mails, []);
+    const texts: string[] = [];
+    await run(t, [both], '2027-04-01', args('OPENRX-LITE'), '', texts);
+    assert.equal(texts.length, 1);
+    assert.match(texts[0], /You ordered 2 in order both\./);
+    assert.match(texts[0], /the only item left to ship in your order/);
   });
 
   it('does not tag a buyer whose mail failed, and writes nothing in a dry run', async (t) => {

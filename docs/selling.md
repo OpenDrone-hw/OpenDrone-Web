@@ -215,10 +215,12 @@ writer has set retail (it clears the compare-at price), going back to
 
 **One ship date.** `shipsBy` is the only place the ship date is typed. Every
 page, feed and mail follows it, and the delivery dates stay `deliveryDays`
-after it. When it changes, add `{"before": "<now, in UTC>", "shipsBy": "<the
-old date>"}` to `soldUnder` in the same change, so orders already placed keep
-their date (terms 7bis.3; a test fails without it), and mail those buyers
-("Tell buyers"). The legal text in `app/content/legal/` and the Shipping entry of
+after it. When it changes, add `{"before": "<when it goes live, in UTC>",
+"shipsBy": "<the old date>"}` to `soldUnder` in the same change, so orders
+already placed keep their date (terms 7bis.3), and mail those buyers ("Tell
+buyers"). The test "keeps the ship date of the orders placed so far" fails
+without that line; add an order with the new date to it, so it guards the next
+change too. The legal text in `app/content/legal/` and the Shipping entry of
 `content/copy/legal-labels.json` name their dates themselves.
 
 `soldUnder` lists, oldest first, what orders created before each `before`
@@ -353,9 +355,11 @@ in the buyer's language (English, Dutch or French):
   It goes to every order in the batch, so run it as soon as the date changes.
 - Not shipped by `shipsBy`: `--kind missed --sku <SKU> --batch <N> --new-date "<new ship date>"`.
   The email offers a refund or to wait, and states the 30-day reply deadline
-  after which the item is refunded. It goes only to orders whose own ship-by
-  date, the one they were sold with, has passed and that still have a parcel to
-  ship: with two dates in one batch, run it after each date.
+  after which the item is refunded. It goes only to a buyer whose item has not
+  shipped and whose own ship-by date has passed: the date on their order line,
+  else the one the order was sold with. Run it the day after each date in the
+  batch. A US buyer must hear by the date itself and has 30 days from it (terms
+  7ter.4): run it on that day too, it then reaches US buyers only.
 - A product we stopped making: `--kind cancelled --sku <SKU> --switch-to <SKU>`.
   The email offers a refund or a switch to the other product (a price
   difference in the buyer's favour is refunded, never charged), states the

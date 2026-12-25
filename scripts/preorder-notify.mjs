@@ -33,13 +33,14 @@
 //   --apply              write the --record tag; without it the tag is only shown
 //
 // Recipients are paid, non-cancelled, non-test orders since countFrom with a
-// line of the SKU that was not refunded or removed (currentQuantity above 0),
-// or, in an order with no campaign SKU line, a line that ships with it (a
-// `shipsWith` accessory, or a non-EU item following `usStock`), so an
-// accessory-only order is reached under its lead SKU. A missed email goes only
-// to an order whose own ship-by date, the one it was sold with (`soldUnder`),
-// has passed and that still has a parcel to ship; a batch with a ship promise
-// of its own is refused.
+// line of the SKU still to ship (not refunded, removed or shipped), or, in an
+// order with no campaign SKU line, a line that ships with it (a `shipsWith`
+// accessory, or a non-EU item following `usStock`), so an accessory-only order
+// is reached under its lead SKU. A missed email goes only to a buyer whose own
+// ship-by date has passed: the date their order line names, else the one the
+// order was sold with (`soldUnder`). They have 30 days from the email to
+// answer. A US buyer hears no later than that date and has 30 days from it
+// (terms 7ter.4). A batch with a ship promise of its own is refused.
 // Batches come from the campaign allocation for an order still waiting (an
 // order tagged before the March rule keeps a stale paid-batch tag), and from
 // the order's `batch:SKU:N` tags for an eu-stock order or one the allocation
@@ -65,7 +66,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {escapeHtml, head, para, shell} from '../app/lib/email-shell.ts';
 import {COMPAT_PARTS} from '../app/lib/cart-compat-data.ts';
-import {configSoldUnder, parseCampaignConfig} from '../app/lib/preorder-campaign.ts';
+import {parseCampaignConfig} from '../app/lib/preorder-campaign.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RESEND_API = 'https://api.resend.com/emails';
@@ -154,6 +155,9 @@ export function addDays(isoDay, days) {
   return date.toISOString().slice(0, 10);
 }
 
+/** Units of an order line still to ship: not refunded or removed, and not shipped. */
+const toShip = (line) => Math.min(line.currentQuantity, line.unfulfilledQuantity ?? line.currentQuantity);
+
 /**
  * Orders to email for `sku`: counted, with a line of the SKU still to
  * ship, or, in an order with no campaign SKU line (`leadOf` gives a line's
@@ -168,7 +172,7 @@ export function selectRecipients(orders, {sku, batch, kind, again, isCounted, ba
   const out = [];
   for (const order of orders) {
     if (!isCounted(order)) continue;
-    const live = order.lineItems.nodes.filter((l) => l.currentQuantity > 0);
+    const live = order.lineItems.nodes.filter((l) => toShip(l) > 0);
     // An accessory line stands in only for an order with no campaign SKU line
     // of its own: any other order gets the mail of that SKU.
     const accessoryOnly = !live.some((l) => leadOf?.(order, l) === l.sku?.trim());
@@ -180,8 +184,7 @@ export function selectRecipients(orders, {sku, batch, kind, again, isCounted, ba
     const tags = matched.map((b) => `notified-${kind}:${sku}:${b}`);
     if (!again && tags.every((t) => order.tags.includes(t))) continue;
     if (!order.email) continue;
-    const others = order.lineItems.nodes.some((l) => l !== line && l.currentQuantity > 0);
-    out.push({order, line, batches: matched, notifiedTags: tags, others});
+    out.push({order, line, batches: matched, notifiedTags: tags, others: live.some((l) => l !== line)});
   }
   return out;
 }
@@ -198,10 +201,11 @@ export function selectReplaced(orders, {sku, again, isCounted}) {
   const out = [];
   for (const order of orders) {
     if (!isCounted(order) || !order.email) continue;
-    const line = order.lineItems.nodes.find((l) => l.currentQuantity > 0 && l.sku?.trim() === sku);
+    const live = order.lineItems.nodes.filter((l) => toShip(l) > 0);
+    const line = live.find((l) => l.sku?.trim() === sku);
     if (!line) continue;
     if (!again && order.tags.includes(tag)) continue;
-    out.push({order, line, batches: [], notifiedTags: [tag], others: order.lineItems.nodes.some((l) => l !== line && l.currentQuantity > 0)});
+    out.push({order, line, batches: [], notifiedTags: [tag], others: live.some((l) => l !== line)});
   }
   return out;
 }
@@ -574,8 +578,10 @@ async function main() {
  * number of orders that failed.
  */
 export async function notifyBuyers(orders, {opts, preorders, replacement = null, lib, today, send, addTags}) {
-  const deadlineOf = (order) => configSoldUnder(preorders, order.createdAt).shipsBy;
-  const shipped = (order) => order.fulfillmentOrders.nodes.every((fo) => fo.status === 'CLOSED' || fo.status === 'CANCELLED');
+  const isUs = (r) => r.order.shippingAddress?.countryCodeV2 === 'US';
+  const deadlineOf = (r) => lib.promisedShipDay(r.order, r.line, preorders);
+  // The days to answer run from the email (terms 7bis.3bis), for a US buyer from the ship-by date (7ter.4).
+  const replyByOf = (r) => addDays(opts.kind === 'missed' && isUs(r) ? deadlineOf(r) : today, REPLY_DAYS);
   if (opts.kind === 'missed') {
     const own = preorders.skus[opts.sku].batches.findIndex((b, i) => b.ships && (!opts.batch || opts.batch === i + 1));
     if (own >= 0) throw new Error(`${opts.sku} batch ${own + 1} has a ship promise of its own, so it did not miss shipsBy: name another --batch`);
@@ -598,32 +604,34 @@ export async function notifyBuyers(orders, {opts, preorders, replacement = null,
     });
   // A trade order's cancellation or replacement is agreed with the buyer by hand.
   const byHand = opts.kind === 'cancelled' || opts.kind === 'replaced' ? selected.filter((r) => r.order.tags.includes('wholesale')) : [];
-  // Terms 7bis.3bis: only an order whose own ship-by date is over, with something still to ship.
-  const notMissed = opts.kind === 'missed' ? selected.filter((r) => deadlineOf(r.order) >= today || shipped(r.order)) : [];
-  const recipients = selected.filter((r) => !byHand.includes(r) && !notMissed.includes(r));
+  // Terms 7bis.3bis: only a buyer whose own ship-by date is over. A US buyer hears on that day at the latest (7ter.4).
+  const early = opts.kind === 'missed' ? selected.filter((r) => (isUs(r) ? deadlineOf(r) > today : deadlineOf(r) >= today)) : [];
+  const late = selected.filter((r) => replyByOf(r) < today);
+  const recipients = selected.filter((r) => !byHand.includes(r) && !early.includes(r) && !late.includes(r));
   for (const r of byHand) console.log(`${r.order.name}: wholesale, not emailed (agree the change with the trade buyer)`);
-  if (notMissed.length) console.log(`${notMissed.length} order(s) not emailed: shipped, or their own ship-by date has not passed.`);
+  for (const r of late) console.log(`${r.order.name}: US order, not emailed: its 30 days to answer are over, so without a yes to wait it is cancelled and refunded (terms 7ter.4)`);
+  if (early.length) console.log(`${early.length} order(s) not emailed: their own ship-by date has not passed.`);
 
-  const replyByDay = addDays(today, REPLY_DAYS);
   console.log(
     `${opts.send ? 'SEND' : 'DRY RUN (nothing is sent)'}: ${opts.kind} email for ${opts.sku}${opts.batch ? ` batch ${opts.batch}` : ''}, ${recipients.length} order(s).`,
   );
   let failed = 0;
   for (const r of recipients) {
     const locale = localeOf(r.order.customerLocale);
+    const replyByDay = replyByOf(r);
     const mail = renderEmail(opts.kind, {
       order: r.order.name,
       product: opts.kind === 'cancelled' ? productName(opts.sku, r.line.name) : r.line.name,
-      qty: r.line.currentQuantity,
+      qty: toShip(r.line),
       newDate: (locale === 'nl' && opts.newDateNl) || (locale === 'fr' && opts.newDateFr) || opts.newDate,
       reason: opts.reason,
       // Terms 7bis.3bis (v2.9): the ship-by date the item missed, as this order
       // was sold. The batch is confirmed, so there is no funding target to miss.
-      deadline: formatDate(deadlineOf(r.order), locale),
+      deadline: formatDate(deadlineOf(r), locale),
       replyBy: formatDate(replyByDay, locale),
       others: r.others,
       switchTo: opts.switchTo ? productName(opts.switchTo, opts.switchTo) : undefined,
-      us: r.order.shippingAddress?.countryCodeV2 === 'US',
+      us: isUs(r),
       replacement: replacement?.name,
       email: r.order.email,
       locale,
