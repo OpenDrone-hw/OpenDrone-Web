@@ -275,7 +275,8 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
   const old = createdAt ? soldUnderEras(config).find((era) => Date.parse(createdAt) < Date.parse(era.before)) : undefined;
   if (!old) return config;
   const shipsBy = old.shipsBy ?? config.shipsBy;
-  const counted = old.shipsBy ? deliveryDates(old.shipsBy, config.deliveryDays) : {};
+  // An entry that types its delivery dates has none counted for it.
+  const counted = old.shipsBy && !old.deliveryBy ? deliveryDates(old.shipsBy, config.deliveryDays) : {};
   const skus: CampaignConfig['skus'] = {};
   for (const [sku, entry] of Object.entries(config.skus)) {
     skus[sku] = {
