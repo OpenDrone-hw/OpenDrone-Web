@@ -947,7 +947,7 @@ describe('committed dates derive from content/preorders.json', () => {
       assert.deepEqual(
         [sold.shipsBy, sold.pendingShips, batch.deliveryBy, batch.deliveryByUS, batch.deliveryByINT],
         promised,
-        'content/preorders.json: a new shipsBy also needs a line in soldUnder, {"before": "<now, in UTC>", "shipsBy": "<the old date>"}, or orders already placed lose the date they were sold with',
+        'content/preorders.json: a new shipsBy also needs a line in soldUnder, {"before": "<when it goes live, in UTC>", "shipsBy": "<the old date>"}, or orders already placed lose the date they were sold with',
       );
     }
   });
@@ -971,6 +971,19 @@ describe('committed dates derive from content/preorders.json', () => {
     // A product with a ship date of its own, and stock, keep their own promise.
     assert.deepEqual(promise('2027-01-15T11:59:59Z', 'OPENRX-MONO').slice(1), ['ships by 30 June 2027', '2027-07-15', '2027-07-30', '2027-07-30']);
     assert.equal(configSoldUnder(moved, '2027-01-15T11:59:59Z').skus['OPENFC-LITE-2020'].batches[0].ships, early.ships);
+    // New deliveryDays: a line in soldUnder keeps the delivery dates of the orders before it.
+    const days = parseCampaignConfig({
+      ...file,
+      deliveryDays: {EU: 20, US: 40, INT: 50},
+      soldUnder: [{before: '2027-01-15T12:00:00Z', deliveryBy: '2027-04-15', deliveryByUS: '2027-04-30', deliveryByINT: '2027-04-30'}],
+    });
+    const delivery = (createdAt: string) => {
+      const [b] = configSoldUnder(days, createdAt).skus['OPENRX-LITE'].batches;
+      return [b.deliveryBy, b.deliveryByUS, b.deliveryByINT];
+    };
+    assert.deepEqual(delivery('2027-01-15T11:59:59Z'), ['2027-04-15', '2027-04-30', '2027-04-30']);
+    assert.notEqual(delivery('2027-01-15T12:00:00Z')[2], '2027-04-30');
+    assert.throws(() => parseCampaignConfig({...file, soldUnder: [{before: '2027-01-15T12:00:00Z', deliveryByINT: '2027-02-30'}]}), /soldUnder dates must be calendar dates/);
   });
 
   it('starts the confirmed-batch promises at the end of the day terms 2.9 are published', () => {

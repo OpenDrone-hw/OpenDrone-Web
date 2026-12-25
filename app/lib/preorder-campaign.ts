@@ -260,6 +260,7 @@ export type SoldUnder = {
    *  `deliveryDays` after `shipsBy`. */
   deliveryBy?: string;
   deliveryByUS?: string;
+  deliveryByINT?: string;
 };
 
 /** `soldUnder` as a list, oldest first. */
@@ -291,7 +292,7 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
           ...b,
           deliveryBy: b.deliveryBy && (old.deliveryBy ?? dates.deliveryBy ?? b.deliveryBy),
           deliveryByUS: b.deliveryByUS && (old.deliveryByUS ?? dates.deliveryByUS ?? b.deliveryByUS),
-          deliveryByINT: b.deliveryByINT && (dates.deliveryByINT ?? b.deliveryByINT),
+          deliveryByINT: b.deliveryByINT && (old.deliveryByINT ?? dates.deliveryByINT ?? b.deliveryByINT),
         };
       }),
     };
@@ -562,7 +563,7 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
       if (!o || typeof o.before !== 'string' || Number.isNaN(Date.parse(o.before))) {
         throw new Error('preorders: soldUnder.before must be an ISO timestamp');
       }
-      for (const day of [o.shipsBy, o.deliveryBy, o.deliveryByUS, o.paidDeliveryBy]) {
+      for (const day of [o.shipsBy, o.deliveryBy, o.deliveryByUS, o.deliveryByINT, o.paidDeliveryBy]) {
         if (day !== undefined && !isCalendarDay(day)) throw new Error('preorders: soldUnder dates must be calendar dates');
       }
       for (const text of [o.paidShips, o.pendingShips]) {
