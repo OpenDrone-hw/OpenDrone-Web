@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-25T11:02:11.918Z",
+  "taken": "2026-12-25T13:06:57.316Z",
   "issues": [
     {
       "number": 49,
@@ -105,8 +105,8 @@
       ],
       "milestone": null,
       "facts": {
-        "affected": null,
-        "workaround": null,
+        "affected": "an OpenESC 30x30 flashed with AM32 for another board.",
+        "workaround": "keep the AM32 your board came with. If you flash it yourself, use only AM32_OPENESC_30_F421 from AM32 2.22 or newer.",
         "fix": null
       }
     },
@@ -775,30 +775,6 @@
       }
     },
     {
-      "number": 71,
-      "title": "MOSFET burnt through in flight",
-      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/71",
-      "state": "closed",
-      "state_reason": "not_planned",
-      "labels": [
-        {
-          "name": "known-issue"
-        },
-        {
-          "name": "S1"
-        }
-      ],
-      "milestone": {
-        "title": "rev3.4",
-        "state": "open"
-      },
-      "facts": {
-        "affected": "one rev3.3 board, third flight, light throttle, new motors and frame. The only such failure reported so far.",
-        "workaround": "none known. Before the first flight, power up through a smoke stopper or a current-limited supply, and check that nothing can touch the MOSFETs.",
-        "fix": "depends on the cause."
-      }
-    },
-    {
       "number": 89,
       "title": "Analog OSD: no text or snow with some cameras (weak sync)",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/89",
@@ -1005,22 +981,6 @@
         "workaround": "put the four stack screws in the middle plate first, before the bottom plate goes on.",
         "fix": "move the front end of the four slots 0.5 mm to the rear."
       }
-    },
-    {
-      "number": 90,
-      "title": "Zone refill can short GND to /ESC2/MotorA on F.Cu",
-      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/90",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S2"
-        }
-      ],
-      "milestone": null
     },
     {
       "number": 48,
