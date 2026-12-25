@@ -61,7 +61,6 @@ import {
   batchOfUnit,
   campaignDay,
   configSoldUnder,
-  fundingPromise,
   grandfatheredPaidLine,
   lineAllocationRegion,
   REGIONS,
@@ -371,11 +370,15 @@ function hasPromise(line: OrderLine): boolean {
 }
 
 /** The ship-by day the buyer of a line was promised: the date the line itself
- *  names, since a checkout can stay open while `shipsBy` moves, else the date
+ *  names ("ships by 31 March 2027"; its own, else that of the whole order),
+ *  since a checkout can stay open while `shipsBy` moves. Without one, the date
  *  its order was sold with (`soldUnder`). */
 export function promisedShipDay(order: Pick<PreorderOrder, 'createdAt'>, line: OrderLine, config: CampaignConfig): string {
-  const own = lineAttribute(line, PREORDER_OWN_LINE_ATTRIBUTE) ?? linePromise(line);
-  return campaignDay(fundingPromise(own)?.latestShip) ?? configSoldUnder(config, order.createdAt).shipsBy;
+  for (const key of [PREORDER_OWN_LINE_ATTRIBUTE, PREORDER_LINE_ATTRIBUTE]) {
+    const day = campaignDay(/\bby (\d{1,2} [A-Za-z]+ \d{4})\b/.exec(lineAttribute(line, key) ?? '')?.[1]);
+    if (day) return day;
+  }
+  return configSoldUnder(config, order.createdAt).shipsBy;
 }
 
 /** A live line of a SKU `content/preorders.json` lists (`skus` or `shipsWith`). */

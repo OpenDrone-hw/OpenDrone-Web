@@ -344,8 +344,12 @@ describe('a missed email after the ship date moved', () => {
       bought('open', '2027-01-16T10:00:00Z', {text: 'ships by 31 March 2027'}),
       bought('early', '2026-09-27T10:00:00Z', {text: 'ships about 10 weeks after its target is reached: by 11 March 2027 if the target is reached by 31 December 2026, otherwise you choose a refund or to wait'}),
     ];
+    // Stock in an order that waits for the batch: its own promise has no date, the order's has.
+    const mixed = bought('mixed', '2027-01-16T10:00:00Z', {text: 'ships with the rest of this order by 31 March 2027'});
+    mixed.lineItems.nodes[0].customAttributes.push({key: '_preorder_own', value: 'in stock in Belgium, ships to EU addresses within a week'});
+    orders.push(mixed);
     assert.deepEqual((await run(t, orders, '2027-03-12')).mails, ['early@example.com: 11 March 2027']);
-    assert.deepEqual((await run(t, orders, '2027-04-01')).mails, ['open@example.com: 31 March 2027']);
+    assert.deepEqual((await run(t, orders, '2027-04-01')).mails, ['open@example.com: 31 March 2027', 'mixed@example.com: 31 March 2027']);
   });
 
   it('writes to a US buyer by the ship-by date, with 30 days from that date (terms 7ter.4)', async (t) => {
@@ -366,13 +370,13 @@ describe('a missed email after the ship date moved', () => {
 
   it('asks about the item that has not shipped, not about one that has', async (t) => {
     const both = bought('both', '2026-12-01T10:00:00Z', {left: 0});
-    both.lineItems.nodes.push({sku: 'OPENRX-LITE', name: 'OPENRX-LITE', currentQuantity: 3, unfulfilledQuantity: 2, customAttributes: []});
+    both.lineItems.nodes.push({sku: 'OPENRX-LITE', name: 'OPENRX-LITE', currentQuantity: 3, unfulfilledQuantity: 3, customAttributes: []});
     const args = (sku: string) => ['--sku', sku, '--batch', '1', '--send'];
     assert.deepEqual((await run(t, [both], '2027-04-01', args('OPENRX-MONO'))).mails, []);
     const texts: string[] = [];
     await run(t, [both], '2027-04-01', args('OPENRX-LITE'), '', texts);
     assert.equal(texts.length, 1);
-    assert.match(texts[0], /You ordered 2 in order both\./);
+    assert.match(texts[0], /^OPENRX-LITE has not shipped .* You ordered 3 in order both\.$/m);
     assert.match(texts[0], /the only item left to ship in your order/);
   });
 

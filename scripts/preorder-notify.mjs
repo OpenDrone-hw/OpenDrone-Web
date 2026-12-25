@@ -155,8 +155,8 @@ export function addDays(isoDay, days) {
   return date.toISOString().slice(0, 10);
 }
 
-/** Units of an order line still to ship: not refunded or removed, and not shipped. */
-const toShip = (line) => Math.min(line.currentQuantity, line.unfulfilledQuantity ?? line.currentQuantity);
+/** Whether an order line is still to ship: not refunded or removed, and not shipped. */
+const toShip = (line) => line.currentQuantity > 0 && line.unfulfilledQuantity !== 0;
 
 /**
  * Orders to email for `sku`: counted, with a line of the SKU still to
@@ -172,7 +172,7 @@ export function selectRecipients(orders, {sku, batch, kind, again, isCounted, ba
   const out = [];
   for (const order of orders) {
     if (!isCounted(order)) continue;
-    const live = order.lineItems.nodes.filter((l) => toShip(l) > 0);
+    const live = order.lineItems.nodes.filter(toShip);
     // An accessory line stands in only for an order with no campaign SKU line
     // of its own: any other order gets the mail of that SKU.
     const accessoryOnly = !live.some((l) => leadOf?.(order, l) === l.sku?.trim());
@@ -201,7 +201,7 @@ export function selectReplaced(orders, {sku, again, isCounted}) {
   const out = [];
   for (const order of orders) {
     if (!isCounted(order) || !order.email) continue;
-    const live = order.lineItems.nodes.filter((l) => toShip(l) > 0);
+    const live = order.lineItems.nodes.filter(toShip);
     const line = live.find((l) => l.sku?.trim() === sku);
     if (!line) continue;
     if (!again && order.tags.includes(tag)) continue;
@@ -622,7 +622,7 @@ export async function notifyBuyers(orders, {opts, preorders, replacement = null,
     const mail = renderEmail(opts.kind, {
       order: r.order.name,
       product: opts.kind === 'cancelled' ? productName(opts.sku, r.line.name) : r.line.name,
-      qty: toShip(r.line),
+      qty: r.line.currentQuantity,
       newDate: (locale === 'nl' && opts.newDateNl) || (locale === 'fr' && opts.newDateFr) || opts.newDate,
       reason: opts.reason,
       // Terms 7bis.3bis (v2.9): the ship-by date the item missed, as this order
