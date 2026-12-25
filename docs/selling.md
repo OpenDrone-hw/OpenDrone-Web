@@ -224,13 +224,15 @@ change too. The legal text in `app/content/legal/` and the Shipping entry of
 `content/copy/legal-labels.json` name their dates themselves.
 
 `soldUnder` lists, oldest first, what orders created before each `before`
-instant were promised (`shipsBy`, `pendingShips`, `paidShips`,
-`paidDeliveryBy`). The account page, the hold pass and the notify script
-read an order through `configSoldUnder`, so an order keeps the dates
-it was sold with. A promise that still names a target ("... if the target is
-reached by ...") is recognised as the same batch (`fundingPromise`) and reads
-as confirmed. One entry's `before` is the end of the publication day of
-the current terms in Brussels: a test holds it to the version line of
+instant were promised: always `shipsBy`, and where they differed
+`pendingShips`, `paidShips`, `paidDeliveryBy` and the delivery dates
+(`deliveryBy`, `deliveryByUS`, `deliveryByINT`). The account page and the hold
+pass read an order through `configSoldUnder`, so an order keeps the dates it was
+sold with; the notify script does too, for an order line that names no date. A
+promise that still names a target ("... if the target is reached by ...") is
+recognised as the same batch (`fundingPromise`) and reads as confirmed. One
+entry's `before` is the end of the publication day of the current terms in
+Brussels: a test holds it to the version line of
 `app/content/legal/en/algemene-voorwaarden.md`, so set both on the publish day.
 
 `inStock: true` on a paid batch: its units are on hand in Belgium. Its `ships`

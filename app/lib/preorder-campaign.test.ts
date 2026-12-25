@@ -940,7 +940,12 @@ describe('committed dates derive from content/preorders.json', () => {
 
   it('keeps the ship date of the orders placed so far (terms 7bis.3)', () => {
     // Orders as they were sold: a row never changes. After a new shipsBy, add an order sold with it.
-    const rows = [['2026-12-25T12:00:00Z', '2027-03-31', 'ships by 31 March 2027', '2027-04-15', '2027-04-30', '2027-04-30']];
+    const onTarget = 'ships by 31 March 2027 if the target is reached by 15 December 2026, otherwise you choose a refund or to wait';
+    const rows = [
+      ['2026-09-27T09:00:00Z', '2027-03-14', onTarget, '2027-03-31', '2027-04-15', '2027-04-30'],
+      ['2026-11-10T09:00:00Z', '2027-03-31', onTarget, '2027-04-15', '2027-04-30', '2027-04-30'],
+      ['2026-12-25T12:00:00Z', '2027-03-31', 'ships by 31 March 2027', '2027-04-15', '2027-04-30', '2027-04-30'],
+    ];
     for (const [createdAt, ...promised] of rows) {
       const sold = configSoldUnder(config, createdAt);
       const [batch] = sold.skus['OPENRX-MONO'].batches;
@@ -971,19 +976,27 @@ describe('committed dates derive from content/preorders.json', () => {
     // A product with a ship date of its own, and stock, keep their own promise.
     assert.deepEqual(promise('2027-01-15T11:59:59Z', 'OPENRX-MONO').slice(1), ['ships by 30 June 2027', '2027-07-15', '2027-07-30', '2027-07-30']);
     assert.equal(configSoldUnder(moved, '2027-01-15T11:59:59Z').skus['OPENFC-LITE-2020'].batches[0].ships, early.ships);
-    // New deliveryDays: a line in soldUnder keeps the delivery dates of the orders before it.
-    const days = parseCampaignConfig({
-      ...file,
-      deliveryDays: {EU: 20, US: 40, INT: 50},
-      soldUnder: [{before: '2027-01-15T12:00:00Z', deliveryBy: '2027-04-15', deliveryByUS: '2027-04-30', deliveryByINT: '2027-04-30'}],
-    });
-    const delivery = (createdAt: string) => {
-      const [b] = configSoldUnder(days, createdAt).skus['OPENRX-LITE'].batches;
+  });
+
+  it('keeps the delivery dates of an order from before new deliveryDays, each destination on its own', () => {
+    const file = JSON.parse(read('content/preorders.json')) as {skus: object};
+    const era = {before: '2027-01-15T12:00:00Z', shipsBy: '2027-03-31'};
+    const delivery = (typed: object, sku = 'OPENRX-LITE') => {
+      const c = parseCampaignConfig({
+        ...file,
+        deliveryDays: {EU: 20, US: 40, INT: 50},
+        soldUnder: [{...era, ...typed}],
+        skus: {...file.skus, 'OPENRX-MONO': {batches: [{units: 250, ships: 'ships by 30 June 2027'}]}},
+      });
+      const [b] = configSoldUnder(c, '2027-01-15T11:59:59Z').skus[sku].batches;
       return [b.deliveryBy, b.deliveryByUS, b.deliveryByINT];
     };
-    assert.deepEqual(delivery('2027-01-15T11:59:59Z'), ['2027-04-15', '2027-04-30', '2027-04-30']);
-    assert.notEqual(delivery('2027-01-15T12:00:00Z')[2], '2027-04-30');
-    assert.throws(() => parseCampaignConfig({...file, soldUnder: [{before: '2027-01-15T12:00:00Z', deliveryByINT: '2027-02-30'}]}), /soldUnder dates must be calendar dates/);
+    const typed = {deliveryBy: '2027-04-15', deliveryByUS: '2027-04-30', deliveryByINT: '2027-04-30'};
+    assert.deepEqual(delivery(typed), Object.values(typed));
+    assert.deepEqual(delivery({deliveryBy: '2027-04-15'}), ['2027-04-15', '2027-05-10', '2027-05-20']);
+    assert.deepEqual(delivery(typed, 'OPENRX-MONO'), ['2027-07-20', '2027-08-09', '2027-08-19'], 'a ship date of its own');
+    assert.throws(() => delivery({deliveryByINT: '2027-02-30'}), /soldUnder dates must be calendar dates/);
+    assert.throws(() => delivery({shipsBy: undefined}), /every soldUnder entry needs shipsBy/);
   });
 
   it('starts the confirmed-batch promises at the end of the day terms 2.9 are published', () => {

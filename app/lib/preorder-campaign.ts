@@ -245,8 +245,8 @@ export function deliveryDates(shipsBy: string, days: DeliveryDays | undefined): 
 
 export type SoldUnder = {
   before: string;
-  /** The ship-by date of that time, when it differed. */
-  shipsBy?: string;
+  /** The ship-by date of that time. */
+  shipsBy: string;
   /** The funding promise those orders carry, when it is not written from
    *  `shipsBy`. One that names a target ("by <date> if the target is reached
    *  by <date>, ...") is still recognised everywhere ({@link fundingPromise}). */
@@ -275,9 +275,8 @@ export function soldUnderEras(config: Pick<CampaignConfig, 'soldUnder'>): SoldUn
 export function configSoldUnder(config: CampaignConfig, createdAt: string | undefined): CampaignConfig {
   const old = createdAt ? soldUnderEras(config).find((era) => Date.parse(createdAt) < Date.parse(era.before)) : undefined;
   if (!old) return config;
-  const shipsBy = old.shipsBy ?? config.shipsBy;
-  // An entry that types its delivery dates has none counted for it.
-  const counted = old.shipsBy && !old.deliveryBy ? deliveryDates(old.shipsBy, config.deliveryDays) : {};
+  const {shipsBy} = old;
+  const dates = deliveryDates(shipsBy, config.deliveryDays);
   const skus: CampaignConfig['skus'] = {};
   for (const [sku, entry] of Object.entries(config.skus)) {
     skus[sku] = {
@@ -287,7 +286,7 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
           return {...b, ...(old.paidShips ? {inStock: undefined, ships: old.paidShips} : {}), deliveryBy: old.paidDeliveryBy ?? b.deliveryBy};
         }
         // A batch with a ship date of its own keeps the delivery dates that go with it.
-        const dates = b.ships?.trim() ? {} : counted;
+        if (b.ships?.trim()) return b;
         return {
           ...b,
           deliveryBy: b.deliveryBy && (old.deliveryBy ?? dates.deliveryBy ?? b.deliveryBy),
@@ -297,7 +296,7 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
       }),
     };
   }
-  const pendingShips = old.pendingShips ?? (old.shipsBy && config.confirmed ? confirmedShipPromise(shipsBy) : config.pendingShips);
+  const pendingShips = old.pendingShips ?? (config.confirmed ? confirmedShipPromise(shipsBy) : config.pendingShips);
   return {...config, shipsBy, pendingShips, skus};
 }
 
@@ -563,6 +562,7 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
       if (!o || typeof o.before !== 'string' || Number.isNaN(Date.parse(o.before))) {
         throw new Error('preorders: soldUnder.before must be an ISO timestamp');
       }
+      if (o.shipsBy === undefined) throw new Error('preorders: every soldUnder entry needs shipsBy, the ship-by date of that time');
       for (const day of [o.shipsBy, o.deliveryBy, o.deliveryByUS, o.deliveryByINT, o.paidDeliveryBy]) {
         if (day !== undefined && !isCalendarDay(day)) throw new Error('preorders: soldUnder dates must be calendar dates');
       }
