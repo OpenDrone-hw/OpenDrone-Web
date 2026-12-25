@@ -13,7 +13,7 @@ import {fileURLToPath} from 'node:url';
 import {Liquid} from 'liquidjs';
 
 import {applyFacts} from '../../app/lib/email-shell.ts';
-import {campaignDate, parseCampaignConfig} from '../../app/lib/preorder-campaign.ts';
+import {campaignDate, deliveryDates} from '../../app/lib/preorder-campaign.ts';
 import {BODIES_DIR, MAPPINGS_PATH, OUT_DIR, composeTemplate} from '../shopify-templates/gen.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -51,8 +51,8 @@ export function merge(base, over) {
  * A line of a new preorder names its dates as %%SHIPBY%% and, for a buyer
  * outside the EU and the US, %%DELIVERY_INT%%: both follow content/preorders.json. */
 export async function loadFixtures() {
-  const campaign = parseCampaignConfig(JSON.parse(await fs.readFile(path.join(HERE, '../../content/preorders.json'), 'utf8')));
-  const deliveryInt = campaignDate(campaign.skus['OPENRX-MONO'].batches[0].deliveryByINT);
+  const {shipsBy, deliveryDays} = JSON.parse(await fs.readFile(path.join(HERE, '../../content/preorders.json'), 'utf8'));
+  const deliveryInt = campaignDate(deliveryDates(shipsBy, deliveryDays).deliveryByINT);
   const files = (await fs.readdir(FIXTURES_DIR)).filter((f) => f.endsWith('.json')).sort();
   const base = JSON.parse(await fs.readFile(path.join(FIXTURES_DIR, '_base.json'), 'utf8'));
   delete base._note;

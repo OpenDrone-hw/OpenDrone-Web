@@ -199,7 +199,9 @@ function preorderCards() {
   const shipsBy = FACTS.shipByIso;
   const replyBy = addDays(shipsBy, 31);
   const newDates = {en: 'early November 2026', nl: 'begin november 2026', fr: 'début novembre 2026'};
-  const missedDates = {en: 'by the end of June 2027', nl: 'tegen eind juni 2027', fr: 'd’ici fin juin 2027'};
+  // Three months after the missed date, without its day: "June 2027".
+  const later = (locale) => formatDate(addDays(shipsBy, 91), locale).split(' ').slice(1).join(' ');
+  const missedDates = {en: `by the end of ${later('en')}`, nl: `tegen eind ${later('nl')}`, fr: `d’ici fin ${later('fr')}`};
   const cards = [];
   const add = (id, scenario, locale, mail) =>
     cards.push(
