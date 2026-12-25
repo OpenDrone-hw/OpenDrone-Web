@@ -38,7 +38,9 @@ import {
   type CampaignBatch,
 } from './preorder-campaign.ts';
 import {CAMPAIGN_CONFIRMED} from './campaign-file.ts';
+import {fillSalesTokens} from './sales-model.ts';
 import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {DELIVERY, PROMISE, SHIPS_BY} from '../../test/ship-dates.ts';
 
 const PENDING =
   'ships about 10 weeks after its target is reached: by 11 March 2027 if the target is reached by 31 December 2026, otherwise you choose a refund or to wait';
@@ -214,14 +216,13 @@ describe('parseCampaignConfig', () => {
     const config = parseCampaignConfig(
       preordersWithSteps(),
     );
-    // Terms 7bis.2 (v2.9): the March 2027 batch is confirmed, so the promise
+    // Terms 7bis.2 (v2.9): the pre-order batch is confirmed, so the promise
     // names the ship-by date and no target or deadline.
     assert.equal(config.confirmed, true);
     assert.ok(config.pendingShips.includes(latestShipDate(config)), 'names the ship-by date');
     assert.ok(!/target|if\b|refund/.test(config.pendingShips), 'names no condition');
     assert.equal(config.endsOn, '2026-12-15');
-    assert.equal(config.shipsBy, '2027-03-31');
-    assert.equal(config.pendingShips, 'ships by 31 March 2027');
+    assert.equal(config.pendingShips, PROMISE);
     assert.ok(!config.pendingShips.includes('\u2014'), 'no em dash');
   });
 
@@ -236,6 +237,25 @@ describe('parseCampaignConfig', () => {
           }),
         /shipsBy/,
       );
+    }
+  });
+
+  it('writes the delivery dates of a funding batch from its ship-by date and deliveryDays', () => {
+    const base = {
+      countFrom: '2026-09-21', endsOn: '2026-12-31', shipsBy: '2027-03-11', deliveryDays: {EU: 15, US: 30, INT: 40},
+      priceTiers: TIERS, pendingShips: PENDING,
+    };
+    const dates = (batch: object) => {
+      const [b] = parseCampaignConfig({...base, skus: {A: {batches: [{units: 1, ...batch}]}}}).skus.A.batches;
+      return [b.deliveryBy, b.deliveryByUS, b.deliveryByINT];
+    };
+    assert.deepEqual(dates({}), ['2027-03-26', '2027-04-10', '2027-04-20']);
+    assert.deepEqual(dates({ships: 'ships by 31 May 2027'}), ['2027-06-15', '2027-06-30', '2027-07-10'], 'from its own ship date');
+    assert.deepEqual(dates({deliveryBy: '2027-04-01', deliveryByINT: null}), ['2027-04-01', '2027-04-10', null], 'its own delivery date wins');
+    assert.deepEqual(dates({ships: 'ships early June 2027'}), [undefined, undefined, undefined], 'no day to count from');
+    assert.deepEqual(dates({paid: true, ships: 'ships now'}), [undefined, undefined, undefined], 'paid stock');
+    for (const deliveryDays of [null, {EU: 15, US: 30}, {EU: 0, US: 30, INT: 30}, {EU: '15', US: 30, INT: 30}]) {
+      assert.throws(() => parseCampaignConfig({...base, deliveryDays, skus: {A: {batches: [{units: 1}]}}}), /deliveryDays/);
     }
   });
 
@@ -650,12 +670,12 @@ describe('shipLabel', () => {
     );
     assert.equal(config.confirmed, true);
     assert.equal(CAMPAIGN_CONFIRMED, true);
-    const sold = soldUnderEras(config).map((era) => era.pendingShips);
+    const sold = soldUnderEras(config).flatMap((era) => era.pendingShips ?? []);
     assert.deepEqual([...new Set(sold)], [
       'ships by 31 March 2027 if the target is reached by 15 December 2026, otherwise you choose a refund or to wait',
     ]);
     for (const text of sold) {
-      // Still recognised as the March batch, by the words existing orders carry.
+      // Still recognised as the pre-order batch, by the words existing orders carry.
       assert.deepEqual(fundingPromise(text), {latestShip: '31 March 2027', conditional: true});
       assert.equal(promiseBatchMonth(text), 'March 2027');
       // And read as confirmed: no condition, no target note.
@@ -664,7 +684,7 @@ describe('shipLabel', () => {
       assert.equal(shipLabelFromPromise(text, 'long'), 'Ships by 31 March 2027.');
       assert.equal(cartShipNote([text]), null);
     }
-    assert.deepEqual(fundingPromise(config.pendingShips), {latestShip: '31 March 2027', conditional: false});
+    assert.deepEqual(fundingPromise(config.pendingShips), {latestShip: SHIPS_BY.long, conditional: false});
     // Other promises are never a funding batch.
     assert.equal(fundingPromise('ships with the rest of this order by 31 March 2027'), null);
     assert.equal(fundingPromise('ships late November 2026'), null);
@@ -861,29 +881,28 @@ describe('committed dates derive from content/preorders.json', () => {
   };
   const funded = config.skus['OPENRX-LITE'].batches[0];
   const early = config.skus['OPENFC-LITE-2020'].batches[0];
-  // The delivery date earlier Batch 1 orders were given: the terms keep it.
-  const promised = soldUnderEras(config).at(-1)!.paidDeliveryBy;
 
-  it('has the decided run: close 15 Dec 2026, ship by 31 Mar 2027', () => {
+  it('has the decided run: close 15 Dec 2026, delivery counted from shipsBy', () => {
     assert.equal(config.endsOn, '2026-12-15');
-    assert.equal(config.shipsBy, '2027-03-31');
-    assert.equal(funded.deliveryBy, '2027-04-15');
-    assert.equal(funded.deliveryByUS, '2027-04-30');
+    assert.deepEqual(
+      [funded.deliveryBy, funded.deliveryByUS, funded.deliveryByINT],
+      [DELIVERY.EU.iso, DELIVERY.US.iso, DELIVERY.INT.iso],
+    );
     // Batch 1 is stock on hand (founder 2026-11-11): no ship month and no
     // delivery date of its own; terms 7.1 govern its delivery period.
     assert.equal(early.inStock, true);
     assert.equal(early.deliveryBy, undefined);
-    // Belgian paid stock ships to the EU only, set once in paidRegions (founder 2026-11-03); NEAR and INT take March.
+    // Belgian paid stock ships to the EU only, set once in paidRegions (founder 2026-11-03); NEAR and INT take the pre-order batch.
     assert.deepEqual(config.paidRegions, ['EU']);
     assert.deepEqual(early.regions, ['EU']);
     assert.equal(early.ships, 'in stock in Belgium, ships to EU addresses within a week');
-    // The March 2027 batch is confirmed; after the deadline it stays open at retail until the founder says otherwise.
+    // The pre-order batch is confirmed; after the deadline it stays open at retail until the founder says otherwise.
     assert.equal(config.confirmed, true);
     assert.equal(config.afterEndsOn, 'retail');
   });
 
-  it('keeps what earlier orders were promised (terms 15.1): the 30 November delivery date and the March batch', () => {
-    const eras = soldUnderEras(config);
+  it('keeps what earlier orders were promised (terms 15.1): the 30 November delivery date and their ship-by date', () => {
+    const eras = soldUnderEras(config).slice(0, 2);
     assert.deepEqual(eras.map((era) => era.paidShips), ['ships late October 2026', 'ships late November 2026']);
     assert.deepEqual(eras.map((era) => era.paidDeliveryBy), ['2026-11-30', '2026-11-30']);
     // An order placed before terms 2.9 (orders #1300, #1467 and #1529 are
@@ -903,7 +922,11 @@ describe('committed dates derive from content/preorders.json', () => {
     assert.equal(first.skus['OPENFC-LITE-2020'].batches[1].deliveryBy, '2027-03-31');
     // An order after the publication is sold from stock, on the confirmed batch.
     const after = configSoldUnder(config, '2026-11-12T09:00:00Z');
-    assert.equal(after, config);
+    const [stock] = after.skus['OPENFC-LITE-2020'].batches;
+    assert.deepEqual([stock.inStock, stock.ships, stock.deliveryBy], [true, early.ships, undefined]);
+    assert.equal(waitsForTarget(after.pendingShips), false);
+    // From the last change on, an order reads the campaign as it is.
+    assert.equal(configSoldUnder(config, soldUnderEras(config).at(-1)!.before), config);
     // Every wording paid stock was sold under still names paid stock.
     assert.deepEqual([...paidPromises(config, 'OPENFC-LITE-2020')].sort(), [
       'in stock in Belgium, ships to EU addresses within a week',
@@ -913,21 +936,42 @@ describe('committed dates derive from content/preorders.json', () => {
     assert.equal(paidPromises(config, 'OPENRX-LITE').size, 0);
   });
 
+  it('keeps the dates of an order from before a new shipsBy, from a soldUnder line with before and shipsBy', () => {
+    const file = JSON.parse(read('content/preorders.json')) as {skus: object};
+    const moved = parseCampaignConfig({
+      ...file,
+      shipsBy: '2027-05-31',
+      deliveryDays: {EU: 15, US: 30, INT: 30},
+      soldUnder: [{before: '2027-01-15T12:00:00Z', shipsBy: '2027-03-31'}],
+      skus: {...file.skus, 'OPENRX-MONO': {batches: [{units: 250, ships: 'ships by 30 June 2027'}]}},
+    });
+    const promise = (createdAt: string, sku = 'OPENRX-LITE') => {
+      const c = configSoldUnder(moved, createdAt);
+      const [b] = c.skus[sku].batches;
+      return [c.shipsBy, b.ships ?? c.pendingShips, b.deliveryBy, b.deliveryByUS, b.deliveryByINT];
+    };
+    assert.deepEqual(promise('2027-01-15T11:59:59Z'), ['2027-03-31', 'ships by 31 March 2027', '2027-04-15', '2027-04-30', '2027-04-30']);
+    assert.deepEqual(promise('2027-01-15T12:00:00Z'), ['2027-05-31', 'ships by 31 May 2027', '2027-06-15', '2027-06-30', '2027-06-30']);
+    // A product with a ship date of its own, and stock, keep their own promise.
+    assert.deepEqual(promise('2027-01-15T11:59:59Z', 'OPENRX-MONO').slice(1), ['ships by 30 June 2027', '2027-07-15', '2027-07-30', '2027-07-30']);
+    assert.equal(configSoldUnder(moved, '2027-01-15T11:59:59Z').skus['OPENFC-LITE-2020'].batches[0].ships, early.ships);
+  });
+
   it('starts the confirmed-batch promises at the end of the day terms 2.9 are published', () => {
     const version = /Version: (\d+\.\d+), published (\d{4}-\d{2}-\d{2})/.exec(read('app/content/legal/en/algemene-voorwaarden.md'));
     assert.ok(version, 'the terms state their version and publication day');
     assert.equal(version[1], '2.9');
-    const last = soldUnderEras(config).at(-1)!;
+    const onTarget = soldUnderEras(config).filter((era) => era.pendingShips).at(-1)!;
     // The end of that day in Brussels: an order of the publication day
     // itself keeps the earlier promises, the safe side for the buyer.
-    assert.equal(new Date(last.before).toISOString(), campaignEndsAt(version[2]).toISOString());
+    assert.equal(new Date(onTarget.before).toISOString(), campaignEndsAt(version[2]).toISOString());
     for (const lang of ['nl', 'fr']) {
       assert.ok(read(`app/content/legal/${lang}/algemene-voorwaarden.md`).includes(version[2]), `${lang} names ${version[2]}`);
     }
   });
 
   it('keeps every product note in step with the campaign', () => {
-    // The March batch's products type no date: their note is the campaign's
+    // The pre-order products type no date: their note is the campaign's
     // promise, written from shipsBy (app/lib/preorder.ts preorderNote).
     assert.equal(config.pendingShips, `ships by ${latestShipDate(config)}`);
     for (const file of ['openrx', 'openframe', 'openmotor']) {
@@ -936,33 +980,36 @@ describe('committed dates derive from content/preorders.json', () => {
     for (const file of ['openfc-lite', 'openesc']) {
       assert.equal(json(`content/products/${file}.json`).statusNote, early.ships, file);
     }
-    // The timeline names where batch 1 ships (paidRegions: EU only) and that the rest take the March batch.
-    const batch1 = (JSON.parse(read('content/copy/timeline.json')) as Record<string, string>).event_batch1_paid_detail;
-    assert.ok(batch1.includes('Ships from Belgium to EU addresses; outside the EU, orders take the March 2027 batch.'), batch1);
+    // The timeline names where batch 1 ships (paidRegions: EU only) and that the rest take the pre-order batch.
+    const batch1 = fillSalesTokens((JSON.parse(read('content/copy/timeline.json')) as Record<string, string>).event_batch1_paid_detail);
+    assert.ok(batch1.includes(`Ships from Belgium to EU addresses; outside the EU, orders take the ${SHIPS_BY.month} batch.`), batch1);
     assert.ok(!/international|UK|Switzerland|Norway/i.test(batch1), batch1);
   });
 
-  it('states the same dates in the shipping page and the US terms in en, nl and fr', () => {
-    for (const [lang, locale] of [['en', 'en-GB'], ['nl', 'nl-BE'], ['fr', 'fr-BE']] as const) {
-      for (const file of ['shipping.md', 'algemene-voorwaarden.md']) {
-        const text = read(`app/content/legal/${lang}/${file}`);
-        // The ship-by date everywhere; `endsOn` in the terms only, where it is
-        // the last day an order sold on a target may be terminated (7bis.3bis).
-        for (const iso of file === 'shipping.md' ? [config.shipsBy] : [config.endsOn, config.shipsBy]) {
-          assert.ok(text.includes(day(iso, locale)), `${lang}/${file} names ${day(iso, locale)}`);
-        }
-        // The delivery deadlines of Batch 1 (EU) and the funded March batch
-        // (EU, then US and other destinations), as preorders.json records them.
-        for (const iso of [promised, funded.deliveryBy, funded.deliveryByUS, funded.deliveryByINT]) {
-          assert.ok(iso, 'delivery date set in preorders.json');
-          assert.ok(text.includes(day(iso, locale)), `${lang}/${file} names delivery date ${day(iso, locale)}`);
-        }
-      }
+  it('states the same dates in the shipping page and the terms in en, nl and fr, each one a date orders were promised', () => {
+    // The legal text changes with a new version of the terms, not with
+    // shipsBy: it may name the dates of an earlier promise, never a new one.
+    const eras = [config, ...soldUnderEras(config).map((era) => configSoldUnder(config, new Date(Date.parse(era.before) - 1).toISOString()))];
+    const promised = new Set<string | null | undefined>(eras.flatMap((c) => [
+      c.endsOn, c.shipsBy,
+      ...Object.values(c.skus).flatMap((entry) => entry.batches.flatMap((b) => [b.deliveryBy, b.deliveryByUS, b.deliveryByINT])),
+    ]));
+    // Two years from the delivery date earlier batch 1 orders were given.
+    const first = '2026-11-30';
+    const days = Array.from({length: 730}, (_, n) => new Date(Date.parse(first) + n * 86_400_000).toISOString().slice(0, 10));
+    const named = (lang: string, locale: string, file: string) => {
+      const text = read(`app/content/legal/${lang}/${file}`);
+      return days.filter((iso) => new RegExp(`(?<!\\d)${day(iso, locale)}`).test(text));
+    };
+    for (const file of ['shipping.md', 'algemene-voorwaarden.md']) {
+      const en = named('en', 'en-GB', file);
+      assert.ok(en.includes(first), `${file} keeps that date`);
+      // The last day an order sold on a target may be terminated (7bis.3bis).
+      if (file !== 'shipping.md') assert.ok(en.includes(config.endsOn), `${file} names ${config.endsOn}`);
+      for (const iso of en) assert.ok(promised.has(iso), `${file} names ${iso}, which content/preorders.json never promised`);
+      assert.deepEqual(named('nl', 'nl-BE', file), en, `nl/${file}`);
+      assert.deepEqual(named('fr', 'fr-BE', file), en, `fr/${file}`);
     }
-    assert.deepEqual(
-      [promised, funded.deliveryBy, funded.deliveryByUS, funded.deliveryByINT],
-      ['2026-11-30', '2027-04-15', '2027-04-30', '2027-04-30'],
-    );
     // v2.9: the batch is confirmed in all three languages, and no text still makes it depend on a target.
     for (const lang of ['en', 'nl', 'fr']) {
       for (const file of ['shipping.md', 'algemene-voorwaarden.md']) {

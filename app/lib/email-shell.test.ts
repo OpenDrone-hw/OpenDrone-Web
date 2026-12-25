@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import {readdirSync, readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
 
 import {FACTS, SITE, WORDMARK, applyFacts, expandMacros, shell} from './email-shell.ts';
-import {parseCampaignConfig} from './preorder-campaign.ts';
+import {parseCampaignConfig, soldUnderEras} from './preorder-campaign.ts';
 import {launchCopy, renderBlast, renderShopifyEmailMd} from '../../scripts/launch-blast.mjs';
 import {pasteList} from '../../scripts/emails/hash.mjs';
+import {loadFixtures} from '../../scripts/emails/liquid.mjs';
+import {DELIVERY, longDay} from '../../test/ship-dates.ts';
 
 describe('email shell', () => {
   it('expands macros and refuses unknown ones', () => {
@@ -43,24 +45,21 @@ describe('email shell', () => {
     assert.equal(FACTS.closeShort, '15 Dec 2026');
   });
 
-  it('keeps preview ship and arrival dates on the reviewed campaign promises', () => {
-    const p: any = JSON.parse(readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8'));
-    const allowed = new Set([
-      p.skus['OPENFC-LITE-2020'].batches[0].ships,
-      parseCampaignConfig(p).pendingShips,
+  it('keeps preview ship and arrival dates on the reviewed campaign promises', async () => {
+    const campaign = parseCampaignConfig(JSON.parse(readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
+    const eras = soldUnderEras(campaign);
+    const promises = new Set([
+      campaign.skus['OPENFC-LITE-2020'].batches[0].ships,
+      campaign.pendingShips,
       `ships with the rest of this order by ${FACTS.shipBy}`,
       // What an order from before terms 2.9 carries (`soldUnder`): it keeps its promise and its delivery date.
-      ...p.soldUnder.flatMap((era: any) => [era.paidShips, era.pendingShips]),
+      ...eras.flatMap((era) => [era.paidShips, era.pendingShips]),
     ]);
-    const dir = new URL('../../scripts/emails/fixtures/', import.meta.url);
-    for (const f of readdirSync(dir)) {
-      const text = readFileSync(new URL(f, dir), 'utf8');
-      for (const m of text.matchAll(/"Preorder": "([^"]*)"/g)) assert.ok(allowed.has(m[1]), `${f}: unknown Preorder promise "${m[1]}"`);
-      for (const m of text.matchAll(/"Delivery by": "([^"]*)"/g)) {
-        const arrivals = Object.values(p.skus).flatMap((sku: any) => sku.batches).flatMap((batch: any) => [batch.deliveryBy, batch.deliveryByUS, batch.deliveryByINT]).concat(p.soldUnder.map((era: any) => era.paidDeliveryBy)).filter(Boolean);
-        const labels = arrivals.map((iso: string) => new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${iso}T00:00:00Z`)));
-        assert.ok(labels.includes(m[1]), `${f}: unknown arrival deadline`);
-      }
+    const arrivals = new Set([DELIVERY.EU.long, DELIVERY.US.long, DELIVERY.INT.long, ...eras.flatMap((era) => era.paidDeliveryBy ? longDay(era.paidDeliveryBy) : [])]);
+    for (const {file, context} of await loadFixtures()) {
+      const text = JSON.stringify(context);
+      for (const [, promise] of text.matchAll(/"Preorder":"([^"]*)"/g)) assert.ok(promises.has(promise), `${file}: unknown Preorder promise "${promise}"`);
+      for (const [, day] of text.matchAll(/"Delivery by":"([^"]*)"/g)) assert.ok(arrivals.has(day), `${file}: unknown arrival deadline "${day}"`);
     }
   });
 });

@@ -8,7 +8,7 @@ import {shipCountries} from '~/lib/commerce/app-account-manage';
 import {chatFpvConnected} from '~/lib/commerce/app-chatfpv';
 import {HISTORY_NOTICES, type HistoryNotice} from '~/lib/accounts/rights';
 import {clearSessionCookie, hasSessionCookie, readSession} from '~/lib/accounts/sessions';
-import {readCustomerAccount, type AccountOrder, type AccountShopifyData} from '~/lib/accounts/customer-shopify';
+import {batchPromiseOf, readCustomerAccount, type AccountOrder, type AccountShopifyData} from '~/lib/accounts/customer-shopify';
 import {formatOrderDate, formatOrderMoney, orderItems, orderStatus} from '~/lib/accounts/order-display';
 import {subscribeWithShopify, unsubscribeWithShopify} from '~/lib/growth/shopify-newsletter';
 import {customerAccountUrl} from '~/lib/shop-links';
@@ -81,9 +81,9 @@ function devMockAccount(shopifyGid: string): AccountShopifyData | null {
           financialStatus: 'PAID',
           cancelled: false,
           isPreorder: true,
-          // The latest of the lines' promises: the "late November 2026"
-          // line does not decide it, the March funding targets do.
-          promise: {kind: 'target', day: '2027-03-31', text: 'ships by 31 Mar 2027'},
+          // The latest of the lines' promises: the stock line does not decide
+          // it, the funding batch does.
+          promise: batchPromiseOf(CAMPAIGN.skus['OPENFRAME-5'].batches[0], CAMPAIGN),
         },
         {
           id: 'mock-order-2',

@@ -29,6 +29,7 @@ import {
 } from './sales-model.ts';
 import {mapShopifyCatalog} from './shopify-storefront.ts';
 import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {SHIPS_BY} from '../../test/ship-dates.ts';
 
 /**
  * The point of the sales model: every everyday change to what the shop sells
@@ -38,7 +39,8 @@ import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
  */
 
 type Raw = any;
-const RAW: Raw = preordersWithSteps();
+// Its own dates, so the words below hold whatever the shop's are.
+const RAW: Raw = {...preordersWithSteps(), shipsBy: '2027-03-31', deliveryDays: {EU: 15, US: 30, INT: 30}};
 const edited = (edit: (raw: Raw) => void): Raw => {
   const raw = structuredClone(RAW);
   edit(raw);
@@ -76,7 +78,7 @@ function surfaces(raw: Raw, sku: string, region: Region = 'EU') {
 
 describe('sales model: today', () => {
   it('reads the words the copy files typed before', () => {
-    assert.deepEqual(salesTokens(), {
+    assert.deepEqual(salesTokens(salesModel(RAW)), {
       stock_from: 'Belgium',
       stock_scope: 'EU',
       stock_lines: 'FC and ESC',
@@ -84,7 +86,7 @@ describe('sales model: today', () => {
       preorder_month: 'March 2027',
       preorder_ships_by: '31 March 2027',
     });
-    assert.equal(SALES.shipsBy, RAW.shipsBy);
+    assert.equal(SALES.shipsBy, SHIPS_BY.iso);
   });
 
   it('every {{token}} in content/copy is one the model fills', () => {
@@ -166,7 +168,7 @@ describe('sales model: a product moves from preorder to in stock', () => {
   });
 
   it('with no stock left in the model, the stock region reads the pre-order line', () => {
-    const none = {...SALES, stockProducts: []};
+    const none = {...salesModel(RAW), stockProducts: []};
     assert.equal(stockRegionIn('eu', none), false);
     assert.equal(geoBarText('eu', 'en', false, 'mixed', none), 'Pre-orders ship by 31 March 2027');
     assert.equal(geoShipText('eu', 'en', none), 'Pre-order, ships March 2027.');
@@ -248,11 +250,16 @@ describe('sales model: a preorder gets a new ship date', () => {
     const other = surfaces(moved, OTHER);
     assert.equal(other.promise, 'ships by 31 May 2027', 'cart line and checkout property');
     assert.equal(other.rows.at(-1)!.detail, 'Ships by 31 May 2027', 'availability block');
+    const delivery = (raw: Raw, sku: string) =>
+      (['EU', 'US', 'INT'] as const).map((region) => bySku(catalogFor(raw, region), sku)!.variant.campaign!.deliveryByDay);
+    assert.deepEqual(delivery(RAW, OTHER), ['2027-04-15', '2027-04-30', '2027-04-30']);
+    assert.deepEqual(delivery(moved, OTHER), ['2027-06-15', '2027-06-30', '2027-06-30'], 'deliveryDays after it');
   });
 
   it('one product line on its own date: its lines name it, site-wide lines the latest', () => {
     const own = edited((raw) => { raw.skus[MOTOR].batches[0].ships = 'ships by 30 June 2027'; });
     assert.equal(surfaces(own, MOTOR).promise, 'ships by 30 June 2027');
+    assert.equal(bySku(catalogFor(own), MOTOR)!.variant.campaign!.deliveryByDay, '2027-07-15');
     assert.equal(surfaces(own, OTHER).promise, 'ships by 31 March 2027');
     const model = salesModel(own);
     assert.equal(model.shipsBy, '2027-06-30');
