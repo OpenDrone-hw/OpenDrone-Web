@@ -4,8 +4,8 @@
  *   - OpenFC Lite 30x30 and 20x20 (Betaflight): download the checked .uf2
  *     (app/lib/flasher/fc-download.ts), then back up, boot mode, drag the file onto
  *     the RP2350 drive, restore, check. Works in every browser.
- *   - OpenESC 20x20 and 30x30 (AM32): change settings in
- *     esc-configurator through the flight controller.
+ *   - OpenESC 20x20 and 30x30 (AM32): change settings on am32.ca through the
+ *     flight controller.
  *
  * The one-button installer (FcFlasher) is not on the page: it is hardware-proven only
  * with the retired 2026.12 alpha (targets.ts DIRECT_INSTALL_VERIFIED). It and the ESC
@@ -20,7 +20,7 @@ import {useCallback, useState} from 'react';
 import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/guides.flash';
 import {buildBreadcrumbJsonLd, buildSeoMeta} from '~/lib/seo';
-import {ESC_FIRMWARE, ESC_UPDATE_NOTE, jsonLd} from '~/lib/guides';
+import {ESC_FIRMWARE, ESC_NAME, ESC_UPDATE_NOTE, ESC_VERSION, jsonLd} from '~/lib/guides';
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
 import {BOARD_FIRMWARE} from '~/lib/flasher/firmware-manifest';
@@ -289,26 +289,34 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
           <p className="gd-step-text">The ESC runs on battery power. The motors beep once it is powered.</p>
         </li>
         <li>
+          <p className="gd-step-title">Open am32.ca</p>
+          <p className="gd-step-text">
+            On{' '}
+            <a href="https://am32.ca" target="_blank" rel="noopener noreferrer">
+              am32.ca
+            </a>
+            , click <strong>Port select</strong>, choose your flight controller and click <strong>Connect</strong>.
+          </p>
+        </li>
+        <li>
           <p className="gd-step-title">Read the ESC</p>
           <p className="gd-step-text">
-            Open{' '}
-            <a href="https://esc-configurator.com" target="_blank" rel="noopener noreferrer">
-              esc-configurator.com
-            </a>
-            , click Connect, pick your flight controller&apos;s port and click Read Settings. You see one panel per motor,
-            each with {ESC_FIRMWARE}.
+            Click <strong>Read</strong>. You see one panel per motor, each with <code>{ESC_NAME}</code> and version{' '}
+            {ESC_VERSION}. Both sizes show that name.
           </p>
         </li>
         <li>
           <p className="gd-step-title">Change and save</p>
           <p className="gd-step-text">
-            Change what you need, for example reverse a motor instead of swapping its wires. Click Write Setup.
+            To turn a motor the other way, tick <strong>Reversed</strong> in its panel instead of swapping its wires. Click{' '}
+            <strong>Save</strong>, then <strong>Read</strong> again: the tick is still there.
           </p>
         </li>
         <li>
           <p className="gd-step-title">Disconnect and test</p>
           <p className="gd-step-text">
-            Click Disconnect and unplug the battery. Then <Link to="/guides/flash-openesc/verify">check motor direction</Link>.
+            Click <strong>Disconnect</strong> and unplug the battery. Then{' '}
+            <Link to="/guides/flash-openesc/verify">check motor direction</Link>.
           </p>
         </li>
       </ol>
@@ -324,7 +332,7 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
           <dd>The battery is not plugged in, or the ESC cable is loose at one end.</dd>
           <dt>Betaflight Configurator won&apos;t connect afterwards</dt>
           <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, plug USB back in.</dd>
-          <dt>esc-configurator offers a firmware update</dt>
+          <dt>The Flash firmware button on am32.ca</dt>
           <dd>{ESC_UPDATE_NOTE}</dd>
         </dl>
       </section>

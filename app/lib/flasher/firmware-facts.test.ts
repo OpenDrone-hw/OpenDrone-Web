@@ -86,13 +86,11 @@ test('an OpenFC shipped build names every build its QC record shows; the QC imag
   assert.equal(boardFirmware('OPENFC_LITE_RP2350B').shipped.target, 'OPENFC_LITE_RP2350B or OPENFC_LITE');
 });
 
-test('both OpenESC sizes ship the same image; upstream has a target per size, never a generic AT32 one', () => {
+test('both OpenESC sizes ship the same image and update with the file of that name, never a generic AT32 one', () => {
   const s20 = boardFirmware('OPENESC_20_F421');
   const s30 = boardFirmware('OPENESC_30X30');
   assert.deepEqual(s20.shipped, s30.shipped);
-  assert.equal(s20.upstream?.target, 'OPENESC_20_F421');
-  assert.equal(s30.upstream?.target, 'OPENESC_30_F421');
-  for (const b of [s20, s30]) assert.match(b.upstream?.target ?? '', /^OPENESC_(20|30)_F421$/);
+  for (const b of [s20, s30]) assert.equal(b.upstream?.target, 'OPENESC_20_F421');
 });
 
 test('the route serves firmwareFacts() and nothing else', () => {
