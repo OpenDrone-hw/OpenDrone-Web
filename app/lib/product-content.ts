@@ -864,6 +864,7 @@ const SPEC_ORDER = [
   'MOSFETs',
   'RX',
   'OSD',
+  'Analog VTX control',
   'Blackbox',
   'Current sensor',
   'USB',
