@@ -128,10 +128,6 @@ python3 scripts/wholesale-invoice.py 1507 --done 20260005 --apply   # tag `invoi
 
 The lines come from the order after discounts and order edits, so the invoice total equals what the retailer paid; the script warns when they differ. A refund on an invoiced order becomes a credit note in Kyte. The company name and VAT number come from the customer (metafields `wholesale.company` and `wholesale.vat_number`, else the checkout company and the VIES line in the customer note); the script says MISSING when it has none.
 
-## Shipping rate names
-
-The international zones name every weight-band rate "Preorder: ships by 31 Mar 2027, delivery by 30 Apr 2027", which is wrong for a batch-1 order. No code reads rate names (`app/lib/international-shipping.ts` reads price and weight; `release-batch.mjs`, the promise-mismatch logic and the company app use only prices and line properties), so renaming them to "Standard shipping (bpost)" is safe before, after or together with the batch-1 regions change; the date promise stays on the line properties and the order. `python3 scripts/shipping-rename.py` lists the 378 renames (dry run), `--apply` renames zone by zone and reads every rate back (name changed, price and weight conditions identical). Run it once, on the founder's go.
-
 ## Test order (before the first announcement)
 
 One real order from a test retailer account (a founder-controlled email, tagged `wholesale`, with the exemption and a code), then refunded:
