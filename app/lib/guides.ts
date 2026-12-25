@@ -122,8 +122,8 @@ export function escFirstFlashNote(target: PinnedTarget): string {
 
 const FC_SAFETY: Callout = {
   kind: 'safety',
-  title: 'Propellers off, battery first, then USB',
-  text: 'Take all four propellers off. Connect the flight battery before you plug in USB: on boards before rev3.4, USB on its own can damage the regulators ([why](https://github.com/OpenDrone-hw/OpenFC-Lite/issues/125)). Board not on an ESC yet? Wait with USB until it is. The battery also powers your video transmitter: put its antenna on first. Unplug the battery as soon as you are done.',
+  title: 'Propellers off, battery unplugged',
+  text: 'The flight controller runs from the USB cable for this. Keep the flight battery unplugged the whole time.',
 };
 
 const NEVER_UNPLUG: Callout = {
@@ -134,8 +134,8 @@ const NEVER_UNPLUG: Callout = {
 
 const ESC_SAFETY: Callout = {
   kind: 'safety',
-  title: 'Propellers off, battery first, then USB',
-  text: 'The ESC is powered by the flight battery, not by USB. Take all four propellers off first and unplug the battery as soon as you are done.',
+  title: 'Propellers off, battery only when asked',
+  text: 'The ESC is powered by the flight battery, not by USB, so a step asks you to plug it in. Take all four propellers off first and unplug the battery as soon as you are done.',
 };
 
 const ESC_FIRMWARE_NOTE: Callout = {
@@ -147,8 +147,7 @@ const ESC_FIRMWARE_NOTE: Callout = {
 const FC_TOOLS = [
   'A computer (Windows, macOS or Linux)',
   'A USB-C cable that carries data, not a charge-only cable',
-  'Your OpenFC Lite 30×30 or 20×20, plugged into its ESC',
-  'A charged flight battery',
+  'Your OpenFC Lite 30×30 or 20×20',
 ];
 
 const ESC_TOOLS = [
@@ -185,7 +184,7 @@ const OPENFC: GuideFamily = {
       steps: [
         {
           title: 'Save your settings',
-          text: 'Connect the battery, then plug in USB. Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab type `diff all`, press Enter and click **Save to File**. Skip this on a brand-new board.',
+          text: 'Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab type `diff all`, press Enter and click **Save to File**. Skip this on a brand-new board.',
           see: 'A text file with your settings in your downloads folder.',
         },
         {
@@ -196,7 +195,7 @@ const OPENFC: GuideFamily = {
         },
         {
           title: 'No drive? Use the BOOT button',
-          text: 'Unplug USB and the battery. Hold the **BOOT** button, connect the battery, let go, then plug in USB. BOOT is the only button on the board, next to the main chip. The board files show it: [OpenFC Lite 30×30](https://github.com/OpenDrone-hw/OpenFC-Lite), [OpenFC Lite 20×20](https://github.com/OpenDrone-hw/OpenFC-Lite-Mini).',
+          text: 'Unplug USB. Hold the **BOOT** button on the board, plug the cable back in, then let go. BOOT is the only button on the board, next to the main chip. The board files show it: [OpenFC Lite 30×30](https://github.com/OpenDrone-hw/OpenFC-Lite), [OpenFC Lite 20×20](https://github.com/OpenDrone-hw/OpenFC-Lite-Mini).',
           see: 'The **RP2350** drive appears.',
         },
       ],
@@ -213,11 +212,11 @@ const OPENFC: GuideFamily = {
       troubleshooting: [
         {
           problem: 'No RP2350 drive appears.',
-          fix: 'Unplug USB and the battery and try another cable: many only charge. Plug straight into the computer, not a hub. Hold BOOT, connect the battery, let go, then plug in USB.',
+          fix: 'Try another cable first: many only charge. Plug straight into the computer, not a hub, and hold BOOT before the cable goes in.',
         },
         {
           problem: 'The board connects in Betaflight Configurator instead.',
-          fix: 'It started normally. Unplug USB and the battery. Hold BOOT, connect the battery, let go, then plug in USB.',
+          fix: 'It started normally. Unplug, hold BOOT first, then plug in.',
         },
         {
           problem: 'Is this drive really the flight controller?',
@@ -306,7 +305,7 @@ const OPENFC: GuideFamily = {
       steps: [
         {
           title: 'Connect in Betaflight Configurator',
-          text: 'Unplug USB and the battery, then connect the battery and USB again without touching BOOT. Open [Betaflight Configurator](https://app.betaflight.com) and click **Connect**.',
+          text: 'Unplug and replug USB without touching BOOT. Open [Betaflight Configurator](https://app.betaflight.com) and click **Connect**.',
           see: 'The app connects.',
         },
         {
@@ -354,7 +353,7 @@ const OPENFC: GuideFamily = {
       steps: [
         {
           title: 'Enter bootloader mode with the button',
-          text: 'Unplug USB and the battery. Hold **BOOT**, connect the battery, let go, then plug in USB, as in [bootloader mode](/guides/flash-openfc/boot-mode). This works even when nothing else does.',
+          text: 'Unplug USB. Hold **BOOT** and plug in again, as in [bootloader mode](/guides/flash-openfc/boot-mode). This works even when nothing else does.',
           see: 'The **RP2350** drive.',
         },
         {
@@ -407,13 +406,13 @@ const OPENESC: GuideFamily = {
       callouts: [ESC_SAFETY, ESC_FIRMWARE_NOTE],
       steps: [
         {
-          title: 'Propellers off, battery in',
-          text: 'Remove all four propellers, then connect the flight battery. Keep hands and cables clear of the motors.',
-          see: 'The motors play their start-up beeps.',
+          title: 'Propellers off, USB in',
+          text: 'Remove all four propellers. Plug the flight controller into the computer. Do not press BOOT: it has to run Betaflight. Close Betaflight Configurator so the port is free.',
         },
         {
-          title: 'Plug in USB',
-          text: 'Connect the flight controller to the computer. Do not press BOOT: it has to run Betaflight. Close Betaflight Configurator so the port is free.',
+          title: 'Plug in the battery',
+          text: 'The ESC is powered only by the battery. Keep hands and cables clear of the motors.',
+          see: 'The motors play their start-up beeps.',
         },
         {
           title: 'Read the ESCs',
@@ -433,11 +432,11 @@ const OPENESC: GuideFamily = {
         },
         {
           problem: 'No ESCs are found.',
-          fix: 'The battery was not in, so the ESCs had no power. Unplug USB, connect the battery, plug in USB and read again. Check the 8-pin cable at both ends.',
+          fix: 'The battery was not in, so the ESCs had no power. Plug it in and read again. Check the 8-pin cable at both ends.',
         },
         {
           problem: 'Betaflight Configurator no longer connects afterwards.',
-          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, then connect the battery and USB again.',
+          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug USB back in.',
         },
         {
           problem: 'No beeps when the battery goes in.',
@@ -522,7 +521,7 @@ const OPENESC: GuideFamily = {
         },
         {
           problem: 'Betaflight Configurator does not connect after reading the ESCs.',
-          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, then connect the battery and USB again.',
+          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug USB back in.',
         },
       ],
     },
@@ -559,7 +558,7 @@ const OPENESC: GuideFamily = {
         },
         {
           problem: 'Betaflight Configurator no longer connects.',
-          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, then connect the battery and USB again.',
+          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug USB back in.',
         },
       ],
       howTo: false,
