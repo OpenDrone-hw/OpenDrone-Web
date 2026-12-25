@@ -1,7 +1,7 @@
 {
   "_scenario": {
     "title": "International preorder, NZ GST shown",
-    "description": "Fictional international order; March funding batch, arrival 30 April, recipient import charges.",
+    "description": "Fictional international order; pre-order batch with its delivery date, recipient import charges.",
     "templates": [
       "order-confirmation",
       "staff-new-order"
@@ -44,9 +44,9 @@
         "title": "OpenFC Lite"
       },
       "properties": {
-        "Preorder": "ships by 31 March 2027",
+        "Preorder": "ships by %%SHIPBY%%",
         "_ship_region": "INT",
-        "Delivery by": "30 April 2027"
+        "Delivery by": "%%DELIVERY_INT%%"
       }
     }
   ]

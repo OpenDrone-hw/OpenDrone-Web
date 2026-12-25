@@ -7,6 +7,7 @@ import {
   variantPreorderNote,
 } from './preorder.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
+import {PROMISE} from '../../test/ship-dates.ts';
 
 // Run with:
 //   node --experimental-strip-types --test app/lib/preorder.test.ts
@@ -17,14 +18,14 @@ describe('preorderNote', () => {
   });
 
   it('falls back to the campaign promise, written from shipsBy, for a product without a note', () => {
-    assert.equal(preorderNote('openrx'), 'ships by 31 March 2027');
+    assert.equal(preorderNote('openrx'), PROMISE);
     PRODUCT_CONTENT['__test-nonote'] = {
       ...PRODUCT_CONTENT.openesc,
       statusNote: undefined,
     };
     try {
-      assert.equal(preorderNote('__test-nonote'), 'ships by 31 March 2027');
-      assert.equal(preorderNote('no-such-product'), 'ships by 31 March 2027');
+      assert.equal(preorderNote('__test-nonote'), PROMISE);
+      assert.equal(preorderNote('no-such-product'), PROMISE);
     } finally {
       delete PRODUCT_CONTENT['__test-nonote'];
     }

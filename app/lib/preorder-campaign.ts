@@ -126,7 +126,9 @@ export type CampaignBatch = {
    *  ships to EU addresses within a week") and the batch has no
    *  delivery date of its own (terms 7.1 govern). */
   inStock?: boolean;
-  /** Reviewed final customer delivery date, separate from dispatch. The ship promise names it; null leaves it out. */
+  /** Final customer delivery date, separate from dispatch, YYYY-MM-DD. Left out
+   *  of a funding batch: the parser writes it from `deliveryDays`. Null: the
+   *  batch has none. */
   deliveryBy?: string | null;
   /** The same for a US buyer (shipped direct by the fulfilment partner, duties included); a US promise names only this one, and leaves the delivery
    *  date out without it. */
@@ -181,6 +183,9 @@ export type CampaignConfig = {
   /** The one ship-by date of every funding-target unit, YYYY-MM-DD: a
    *  target reached early does not ship earlier than planned. */
   shipsBy: string;
+  /** Days from the ship-by date to the delivery date of a funding batch, per
+   *  destination ({@link DeliveryDays}): moving `shipsBy` moves them too. */
+  deliveryDays?: DeliveryDays;
   /** Last day a funding target can be reached, YYYY-MM-DD. A buyer whose
    *  target is missed by then chooses a refund or to keep waiting. */
   endsOn: string;
@@ -228,21 +233,34 @@ export type CampaignConfig = {
 export type AfterEndsOn = 'closed' | 'retail' | 'earlyBird';
 export const AFTER_ENDS_ON: readonly AfterEndsOn[] = ['closed', 'retail', 'earlyBird'];
 
+/** `INT` is every destination outside the EU and the US, NEAR included. */
+export type DeliveryDays = {EU: number; US: number; INT: number};
+
+/** The delivery dates of a funding batch that ships by `shipsBy`. */
+export function deliveryDates(shipsBy: string, days: DeliveryDays | undefined): Pick<CampaignBatch, 'deliveryBy' | 'deliveryByUS' | 'deliveryByINT'> {
+  if (!days) return {};
+  const after = (n: number) => new Date(Date.parse(shipsBy) + n * 86_400_000).toISOString().slice(0, 10);
+  return {deliveryBy: after(days.EU), deliveryByUS: after(days.US), deliveryByINT: after(days.INT)};
+}
+
 export type SoldUnder = {
   before: string;
-  /** The ship-by date of that time, when it differed. */
-  shipsBy?: string;
-  /** The funding promise those orders carry, when it differed. One that
-   *  names a target ("by <date> if the target is reached by <date>, ...")
-   *  is still recognised everywhere ({@link fundingPromise}). */
+  /** The ship-by date of that time. */
+  shipsBy: string;
+  /** The funding promise those orders carry, when it is not written from
+   *  `shipsBy`. One that names a target ("by <date> if the target is reached
+   *  by <date>, ...") is still recognised everywhere ({@link fundingPromise}). */
   pendingShips?: string;
-  /** Ship promise of a paid batch, e.g. "ships early November 2026". */
-  paidShips: string;
+  /** Ship promise of a paid batch, e.g. "ships early November 2026", when it
+   *  differed. */
+  paidShips?: string;
   /** Delivery day those orders were given for paid stock, YYYY-MM-DD. */
   paidDeliveryBy?: string;
-  /** Funding-target batch delivery days, YYYY-MM-DD, when they differed. */
+  /** Funding-target batch delivery days, YYYY-MM-DD, when they are not
+   *  `deliveryDays` after `shipsBy`. */
   deliveryBy?: string;
   deliveryByUS?: string;
+  deliveryByINT?: string;
 };
 
 /** `soldUnder` as a list, oldest first. */
@@ -257,22 +275,29 @@ export function soldUnderEras(config: Pick<CampaignConfig, 'soldUnder'>): SoldUn
 export function configSoldUnder(config: CampaignConfig, createdAt: string | undefined): CampaignConfig {
   const old = createdAt ? soldUnderEras(config).find((era) => Date.parse(createdAt) < Date.parse(era.before)) : undefined;
   if (!old) return config;
+  const {shipsBy} = old;
+  const dates = deliveryDates(shipsBy, config.deliveryDays);
   const skus: CampaignConfig['skus'] = {};
   for (const [sku, entry] of Object.entries(config.skus)) {
     skus[sku] = {
       ...entry,
-      batches: entry.batches.map((b) =>
-        b.paid
-          ? {...b, inStock: undefined, ships: old.paidShips, deliveryBy: old.paidDeliveryBy ?? b.deliveryBy}
-          : {
-              ...b,
-              deliveryBy: b.deliveryBy && old.deliveryBy ? old.deliveryBy : b.deliveryBy,
-              deliveryByUS: b.deliveryByUS && old.deliveryByUS ? old.deliveryByUS : b.deliveryByUS,
-            },
-      ),
+      batches: entry.batches.map((b) => {
+        if (b.paid) {
+          return {...b, ...(old.paidShips ? {inStock: undefined, ships: old.paidShips} : {}), deliveryBy: old.paidDeliveryBy ?? b.deliveryBy};
+        }
+        // A batch with a ship date of its own keeps the delivery dates that go with it.
+        if (b.ships?.trim()) return b;
+        return {
+          ...b,
+          deliveryBy: b.deliveryBy && (old.deliveryBy ?? dates.deliveryBy ?? b.deliveryBy),
+          deliveryByUS: b.deliveryByUS && (old.deliveryByUS ?? dates.deliveryByUS ?? b.deliveryByUS),
+          deliveryByINT: b.deliveryByINT && (old.deliveryByINT ?? dates.deliveryByINT ?? b.deliveryByINT),
+        };
+      }),
     };
   }
-  return {...config, shipsBy: old.shipsBy ?? config.shipsBy, pendingShips: old.pendingShips ?? config.pendingShips, skus};
+  const pendingShips = old.pendingShips ?? (config.confirmed ? confirmedShipPromise(shipsBy) : config.pendingShips);
+  return {...config, shipsBy, pendingShips, skus};
 }
 
 /** Every ship promise a paid batch of `sku` has carried: its `ships` today
@@ -283,7 +308,7 @@ export function paidPromises(config: Pick<CampaignConfig, 'skus' | 'soldUnder'>,
   const batches = config.skus[sku]?.batches ?? [];
   if (!batches.some((b) => b.paid)) return out;
   for (const b of batches) if (b.paid && b.ships?.trim()) out.add(b.ships.trim());
-  for (const era of soldUnderEras(config)) out.add(era.paidShips.trim());
+  for (const era of soldUnderEras(config)) if (era.paidShips) out.add(era.paidShips.trim());
   return out;
 }
 
@@ -460,6 +485,10 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
   if (typeof pendingShips !== 'string' || !pendingShips.trim()) {
     throw new Error('preorders: pendingShips is required');
   }
+  const days = c.deliveryDays;
+  if (days !== undefined && (!days || [days.EU, days.US, days.INT].some((n) => !Number.isSafeInteger(n) || n < 1))) {
+    throw new Error('preorders: deliveryDays must give EU, US and INT in whole days');
+  }
   if (!c.skus || typeof c.skus !== 'object' || Array.isArray(c.skus)) {
     throw new Error('preorders: skus must be an object');
   }
@@ -503,6 +532,8 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
       if (batch.deliveryBy != null && !isCalendarDay(batch.deliveryBy)) throw new Error(`preorders: ${sku} deliveryBy must be a calendar date`);
       if (batch.deliveryByUS != null && !isCalendarDay(batch.deliveryByUS)) throw new Error(`preorders: ${sku} deliveryByUS must be a calendar date`);
       if (batch.deliveryByINT != null && !isCalendarDay(batch.deliveryByINT)) throw new Error(`preorders: ${sku} deliveryByINT must be a calendar date`);
+      const promised = fundingPromise(batch.ships)?.latestShip;
+      if (promised && !campaignDay(promised)) throw new Error(`preorders: ${sku} ships by a day that does not exist: ${promised}`);
       if (batch.regions !== undefined) {
         if (
           !Array.isArray(batch.regions) ||
@@ -531,12 +562,12 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
       if (!o || typeof o.before !== 'string' || Number.isNaN(Date.parse(o.before))) {
         throw new Error('preorders: soldUnder.before must be an ISO timestamp');
       }
-      for (const day of [o.shipsBy, o.deliveryBy, o.deliveryByUS, o.paidDeliveryBy]) {
+      if (o.shipsBy === undefined) throw new Error('preorders: every soldUnder entry needs shipsBy, the ship-by date of that time');
+      for (const day of [o.shipsBy, o.deliveryBy, o.deliveryByUS, o.deliveryByINT, o.paidDeliveryBy]) {
         if (day !== undefined && !isCalendarDay(day)) throw new Error('preorders: soldUnder dates must be calendar dates');
       }
-      if (typeof o.paidShips !== 'string' || !o.paidShips.trim()) throw new Error('preorders: soldUnder.paidShips is required');
-      if (o.pendingShips !== undefined && (typeof o.pendingShips !== 'string' || !o.pendingShips.trim())) {
-        throw new Error('preorders: soldUnder.pendingShips must be text');
+      for (const text of [o.paidShips, o.pendingShips]) {
+        if (text !== undefined && (typeof text !== 'string' || !text.trim())) throw new Error('preorders: soldUnder.paidShips and pendingShips must be text');
       }
     }
   }
@@ -577,7 +608,26 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
     }
     if (!servesRegion(pinned, 'US')) throw new Error('preorders: usStock batch must serve the US');
   }
-  return {...c, pendingShips} as CampaignConfig;
+  const skus: CampaignConfig['skus'] = {};
+  for (const [sku, entry] of Object.entries(c.skus)) {
+    skus[sku] = {...entry, batches: entry.batches.map((b) => withDeliveryDates(sku, b, c.shipsBy!, days))};
+  }
+  return {...c, pendingShips, skus} as CampaignConfig;
+}
+
+/** A funding batch with its delivery dates, counted from its ship-by date:
+ *  the one its own `ships` names, else `shipsBy`. Another date typed there is
+ *  refused: {@link configSoldUnder} counts them again for an older order. */
+function withDeliveryDates(sku: string, batch: CampaignBatch, shipsBy: string, days: DeliveryDays | undefined): CampaignBatch {
+  if (batch.paid) return batch;
+  const day = batch.ships?.trim() ? campaignDay(fundingPromise(batch.ships)?.latestShip) : shipsBy;
+  const dates = day ? deliveryDates(day, days) : {};
+  for (const key of ['deliveryBy', 'deliveryByUS', 'deliveryByINT'] as const) {
+    if (dates[key] && batch[key] !== undefined && batch[key] !== dates[key]) {
+      throw new Error(`preorders: ${sku} ${key} follows from deliveryDays (${dates[key]}): leave it out`);
+    }
+  }
+  return {...batch, ...dates};
 }
 
 /** The shared non-EU accessory rule, stored under the existing `usStock` key.
@@ -645,6 +695,15 @@ export function campaignDate(isoDay: string): string {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+/** The reverse of {@link campaignDate}: "31 March 2027" is "2027-03-31"; null for anything else. */
+export function campaignDay(longDate: string | null | undefined): string | null {
+  const m = longDate?.trim().match(/^(\d{1,2}) ([A-Za-z]+) (\d{4})$/);
+  const month = m ? LONG_MONTHS.indexOf(m[2].toLowerCase()) : -1;
+  if (!m || month < 0) return null;
+  const day = `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return isCalendarDay(day) ? day : null;
 }
 
 /**

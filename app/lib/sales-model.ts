@@ -24,6 +24,7 @@
  */
 
 import {
+  campaignDay,
   fundingPromise,
   parseCampaignConfig,
   type AfterEndsOn,
@@ -57,16 +58,6 @@ export type SalesModel = {
   /** What follows the offer: `retail` (no step), `earlyBird` or `closed`. */
   afterOffer: AfterEndsOn;
 };
-
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-
-/** "31 March 2027" as "2027-03-31"; null for anything else. */
-function dayOf(longDate: string): string | null {
-  const m = longDate.trim().match(/^(\d{1,2}) ([A-Za-z]+) (\d{4})$/);
-  const month = m ? MONTHS.indexOf(m[2].toLowerCase()) : -1;
-  if (!m || month < 0) return null;
-  return `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-}
 
 function fail(message: string): never {
   throw new Error(`sales model: ${message}`);
@@ -123,8 +114,7 @@ export function salesModel(
     if (!list.includes(handle)) list.push(handle);
     for (const batch of entry.batches) {
       if (batch.paid || !batch.ships) continue;
-      const own = fundingPromise(batch.ships);
-      const day = own ? dayOf(own.latestShip) : null;
+      const day = campaignDay(fundingPromise(batch.ships)?.latestShip);
       if (day && day > shipsBy) shipsBy = day;
     }
   }

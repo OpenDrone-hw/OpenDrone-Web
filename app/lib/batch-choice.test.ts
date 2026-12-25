@@ -28,6 +28,7 @@ import {handleCartCountry} from './shopify-cart-country.ts';
 import {batchChoiceOn, mapShopifyCatalog, type CartLineInput, type ShopifyCart, type ShopifyCartLine} from './shopify-storefront.ts';
 import {choiceCatalogData, CHOICE_IDS, CHOICE_POLICY} from './batch-choice-fixture.ts';
 import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {DELIVERY, PROMISE, SHIPS_BY} from '../../test/ship-dates.ts';
 
 /**
  * Buy now or pre-order (`BATCH_CHOICE`): a board is two Shopify variants
@@ -121,10 +122,10 @@ describe('offers: buy now at retail, pre-order at the early price', () => {
     assert.equal(preorder.merchandise_id, CHOICE_IDS[FC].preorder);
     assert.equal(preorder.price, 26.1);
     assert.equal(preorder.compare_price, 29);
-    assert.equal(preorder.ship_promise, 'ships by 31 March 2027');
+    assert.equal(preorder.ship_promise, PROMISE);
     assert.equal(preorder.campaign?.paidStock, false);
     assert.equal(preorder.campaign?.batch, 2);
-    assert.equal(preorder.campaign?.shipByDay, '2027-03-31');
+    assert.equal(preorder.campaign?.shipByDay, SHIPS_BY.iso);
   });
 
   it('a board already at retail costs the same either way', () => {
@@ -146,7 +147,7 @@ describe('offers: buy now at retail, pre-order at the early price', () => {
       assert.equal(board.preorder_offer, undefined, name);
       assert.equal(board.merchandise_id, CHOICE_IDS[FC].preorder, name);
       assert.equal(board.campaign?.paidStock, false, name);
-      assert.equal(board.ship_promise, 'ships by 31 March 2027', name);
+      assert.equal(board.ship_promise, PROMISE, name);
       assert.equal(variantByMerchandise(catalog, CHOICE_IDS[FC].buyNow), null, name);
     }
   });
@@ -267,7 +268,7 @@ const handleShopifyCartAction: typeof actualCartAction = (request, env, deps) =>
 const ENV = {SHOPIFY_CHECKOUT_WRITE_ENABLED: '1', PUBLIC_COMING_SOON: '0', BATCH_CHOICE: '1'} as const;
 const CHECKOUT = 'https://checkout.opendrone.be/checkouts/cn/ok';
 const STOCK_PROMISE = 'in stock in Belgium, ships to EU addresses within a week';
-const MARCH = 'ships by 31 March 2027';
+const MARCH = PROMISE;
 
 function request(values: Record<string, string | string[]>): Request {
   const body = new URLSearchParams();
@@ -287,8 +288,8 @@ function line(n: number, overrides: Partial<ShopifyCartLine>): ShopifyCartLine {
   };
 }
 const buyNowLine = (n = 1, quantity = 1) => line(n, {merchandiseId: CHOICE_IDS[FC].buyNow, offer: 'buy_now', quantity, shipPromise: STOCK_PROMISE, euStock: true, batch: `${FC}:1`});
-const preorderLine = (n = 2, quantity = 1) => line(n, {merchandiseId: CHOICE_IDS[FC].preorder, offer: 'preorder', quantity, shipPromise: MARCH, deliveryBy: '15 April 2027', batch: `${FC}:2`});
-const motorLine = (n = 3) => line(n, {merchandiseId: CHOICE_IDS['OPENMOTOR-1604'].preorder, sku: 'OPENMOTOR-1604', handle: 'openmotor', title: 'OpenMotor', variantTitle: '1604', selectedOptions: [], shipPromise: MARCH, deliveryBy: '15 April 2027', batch: 'OPENMOTOR-1604:1'});
+const preorderLine = (n = 2, quantity = 1) => line(n, {merchandiseId: CHOICE_IDS[FC].preorder, offer: 'preorder', quantity, shipPromise: MARCH, deliveryBy: DELIVERY.EU.long, batch: `${FC}:2`});
+const motorLine = (n = 3) => line(n, {merchandiseId: CHOICE_IDS['OPENMOTOR-1604'].preorder, sku: 'OPENMOTOR-1604', handle: 'openmotor', title: 'OpenMotor', variantTitle: '1604', selectedOptions: [], shipPromise: MARCH, deliveryBy: DELIVERY.EU.long, batch: 'OPENMOTOR-1604:1'});
 
 function cart(lines: ShopifyCartLine[]): ShopifyCart {
   return {id: 'cart-a', checkoutUrl: CHECKOUT, totalQuantity: lines.reduce((n, l) => n + l.quantity, 0), subtotal: {amount: '0.00', currencyCode: 'EUR'}, total: {amount: '0.00', currencyCode: 'EUR'}, country: 'BE', lines};
@@ -377,7 +378,7 @@ describe('cart: the pre-order lane takes pre-orders only', () => {
       assert.equal(lines[0].merchandiseId, CHOICE_IDS[FC].preorder);
       assert.deepEqual(lines[0].attributes, [
         {key: 'Preorder', value: MARCH},
-        {key: 'Delivery by', value: '15 April 2027'},
+        {key: 'Delivery by', value: DELIVERY.EU.long},
         {key: '_batch', value: `${FC}:2`},
       ]);
     }
@@ -634,7 +635,7 @@ describe('home build block: two modes, each total is the sum of its rows', () =>
     assert.deepEqual(modes.buy_now!.parts.map((p) => [p.sku, p.price]), [[FC, 29], ['OPENESC-2020', 49]].sort((a, b) => modes.buy_now!.parts.findIndex((p) => p.sku === a[0]) - modes.buy_now!.parts.findIndex((p) => p.sku === b[0])));
     const boards = modes.preorder.parts.filter((p) => p.role === 'flight-controller' || p.role === 'esc');
     assert.deepEqual(boards.map((p) => p.price).sort(), [26.1, 44.1]);
-    assert.ok(boards.every((p) => p.shipPromise === 'ships by 31 March 2027'));
+    assert.ok(boards.every((p) => p.shipPromise === PROMISE));
     for (const mode of ['buy_now', 'preorder'] as const) {
       const shown = modes[mode]!;
       const all = new Set(shown.parts.filter((p) => p.price !== null).map((p) => p.sku));
@@ -721,12 +722,12 @@ describe('the day batch 2 lands: every product in stock, no pre-order left', () 
     assert.equal(sellsBuyNow(catalog), false);
   });
 
-  it('no stack, no pre-order partner, no ship date: no "March 2027" in anything the catalog gives the pages', () => {
+  it('no stack, no pre-order partner, no ship date in anything the catalog gives the pages', () => {
     const catalog = landed()();
     const builds = parseBuilds(JSON.parse(fs.readFileSync(new URL('../../content/builds.json', import.meta.url), 'utf8')));
     const resolved = resolveHeroBuilds(builds, catalog, true);
     assert.deepEqual(resolved.map((b) => stackOffer(b)), [null, null]);
-    assert.doesNotMatch(JSON.stringify({catalog, resolved}), /March 2027|31 Mar|2027-03|Pre-order/);
+    assert.doesNotMatch(JSON.stringify({catalog, resolved}), new RegExp([SHIPS_BY.month, SHIPS_BY.short, SHIPS_BY.iso, 'Pre-order'].join('|')));
   });
 });
 

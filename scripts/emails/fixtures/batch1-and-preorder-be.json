@@ -60,7 +60,7 @@
         "title": "OpenRX Lite"
       },
       "properties": {
-        "Preorder": "ships by 31 March 2027"
+        "Preorder": "ships by %%SHIPBY%%"
       }
     }
   ],
@@ -134,7 +134,7 @@
             "title": "OpenRX Lite"
           },
           "properties": {
-            "Preorder": "ships by 31 March 2027"
+            "Preorder": "ships by %%SHIPBY%%"
           }
         },
         "quantity": 1

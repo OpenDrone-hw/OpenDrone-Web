@@ -4,6 +4,7 @@ import {describe, it} from 'node:test';
 import {MARKET_COLUMNS, marketDispatch, marketRows} from './markets.ts';
 import {PREORDER_SHIPS_BY, shipByDate} from './geo-availability.ts';
 import {regionFor} from './region.ts';
+import {SHIPS_BY} from '../../test/ship-dates.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const table = (rows: ReturnType<typeof marketRows>) => rows.map((r) => [r.market, ...MARKET_COLUMNS.map(([key]) => r[key])]);
@@ -54,12 +55,12 @@ describe('/markets: generated from the region data', () => {
   it('limits dispatch times to eligible offers in the selected country', () => {
     const be = regionFor('BE', 'choice', true);
     assert.deepEqual(marketDispatch(be, 'stock'), {text: 'Orders from stock ship in days.', preorder: false});
-    assert.equal(marketDispatch(be, 'preorder')?.text, 'Pre-orders ship by 31 March 2027.');
-    assert.equal(marketDispatch(be, 'mixed')?.text, 'Orders from stock ship in days. With a pre-order, we ship by 31 March 2027.');
+    assert.equal(marketDispatch(be, 'preorder')?.text, `Pre-orders ship by ${SHIPS_BY.long}.`);
+    assert.equal(marketDispatch(be, 'mixed')?.text, `Orders from stock ship in days. With a pre-order, we ship by ${SHIPS_BY.long}.`);
     for (const country of ['GB', 'US', 'AU']) {
       const region = regionFor(country, 'choice', true);
       assert.equal(marketDispatch(region, 'stock'), null);
-      assert.equal(marketDispatch(region, 'mixed')?.text, 'Pre-orders ship by 31 March 2027.');
+      assert.equal(marketDispatch(region, 'mixed')?.text, `Pre-orders ship by ${SHIPS_BY.long}.`);
     }
   });
 
@@ -74,7 +75,7 @@ describe('/markets: generated from the region data', () => {
   it('the ship-by date is the campaign one', () => {
     const config = JSON.parse(read('../../content/preorders.json')) as {shipsBy: string};
     assert.equal(PREORDER_SHIPS_BY, config.shipsBy);
-    assert.equal(shipByDate('en'), '31 March 2027');
+    assert.equal(shipByDate('en'), SHIPS_BY.long);
   });
 });
 

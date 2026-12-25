@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 import {loadFixtures, loadTemplates, renderLiquid} from '../../scripts/emails/liquid.mjs';
 import {buildCatalog} from '../../scripts/emails/catalog.mjs';
+import {DELIVERY} from '../../test/ship-dates.ts';
 
 // Shopify has no API for notification templates, so a broken variable or
 // filter would only show once pasted and sent. Every template renders
@@ -95,7 +96,7 @@ describe('Shopify notification templates', async () => {
       const fx = fixtures.find((f) => f.id === id)!;
       const {output, errors} = renderLiquid(tpl.html, fx.context);
       assert.deepEqual(errors, []);
-      assert.match(output, /Delivery by 30 April 2027/);
+      assert.match(output, new RegExp(`Delivery by ${DELIVERY.INT.long}`));
       assert.match(output, /You pay import duties, import VAT\/GST and carrier clearance fees/);
       assert.doesNotMatch(output, /No import duties or taxes were charged/);
       assert.doesNotMatch(output, /Delivery address review/);

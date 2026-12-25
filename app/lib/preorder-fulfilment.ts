@@ -59,6 +59,7 @@ import {STOCK_SHIP_WORKING_DAYS} from './geo-availability.ts';
 import {
   allocateUnit,
   batchOfUnit,
+  campaignDay,
   configSoldUnder,
   grandfatheredPaidLine,
   lineAllocationRegion,
@@ -141,7 +142,7 @@ export const PREORDER_ORDERS_QUERY = `#graphql
         shippingAddress { countryCodeV2 }
         lineItems(first: 100) {
           pageInfo { hasNextPage }
-          nodes { sku name variantTitle currentQuantity customAttributes { key value } }
+          nodes { sku name variantTitle currentQuantity unfulfilledQuantity customAttributes { key value } }
         }
         fulfillmentOrders(first: 10) {
           nodes { id status fulfillBy fulfillmentHolds { id handle reasonNotes } }
@@ -203,6 +204,8 @@ export type PreorderOrder = {
       /** The variant title as the order recorded it ("20×20 / Buy now"). */
       variantTitle?: string | null;
       currentQuantity: number;
+      /** Units not shipped yet. */
+      unfulfilledQuantity?: number;
       customAttributes: Array<{key: string; value: string | null}>;
     }>;
   };
@@ -364,6 +367,18 @@ function linePromise(line: OrderLine): string | null {
 
 function hasPromise(line: OrderLine): boolean {
   return linePromise(line) !== null;
+}
+
+/** The ship-by day the buyer of a line was promised: the date the line itself
+ *  names ("ships by 31 March 2027"; its own, else that of the whole order),
+ *  since a checkout can stay open while `shipsBy` moves. Without one, the date
+ *  its order was sold with (`soldUnder`). */
+export function promisedShipDay(order: Pick<PreorderOrder, 'createdAt'>, line: OrderLine, config: CampaignConfig): string {
+  for (const key of [PREORDER_OWN_LINE_ATTRIBUTE, PREORDER_LINE_ATTRIBUTE]) {
+    const day = campaignDay(/\bby (\d{1,2} [A-Za-z]+ \d{4})\b/.exec(lineAttribute(line, key) ?? '')?.[1]);
+    if (day) return day;
+  }
+  return configSoldUnder(config, order.createdAt).shipsBy;
 }
 
 /** A live line of a SKU `content/preorders.json` lists (`skus` or `shipsWith`). */

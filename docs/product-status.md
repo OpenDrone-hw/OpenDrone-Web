@@ -119,10 +119,11 @@ five-minute reconcile write the new price to Shopify (`priceTiers` in
 Shopify is still under the step, that SKU is closed. If one stays closed,
 check `SHOPIFY_PRICE_TIER_WRITE_ENABLED=1` and the `write_products` scope.
 
-**A funding batch's supplier order is placed:** set that batch's `ships` in
-`content/preorders.json`. With `confirmed: true` (docs/selling.md "Run a
-preorder campaign") the batch is produced whatever its count and the site already reads
-"Batch confirmed"; without it the order is placed once the target is reached.
+**A funding batch's supplier order is placed:** with `confirmed: true`
+(docs/selling.md "Run a preorder campaign") there is nothing to set: the batch
+is produced whatever its count, the site already reads "Batch confirmed" and
+its ship date is `shipsBy`. Without it the order is placed once the target is
+reached: set that batch's `ships` in `content/preorders.json`.
 Customer mail about a moved date stays a human send.
 
 **A version stops being made:** set `paused: true` on its tier in
