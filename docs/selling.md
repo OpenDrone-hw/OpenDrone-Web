@@ -349,9 +349,12 @@ so there is no funding target to miss). `scripts/preorder-notify.mjs` writes the
 in the buyer's language (English, Dutch or French):
 
 - Ship date moved: `node --experimental-strip-types scripts/preorder-notify.mjs --kind moved --sku <SKU> --batch <N> --new-date "<date>" --new-date-nl "<datum>" --new-date-fr "<date>"`.
+  It goes to every order in the batch, so run it as soon as the date changes.
 - Not shipped by `shipsBy`: `--kind missed --sku <SKU> --batch <N> --new-date "<new ship date>"`.
   The email offers a refund or to wait, and states the 30-day reply deadline
-  after which the item is refunded.
+  after which the item is refunded. It goes only to orders whose own ship-by
+  date, the one they were sold with, has passed and that still have a parcel to
+  ship: with two dates in one batch, run it after each date.
 - A product we stopped making: `--kind cancelled --sku <SKU> --switch-to <SKU>`.
   The email offers a refund or a switch to the other product (a price
   difference in the buyer's favour is refunded, never charged), states the

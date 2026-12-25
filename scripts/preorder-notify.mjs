@@ -33,10 +33,13 @@
 //   --apply              write the --record tag; without it the tag is only shown
 //
 // Recipients are paid, non-cancelled, non-test orders since countFrom with a
-// line of the SKU still to ship (currentQuantity above 0), or, in an order
-// with no campaign SKU line, a line that ships with it (a `shipsWith`
-// accessory, or a non-EU item following `usStock`), so an accessory-only
-// order is reached under its lead SKU.
+// line of the SKU that was not refunded or removed (currentQuantity above 0),
+// or, in an order with no campaign SKU line, a line that ships with it (a
+// `shipsWith` accessory, or a non-EU item following `usStock`), so an
+// accessory-only order is reached under its lead SKU. A missed email goes only
+// to an order whose own ship-by date, the one it was sold with (`soldUnder`),
+// has passed and that still has a parcel to ship; a batch with a ship promise
+// of its own is refused.
 // Batches come from the campaign allocation for an order still waiting (an
 // order tagged before the March rule keeps a stale paid-batch tag), and from
 // the order's `batch:SKU:N` tags for an eu-stock order or one the allocation
@@ -62,7 +65,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {escapeHtml, head, para, shell} from '../app/lib/email-shell.ts';
 import {COMPAT_PARTS} from '../app/lib/cart-compat-data.ts';
-import {configSoldUnder} from '../app/lib/preorder-campaign.ts';
+import {configSoldUnder, parseCampaignConfig} from '../app/lib/preorder-campaign.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RESEND_API = 'https://api.resend.com/emails';
@@ -515,7 +518,8 @@ async function sendEmail(mail, idempotencyKey) {
 async function main() {
   const file = path.join(ROOT, '.env');
   if (fs.existsSync(file)) process.loadEnvFile(file);
-  const preorders = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/preorders.json'), 'utf8'));
+  // Parsed, as the holds read it: only then is paid stock EU stock (`paidRegions`).
+  const preorders = parseCampaignConfig(JSON.parse(fs.readFileSync(path.join(ROOT, 'content/preorders.json'), 'utf8')));
   const opts = parseArgs(process.argv.slice(2), Object.keys(preorders.skus ?? {}), Object.keys(preorders.shipsWith ?? {}));
   const replacement = opts.kind === 'replaced'
     ? replacementOf(opts.sku, JSON.parse(fs.readFileSync(path.join(ROOT, 'content/accessories.json'), 'utf8')))
@@ -551,6 +555,31 @@ async function main() {
   }
 
   if (opts.send && !process.env.RESEND_API_KEY) throw new Error('RESEND_API_KEY is not set');
+  const failed = await notifyBuyers(orders, {
+    opts,
+    preorders,
+    replacement,
+    lib,
+    today: new Date().toISOString().slice(0, 10),
+    send: sendEmail,
+    addTags: async (id, tags) => (await lib.adminGraphql(env, lib.TAGS_ADD_MUTATION, {id, tags})).tagsAdd.userErrors[0]?.message,
+  });
+  if (failed) process.exit(1);
+}
+
+/**
+ * Mails the buyers `opts` selects and tags each order whose mail went out.
+ * `send(mail, idempotencyKey)` and `addTags(orderId, tags)`, which gives an
+ * error text or nothing, do the writes; a dry run calls neither. Gives the
+ * number of orders that failed.
+ */
+export async function notifyBuyers(orders, {opts, preorders, replacement = null, lib, today, send, addTags}) {
+  const deadlineOf = (order) => configSoldUnder(preorders, order.createdAt).shipsBy;
+  const shipped = (order) => order.fulfillmentOrders.nodes.every((fo) => fo.status === 'CLOSED' || fo.status === 'CANCELLED');
+  if (opts.kind === 'missed') {
+    const own = preorders.skus[opts.sku].batches.findIndex((b, i) => b.ships && (!opts.batch || opts.batch === i + 1));
+    if (own >= 0) throw new Error(`${opts.sku} batch ${own + 1} has a ship promise of its own, so it did not miss shipsBy: name another --batch`);
+  }
   const assigned = lib.assignBatches(orders, preorders);
   const batchesOf = (order) =>
     lib.orderBatchesNow(order, assigned, preorders.shipsWith ?? {}, preorders.usStock)
@@ -569,10 +598,12 @@ async function main() {
     });
   // A trade order's cancellation or replacement is agreed with the buyer by hand.
   const byHand = opts.kind === 'cancelled' || opts.kind === 'replaced' ? selected.filter((r) => r.order.tags.includes('wholesale')) : [];
-  const recipients = selected.filter((r) => !byHand.includes(r));
+  // Terms 7bis.3bis: only an order whose own ship-by date is over, with something still to ship.
+  const notMissed = opts.kind === 'missed' ? selected.filter((r) => deadlineOf(r.order) >= today || shipped(r.order)) : [];
+  const recipients = selected.filter((r) => !byHand.includes(r) && !notMissed.includes(r));
   for (const r of byHand) console.log(`${r.order.name}: wholesale, not emailed (agree the change with the trade buyer)`);
+  if (notMissed.length) console.log(`${notMissed.length} order(s) not emailed: shipped, or their own ship-by date has not passed.`);
 
-  const today = new Date().toISOString().slice(0, 10);
   const replyByDay = addDays(today, REPLY_DAYS);
   console.log(
     `${opts.send ? 'SEND' : 'DRY RUN (nothing is sent)'}: ${opts.kind} email for ${opts.sku}${opts.batch ? ` batch ${opts.batch}` : ''}, ${recipients.length} order(s).`,
@@ -588,7 +619,7 @@ async function main() {
       reason: opts.reason,
       // Terms 7bis.3bis (v2.9): the ship-by date the item missed, as this order
       // was sold. The batch is confirmed, so there is no funding target to miss.
-      deadline: formatDate(configSoldUnder(preorders, r.order.createdAt).shipsBy, locale),
+      deadline: formatDate(deadlineOf(r.order), locale),
       replyBy: formatDate(replyByDay, locale),
       others: r.others,
       switchTo: opts.switchTo ? productName(opts.switchTo, opts.switchTo) : undefined,
@@ -605,13 +636,13 @@ async function main() {
     try {
       // The text is in the key: a same-day rerun with a corrected text is a new
       // mail instead of Resend's 409, and an identical rerun is a no-op.
-      await sendEmail(mail, `preorder-${crypto.createHash('sha256').update(JSON.stringify([r.order.id, r.notifiedTags, today, mail.subject, mail.text])).digest('hex')}`);
+      await send(mail, `preorder-${crypto.createHash('sha256').update(JSON.stringify([r.order.id, r.notifiedTags, today, mail.subject, mail.text])).digest('hex')}`);
       const tags = [...r.notifiedTags];
       if (opts.kind === 'missed' || opts.kind === 'cancelled') tags.push(`reply-by:${replyByDay}`);
-      const data = await lib.adminGraphql(env, lib.TAGS_ADD_MUTATION, {id: r.order.id, tags});
-      if (data.tagsAdd.userErrors.length) {
+      const error = await addTags(r.order.id, tags);
+      if (error) {
         failed += 1;
-        console.log(`  sent, but not tagged (a rerun would email again): ${data.tagsAdd.userErrors[0].message}`);
+        console.log(`  sent, but not tagged (a rerun would email again): ${error}`);
       } else console.log('  sent and tagged');
     } catch (error) {
       failed += 1;
@@ -619,7 +650,7 @@ async function main() {
     }
   }
   if (!opts.send && recipients.length) console.log('\nAdd --send to email these buyers.');
-  if (failed) process.exit(1);
+  return failed;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
