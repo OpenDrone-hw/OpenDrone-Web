@@ -726,7 +726,8 @@
               "kind": "signal",
               "title": "DJI SBUS, to UART1 RX only through solder jumper JP1 (open as shipped)"
             }
-          ]
+          ],
+          "note": "Pin 6 is not connected as delivered. To use a DJI remote through the air unit, bridge solder jumper JP1, the two small empty pads behind this plug."
         },
         {
           "name": "BEC rails",
@@ -1056,7 +1057,8 @@
           "kind": "signal",
           "title": "DJI SBUS, to UART1 RX only through solder jumper JP1 (open as shipped)"
         }
-      ]
+      ],
+      "note": "Pin 6 is not connected as delivered. To use a DJI remote through the air unit, bridge solder jumper JP1, the two small empty pads next to the word SBUS."
     },
     {
       "name": "Serial plug",

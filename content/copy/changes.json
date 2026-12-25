@@ -8,6 +8,7 @@
   "lead": "The problems found in each board and frame, what you can do about them, and what the next revision changes. Each line is an issue on the product's open-source repository.",
   "known": "Known issues",
   "known_none": "No known issues.",
+  "known_also_2020": "Issues 72, 81, 124, 131 and 132 of the OpenFC Lite 30×30 above also apply to this board.",
   "known_affects": "Affects",
   "known_do": "What to do",
   "known_fix": "Fix",

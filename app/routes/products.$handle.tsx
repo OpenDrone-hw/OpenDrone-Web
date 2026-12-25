@@ -1951,9 +1951,9 @@ function ProductPage() {
     ? null
     : boardRevision(preorders, revisionsJson, pickedVariant?.sku, state.kind === 'order' ? 'stock' : 'preorder');
   // The plugs of the board this order ships, until someone picks the board they have.
-  const revisionChoices = plugChoices(plugSet, revisionsJson, pickedVariant?.sku);
+  const revisionChoices = plugChoices(plugSet);
   const plugRevision =
-    [pickedRevision, statusRevision].find((r) => revisionChoices.some((c) => c.revision === r)) ?? revisionChoices[0]?.revision ?? null;
+    [pickedRevision, statusRevision].find((r) => r && revisionChoices.includes(r)) ?? revisionChoices[0] ?? null;
   // A version that is not for sale shows no price; a sold-out one keeps it.
   const priceShown = !later || state.reason === 'sold_out' || state.reason === 'not_direct';
   const notify = later

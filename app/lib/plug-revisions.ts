@@ -1,10 +1,10 @@
-import type {RevisionMap} from './board-revision';
 import type {Plug, PlugRevisions} from './product-content';
 
 /*
- * One SKU ships as different board revisions (batch 1 rev3.3, batch 2 rev3.4),
- * and owners keep the old one for years. The plug drawings show the board
- * someone has, not only the newest design.
+ * One SKU ships as different board revisions, and owners keep the old one for
+ * years. The plug drawings show the board someone has, not only the newest
+ * design. The revision printed on the board says which one that is; the batch
+ * of an order does not, so no batch is named here.
  */
 
 type PlugSet = {plugs?: Plug[]; plugRevisions?: PlugRevisions};
@@ -24,17 +24,8 @@ export function plugsOf(set: PlugSet, prefix: string, revision: string | null): 
   });
 }
 
-/** The revisions to choose from, newest first, each with the batches built as it. Empty when there is only one. */
-export function plugChoices(
-  set: PlugSet,
-  revisions: RevisionMap,
-  sku: string | null | undefined,
-): {revision: string; runs: string[]}[] {
+/** The revisions to choose from, newest first. Empty when there is only one. */
+export function plugChoices(set: PlugSet): string[] {
   const r = set.plugRevisions;
-  if (!r?.before.length) return [];
-  const runs = Object.entries((sku && revisions.skus[sku]) || {});
-  return [r.current, ...r.before.map((b) => b.revision)].map((revision) => ({
-    revision,
-    runs: runs.filter(([, built]) => built === revision).map(([run]) => run),
-  }));
+  return r?.before.length ? [r.current, ...r.before.map((b) => b.revision)] : [];
 }

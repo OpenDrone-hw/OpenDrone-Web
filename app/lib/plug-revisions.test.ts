@@ -38,13 +38,10 @@ describe('plugs per board revision', () => {
     assert.deepEqual(plugsOf({plugs: fc.plugs}, '', null).map(({plug}) => plug), fc.plugs);
   });
 
-  it('names the batches of each revision, and offers no choice when there is one', () => {
-    assert.deepEqual(plugChoices(fc, revisions, 'OPENFC-LITE-3030'), [
-      {revision: 'rev3.4', runs: ['Batch 2']},
-      {revision: 'rev3.3', runs: ['Batch 1']},
-    ]);
-    assert.deepEqual(plugChoices(small, revisions, null).map((c) => c.runs), [[], []]);
-    assert.deepEqual(plugChoices({plugs: fc.plugs}, revisions, 'OPENFC-LITE-3030'), []);
+  it('offers the revisions newest first, and no choice when there is one', () => {
+    assert.deepEqual(plugChoices(fc), ['rev3.4', 'rev3.3']);
+    assert.deepEqual(plugChoices(small), ['rev3.4', 'rev3.3']);
+    assert.deepEqual(plugChoices({plugs: fc.plugs}), []);
   });
 
   it('the current plugs are those of the newest batch', () => {

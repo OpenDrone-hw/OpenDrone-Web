@@ -91,6 +91,12 @@ export default function Changes({loaderData}: Route.ComponentProps) {
             ) : (
               <p className="gd-note">{copyText('changes.known_none') ?? 'No known issues.'}</p>
             )}
+            {/* Filed once, on the 30×30, but both sizes have them. */}
+            {p.repo === 'OpenFC-Lite-Mini' ? (
+              <p className="gd-note">
+                <a href="#ch-OpenFC-Lite">{copyText('changes.known_also_2020')}</a>
+              </p>
+            ) : null}
             {p.planned.length ? (
               <>
                 <h3 className="gd-changes-sub">{copyText('changes.planned') ?? 'Planned changes'}</h3>

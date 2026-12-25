@@ -153,10 +153,9 @@ function RevisionPicker({printed, image, choices, active, onPick}: PlugRevisionP
       <div>
         <p className="plugs-rev-q">{question}</p>
         <div className="plugs-rev-row" role="group" aria-label={question}>
-          {choices.map((c) => (
-            <button key={c.revision} type="button" aria-pressed={c.revision === active} onClick={() => onPick(c.revision)}>
-              {c.revision.toUpperCase()}
-              {c.runs.length ? <span>{c.runs.join(', ')}</span> : null}
+          {choices.map((revision) => (
+            <button key={revision} type="button" aria-pressed={revision === active} onClick={() => onPick(revision)}>
+              {revision.toUpperCase()}
             </button>
           ))}
         </div>
@@ -167,7 +166,7 @@ function RevisionPicker({printed, image, choices, active, onPick}: PlugRevisionP
 }
 
 export type PlugRevisionPick = Pick<PlugRevisions, 'printed' | 'image'> & {
-  choices: {revision: string; runs: string[]}[];
+  choices: string[];
   active: string;
   onPick: (revision: string) => void;
 };

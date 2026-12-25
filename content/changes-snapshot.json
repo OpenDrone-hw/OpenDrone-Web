@@ -1,5 +1,5 @@
 {
-  "taken": "2026-12-24T09:51:35.900Z",
+  "taken": "2026-12-25T11:02:11.918Z",
   "issues": [
     {
       "number": 49,
@@ -626,7 +626,7 @@
       },
       "facts": {
         "affected": "rev2.3 TPU parts Bumpr and TopBumpr, both in releases/rev2.3/step and in print/rev2.3. The rev2.2 bumper is right.",
-        "workaround": "print Bumpr from releases/rev2.2/step. There is no earlier TopBumpr.",
+        "workaround": "print Bumpr rev2.2 and put an M3 washer under each screw, because its holes are 4.8 mm. There is no earlier TopBumpr.",
         "fix": "put the holes back at 27.5 mm in both parts, then release and slice them again."
       }
     },
@@ -653,7 +653,7 @@
       },
       "facts": {
         "affected": "rev2.3 TPU part Bumper, both in releases/rev2.3/step and in print/rev2.3. The rev2.2 bumper is right.",
-        "workaround": "print Bumper from releases/rev2.2/step.",
+        "workaround": "print Bumper rev2.2 and put an M3 washer under each screw, because its holes are 4.8 mm.",
         "fix": "put the holes back at 27.5 mm, then release and slice the part again."
       }
     },
@@ -727,8 +727,8 @@
       ],
       "milestone": null,
       "facts": {
-        "affected": "rev3.3 boards with the images in firmware/archive/ named 2026.6.0-alpha. The current rev3.3 image (Betaflight 2026.6.3, d6939ca) contains the fix.",
-        "workaround": "install the image from opendrone.be/guides/flash. Or turn the LED strip off in the CLI tab: feature -LED_STRIP, then save.",
+        "affected": "rev3.3 boards that report 2026.6.0-alpha, or 2026.12.0-alpha with git d593400 (type version in the CLI tab). Our flash page gave out the second one until 4 December 2026. The image on it now (Betaflight 2026.6.3, d6939ca) contains the fix.",
+        "workaround": "install the image from opendrone.be/guides/flash. That image starts set up for a digital video system: in the OSD tab set Video Format to Auto, PAL or NTSC and save. Or turn the LED strip off in the CLI tab: feature -LED_STRIP, then save.",
         "fix": "the current image runs the LED strip on PIO1."
       }
     },
@@ -769,8 +769,8 @@
       ],
       "milestone": null,
       "facts": {
-        "affected": "rev3.3 boards with an image from before 25 October 2026 (2026.6.0-alpha in firmware/archive/). The current rev3.3 image contains the fix for both.",
-        "workaround": "install the image from opendrone.be/guides/flash. Or turn the LED strip off in the CLI tab: feature -LED_STRIP, then save.",
+        "affected": "rev3.3 boards that report 2026.6.0-alpha, or 2026.12.0-alpha with git d593400 (type version in the CLI tab). 2026.12.0-alpha with git 0b1c266 and the image on our flash page contain the fix for both.",
+        "workaround": "install the image from opendrone.be/guides/flash. That image starts set up for a digital video system: in the OSD tab set Video Format to Auto, PAL or NTSC and save. Or turn the LED strip off in the CLI tab: feature -LED_STRIP, then save.",
         "fix": "the current image runs the LED strip on PIO1 and corrects the colours."
       }
     },
@@ -1042,7 +1042,7 @@
       "milestone": null,
       "facts": {
         "affected": "Cam-Mount-L and Cam-Mount-R in print/rev2.3/ and releases/rev2.3/, and the A1 mini plate that holds them. The 5 inch camera mounts are fine.",
-        "workaround": "print the 3 inch camera mounts from releases/rev2.2/step/ for the O4 Pro.",
+        "workaround": "for the O4 Pro print the rev2.2 camera mounts.",
         "fix": "put the O4 Pro camera mount back in the print set, and name each camera mount after the camera it takes. The parts list and README count two M2x10 for the camera; two holes per side need four."
       }
     },
@@ -1113,6 +1113,48 @@
         "affected": "OpenFC Lite 30x30 before rev3.4. No failed 30x30 has been reported; it has the same supply circuit as the 20x20, where several failed (OpenDrone-hw/OpenFC-Lite-Mini#100).",
         "workaround": "connect the battery before you plug in USB. The peak then stays at 5.4 V in simulation, with any cable. A shorter USB cable alone hardly helps.",
         "fix": "in rev3.4 the 3.3 V regulator is a TLV76733, rated 18 V at most, the gyro regulator runs from 3.3 V, and +4v5 has more capacitance."
+      }
+    },
+    {
+      "number": 131,
+      "title": "The installed Betaflight app on Windows sees the board but does not connect",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/131",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "OpenFC Lite 30x30 and 20x20, every revision and image, with the installed Betaflight app on Windows. Reported with app 2026.6.1 and 2026.6.2; 2026.12.2 opens the port the same way.",
+        "workaround": "use app.betaflight.com in Chrome or Edge. If the blue LED has stopped blinking, unplug the board first and connect it again.",
+        "fix": "not decided. Either the app switches DTR on, or the firmware answers without it; both are changes in Betaflight. betaflight/betaflight#16237 only prevents the stop."
+      }
+    },
+    {
+      "number": 132,
+      "title": "Analog OSD sits about two characters too far to the right",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/132",
+      "state": "open",
+      "state_reason": null,
+      "labels": [
+        {
+          "name": "known-issue"
+        },
+        {
+          "name": "S3"
+        }
+      ],
+      "milestone": null,
+      "facts": {
+        "affected": "seen on one OpenFC Lite 20x20 rev3.3 with a RunCam Racer Nano 4. The 30x30 and rev3.4 have the same circuit. How grey the outline looks depends on the camera.",
+        "workaround": "in the OSD tab, place the elements up to two columns further to the left. The setting vcd_h_offset has no effect with this OSD.",
+        "fix": "not decided. The position can be corrected in the firmware by starting each line 3 us earlier, or with a faster comparator in a later revision, together with #95."
       }
     }
   ]
