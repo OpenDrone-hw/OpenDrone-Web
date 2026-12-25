@@ -88,7 +88,7 @@ describe('the pre-order batch is confirmed', () => {
 
   it('a campaign that still runs on targets keeps its condition', () => {
     const target = parseCampaignConfig({
-      ...(JSON.parse(JSON.stringify(REAL)) as CampaignConfig),
+      ...preordersWithSteps(),
       confirmed: false,
       shipsBy: '2027-03-31',
       pendingShips: 'ships by 31 March 2027 if the target is reached by 15 December 2026, otherwise you choose a refund or to wait',

@@ -251,7 +251,9 @@ describe('parseCampaignConfig', () => {
     };
     assert.deepEqual(dates({}), ['2027-03-26', '2027-04-10', '2027-04-20']);
     assert.deepEqual(dates({ships: 'ships by 31 May 2027'}), ['2027-06-15', '2027-06-30', '2027-07-10'], 'from its own ship date');
-    assert.deepEqual(dates({deliveryBy: '2027-04-01', deliveryByINT: null}), ['2027-04-01', '2027-04-10', null], 'its own delivery date wins');
+    assert.throws(() => dates({deliveryBy: '2027-04-01'}), /A deliveryBy follows from deliveryDays \(2027-03-26\): leave it out/, 'no date of its own');
+    assert.throws(() => dates({deliveryByINT: null}), /A deliveryByINT follows from deliveryDays/);
+    assert.throws(() => dates({ships: 'ships by 31 April 2027'}), /A ships by a day that does not exist: 31 April 2027/);
     assert.deepEqual(dates({ships: 'ships early June 2027'}), [undefined, undefined, undefined], 'no day to count from');
     assert.deepEqual(dates({paid: true, ships: 'ships now'}), [undefined, undefined, undefined], 'paid stock');
     for (const deliveryDays of [null, {EU: 15, US: 30}, {EU: 0, US: 30, INT: 30}, {EU: '15', US: 30, INT: 30}]) {

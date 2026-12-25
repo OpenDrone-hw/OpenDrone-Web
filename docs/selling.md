@@ -241,11 +241,12 @@ Every funding-target unit ships by the one `shipsBy` date, however early
 its target is reached. A SKU's last batch has no end when it is a funding
 target: once its `units` are ordered, every later unit ships with it, with
 no new target and no cap. A reached funding target: place the supplier
-order, then set that batch's `ships`. An accessory with `stock` sells that
+order, then set that batch's `ships` (not with `confirmed: true`: there every
+batch follows `shipsBy`). An accessory with `stock` sells that
 many units with its dated `batch`, then ships with the lead's `after`
 batch; set `stock` from the on-hand stock read in InvenTree at the time of the change. The storefront keeps dispatch promises separate from arrival deadlines.
-`deliveryBy`, `deliveryByUS` and `deliveryByINT` (written from `deliveryDays`
-unless a batch sets its own) supply the visible `Delivery by`
+`deliveryBy`, `deliveryByUS` and `deliveryByINT` (written from `deliveryDays`,
+never typed on a pre-order batch) supply the visible `Delivery by`
 checkout property, cart and confirmation, and order the lines of a combined cart. A batch with `regions` (`["EU", "INT"]` for paid stock in Belgium) takes
 only units shipping there: each paid unit takes the first batch with room
 that serves its order's shipping region (EU, US or INT), so a US unit skips a
