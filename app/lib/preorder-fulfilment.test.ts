@@ -36,6 +36,7 @@ import {opsStatus, resetOpsStatus} from './preorder-ops-status.ts';
 import {batchFill, parseCampaignConfig} from './preorder-campaign.ts';
 import {BATCH_ATTRIBUTE, PREORDER_ATTRIBUTE, PREORDER_OWN_ATTRIBUTE, SHIP_PROMISE_ATTRIBUTE, SHIP_REGION_ATTRIBUTE} from './shopify-storefront.ts';
 import {fetchPaidUnitRuns, resetPaidUnitsMemo} from './shopify-orders.ts';
+import {readCampaign} from '../../scripts/release-batch.mjs';
 
 afterEach(() => {
   resetOpsStatus();
@@ -86,7 +87,7 @@ function order(partial: {
   return {
     id: `gid://shopify/Order/${seq}`,
     name: `#${1000 + seq}`,
-    createdAt: `2026-09-22T10:${String(seq).padStart(2, '0')}:00Z`,
+    createdAt: new Date(Date.UTC(2026, 8, 22, 10, seq)).toISOString(),
     test: partial.test ?? false,
     cancelledAt: partial.cancelled ? '2026-09-23T00:00:00Z' : null,
     displayFinancialStatus: partial.status ?? 'PAID',
@@ -446,6 +447,30 @@ describe('planRelease', () => {
     const [plan] = planRelease([edited], 'OPENFC-LITE-2020', 1, new Set());
     assert.deepEqual(plan.waitsFor, ['another hold (c21a0be4), release it in Shopify admin']);
     assert.deepEqual(plan.release, [{id: edited.fulfillmentOrders.nodes[0].id, holdIds: ['h7']}]);
+  });
+
+  it('lists an order held only by hand, with nothing to release', () => {
+    const byHand = order({lines: [['OPENFC-LITE-2020', 1]], tags: ['preorder', 'batch:OPENFC-LITE-2020:1'], foStatus: 'ON_HOLD'});
+    byHand.fulfillmentOrders.nodes[0].fulfillmentHolds = [{id: 'h12', handle: null, reasonNotes: null}];
+    const [plan] = planRelease([byHand], 'OPENFC-LITE-2020', 1, new Set());
+    assert.deepEqual(plan.waitsFor, ['another hold (no handle), release it in Shopify admin']);
+    assert.deepEqual(plan.release, []);
+  });
+
+  it('lists a board sold outside the EU with the pre-order batch, a retailer order from stock with batch 1', () => {
+    const campaign = readCampaign();
+    for (const [sku, {batches}] of Object.entries(campaign.skus)) {
+      const later = batches.findIndex((b) => !b.paid) + 1;
+      if (!batches[0].paid || !later) continue;
+      const held = {lines: [[sku, 1]] as Array<[string, number]>, foStatus: 'ON_HOLD', holds: hold('h13')};
+      const abroad = [order({...held, country: 'US', usPromise: true}), order({...held, country: 'CA', intPromise: true})];
+      const retailer = order({...held, country: 'CH', nearPromise: true, batch: `${sku}:1`});
+      const orders = [...abroad, retailer];
+      const allocated = assignBatches(orders, campaign);
+      const listed = (batch: number) => planRelease(orders, sku, batch, new Set(), campaign.shipsWith, campaign.usStock, allocated).map((p) => p.orderName);
+      assert.deepEqual(listed(1), [retailer.name], sku);
+      assert.deepEqual(listed(later), abroad.map((o) => o.name), sku);
+    }
   });
 
   it('moves a released order\'s Fulfill by from the March date to its batch promise', () => {

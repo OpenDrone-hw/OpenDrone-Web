@@ -42,7 +42,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
+import {parseCampaignConfig} from '../app/lib/preorder-campaign.ts';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** The campaign as the shop reads it: paid stock serves `paidRegions` only. */
+export const readCampaign = () => parseCampaignConfig(JSON.parse(fs.readFileSync(path.join(ROOT, 'content/preorders.json'), 'utf8')));
 
 // ---------------------------------------------------------------------------
 // Pure parts (unit tested in app/lib/preorder-notify.test.ts)
@@ -129,7 +134,7 @@ function usage() {
 }
 
 async function main() {
-  const preorders = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/preorders.json'), 'utf8'));
+  const preorders = readCampaign();
   const opts = parseArgs(process.argv.slice(2), Object.keys(preorders.skus ?? {}));
   if (opts.help) {
     console.log(usage());
