@@ -17,6 +17,7 @@ import {sendWithdrawalNotice} from '../../app/lib/withdrawal-email.ts';
 import {replyMail} from '../../app/lib/support/notify.ts';
 import {renderEmail as renderPreorderEmail, formatDate, addDays} from '../preorder-notify.mjs';
 import {renderBlast} from '../launch-blast.mjs';
+import {FACTS} from '../../app/lib/email-shell.ts';
 
 const SUBMITTED = '2026-09-28T09:41:00.000Z';
 
@@ -195,8 +196,8 @@ function supportCards() {
 
 
 function preorderCards() {
-  const shipsBy = '2027-03-31';
-  const replyBy = addDays('2027-04-01', 30);
+  const shipsBy = FACTS.shipByIso;
+  const replyBy = addDays(shipsBy, 31);
   const newDates = {en: 'early November 2026', nl: 'begin november 2026', fr: 'début novembre 2026'};
   const missedDates = {en: 'by the end of June 2027', nl: 'tegen eind juni 2027', fr: 'd’ici fin juin 2027'};
   const cards = [];
@@ -334,7 +335,7 @@ function launchBlastCards() {
       email: 'Launch broadcast: preorders open',
       scenario,
       audience: 'customer',
-      source: ['scripts/launch-blast.mjs', 'scripts/emails/shopify-email-launch.md'],
+      source: ['scripts/launch-blast.mjs'],
       locale: 'en',
       subject: mail.subject,
       text: fill(mail.text),

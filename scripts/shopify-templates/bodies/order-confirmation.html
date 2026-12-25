@@ -14,24 +14,25 @@
 {% comment %}
   Preorder lines carry the ship promise as the line item property
   "Preorder" (PREORDER_ATTRIBUTE in app/lib/shopify-storefront.ts). The box
-  shows only when at least one line has it. The March 2027 batch is confirmed
-  (terms 2.9), so no sentence names a funding target. Dates come from FACTS in
-  app/lib/email-shell.ts. The full rules live on /preorder and in the terms.
+  shows only when at least one line has it. The pre-order batch is confirmed
+  (terms 2.9), so no sentence names a funding target. Every date comes from
+  the order's own lines. The full rules live on /preorder and in the terms.
 {% endcomment %}
 {% comment %}
   The order ships as one parcel. When every line carries the same promise
   (and the same delivery date) it is said once in the box and the lines
-  carry none; lines whose dates differ keep their own, in grey.
+  carry none; lines whose dates differ keep their own, in grey, and the box
+  names the date the parcel waits for (parcel_date).
 {% endcomment %}
 {% assign has_preorder = false %}
-{% assign has_target = false %}
+{% assign parcel_date = '' %}
 {% assign first_promise = '' %}{% assign promises_differ = false %}
 {% assign first_delivery = '' %}{% assign deliveries_differ = false %}
-{% for line in line_items %}{% for p in line.properties %}{% if p.first == 'Preorder' and p.last != blank %}{% assign has_preorder = true %}{% if p.last contains 'target' or p.last contains 'with the rest' %}{% assign has_target = true %}{% endif %}{% if first_promise == '' %}{% assign first_promise = p.last %}{% elsif p.last != first_promise %}{% assign promises_differ = true %}{% endif %}{% elsif p.first == 'Delivery by' and p.last != blank %}{% if first_delivery == '' %}{% assign first_delivery = p.last %}{% elsif p.last != first_delivery %}{% assign deliveries_differ = true %}{% endif %}{% endif %}{% endfor %}{% endfor %}
+{% for line in line_items %}{% for p in line.properties %}{% if p.first == 'Preorder' and p.last != blank %}{% assign has_preorder = true %}{% if p.last contains 'target' or p.last contains 'with the rest' %}{% if p.last contains ' by ' %}{% assign parcel_date = p.last | split: ' if ' | first | split: ' by ' | last | replace: 'March', 'Mar' | replace: 'December', 'Dec' %}{% endif %}{% endif %}{% if first_promise == '' %}{% assign first_promise = p.last %}{% elsif p.last != first_promise %}{% assign promises_differ = true %}{% endif %}{% elsif p.first == 'Delivery by' and p.last != blank %}{% if first_delivery == '' %}{% assign first_delivery = p.last %}{% elsif p.last != first_delivery %}{% assign deliveries_differ = true %}{% endif %}{% endif %}{% endfor %}{% endfor %}
 {% if has_preorder %}
 {% assign one_promise = first_promise | replace: 'March', 'Mar' | replace: 'December', 'Dec' %}
 <od-card accent>
-  <od-t last><strong style="color: #ffb700;">Preorder, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %}{% elsif has_target %}Your order ships as one parcel, by %%SHIPBY_S%%.{% else %}Your order ships as one parcel; each item shows its date.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How preorders work</a></od-t>
+  <od-t last><strong style="color: #ffb700;">Preorder, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %}{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel; each item shows its date.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How preorders work</a></od-t>
 </od-card>
 {% endif %}
 {% if has_preorder %}

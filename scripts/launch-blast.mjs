@@ -6,7 +6,7 @@
 //   node scripts/launch-blast.mjs <product-handle|all> --create   sync audience + create DRAFT broadcast
 //   node scripts/launch-blast.mjs <product-handle|all> --send     sync + create + SEND immediately
 //   --region all|eu|us   which launch copy (default all: EU batch 1, the preorder run and the US terms)
-//   node scripts/launch-blast.mjs --shopify-email-md   rewrite scripts/emails/shopify-email-launch.md
+//   node scripts/launch-blast.mjs --shopify-email-md   write scripts/out/shopify-email-launch.md
 //
 // The launch copy is "Preorders are open" (launchCopy below). The Shopify
 // Email draft to the notify-* customers is the planned channel; this script
@@ -157,7 +157,7 @@ async function listSegmentContacts(segmentId) {
 //
 // One copy definition feeds three renderings: the Resend HTML and text mail
 // (renderBlast), the gallery cards, and the Shopify Email draft text
-// (renderShopifyEmailMd, written to scripts/emails/shopify-email-launch.md).
+// (renderShopifyEmailMd, written to scripts/out/shopify-email-launch.md).
 // Dates come from FACTS in app/lib/email-shell.ts.
 
 const HERO = `${SITE_ORIGIN}/og-image.png`;
@@ -182,7 +182,7 @@ export const REGIONS = ['all', 'eu', 'us'];
 /** The launch copy for a region: `eu`, `us`, or `all` (both, for a list of unknown region). */
 export function launchCopy(region = 'all') {
   if (!REGIONS.includes(region)) throw new Error(`region must be one of ${REGIONS.join(', ')}`);
-  // The March 2027 batch is confirmed (terms 2.9): the date, no target.
+  // The pre-order batch is confirmed (terms 2.9): the date, no target.
   const promise = `Ships by ${FACTS.shipBy}. The batch is confirmed.`;
   const eu = [
     {
@@ -191,7 +191,7 @@ export function launchCopy(region = 'all') {
       body: 'Ships from Belgium to EU addresses within a week.',
     },
     {
-      kicker: 'March 2027 batch, confirmed',
+      kicker: `${FACTS.shipMonth} batch, confirmed`,
       title: 'Receiver, frame, motors, and more FCs and ESCs',
       body: promise,
     },
@@ -314,7 +314,8 @@ export function renderShopifyEmailMd() {
 
 async function main() {
   if (process.argv.includes('--shopify-email-md')) {
-    const out = path.join(ROOT, 'scripts/emails/shopify-email-launch.md');
+    const out = path.join(ROOT, 'scripts/out/shopify-email-launch.md');
+    fs.mkdirSync(path.dirname(out), {recursive: true});
     fs.writeFileSync(out, `${renderShopifyEmailMd()}\n`);
     console.log(`wrote ${path.relative(ROOT, out)}`);
     return;

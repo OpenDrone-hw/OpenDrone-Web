@@ -4,10 +4,10 @@ import {describe, it} from 'node:test';
 
 import {FACTS, SITE, WORDMARK, applyFacts, expandMacros, shell} from './email-shell.ts';
 import {parseCampaignConfig, soldUnderEras} from './preorder-campaign.ts';
-import {launchCopy, renderBlast, renderShopifyEmailMd} from '../../scripts/launch-blast.mjs';
+import {REGIONS, launchCopy, renderBlast, renderShopifyEmailMd} from '../../scripts/launch-blast.mjs';
 import {pasteList} from '../../scripts/emails/hash.mjs';
 import {loadFixtures} from '../../scripts/emails/liquid.mjs';
-import {DELIVERY, longDay} from '../../test/ship-dates.ts';
+import {DELIVERY, SHIPS_BY, longDay} from '../../test/ship-dates.ts';
 
 describe('email shell', () => {
   it('expands macros and refuses unknown ones', () => {
@@ -34,14 +34,12 @@ describe('email shell', () => {
   it('reads campaign dates and the paid batch wording from content/preorders.json', () => {
     const p: any = JSON.parse(readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8'));
     assert.equal(p.endsOn, FACTS.closeIso);
-    assert.equal(p.shipsBy, '2027-03-31');
     // One promise phrase everywhere: the mails say what the site says.
-    assert.equal(FACTS.shipBy, '31 March 2027');
+    assert.deepEqual([FACTS.shipByIso, FACTS.shipBy, FACTS.shipMonth], [SHIPS_BY.iso, SHIPS_BY.long, SHIPS_BY.month]);
     // The promise is written from shipsBy, never typed in the file a second time.
     assert.equal(p.pendingShips, undefined);
     assert.equal(parseCampaignConfig(p).pendingShips, `ships by ${FACTS.shipBy}`);
     assert.match(p.skus['OPENFC-LITE-2020'].batches[0].ships, new RegExp(FACTS.batch1));
-    assert.equal(FACTS.shipByShort, '31 Mar 2027');
     assert.equal(FACTS.closeShort, '15 Dec 2026');
   });
 
@@ -65,11 +63,11 @@ describe('email shell', () => {
 });
 
 describe('launch mail', () => {
-  it('says preorders are open, with batch 1 in stock for the EU and the confirmed March batch', () => {
+  it('says preorders are open, with batch 1 in stock for the EU and the confirmed pre-order batch', () => {
     for (const region of ['all', 'eu', 'us']) {
       const {subject, text, html} = renderBlast('all', region);
       assert.equal(subject, 'Preorders are open');
-      assert.match(text, /31 March 2027/);
+      assert.match(text, new RegExp(SHIPS_BY.long));
       assert.ok(!/target|15 December/i.test(text), 'no funding target or deadline: the batch is confirmed');
       assert.match(html, /RESEND_UNSUBSCRIBE_URL/);
       assert.ok(!/warehouse|Belgian QC/i.test(text));
@@ -80,9 +78,11 @@ describe('launch mail', () => {
     assert.equal(launchCopy('eu').sections.length, 2);
   });
 
-  it('keeps the Shopify Email draft in step with the copy', () => {
-    const md = readFileSync(new URL('../../scripts/emails/shopify-email-launch.md', import.meta.url), 'utf8');
-    assert.equal(md, `${renderShopifyEmailMd()}\n`, 'run node scripts/launch-blast.mjs --shopify-email-md');
+  it('writes the Shopify Email draft from the same copy', () => {
+    const md = renderShopifyEmailMd();
+    for (const {preheader, sections} of REGIONS.map((region) => launchCopy(region))) {
+      for (const text of [preheader, ...sections.map((section) => section.body)]) assert.ok(md.includes(text), text);
+    }
   });
 });
 

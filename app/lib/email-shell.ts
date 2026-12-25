@@ -76,8 +76,10 @@ export const FACTS = {
   closeIso: campaign.endsOn,
   close: dateLabel(campaign.endsOn, 'long'),
   closeShort: dateLabel(campaign.endsOn, 'short'),
+  shipByIso: campaign.shipsBy,
   shipBy: dateLabel(campaign.shipsBy, 'long'),
-  shipByShort: dateLabel(campaign.shipsBy, 'short'),
+  /** "March 2027". */
+  shipMonth: dateLabel(campaign.shipsBy, 'long').replace(/^\d+ /, ''),
   batch1: paidShip.replace(/^ships\s+/, '').replace(/\s+\d{4}$/, ''),
 } as const;
 
@@ -85,7 +87,6 @@ const FACT_TOKENS: Record<string, string> = {
   '%%CLOSE%%': FACTS.close,
   '%%SHIPBY%%': FACTS.shipBy,
   '%%CLOSE_S%%': FACTS.closeShort,
-  '%%SHIPBY_S%%': FACTS.shipByShort,
   '%%BATCH1%%': FACTS.batch1,
 };
 

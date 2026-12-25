@@ -62,6 +62,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {escapeHtml, head, para, shell} from '../app/lib/email-shell.ts';
 import {COMPAT_PARTS} from '../app/lib/cart-compat-data.ts';
+import {configSoldUnder} from '../app/lib/preorder-campaign.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RESEND_API = 'https://api.resend.com/emails';
@@ -585,9 +586,9 @@ async function main() {
       qty: r.line.currentQuantity,
       newDate: (locale === 'nl' && opts.newDateNl) || (locale === 'fr' && opts.newDateFr) || opts.newDate,
       reason: opts.reason,
-      // Terms 7bis.3bis (v2.9): the ship-by date the item missed. The batch is
-      // confirmed, so there is no funding target to miss.
-      deadline: formatDate(preorders.shipsBy, locale),
+      // Terms 7bis.3bis (v2.9): the ship-by date the item missed, as this order
+      // was sold. The batch is confirmed, so there is no funding target to miss.
+      deadline: formatDate(configSoldUnder(preorders, r.order.createdAt).shipsBy, locale),
       replyBy: formatDate(replyByDay, locale),
       others: r.others,
       switchTo: opts.switchTo ? productName(opts.switchTo, opts.switchTo) : undefined,
