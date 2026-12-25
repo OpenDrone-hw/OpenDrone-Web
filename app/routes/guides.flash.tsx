@@ -163,7 +163,12 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
       <h2 id="gd-panel-title" className="gd-panel-title">
         {release ? `${release.version} for ${board.name} ${board.size}` : `${board.name} ${board.size}`}
       </h2>
-      <p className="gd-panel-sub">You need a computer, a USB-C data cable and about five minutes. Props off, battery unplugged: USB powers the board.</p>
+      <p className="gd-panel-sub">You need a computer, a USB-C data cable, a charged battery and about five minutes. Take all props off.</p>
+      <p className="gd-panel-sub">
+        <strong>Connect the battery first, then USB.</strong> On boards before rev3.4, USB on its own can damage the
+        regulators (<a href="https://github.com/OpenDrone-hw/OpenFC-Lite/issues/125">why</a>). The revision is printed on the back of the board.
+        The battery also powers your video transmitter: put its antenna on first.
+      </p>
 
       {release ? (
         <div className="gd-actions">
@@ -182,7 +187,7 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
         <li>
           <p className="gd-step-title">Back up your settings</p>
           <p className="gd-step-text">
-            Plug in USB and connect in{' '}
+            Connect the battery, plug in USB and connect in{' '}
             <a href="https://app.betaflight.com" target="_blank" rel="noopener noreferrer">
               Betaflight Configurator
             </a>
@@ -193,7 +198,7 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
           <p className="gd-step-title">Put the board in boot mode</p>
           <p className="gd-step-text">
             In the CLI, type <code>bl rom</code> and press Enter. A USB drive called <strong>RP2350</strong> appears. No
-            drive? Unplug USB, hold the BOOT button on the board and plug USB back in.
+            drive? Unplug USB and the battery. Hold the BOOT button, connect the battery, let go, then plug in USB.
           </p>
         </li>
         <li>
@@ -227,9 +232,9 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
         </h3>
         <dl>
           <dt>No RP2350 drive shows up</dt>
-          <dd>Use another cable: many only charge. Plug straight into the computer, not a hub. Hold BOOT before you plug in.</dd>
+          <dd>Use another cable: many only charge. Plug straight into the computer, not a hub. Hold BOOT before you connect power.</dd>
           <dt>The board won&apos;t boot after flashing</dt>
-          <dd>Nothing is broken: boot mode lives in the chip and can&apos;t be erased. Hold BOOT, plug in USB and flash again.</dd>
+          <dd>Nothing is broken: boot mode lives in the chip and can&apos;t be erased. Unplug USB and the battery. Hold BOOT, connect the battery, let go, then plug in USB and flash again.</dd>
           <dt>
             <code>version</code> shows a different board name
           </dt>
@@ -279,14 +284,14 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
 
       <ol className="gd-steps">
         <li>
-          <p className="gd-step-title">Props off, connect</p>
+          <p className="gd-step-title">Props off, battery in</p>
           <p className="gd-step-text">
-            Take all props off. Plug the flight controller into the computer with USB. Close Betaflight Configurator.
+            Take all props off. Connect the battery: the ESC runs on battery power, and the motors beep once it is powered.
           </p>
         </li>
         <li>
-          <p className="gd-step-title">Plug in the battery</p>
-          <p className="gd-step-text">The ESC runs on battery power. The motors beep once it is powered.</p>
+          <p className="gd-step-title">Plug in USB</p>
+          <p className="gd-step-text">Connect the flight controller to the computer. Close Betaflight Configurator.</p>
         </li>
         <li>
           <p className="gd-step-title">Read the ESC</p>
@@ -323,7 +328,7 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
           <dt>No ESCs found</dt>
           <dd>The battery is not plugged in, or the ESC cable is loose at one end.</dd>
           <dt>Betaflight Configurator won&apos;t connect afterwards</dt>
-          <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, plug USB back in.</dd>
+          <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, then connect the battery and USB again.</dd>
           <dt>esc-configurator offers a firmware update</dt>
           <dd>{ESC_UPDATE_NOTE}</dd>
         </dl>
