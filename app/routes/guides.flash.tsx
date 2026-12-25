@@ -167,9 +167,10 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
         {release ? `${release.version} for ${board.name} ${board.size}` : `${board.name} ${board.size}`}
       </h2>
       <p className="gd-panel-sub">You need a computer, a USB-C data cable, a charged battery and about five minutes. Take all props off.</p>
-      <p className="gd-note">
+      <p className="gd-panel-sub">
         <strong>Connect the battery first, then USB.</strong> On boards before rev3.4, USB on its own can damage the
         regulators (<a href="https://github.com/OpenDrone-hw/OpenFC-Lite/issues/125">why</a>). The revision is printed on the back of the board.
+        The battery also powers your video transmitter: put its antenna on first.
       </p>
 
       {release ? (
@@ -200,7 +201,7 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
           <p className="gd-step-title">Put the board in boot mode</p>
           <p className="gd-step-text">
             In the CLI, type <code>bl rom</code> and press Enter. A USB drive called <strong>RP2350</strong> appears. No
-            drive? Unplug USB and the battery, hold the BOOT button on the board and connect them again.
+            drive? Unplug USB and the battery. Hold the BOOT button, connect the battery, let go, then plug in USB.
           </p>
         </li>
         <li>
@@ -236,9 +237,7 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
           <dt>No RP2350 drive shows up</dt>
           <dd>Use another cable: many only charge. Plug straight into the computer, not a hub. Hold BOOT before you connect power.</dd>
           <dt>The board won&apos;t boot after flashing</dt>
-          <dd>Nothing is broken: boot mode lives in the chip and can&apos;t be erased. Hold BOOT while you connect the battery, plug in USB and flash again.</dd>
-          <dt>Analog video shows no OSD</dt>
-          <dd>{ANALOG_OSD_NOTE}</dd>
+          <dd>Nothing is broken: boot mode lives in the chip and can&apos;t be erased. Unplug USB and the battery. Hold BOOT, connect the battery, let go, then plug in USB and flash again.</dd>
           <dt>
             <code>version</code> shows a different board name
           </dt>
@@ -246,6 +245,8 @@ function FcPanel({board, say}: {board: Board; say: (t: string) => void}) {
             Other builds for the {board.size} may use <code>{alternateName}</code>. If you installed the other size’s
             firmware, download the file for your size and repeat steps 2 and 3.
           </dd>
+          <dt>Analog video shows no OSD</dt>
+          <dd>{ANALOG_OSD_NOTE}</dd>
           <dt>
             Settings are gone after <code>save</code>
           </dt>

@@ -123,7 +123,7 @@ export function escFirstFlashNote(target: PinnedTarget): string {
 const FC_SAFETY: Callout = {
   kind: 'safety',
   title: 'Propellers off, battery first, then USB',
-  text: 'Take all four propellers off. Connect the flight battery before you plug in USB: on boards before rev3.4, USB on its own can damage the regulators ([why](https://github.com/OpenDrone-hw/OpenFC-Lite/issues/125)). Unplug the battery as soon as you are done.',
+  text: 'Take all four propellers off. Connect the flight battery before you plug in USB: on boards before rev3.4, USB on its own can damage the regulators ([why](https://github.com/OpenDrone-hw/OpenFC-Lite/issues/125)). Board not on an ESC yet? Wait with USB until it is. The battery also powers your video transmitter: put its antenna on first. Unplug the battery as soon as you are done.',
 };
 
 const NEVER_UNPLUG: Callout = {
@@ -147,7 +147,8 @@ const ESC_FIRMWARE_NOTE: Callout = {
 const FC_TOOLS = [
   'A computer (Windows, macOS or Linux)',
   'A USB-C cable that carries data, not a charge-only cable',
-  'Your OpenFC Lite 30×30 or 20×20',
+  'Your OpenFC Lite 30×30 or 20×20, plugged into its ESC',
+  'A charged flight battery',
 ];
 
 const ESC_TOOLS = [
@@ -184,7 +185,7 @@ const OPENFC: GuideFamily = {
       steps: [
         {
           title: 'Save your settings',
-          text: 'Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab type `diff all`, press Enter and click **Save to File**. Skip this on a brand-new board.',
+          text: 'Connect the battery, then plug in USB. Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab type `diff all`, press Enter and click **Save to File**. Skip this on a brand-new board.',
           see: 'A text file with your settings in your downloads folder.',
         },
         {
@@ -195,7 +196,7 @@ const OPENFC: GuideFamily = {
         },
         {
           title: 'No drive? Use the BOOT button',
-          text: 'Unplug USB and the battery. Hold the **BOOT** button on the board, connect the battery and then USB, then let go. The button is marked on the board; its position is in the board files: [OpenFC Lite 30×30](https://github.com/OpenDrone-hw/OpenFC-Lite), [OpenFC Lite 20×20](https://github.com/OpenDrone-hw/OpenFC-Lite-Mini).',
+          text: 'Unplug USB and the battery. Hold the **BOOT** button, connect the battery, let go, then plug in USB. BOOT is the only button on the board, next to the main chip. The board files show it: [OpenFC Lite 30×30](https://github.com/OpenDrone-hw/OpenFC-Lite), [OpenFC Lite 20×20](https://github.com/OpenDrone-hw/OpenFC-Lite-Mini).',
           see: 'The **RP2350** drive appears.',
         },
       ],
@@ -212,11 +213,11 @@ const OPENFC: GuideFamily = {
       troubleshooting: [
         {
           problem: 'No RP2350 drive appears.',
-          fix: 'Try another cable first: many only charge. Plug straight into the computer, not a hub, and hold BOOT before the cable goes in.',
+          fix: 'Unplug USB and the battery and try another cable: many only charge. Plug straight into the computer, not a hub. Hold BOOT, connect the battery, let go, then plug in USB.',
         },
         {
           problem: 'The board connects in Betaflight Configurator instead.',
-          fix: 'It started normally. Unplug, hold BOOT first, then plug in.',
+          fix: 'It started normally. Unplug USB and the battery. Hold BOOT, connect the battery, let go, then plug in USB.',
         },
         {
           problem: 'Is this drive really the flight controller?',
@@ -353,7 +354,7 @@ const OPENFC: GuideFamily = {
       steps: [
         {
           title: 'Enter bootloader mode with the button',
-          text: 'Unplug USB and the battery. Hold **BOOT** and connect them again, as in [bootloader mode](/guides/flash-openfc/boot-mode). This works even when nothing else does.',
+          text: 'Unplug USB and the battery. Hold **BOOT**, connect the battery, let go, then plug in USB, as in [bootloader mode](/guides/flash-openfc/boot-mode). This works even when nothing else does.',
           see: 'The **RP2350** drive.',
         },
         {
@@ -432,7 +433,7 @@ const OPENESC: GuideFamily = {
         },
         {
           problem: 'No ESCs are found.',
-          fix: 'The battery was not in, so the ESCs had no power. Plug it in and read again. Check the 8-pin cable at both ends.',
+          fix: 'The battery was not in, so the ESCs had no power. Unplug USB, connect the battery, plug in USB and read again. Check the 8-pin cable at both ends.',
         },
         {
           problem: 'Betaflight Configurator no longer connects afterwards.',
