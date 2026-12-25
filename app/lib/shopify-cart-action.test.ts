@@ -27,6 +27,7 @@ import {
 } from './shopify-cart-action.ts';
 import type {CartLineInput, ShopifyCart, ShopifyCartLine} from './shopify-storefront.ts';
 import {shippingQuote} from './shipping-rates.ts';
+import {DELIVERY, PROMISE, SHIPS_BY} from '../../test/ship-dates.ts';
 
 const APPROVED = Object.fromEntries(['BE', 'BG', 'SE', 'NL', 'AT'].map((c) => [c, {saleApproved: true}]));
 const handleShopifyCartAction: typeof actualCartAction = (request, env, deps) =>
@@ -1243,8 +1244,8 @@ describe('Shopify cart action: one promise for a mixed order', () => {
   const FC_LINE = 'gid://shopify/CartLine/fc?cart=a';
   const RX_LINE = 'gid://shopify/CartLine/rx?cart=a';
   const OWN_EARLY = 'in stock in Belgium, ships to EU addresses within a week';
-  const OWN_LATE = 'ships by 31 March 2027';
-  const REWRITE = 'ships with the rest of this order by 31 March 2027';
+  const OWN_LATE = PROMISE;
+  const REWRITE = `ships with the rest of this order by ${SHIPS_BY.long}`;
   // An EU line from batch 1 stock: the site's EU line, no Preorder and no Delivery by.
   const own = (value: string) => [{key: 'Shipping', value: 'In stock in Belgium, ships within a week.'}, {key: '_ship_promise', value}, {key: '_batch', value: 'OPENFC-LITE-3030:1'}];
 
@@ -1271,9 +1272,9 @@ describe('Shopify cart action: one promise for a mixed order', () => {
   const US = applyCampaign(RAW, REAL, {}, NOW, 'US');
 
   const fcLine = (overrides: Partial<ShopifyCartLine> = {}) =>
-    line({id: FC_LINE, merchandiseId: FC, sku: 'OPENFC-LITE-3030', handle: 'openfc-lite', shipPromise: OWN_EARLY, euStock: true, ...(overrides.orderPromise ? {orderDeliveryBy:'15 April 2027'} : {}), ...overrides});
+    line({id: FC_LINE, merchandiseId: FC, sku: 'OPENFC-LITE-3030', handle: 'openfc-lite', shipPromise: OWN_EARLY, euStock: true, ...(overrides.orderPromise ? {orderDeliveryBy:DELIVERY.EU.long} : {}), ...overrides});
   const rxLine = (overrides: Partial<ShopifyCartLine> = {}) =>
-    line({id: RX_LINE, merchandiseId: RX, sku: 'OPENRX-LITE', handle: 'openrx', shipPromise: OWN_LATE, deliveryBy:'15 April 2027', ...overrides});
+    line({id: RX_LINE, merchandiseId: RX, sku: 'OPENRX-LITE', handle: 'openrx', shipPromise: OWN_LATE, deliveryBy:DELIVERY.EU.long, ...overrides});
   const strapLine = () =>
     line({id: 'gid://shopify/CartLine/strap?cart=a', merchandiseId: STRAP, sku: 'ACC-STRAP-20X220', handle: 'openfc-lite', shipPromise: null});
 
@@ -1313,8 +1314,8 @@ describe('Shopify cart action: one promise for a mixed order', () => {
     assert.deepEqual(updates, [[{
       id: FC_LINE,
       quantity: 1,
-      // In a parcel waiting for March the stock line is a preorder again.
-      attributes: [{key: 'Preorder', value: REWRITE}, {key: '_ship_promise', value: OWN_EARLY}, {key: '_batch', value: 'OPENFC-LITE-3030:1'}, {key:'Delivery by',value:'15 April 2027'}, {key: '_preorder_own', value: OWN_EARLY}],
+      // In a parcel waiting for the pre-order batch the stock line is a preorder again.
+      attributes: [{key: 'Preorder', value: REWRITE}, {key: '_ship_promise', value: OWN_EARLY}, {key: '_batch', value: 'OPENFC-LITE-3030:1'}, {key:'Delivery by',value:DELIVERY.EU.long}, {key: '_preorder_own', value: OWN_EARLY}],
     }]]);
   });
 
@@ -1371,14 +1372,14 @@ describe('Shopify cart action: one promise for a mixed order', () => {
       {datesSeen: '1'},
     );
     assert.equal(await location(moved.response), '/cart?check=ship-date');
-    assert.deepEqual(moved.updates, [[{id: RX_LINE, quantity: 1, attributes: [{key: 'Preorder', value: OWN_LATE}, {key:'Delivery by',value:'15 April 2027'}, {key: '_batch', value: 'OPENRX-LITE:1'}]}]]);
+    assert.deepEqual(moved.updates, [[{id: RX_LINE, quantity: 1, attributes: [{key: 'Preorder', value: OWN_LATE}, {key:'Delivery by',value:DELIVERY.EU.long}, {key: '_batch', value: 'OPENRX-LITE:1'}]}]]);
   });
 
   describe('US destination', () => {
-    const usLine = (l: ShopifyCartLine): ShopifyCartLine => ({...l, shipRegion: 'US', deliveryBy:'30 April 2027', euStock: undefined});
+    const usLine = (l: ShopifyCartLine): ShopifyCartLine => ({...l, shipRegion: 'US', deliveryBy:DELIVERY.US.long, euStock: undefined});
 
     it('replans a cart built for the US once the header moves to Belgium: country, promise, date and batch', async () => {
-      const usCart = {...cart([usLine(fcLine({shipPromise: OWN_LATE, deliveryBy: '30 April 2027', batch: 'OPENFC-LITE-3030:2'}))], 'cart-a'), country: 'US'};
+      const usCart = {...cart([usLine(fcLine({shipPromise: OWN_LATE, deliveryBy: DELIVERY.US.long, batch: 'OPENFC-LITE-3030:2'}))], 'cart-a'), country: 'US'};
       const moved = {...usCart, country: 'BE', subtotal: {amount: '41.00', currencyCode: 'EUR'}};
       const countries: string[] = [];
       const updates: unknown[] = [];
@@ -1438,7 +1439,7 @@ describe('Shopify cart action: one promise for a mixed order', () => {
           ...REAL.skus,
           'OPENFC-LITE-3030': {batches: [
             {units: 250, paid: true, ships: 'ships early November 2026', deliveryBy: '2026-11-30', deliveryByUS: '2026-12-10'},
-            {units: 250, deliveryBy: '2027-04-15', deliveryByUS: '2027-04-30'},
+            {units: 250, deliveryByUS: DELIVERY.US.iso},
           ]},
         },
       };
@@ -1455,10 +1456,10 @@ describe('Shopify cart action: one promise for a mixed order', () => {
         id: FC_LINE,
         quantity: 1,
         attributes: [
-          {key: 'Preorder', value: 'ships with the rest of this order by 31 March 2027'},
+          {key: 'Preorder', value: `ships with the rest of this order by ${SHIPS_BY.long}`},
           {key: '_ship_region', value: 'US'},
           {key: '_batch', value: 'OPENFC-LITE-3030:1'},
-          {key:'Delivery by',value:'30 April 2027'},
+          {key:'Delivery by',value:DELIVERY.US.long},
           {key:'_delivery_by_own',value:'10 December 2026'},
           {key: '_preorder_own', value: early},
         ],
@@ -1482,9 +1483,9 @@ describe('international cart destination handoffs', () => {
           chosen = country!;
           assert.equal(lines[0].attributes?.find(a=>a.key==='_ship_region')?.value,'INT');
           assert.equal(lines[0].attributes?.find(a=>a.key==='Import VAT and duties'),undefined);
-          assert.equal(lines[0].attributes?.find(a=>a.key==='Delivery by')?.value,'30 April 2027');
-          assert.match(lines[0].attributes?.find(a=>a.key==='Preorder')?.value??'',/31 March 2027/);
-          assert.doesNotMatch(lines[0].attributes?.find(a=>a.key==='Preorder')?.value??'',/15 April|30 April/);
+          assert.equal(lines[0].attributes?.find(a=>a.key==='Delivery by')?.value,DELIVERY.INT.long);
+          assert.match(lines[0].attributes?.find(a=>a.key==='Preorder')?.value??'',new RegExp(SHIPS_BY.long));
+          assert.doesNotMatch(lines[0].attributes?.find(a=>a.key==='Preorder')?.value??'',new RegExp([DELIVERY.EU.long,DELIVERY.INT.long].join('|')));
           return cart();
         },
       });
@@ -1503,8 +1504,8 @@ describe('international cart destination handoffs', () => {
           assert.equal(attr('_ship_region'),'NEAR');
           assert.equal(attr('Import VAT and duties'),'Paid by you on delivery, unless collected at checkout');
           // A funding-batch line takes the international arrival date.
-          assert.equal(attr('Delivery by'),'30 April 2027');
-          assert.match(attr('Preorder')??'',/31 March 2027/);
+          assert.equal(attr('Delivery by'),DELIVERY.INT.long);
+          assert.match(attr('Preorder')??'',new RegExp(SHIPS_BY.long));
           return cart();
         },
       });
@@ -1512,7 +1513,7 @@ describe('international cart destination handoffs', () => {
     }
   });
 
-  it('refreshes an EU cart and shows international prices and March dates before native checkout', async () => {
+  it('refreshes an EU cart and shows international prices and dates before native checkout', async () => {
     const previous = {...cart([line({shipPromise:'ships early November 2026'})]), country:'BE'};
     const updates: unknown[] = [];
     const destinations: string[] = [];
@@ -1531,7 +1532,7 @@ describe('international cart destination handoffs', () => {
     // INT to INT (Montenegro to Kosovo, both EUR) and NEAR to NEAR (Switzerland to Norway).
     for (const [region, catalog, from, to] of [['INT', international, 'ME', 'XK'], ['NEAR', near, 'CH', 'NO']] as const) {
       const promise = catalog.products[0].variants[0].ship_promise;
-      const previous = {...cart([line({shipPromise:promise,shipRegion:region,deliveryBy:'30 April 2027'})]), country:from};
+      const previous = {...cart([line({shipPromise:promise,shipRegion:region,deliveryBy:DELIVERY.INT.long})]), country:from};
       const destinations: string[] = [];
       const result = await handleShopifyCartAction(request({intent:'checkout',country:to}), ENABLED_ENV, {
         getCartId:()=>previous.id,getCart:async()=>previous,
@@ -1545,7 +1546,7 @@ describe('international cart destination handoffs', () => {
 
   it('allows native checkout once the international country and promise have been reviewed', async () => {
     const promise = international.products[0].variants[0].ship_promise;
-    const reviewed = {...cart([line({shipPromise:promise,shipRegion:'INT',deliveryBy:'30 April 2027'})]),country:'CA'};
+    const reviewed = {...cart([line({shipPromise:promise,shipRegion:'INT',deliveryBy:DELIVERY.INT.long})]),country:'CA'};
     const result = await handleShopifyCartAction(request({intent:'checkout',country:'CA'}), ENABLED_ENV, {
       getCartId:()=>reviewed.id,getCart:async()=>reviewed,fetchCatalog:async()=>international,...MUST_NOT,
     });

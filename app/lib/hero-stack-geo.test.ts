@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {batchOnePromises, geoShipText} from './geo-availability.ts';
 import {shortShipPromise} from './product-content.ts';
+import {SHIPS_BY} from '../../test/ship-dates.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 const preorders = JSON.parse(read('../../content/preorders.json')) as Parameters<typeof batchOnePromises>[0];
@@ -28,7 +29,7 @@ test('EU visitors see the in-stock line, non-EU the pre-order line, unknown coun
   assert.ok(batchOnePromises(preorders).has(batch1), 'the boards of the stack are batch 1 stock');
   assert.ok(batchOnePromises(preorders).has('ships late November 2026'), 'and so is a line sold under the earlier wording');
   assert.equal(stackTag(batch1, 'eu'), 'In stock in Belgium, ships within a week.');
-  assert.equal(stackTag(batch1, 'intl'), 'Pre-order, ships March 2027.');
+  assert.equal(stackTag(batch1, 'intl'), `Pre-order, ships ${SHIPS_BY.month}.`);
   assert.equal(stackTag(batch1, 'fallback'), 'In stock in Belgium, ships to EU addresses within a week', 'the promise itself, which names the EU');
 });
 

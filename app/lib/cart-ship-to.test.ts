@@ -9,6 +9,7 @@ import {handleCartCountry} from './shopify-cart-country.ts';
 import {cartReplannedFor, cartTag, planCartPage} from './cart-replan.ts';
 import type {CartLineInput, CartLineUpdate, ShopifyCart, ShopifyCartLine} from './shopify-storefront.ts';
 import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {DELIVERY, PROMISE, SHIPS_BY} from '../../test/ship-dates.ts';
 
 const CAMPAIGN = parseCampaignConfig(
   preordersWithSteps(),
@@ -122,7 +123,7 @@ describe('cart country switch', () => {
     const us = (await toUs.json()) as {applied: boolean; summary: {subtotal: {currencyCode: string}; lines: Array<{shipPromise: string}>}};
     assert.equal(us.applied, true);
     assert.equal(us.summary.subtotal.currencyCode, 'USD');
-    assert.match(us.summary.lines[0].shipPromise, /31 March 2027/);
+    assert.match(us.summary.lines[0].shipPromise, new RegExp(SHIPS_BY.long));
     assert.doesNotMatch(us.summary.lines[0].shipPromise, /delivered/i);
     assert.equal(fake.state.lines[0].shipRegion, 'US');
     assert.equal(fake.state.country, 'US');
@@ -152,7 +153,7 @@ describe('cart country switch', () => {
     const rx = cartLine('gid://shopify/CartLine/2', RX, 'OPENRX-LITE', []);
     const fake = shopify('BE', [euLine(), rx]);
     await handleCartCountry(switchRequest('US'), ENV, switcher(fake));
-    assert.match(fake.state.lines[1].shipPromise ?? '', /31 March 2027/);
+    assert.match(fake.state.lines[1].shipPromise ?? '', new RegExp(SHIPS_BY.long));
     assert.equal(fake.state.lines[1].shipRegion, 'US');
     assert.equal(fake.state.lines[0].shipRegion, 'US');
   });
@@ -251,7 +252,7 @@ describe('checkout re-derives the promises from the destination', () => {
     const fake = shopify('US', [rx]);
     const res = await handleShopifyCartAction(checkoutRequest('US'), ENV, actionDeps(fake));
     assert.notEqual(res.headers.get('Location'), '/cart?check=us-eu-only');
-    assert.match(fake.state.lines[0].shipPromise ?? '', /31 March 2027/);
+    assert.match(fake.state.lines[0].shipPromise ?? '', new RegExp(SHIPS_BY.long));
     assert.equal(fake.state.lines[0].shipRegion, 'US');
   });
 });
@@ -288,7 +289,7 @@ describe('add to cart forwards the resolved country', () => {
     assert.equal(seen.country, 'US');
     assert.equal(seen.region, 'US');
     assert.equal(seen.lines?.[0].attributes?.find((a) => a.key === '_ship_region')?.value, 'US');
-    assert.match(seen.lines?.[0].attributes?.find((a) => a.key === 'Preorder')?.value ?? '', /31 March 2027/);
+    assert.match(seen.lines?.[0].attributes?.find((a) => a.key === 'Preorder')?.value ?? '', new RegExp(SHIPS_BY.long));
   });
 
   it('lets the forwarded country win over the cookie of the POST', async () => {
@@ -374,8 +375,8 @@ describe('blocked visitors, half-applied switches, checkout country', () => {
   it('honours the country a checkout form forwards over the request cookie', async () => {
     const fake = shopify('US', [
       cartLine('gid://shopify/CartLine/1', FC, 'OPENFC-LITE-2020', [
-        {key: 'Preorder', value: 'ships by 31 March 2027'},
-        {key:'Delivery by',value:'30 April 2027'},
+        {key: 'Preorder', value: PROMISE},
+        {key:'Delivery by',value:DELIVERY.US.long},
         {key: '_ship_region', value: 'US'},
       ]),
     ]);
@@ -401,8 +402,8 @@ describe('international cart country switches', () => {
       assert.ok(fake.state.lines.every(line=>line.shipRegion==='INT'));
       // INT buyers take the March funding batch only (founder 2026-11-03), with the international arrival date.
       for (const line of fake.state.lines) {
-        assert.match(line.shipPromise??'',/31 March 2027/,String(line.sku));
-        assert.equal(line.deliveryBy,'30 April 2027',String(line.sku));
+        assert.match(line.shipPromise??'',new RegExp(SHIPS_BY.long),String(line.sku));
+        assert.equal(line.deliveryBy,DELIVERY.INT.long,String(line.sku));
       }
       await handleCartCountry(switchRequest('BE'),ENV,dependencies);
       assert.equal(fake.state.lines[0].shipPromise,EU_PROMISE);
@@ -433,8 +434,8 @@ describe('international cart country switches', () => {
       assert.ok(fake.state.lines.every(line=>line.shipRegion==='NEAR'));
       // Batch 1 is EU only: NEAR takes the March batch with the international arrival date, like INT.
       for (const line of fake.state.lines) {
-        assert.match(line.shipPromise??'',/31 March 2027/,String(line.sku));
-        assert.equal(line.deliveryBy,'30 April 2027',String(line.sku));
+        assert.match(line.shipPromise??'',new RegExp(SHIPS_BY.long),String(line.sku));
+        assert.equal(line.deliveryBy,DELIVERY.INT.long,String(line.sku));
       }
       assert.ok(written.length>0);
       for (const update of written) {
@@ -458,8 +459,8 @@ describe('international cart country switches', () => {
     assert.equal(first.headers.get('Location'),'/cart?check=market');
     assert.equal(fake.state.country,'CA');
     assert.equal(fake.state.lines[0].shipRegion,'INT');
-    assert.match(fake.state.lines[0].shipPromise??'',/31 March 2027/);
-    assert.equal(fake.state.lines[0].deliveryBy,'30 April 2027');
+    assert.match(fake.state.lines[0].shipPromise??'',new RegExp(SHIPS_BY.long));
+    assert.equal(fake.state.lines[0].deliveryBy,DELIVERY.INT.long);
     const second=await handleShopifyCartAction(checkoutRequest('CA'),ENV,actionDeps(fake,regions));
     assert.equal(second.headers.get('Location'),CHECKOUT);
     assert.deepEqual(regions,['INT','INT']);
@@ -472,8 +473,8 @@ describe('international cart country switches', () => {
     assert.equal(first.headers.get('Location'),'/cart?check=market');
     assert.equal(fake.state.country,'GB');
     assert.equal(fake.state.lines[0].shipRegion,'NEAR');
-    assert.match(fake.state.lines[0].shipPromise??'',/31 March 2027/);
-    assert.equal(fake.state.lines[0].deliveryBy,'30 April 2027');
+    assert.match(fake.state.lines[0].shipPromise??'',new RegExp(SHIPS_BY.long));
+    assert.equal(fake.state.lines[0].deliveryBy,DELIVERY.INT.long);
     const second=await handleShopifyCartAction(checkoutRequest('GB'),ENV,actionDeps(fake,regions));
     assert.equal(second.headers.get('Location'),CHECKOUT);
     assert.deepEqual(regions,['NEAR','NEAR']);
@@ -499,8 +500,8 @@ it('an INT product add reprices the existing EU cart and moves its paid-stock li
   assert.equal(fake.state.country,'CA');
   assert.equal(summary.lines.length,2);
   // INT takes the March batch only: the batch 1 FC line is refreshed to the March promise.
-  assert.match(summary.lines[0].shipPromise,/31 March 2027/);
-  assert.match(summary.lines[1].shipPromise,/31 March 2027/);
+  assert.match(summary.lines[0].shipPromise,new RegExp(SHIPS_BY.long));
+  assert.match(summary.lines[1].shipPromise,new RegExp(SHIPS_BY.long));
   assert.ok(fake.state.lines.every(line=>line.shipRegion==='INT'));
 });
 
@@ -521,8 +522,8 @@ it('a NEAR product add reprices the existing EU cart and moves its paid-stock li
   assert.equal(summary.subtotal.currencyCode,'GBP');
   assert.equal(fake.state.country,'GB');
   assert.equal(summary.lines.length,2);
-  assert.match(summary.lines[0].shipPromise,/31 March 2027/);
-  assert.match(summary.lines[1].shipPromise,/31 March 2027/);
+  assert.match(summary.lines[0].shipPromise,new RegExp(SHIPS_BY.long));
+  assert.match(summary.lines[1].shipPromise,new RegExp(SHIPS_BY.long));
   assert.ok(fake.state.lines.every(line=>line.shipRegion==='NEAR'));
 });
 

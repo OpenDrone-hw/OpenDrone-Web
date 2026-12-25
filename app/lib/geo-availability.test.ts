@@ -22,6 +22,7 @@ import {
   offerAvailability,
 } from './geo-availability.ts';
 import {visitorCountry} from './visitor-country.ts';
+import {PROMISE, SHIPS_BY} from '../../test/ship-dates.ts';
 
 const PREORDERS = JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')) as {
   pendingShips: string;
@@ -35,7 +36,7 @@ describe('geoAvailabilityRegion', () => {
     // UK, Switzerland and Norway get batch 1 with duties on delivery; the US is on hold.
     for (const c of ['GB', 'CH', 'NO']) assert.equal(geoAvailabilityRegion(c), 'import', c);
     assert.equal(geoAvailabilityRegion('US'), 'us');
-    // US sales open: the US reads the March 2027 batch like any destination outside the EU; nothing else moves.
+    // US sales open: the US reads the pre-order batch like any destination outside the EU; nothing else moves.
     assert.equal(geoAvailabilityRegion('US', true), 'intl');
     assert.equal(geoAvailabilityRegion('us', true), 'intl');
     assert.equal(geoAvailabilityRegion('BE', true), 'eu');
@@ -56,7 +57,7 @@ describe('geoAvailabilityRegion', () => {
 describe('geoShipText', () => {
   it('serves the approved English lines', () => {
     assert.equal(geoShipText('eu', 'en'), 'In stock in Belgium, ships within a week.');
-    assert.equal(geoShipText('intl', 'en'), 'Pre-order, ships March 2027.');
+    assert.equal(geoShipText('intl', 'en'), `Pre-order, ships ${SHIPS_BY.month}.`);
   });
 
   it('keeps the batch 1 promise of main when the country is unknown', () => {
@@ -73,13 +74,13 @@ describe('geoShipText', () => {
 describe('structured data matches the line', () => {
   it('pairs each region with its offer fields', () => {
     assert.deepEqual(geoOfferAvailability('eu'), {availability: 'https://schema.org/InStock'});
-    assert.deepEqual(geoOfferAvailability('intl'), {availability: 'https://schema.org/PreOrder', availabilityStarts: '2027-03-01'});
+    assert.deepEqual(geoOfferAvailability('intl'), {availability: 'https://schema.org/PreOrder', availabilityStarts: `${SHIPS_BY.iso.slice(0, 7)}-01`});
     assert.equal(geoOfferAvailability('fallback'), null);
   });
 
-  it('starts the intl offer in the month the March batch ships', () => {
-    assert.match(parseCampaignConfig(PREORDERS).pendingShips, /March 2027/);
-    assert.match(INTL_AVAILABILITY_STARTS, /^2027-03-/);
+  it('starts the intl offer in the month the pre-order batch ships', () => {
+    assert.equal(parseCampaignConfig(PREORDERS).pendingShips, PROMISE);
+    assert.ok(INTL_AVAILABILITY_STARTS.startsWith(SHIPS_BY.iso.slice(0, 7)));
   });
 });
 
@@ -126,15 +127,15 @@ describe('hasBatchOne', () => {
 describe('geoBannerLines', () => {
   it('shows only the visitor line when the country is known', () => {
     assert.deepEqual(geoBannerLines('eu', 'en'), [{region: 'eu', label: 'EU', text: 'In stock in Belgium, ships within a week.'}]);
-    assert.deepEqual(geoBannerLines('intl', 'en'), [{region: 'intl', label: 'Elsewhere', text: 'Pre-order, ships March 2027.'}]);
-    assert.deepEqual(geoBannerLines('import', 'en'), [{region: 'import', label: 'UK, CH, NO', text: 'Pre-order, ships March 2027. Import VAT and duties: paid by you on delivery, unless collected at checkout.'}]);
+    assert.deepEqual(geoBannerLines('intl', 'en'), [{region: 'intl', label: 'Elsewhere', text: `Pre-order, ships ${SHIPS_BY.month}.`}]);
+    assert.deepEqual(geoBannerLines('import', 'en'), [{region: 'import', label: 'UK, CH, NO', text: `Pre-order, ships ${SHIPS_BY.month}. Import VAT and duties: paid by you on delivery, unless collected at checkout.`}]);
     assert.deepEqual(geoBannerLines('us', 'en'), [{region: 'us', label: 'US', text: 'Not shipping to the US yet.'}]);
   });
 
   it('shows both lines, labelled, when the country is unknown', () => {
     assert.deepEqual(
       geoBannerLines('fallback', 'en').map((l) => `${l.label}: ${l.text}`),
-      ['EU: In stock in Belgium, ships within a week.', 'Elsewhere: Pre-order, ships March 2027.'],
+      ['EU: In stock in Belgium, ships within a week.', `Elsewhere: Pre-order, ships ${SHIPS_BY.month}.`],
     );
   });
 
@@ -222,7 +223,7 @@ describe('every buy CTA asks the geo hook before saying "Pre-order"', () => {
 });
 
 describe('import and US regions', () => {
-  it('UK, CH and NO read the March 2027 line plus the duties note (batch 1 is EU only); nowhere else has the note', () => {
+  it('UK, CH and NO read the pre-order line plus the duties note (batch 1 is EU only); nowhere else has the note', () => {
     for (const locale of ['en', 'nl', 'fr'] as const) {
       assert.equal(geoShipText('import', locale), geoShipText('intl', locale));
       assert.ok(geoDutiesNote('import', locale));

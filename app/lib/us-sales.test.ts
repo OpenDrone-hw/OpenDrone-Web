@@ -19,6 +19,7 @@ import {US_SALES, usSalesRate, usdBand, usdLadder, usdOf, withMarketPrices} from
 import {findOtherLists, findUsList, fixedInput, intlPrice, nameWithUplift, planAll, planFixedBy, planUplift, readRule, ukPrice, withEnding} from '../../scripts/us-prices.mjs';
 import {priceNote} from './visitor-country.ts';
 import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {SHIPS_BY} from '../../test/ship-dates.ts';
 
 const REAL = parseCampaignConfig(preordersWithSteps());
 const OPEN = new Date('2026-10-01T12:00:00Z');
@@ -30,7 +31,7 @@ const EU_FIRST: CampaignBatch[] = [
 ];
 
 describe('US sales gate', () => {
-  it('sells the March 2027 batch to the US in production: PUBLIC_US_SALES is "1" (founder 2026-11-05, 2026-11-11)', () => {
+  it('sells the pre-order batch to the US in production: PUBLIC_US_SALES is "1" (founder 2026-11-05, 2026-11-11)', () => {
     const toml = fs.readFileSync(new URL('../../wrangler.production.toml', import.meta.url), 'utf8');
     const gate = /^PUBLIC_US_SALES = "([^"]*)"/m.exec(toml)?.[1];
     assert.equal(gate, '1');
@@ -189,7 +190,7 @@ function catalogOf(variants: CatalogVariant[], currency = 'EUR'): Catalog {
 }
 
 describe('US market prices', () => {
-  it('shows a US buyer the USD price and the March promise while batch 1 has units', () => {
+  it('shows a US buyer the USD price and the pre-order date while batch 1 has units', () => {
     const eur = catalogOf([variant({sku: 'OPENESC-2020', price: 39.2, compare_price: 49})]);
     const usd = catalogOf([variant({sku: 'OPENESC-2020', price: 53, compare_price: 66.3, currency: 'USD'})], 'USD');
     const eu = applyCampaign(eur, REAL, {'OPENESC-2020': 12}, OPEN, 'EU').products[0].variants[0];
@@ -202,7 +203,7 @@ describe('US market prices', () => {
     assert.equal(v.price, 53);
     assert.equal(v.currency, 'USD');
     assert.equal(v.availability, 'preorder');
-    assert.match(v.ship_promise ?? '', /31 March 2027/);
+    assert.match(v.ship_promise ?? '', new RegExp(SHIPS_BY.long));
     assert.equal(v.campaign?.batch, 2);
     assert.equal(v.campaign?.paidStock, false);
     // Shopify's US price, and no derived next step.
@@ -295,18 +296,18 @@ describe('US cart with the gate on', () => {
     assert.equal(country, 'US');
     assert.equal(added[0].quantity, 2);
     const attrs = Object.fromEntries((added[0].attributes ?? []).map((a) => [a.key, a.value]));
-    assert.match(attrs.Preorder, /31 March 2027/);
+    assert.match(attrs.Preorder, new RegExp(SHIPS_BY.long));
     assert.equal(attrs._ship_region, 'US');
   });
 
-  it('sells an in-stock SKU to a US destination as a preorder of the March batch', async () => {
+  it('sells an in-stock SKU to a US destination as part of the pre-order batch', async () => {
     let added: CartLineInput[] = [];
     await handleShopifyCartAction(post({sku: 'ACC-NEW-THING', qty: '1'}, 'US'), ENV, {
       fetchCatalog: async () => usCatalog(),
       createCart: async (lines) => { added = lines; return emptyCart(); },
     });
     const attrs = Object.fromEntries((added[0].attributes ?? []).map((a) => [a.key, a.value]));
-    assert.match(attrs.Preorder, /31 March 2027/);
+    assert.match(attrs.Preorder, new RegExp(SHIPS_BY.long));
     assert.doesNotMatch(attrs.Preorder, /delivered/i);
     assert.equal(attrs._ship_region, 'US');
   });
@@ -546,14 +547,14 @@ describe('every product is purchasable by a US ship-to', () => {
   }
 
   for (const mode of ['preorder', 'in_stock'] as const) {
-    it(`sells every ${mode} SKU, campaign or not, to the US with the March promise`, () => {
+    it(`sells every ${mode} SKU, campaign or not, to the US with the pre-order date`, () => {
       const {eur, usd} = pair(mode);
       const us = withMarketPrices(applyCampaign(eur, REAL, {}, NOW, 'US'), usd, REAL);
       for (const v of us.products[0].variants) {
         assert.equal(v.availability, 'preorder', v.sku);
         assert.ok(usSellable(v), `${v.sku} must stay purchasable for a US ship-to`);
         assert.equal(v.currency, 'USD', v.sku);
-        assert.match(v.ship_promise ?? '', /31 March 2027/, v.sku);
+        assert.match(v.ship_promise ?? '', new RegExp(SHIPS_BY.long), v.sku);
         assert.doesNotMatch(v.ship_promise ?? '', /delivered/i);
         assert.ok(v.campaign && !v.campaign.paidStock, v.sku);
       }

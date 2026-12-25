@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {availabilityBannerHiddenOn, geoBarText} from './geo-availability.ts';
+import {salesDay} from './sales-model.ts';
+import {SHIPS_BY} from '../../test/ship-dates.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
@@ -17,13 +19,13 @@ test('the availability bar skips tools, guides and its own destination pages', (
 test('bar text: one availability line for the visitor, no market label or tax sentence, a shorter phone line', () => {
   assert.equal(geoBarText('eu', 'en', false, 'stock'), 'Orders from stock ship in days');
   assert.equal(geoBarText('eu', 'en', true, 'stock'), 'In-stock orders ship in days');
-  assert.equal(geoBarText('eu', 'en', false, 'mixed'), 'In-stock orders ship in days · Pre-orders ship by 31 March 2027');
+  assert.equal(geoBarText('eu', 'en', false, 'mixed'), `In-stock orders ship in days · Pre-orders ship by ${SHIPS_BY.long}`);
   const banner = read('../components/AvailabilityBanner.tsx');
   assert.match(banner, /<Link [^>]*to=\{shipping\}/);
   assert.match(banner, /MARKETS_PATH .*\{geo.locale\}\/shipping/);
   for (const region of ['eu', 'import', 'intl'] as const) {
-    assert.equal(geoBarText(region, 'en', false, 'preorder'), 'Pre-orders ship by 31 March 2027', region);
-    assert.equal(geoBarText(region, 'en', true, 'preorder'), 'Pre-orders ship by 31 Mar 2027', region);
+    assert.equal(geoBarText(region, 'en', false, 'preorder'), `Pre-orders ship by ${SHIPS_BY.long}`, region);
+    assert.equal(geoBarText(region, 'en', true, 'preorder'), `Pre-orders ship by ${salesDay(SHIPS_BY.iso, 'en', 'short')}`, region);
     assert.equal(geoBarText(region, 'en', false, null), 'Shipping by destination', region);
   }
   for (const region of ['import', 'intl', 'fallback'] as const) {
