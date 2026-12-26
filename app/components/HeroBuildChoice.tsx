@@ -24,8 +24,8 @@ import {BUILD_DISCOUNT_OFF, buildRowPrice} from '~/lib/build-discount';
  * One build block per drone size, with the two ways to order it:
  * "Buy now" is the FC and ESC stack from stock, "Pre-order" the full build.
  * The rows are the chosen mode's parts at the chosen mode's prices, so the
- * button total is their sum, and one line under the button says when it
- * ships. Where the stack is not in stock for this buyer (outside the EU,
+ * button total is their sum, and one line under the button says what it
+ * ships with. Where the stack is not in stock for this buyer (outside the EU,
  * batch 1 sold) there is no choice to make and the block is the pre-order
  * build alone.
  *

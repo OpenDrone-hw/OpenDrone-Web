@@ -4,7 +4,7 @@
  * Vite and node:test agree.
  */
 
-type CampaignFile = {confirmed?: boolean; shipsBy?: string};
+type CampaignFile = {confirmed?: boolean};
 
 function load(): CampaignFile {
   if (import.meta.env) {
@@ -29,10 +29,3 @@ function load(): CampaignFile {
 const FILE = load();
 
 export const CAMPAIGN_CONFIRMED: boolean = FILE.confirmed === true;
-
-/**
- * The pre-order batch's ship-by day, YYYY-MM-DD (`shipsBy` in
- * `content/preorders.json`): the one place the date is typed. Lines that name
- * it (the availability bar, /markets) read it from here.
- */
-export const CAMPAIGN_SHIPS_BY: string = FILE.shipsBy ?? '';

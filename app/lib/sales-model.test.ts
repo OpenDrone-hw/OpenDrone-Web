@@ -81,10 +81,7 @@ describe('sales model: today', () => {
       stock_lines: 'FC and ESC',
       preorder_lines: 'RX, frames, motors',
       preorder_batch: 'batch 2',
-      preorder_month: 'March 2027',
-      preorder_ships_by: '31 March 2027',
     });
-    assert.equal(SALES.shipsBy, RAW.shipsBy);
   });
 
   it('every {{token}} in content/copy is one the model fills', () => {
@@ -237,23 +234,17 @@ describe('sales model: an offer past its end date', () => {
 describe('sales model: a preorder gets a new ship date', () => {
   const moved = edited((raw) => { raw.shipsBy = '2027-05-31'; });
 
-  it('every place that names the date follows shipsBy', () => {
-    const model = salesModel(moved);
-    assert.equal(model.shipsBy, '2027-05-31');
-    assert.equal(salesTokens(model).preorder_month, 'May 2027', 'copy');
-    assert.equal(salesTokens(model).preorder_ships_by, '31 May 2027', 'copy');
-    assert.deepEqual(geoAvailabilityCopy(model), geoAvailabilityCopy(), 'the product page line names the batch, no date');
+  it('checkout names the new date, the pages still name the batch', () => {
+    assert.deepEqual(geoAvailabilityCopy(salesModel(moved)), geoAvailabilityCopy(), 'product page line');
     const other = surfaces(moved, OTHER);
     assert.equal(other.promise, 'ships by 31 May 2027', 'cart line and checkout property');
     assert.equal(other.rows.at(-1)!.detail, 'Ships with batch 2', 'availability block');
   });
 
-  it('one product line on its own date: its lines name it, site-wide lines the latest', () => {
+  it('one product line on its own date: checkout names it on its lines only', () => {
     const own = edited((raw) => { raw.skus[MOTOR].batches[0].ships = 'ships by 30 June 2027'; });
     assert.equal(surfaces(own, MOTOR).promise, 'ships by 30 June 2027');
     assert.equal(surfaces(own, OTHER).promise, 'ships by 31 March 2027');
-    const model = salesModel(own);
-    assert.equal(model.shipsBy, '2027-06-30');
   });
 });
 

@@ -934,7 +934,7 @@ export function hasMixedShipDates(cart: ShopifyCart, info: Record<string, CartLi
  * - `checkout`: re-check every line against the current catalog. A line
  *   over its paid batch, or a preorder line whose ship promise changed (the
  *   line is refreshed first), goes back to /cart with a notice so the buyer
- *   sees the date before paying; otherwise hand off to Shopify.
+ *   checks it before paying; otherwise hand off to Shopify.
  *
  * A variant sold from a paid batch (FC/ESC first run) can never be in the
  * cart in a larger quantity than the units left in that batch.

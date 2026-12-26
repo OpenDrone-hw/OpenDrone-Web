@@ -2586,9 +2586,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .ho-actions .add-to-cart-form { display: flex; }
 .ho-actions .hero-build-add { flex: 1 1 auto; }
 .ho-actions a.hero-build-add .btn-label { justify-content: center; }
-.ho-pay ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; font-size: var(--fs-sm); line-height: 1.45; }
-.ho-pay .product-buy-terms-link { width: fit-content; font-size: var(--fs-sm); }
-.ho-pay li { margin: 0; }
 /* "Why pre-order?": the lead, then the reason tiles. */
 .ho-head { display: grid; gap: var(--sp-2); }
 .ho-lead { margin: 0; max-width: 40rem; font-size: var(--fs-md, 1.0625rem); line-height: 1.5; color: var(--color-text-muted); }
@@ -2617,6 +2614,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .ho-section-title { margin: var(--sp-3) 0 calc(-1 * var(--sp-2)); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }
 .ho-lane .ho-lane-title { font-size: var(--fs-md, 1.0625rem); }
 .ho-pay-line { margin-top: calc(-1 * var(--sp-2)); }
+.ho-pay-line .product-buy-terms-link { min-height: 0; font-size: inherit; white-space: nowrap; }
 
 /* ============================================
    Notice (site standard): one bordered line with an icon, at the top of

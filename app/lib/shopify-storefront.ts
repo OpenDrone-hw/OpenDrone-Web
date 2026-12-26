@@ -164,8 +164,8 @@ export const DUTIES_VALUE = 'Paid by you on delivery, unless collected at checko
 export const DELIVERY_BY_OWN_ATTRIBUTE = '_delivery_by_own';
 
 /** The visible line attribute naming the batch and where it ships, in the
- *  words of the product page and the cart: "Batch 1, EU only", "March 2027
- *  batch, EU and US". */
+ *  words of the product page and the cart: "From Belgium, EU addresses only",
+ *  "Batch 2, Worldwide". */
 export const AVAILABILITY_ATTRIBUTE = 'Availability';
 
 /** The hidden line attribute (a leading underscore hides it at checkout)

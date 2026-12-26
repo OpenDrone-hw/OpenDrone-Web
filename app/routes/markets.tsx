@@ -56,7 +56,7 @@ export default function MarketsRoute() {
             {current?.country ? notSoldNote(current.country, usRate) ?? (
               <>
                 <strong>{countryName(current.country)}</strong><br />
-                {dispatch?.text ?? t('no_estimate', 'No dispatch estimate available.')}
+                {dispatch?.text ?? t('no_estimate', 'Not open for orders right now.')}
               </>
             ) : pending ? <strong>{countryName(geo!.country!)}</strong> : t('lead', 'Choose your country to see local prices.')}
           </p>

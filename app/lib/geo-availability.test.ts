@@ -8,7 +8,6 @@ import {
   GEO_BAR_SHORT,
   availabilityBannerHiddenOn,
   GEO_BANNER_COPY,
-  INTL_AVAILABILITY_STARTS,
   batchOnePromises,
   geoAvailabilityRegion,
   geoBannerLines,
@@ -81,13 +80,8 @@ describe('geoShipText', () => {
 describe('structured data matches the line', () => {
   it('pairs each region with its offer fields', () => {
     assert.deepEqual(geoOfferAvailability('eu'), {availability: 'https://schema.org/InStock'});
-    assert.deepEqual(geoOfferAvailability('intl'), {availability: 'https://schema.org/PreOrder', availabilityStarts: '2027-03-01'});
+    assert.deepEqual(geoOfferAvailability('intl'), {availability: 'https://schema.org/PreOrder'});
     assert.equal(geoOfferAvailability('fallback'), null);
-  });
-
-  it('starts the intl offer in the month the March batch ships', () => {
-    assert.match(parseCampaignConfig(PREORDERS).pendingShips, /March 2027/);
-    assert.match(INTL_AVAILABILITY_STARTS, /^2027-03-/);
   });
 });
 

@@ -1611,7 +1611,6 @@ function ProductPage() {
   if (offerBase) Object.assign(offerBase, offerRegionRestriction(rootData?.usShippingRate != null));
   if (offerBase && !content.bundle && selectedVariant && hasBatchOne(selectedVariant.campaign)) {
     Object.assign(offerBase, {
-      availabilityStarts: undefined,
       ...offerAvailability(
         {availableForSale: selectedVariant.availableForSale, preorder: selectedVariant.availability === 'preorder', batchOne: true},
         geoOffer,
@@ -1638,7 +1637,6 @@ function ProductPage() {
         sku: isInternalSku(product.handle, v.title) ? undefined : (v.sku ?? undefined),
         price: v.price.amount,
         priceCurrency: v.price.currencyCode,
-        availabilityStarts: undefined,
         ...availabilityOf(v),
         url: v.selectedOptions.length
           ? `${SITE_ORIGIN}/products/${product.handle}?${new URLSearchParams(

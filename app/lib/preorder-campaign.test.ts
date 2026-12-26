@@ -928,8 +928,8 @@ describe('committed dates derive from content/preorders.json', () => {
   });
 
   it('keeps every product note in step with the campaign', () => {
-    // The March batch's products type no date: their note is the campaign's
-    // promise, written from shipsBy (app/lib/preorder.ts preorderNote).
+    // The March batch's products type no date: checkout writes the promise
+    // from shipsBy.
     assert.equal(config.pendingShips, `ships by ${latestShipDate(config)}`);
     for (const file of ['openrx', 'openframe', 'openmotor']) {
       assert.equal(json(`content/products/${file}.json`).statusNote, undefined, file);
@@ -937,9 +937,9 @@ describe('committed dates derive from content/preorders.json', () => {
     for (const file of ['openfc-lite', 'openesc']) {
       assert.equal(json(`content/products/${file}.json`).statusNote, early.ships, file);
     }
-    // The timeline names where batch 1 ships (paidRegions: EU only) and that the rest take the March batch.
+    // The timeline names where batch 1 ships (paidRegions: EU only) and that the rest take the next batch.
     const batch1 = (JSON.parse(read('content/copy/timeline.json')) as Record<string, string>).event_batch1_paid_detail;
-    assert.ok(batch1.includes('Ships from Belgium to EU addresses; outside the EU, orders take the March 2027 batch.'), batch1);
+    assert.ok(batch1.includes('Ships from Belgium to EU addresses; outside the EU, orders ship with {{preorder_batch}}.'), batch1);
     assert.ok(!/international|UK|Switzerland|Norway/i.test(batch1), batch1);
   });
 

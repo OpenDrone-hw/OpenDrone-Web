@@ -72,7 +72,7 @@ describe('step bar words and reachable steps', () => {
     assert.equal(stepBarLabel(paid, 'batch 1'), '213 of 250 left in batch 1');
     const target = stepBarView(campaignState(FRAME, 37, PENDING, TIERS), ENDS);
     assert.equal(stepBarLabel(target), '37 / 250 target');
-    assert.equal(stepBarLabel(target, 'the March 2027 batch'), '37 / 250 target for the March 2027 batch');
+    assert.equal(stepBarLabel(target, 'batch 2'), '37 / 250 target for batch 2');
     assert.equal(stepBarLabel(paid, null, (key) => (key === 'meter_paid_left' ? '{left} left' : undefined)), '213 left');
   });
 

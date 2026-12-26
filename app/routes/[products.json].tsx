@@ -71,8 +71,8 @@ export async function loader({context, request}: Route.LoaderArgs) {
             ? content.repoUrl
             : null,
         ...(locked ? {coming_soon: true} : null),
-        // Pre-order: charged in full now, ships on this promise (the same
-        // string the PDP, the cart line and the order attribute carry).
+        // Pre-order: charged in full now, ships with the batch this names,
+        // as the product page does.
         // Variants can ship with different batches: the product-level note
         // appears only when they agree, each variant carries its own.
         ...(status === 'preorder' &&

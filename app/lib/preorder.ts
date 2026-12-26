@@ -10,31 +10,27 @@
 // Relative imports on purpose: the node:test suites run this module without
 // Vite, so the `~` alias is not available here.
 import {PRODUCT_CONTENT} from './product-content.ts';
-import {CAMPAIGN_SHIPS_BY} from './campaign-file.ts';
-import {confirmedShipPromise} from './preorder-campaign.ts';
+import {stockPromise} from './preorder-campaign.ts';
+import {salesBatch} from './sales-model.ts';
 
 /**
- * The ship promise for a pre-order product: the catalog's word for it when
- * the caller has the catalog variant in hand, else the content file's
- * `statusNote`, else the pre-order batch's promise written from `shipsBy` in
- * `content/preorders.json` ("ships by 31 March 2027"), so no content file
- * types the date again.
+ * What a pre-order product ships with, for the feeds: a stock promise (the
+ * catalog's, else the content file's `statusNote`) as it is written, "in
+ * stock in Belgium, ships to EU addresses", and the batch for everything
+ * else, "ships with batch 2". No feed names a ship date.
  */
 export function preorderNote(
   handle: string,
   fromCatalog?: string | null,
 ): string {
-  return (
-    fromCatalog ||
-    PRODUCT_CONTENT[handle]?.statusNote ||
-    confirmedShipPromise(CAMPAIGN_SHIPS_BY)
-  );
+  const promise = fromCatalog || PRODUCT_CONTENT[handle]?.statusNote;
+  return promise && stockPromise(promise) ? promise : `ships with ${salesBatch()}`;
 }
 
 /**
  * The pre-order note of each variant, from its own catalog promise: variants
  * of one product can sit on different batches (OpenFC Lite 20x20 on batch 1,
- * the sold-out 30x30 on the March batch), so a feed must not apply the first
+ * the sold-out 30x30 on batch 2), so a feed must not apply the first
  * variant's promise to all of them.
  */
 export function variantPreorderNote(

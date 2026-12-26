@@ -5,7 +5,7 @@
  * - `eu`: Cloudflare's `CF-IPCountry` is an EU member state (the one list,
  *   `eu-countries.ts`): "In stock in Belgium." InStock.
  * - `intl`: any other known country: "Pre-order, ships with batch 2."
- *   PreOrder, with a start month for search engines only.
+ *   PreOrder.
  * - `fallback`: no header or an unknown country (`XX`, Tor): no override.
  *   The line stays the batch 1 promise of `content/preorders.json` (#784)
  *   and the offer keeps its PreOrder availability: an
@@ -33,9 +33,9 @@ import {SALES, salesBatch, stockShipsTo, type SalesModel} from './sales-model.ts
 /**
  * - `eu`: an EU member state: batch 1 stock, "In stock in Belgium."
  * - `import`: UK, Switzerland, Norway (`IMPORT_COUNTRY_CODES`, allocation region NEAR):
- *   the March 2027 batch like `intl` (batch 1 is EU only, `paidRegions`), plus
+ *   batch 2 like `intl` (batch 1 is EU only, `paidRegions`), plus
  *   "Import VAT and duties: paid by you on delivery, unless collected at checkout." (`GEO_DUTIES_NOTE`).
- * - `intl`: any other known country except the US: the March 2027 preorder batch only.
+ * - `intl`: any other known country except the US: batch 2 only.
  * - `us`: only while US sales are closed (`PUBLIC_US_SALES`): "Not shipping to the US yet.", no ship promise.
  *   Open, the US is `intl`.
  * - `fallback`: no known country: the batch promise itself.
@@ -49,7 +49,7 @@ const IMPORT: ReadonlySet<string> = new Set(IMPORT_COUNTRY_CODES);
 /**
  * The region of a visitor country (already validated, or null). `usOpen` is
  * the US sales gate with its rate (`usSalesRate`, the root loader's
- * `usShippingRate`): open, the US reads the March 2027 batch like every other
+ * `usShippingRate`): open, the US reads batch 2 like every other
  * destination outside the EU (duties are in its price, so no duties note);
  * closed, it reads "Not shipping to the US yet."
  */
@@ -74,11 +74,6 @@ export function stockRegion(region: GeoAvailabilityRegion | null | undefined): b
 export function stockRegionIn(region: GeoAvailabilityRegion | null | undefined, model: SalesModel): boolean {
   return Boolean(region && region !== 'fallback' && stockShipsTo(CAMPAIGN_REGION[region], model));
 }
-
-/** First day of the month every pre-order ships by: the latest ship-by date
- *  of any preorder batch (`sales-model.ts`). Search engines ask it of a
- *  pre-order offer; no line below names it. */
-export const INTL_AVAILABILITY_STARTS = `${SALES.shipsBy.slice(0, 7)}-01`;
 
 /** Working days (Monday to Friday) until the Shopify fulfil-by deadline of
  *  released stock (`preorder-fulfilment.ts`). No page shows it. */
@@ -151,9 +146,7 @@ export function geoFullLine(region: GeoAvailabilityRegion, locale: Locale): stri
 /** schema.org Offer fields that match the line of a region. */
 export type GeoOfferAvailability = {
   availability: 'https://schema.org/InStock' | 'https://schema.org/PreOrder';
-  availabilityStarts?: string;
 };
-
 
 /**
  * Where an Offer is not sold: the US while US sales are on hold (no US rate),
@@ -169,7 +162,7 @@ export function geoOfferAvailability(region: GeoAvailabilityRegion): GeoOfferAva
   // US (on hold) keeps the offer as it is: crawlers come from the US, and an
   // OutOfStock there would read as out of stock everywhere.
   if (stockRegion(region)) return {availability: 'https://schema.org/InStock'};
-  if (region === 'intl' || region === 'import' || region === 'eu') return {availability: 'https://schema.org/PreOrder', availabilityStarts: INTL_AVAILABILITY_STARTS};
+  if (region === 'intl' || region === 'import' || region === 'eu') return {availability: 'https://schema.org/PreOrder'};
   return null;
 }
 
@@ -215,7 +208,7 @@ export function batchOnePromises(config: {
 export function offerAvailability(
   offer: {availableForSale: boolean; preorder: boolean; batchOne: boolean},
   geo: GeoOfferAvailability | null,
-): {availability: string; availabilityStarts?: string} {
+): {availability: string} {
   if (!offer.availableForSale) return {availability: 'https://schema.org/OutOfStock'};
   if (offer.batchOne && geo) return {...geo};
   return {availability: offer.preorder ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock'};
