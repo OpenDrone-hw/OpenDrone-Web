@@ -20,7 +20,6 @@ import {
   shopShownOpen,
   hasMixedShipDates,
   loadSessionCart,
-  latestDeliveryBy,
   replanCart,
   replanCheck,
   setCartCountry,
@@ -43,10 +42,9 @@ import {
   type BuildSuggestion,
 } from '~/lib/build-recommendations';
 import buildsJson from '../../content/builds.json';
-import {isPurchasableStatus, lineDisplayName, setSize, shortShipPromise, variantDisplayName} from '~/lib/product-content';
-import {shipLabelFromPromise} from '~/lib/preorder-campaign';
+import {isPurchasableStatus, lineDisplayName, setSize, variantDisplayName} from '~/lib/product-content';
 import {Txt} from '~/components/Txt';
-import {ShipChip, parcelPromise, soonerMonth, useGeoDutiesNote, useGeoParcel} from '~/components/ShipChip';
+import {ShipChip, parcelPromise, useGeoDutiesNote, useGeoParcel} from '~/components/ShipChip';
 import {LineShipChip, heldBy, parcelDelay} from '~/components/ParcelChip';
 import {trackEvent} from '~/lib/growth/plausible';
 import {BuildBundle, bundleFields} from '~/components/BuildBundle';
@@ -74,7 +72,7 @@ import {
   storeSplitItems,
   type SplitItem,
 } from '~/lib/cart-client';
-import {fillSalesTokens, SALES, salesDay} from '~/lib/sales-model';
+import {fillSalesTokens, salesBatch} from '~/lib/sales-model';
 import '../styles/routes/cart.css';
 
 const CART_KEY = 'shopifyCartId';
@@ -239,9 +237,9 @@ const CHECK_NOTICES: Record<CartCheck, () => string> = {
   [CART_CHECK.codeNotApplied]: () => t('check_discount_not_applied', 'This code does not apply to your cart. Check the code, or ask us at opendrone.be/support.'),
   [CART_CHECK.codeFailed]: () => t('check_code_failed', 'Your code could not be applied just now. Try again in a minute, or ask us at opendrone.be/support.'),
   [CART_CHECK.paidBatch]: () => t('check_paid_batch', 'Not enough left. Lower the quantity where shown.'),
-  [CART_CHECK.shipDate]: () => t('check_ship_date', 'A ship date changed. Check the dates below.'),
+  [CART_CHECK.shipDate]: () => t('check_ship_date', 'Your cart was updated. Check your items below.'),
   [CART_CHECK.price]: () => t('check_price', 'A price changed. Check the total below.'),
-  [CART_CHECK.priceAndDate]: () => t('check_price_and_date', 'A price and a ship date changed. Check the dates and the total below.'),
+  [CART_CHECK.priceAndDate]: () => t('check_price_and_date', 'Your cart and its total were updated. Check them below.'),
   [CART_CHECK.mixedDates]: () => t('parcel_note', 'Your order ships in one parcel, when its last item is ready.'),
   [CART_CHECK.batchChoice]: () => t('check_batch_choice', 'An in-stock board could not be moved to pre-order. Remove it here, or buy it from its product page.'),
   [CART_CHECK.usEuOnly]: () => t('check_us_eu_only', 'An item in your cart ships to {{stock_scope}} addresses only. Remove it or choose an {{stock_scope}} delivery country.'),
@@ -538,18 +536,14 @@ function CartSuggestions({cart, group}: {cart: ShopifyCart; group: 'build' | 'ex
 }
 
 /**
- * When the parcel ships and arrives, once, next to Checkout. An order ships
- * as one parcel when its last item is ready, so the lines carry no date of
- * their own. Opened, it lists each item's own date (when they differ) and
- * the funding-target rule.
+ * What the parcel waits for, once, next to Checkout. An order ships as one
+ * parcel when its last item is ready. Opened, it lists what each item ships
+ * with (when they differ) and links the pre-order terms.
  */
 function ParcelPanel({lines}: {lines: ShopifyCartLine[]}) {
   const promises = lines.map((l) => l.shipPromise);
   const promise = parcelPromise(promises) ?? promises.find(Boolean) ?? null;
-  // In a stock region batch 1 ships within a week: no late-November date;
-  // the US (on hold) gets none (`geoDeliveryLines`).
-  const deliveryBy = latestDeliveryBy(useGeoParcel().deliveryLines(lines));
-  if (!promise && !deliveryBy) return null;
+  if (!promise) return null;
   const mixed = new Set(promises.map((p) => p ?? '')).size > 1;
   return (
     <details className="cart-parcel">
@@ -557,7 +551,6 @@ function ParcelPanel({lines}: {lines: ShopifyCartLine[]}) {
         <span className="cart-parcel-label">{t('parcel_label', 'Your parcel')}</span>
         <span className="cart-parcel-when">
           <ShipChip promise={promise} ifFunded />
-          {deliveryBy ? <small>{t('delivery_by', 'Delivery by {date}', {date: deliveryBy})}</small> : null}
         </span>
       </summary>
       <div className="cart-parcel-body">
@@ -572,11 +565,7 @@ function ParcelPanel({lines}: {lines: ShopifyCartLine[]}) {
           </ul>
         ) : null}
         <p>
-          {/* A parcel of the March batch states its promise in full, read as
-              the confirmed batch even on a line that still names a target. */}
-          {shortShipPromise(promise)?.kind === 'target' && promise
-            ? shipLabelFromPromise(promise, 'long')
-            : t('parcel_rule', 'Pre-orders ship with their batch. Cancel any time before delivery for a full refund.')}{' '}
+          {t('parcel_rule', 'Pre-orders ship with their batch.')}{' '}
           <Link prefetch="intent" to="/preorder">{copyText('product-chrome.buy_terms_link') ?? 'Pre-order terms'}</Link>
         </p>
       </div>
@@ -674,8 +663,8 @@ function PopulatedCart({
   // and every cart line is a pre-order.
   const stockEarly = useAnyEarlySku(cart.lines.filter((line) => !preorderSkus.has(line.sku)).map((line) => line.sku)) && !choice;
   const anyEarly = choice ? cart.lines.some((line) => info[line.id]?.early) : anyEarlySku;
-  // Pre-order lane: the cart holds pre-orders, and with any March line the
-  // whole order ships together by the batch's date. Said once, at the top.
+  // Pre-order lane: the cart holds pre-orders, and with any of them the whole
+  // order ships together with the batch. Said once, at the top.
   const together = choice && cart.lines.some((line) => info[line.id]?.ships === 'preorder');
   // The March lines a buyer takes out to get the in-stock boards now: once
   // they are out, the boards move back to stock (settleOffers).
@@ -736,7 +725,7 @@ function PopulatedCart({
           {choiceOpen ? <Notice tone="warn">{CHECK_NOTICES[CART_CHECK.batchChoice]()}</Notice> : null}
           {together ? (
             <div className="cart-together" data-cart-together>
-              <p>{t('together', 'Everything in this cart ships together by {date}.', {date: SHIP_BY})}</p>
+              <p>{t('together', 'Everything in this cart ships together with {batch}.', {batch: salesBatch()})}</p>
               {stockLater.length && stockLater.length < cart.lines.length ? (
                 <SplitButton
                   cart={cart}
@@ -924,12 +913,9 @@ function PopulatedCart({
 
 const CHECKOUT_FORM_ID = 'cart-checkout';
 
-/** The day every pre-order ships by, "31 March 2027" (sales-model.ts). */
-const SHIP_BY = salesDay(SALES.shipsBy);
-
 /**
- * The phone's checkout bar: subtotal and Checkout (the parcel's ship date is
- * said once, in the summary's "Your parcel" row),
+ * The phone's checkout bar: subtotal and Checkout (what the parcel waits for
+ * is said once, in the summary's "Your parcel" row),
  * fixed to the bottom of the screen while the summary's own Checkout is out
  * of view. Its button submits the summary form, so the same checks and
  * fields apply. Wide screens keep the summary in view and hide it (CSS).
@@ -1011,9 +997,8 @@ function PaymentMarks({methods}: {methods: string[]}) {
 
 /**
  * Lines that ship at different times go in one parcel when the last is
- * ready: "One parcel, Ships by 31 Mar 2027 if funded". When some lines have a
- * date of their own, a quiet link takes the rest out of this order so they
- * can be ordered separately.
+ * ready. When some lines are ready earlier, a quiet link takes the rest out
+ * of this order so they can be ordered separately.
  */
 function MixedNote({
   cart,
@@ -1025,8 +1010,6 @@ function MixedNote({
   onSplit: (items: Removed) => void;
 }) {
   const plan = splitPlan(cart, info);
-  // The month of the lines the buyer would get sooner by splitting.
-  const sooner = plan ? soonerMonth(cart.lines.map((l) => l.shipPromise)) : null;
   return (
     <div className="cart-mixed-note" role="note">
       <p className="cart-summary-note">{t('parcel_note', 'Your order ships in one parcel, when its last item is ready.')}</p>
@@ -1034,9 +1017,7 @@ function MixedNote({
         <SplitButton
           cart={cart}
           later={plan.later}
-          label={sooner
-            ? t('split_link', 'Want the {month} items sooner? Order them separately.', {month: sooner})
-            : t('split_link_plain', 'Want the earlier items sooner? Order them separately.')}
+          label={t('split_link_plain', 'Want the earlier items sooner? Order them separately.')}
           onSplit={onSplit}
         />
       ) : null}
@@ -1046,7 +1027,7 @@ function MixedNote({
 
 /**
  * Takes `later` out of this order and remembers it (SplitReminder), so the
- * rest ships on its own date and the buyer orders those lines afterwards.
+ * rest ships on its own and the buyer orders those lines afterwards.
  */
 function SplitButton({
   cart,

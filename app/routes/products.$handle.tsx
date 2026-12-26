@@ -115,7 +115,7 @@ import {StagingBenchText} from '~/lib/flasher/ui/status';
 import {flashBoardKey, tierFirmwarePublished} from '~/lib/flasher/published';
 import {shipPromiseFor} from '~/lib/preorder';
 import {fetchStatusFlagsFast, statusForHandle} from '~/lib/roadmap-data';
-import {parseCampaignConfig, priceLadder, promiseBatchMonth, tiersFor} from '~/lib/preorder-campaign';
+import {parseCampaignConfig, priceLadder, tiersFor} from '~/lib/preorder-campaign';
 import {reachableSteps, stepBarView} from '~/lib/preorder-meter';
 import {paysEuVat} from '~/lib/visitor-country';
 import {hasPublicRepo, pageDescription} from '~/lib/product-summary';
@@ -1891,7 +1891,7 @@ function ProductPage() {
   // A unit that waits for a funding target: what happens if it is missed.
   const waitsForTarget = Boolean(campaign && !campaign.targetReached && currentBatch(campaign) && !currentBatch(campaign)!.paid);
   const targetMissed = waitsForTarget
-    ? say('preorder.target_missed', 'Target not reached? You choose a refund or to keep waiting.')
+    ? say('preorder.target_missed', 'Target not reached? We email you with your options.')
     : null;
   const usNotice = usBuyer && buyAvailable ? (
     <>
@@ -1904,7 +1904,7 @@ function ProductPage() {
   ) : null;
   // The buy module: one layout for every state (app/lib/buy-state.ts).
   // order: price, green "In stock", Buy now + Add to cart.
-  // preorder: price, gold "Pre-order, ships by <date>", Pre-order.
+  // preorder: price, gold "Pre-order, ships with batch 2", Pre-order.
   // later: grey status ("Sold out", "Not in production", "Coming soon"),
   // the price only where the version exists for sale, and a one-row
   // notify signup in the button's place. The rows keep their place and
@@ -2012,8 +2012,8 @@ function ProductPage() {
           ) : null}
         </div>
       ) : null}
-      {/* A version not for sale keeps its own note ("Expected in spring", a restock date). */}
-      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? (retired ? null : shipPromise) : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', 'Board {revision}', {revision: statusRevision}) : null} />
+      {/* A version not for sale keeps the note of its product file, never a batch promise. */}
+      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? (retired || campaign ? null : shipPromise) : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', 'Board {revision}', {revision: statusRevision}) : null} />
       {status === 'idea' ? (
         <Txt id="product-chrome.buy_idea_pitch" as="p" className="buybox-note" />
       ) : null}

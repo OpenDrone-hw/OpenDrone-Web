@@ -11533,11 +11533,6 @@ a.cart-added-suggestion-name:hover {
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }
-.cart-added-split {
-  color: var(--color-gold-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .cart-added-foot form {
   margin: 0;
 }

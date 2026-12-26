@@ -68,7 +68,7 @@ function surfaces(raw: Raw, sku: string, region: Region = 'EU') {
     // Cart: the "Early bird preorder prices." note shows only for a pre-order line.
     cartPreorderLine: geoPreorderLine(variant.ship_promise, geo, batchOne),
     // Product page availability block and the cart line's batch name.
-    rows: availabilityRows(campaign, targetDates(campaign.deadline, campaign.latestShip), region, serverPreorderWords),
+    rows: availabilityRows(campaign, targetDates(campaign.deadline), region, serverPreorderWords),
     batchName: batchText(campaign, serverPreorderWords),
   };
 }
@@ -245,7 +245,7 @@ describe('sales model: a preorder gets a new ship date', () => {
     assert.deepEqual(geoAvailabilityCopy(model), geoAvailabilityCopy(), 'the product page line names the batch, no date');
     const other = surfaces(moved, OTHER);
     assert.equal(other.promise, 'ships by 31 May 2027', 'cart line and checkout property');
-    assert.equal(other.rows.at(-1)!.detail, 'Ships by 31 May 2027', 'availability block');
+    assert.equal(other.rows.at(-1)!.detail, 'Ships with batch 2', 'availability block');
   });
 
   it('one product line on its own date: its lines name it, site-wide lines the latest', () => {

@@ -1,9 +1,8 @@
 import {useRouteLoaderData} from 'react-router';
-import {copyText} from '~/lib/copy';
+import {copyFill, copyText} from '~/lib/copy';
 import {
   GEO_BAR_SHORT,
   batchOnePromises,
-  geoDeliveryLines,
   geoDutiesNote,
   geoInStock,
   geoPreorderLine,
@@ -12,16 +11,12 @@ import {
 } from '~/lib/geo-availability';
 import {usePendingShipTo, withPendingShipTo} from '~/lib/pending-ship-to';
 import {shippingQuote} from '~/lib/shipping-rates';
-import {productNameOfSku} from '~/lib/sales-model';
+import {productNameOfSku, salesBatch} from '~/lib/sales-model';
 import type {RootLoader} from '~/root';
 import {shipMonth, shortShipPromise} from '~/lib/product-content';
 import {
-  campaignDate,
   datedShipParts,
-  latestShipDate,
   parseCampaignConfig,
-  promiseBatchMonth,
-  shortCampaignDate,
   stockPromise,
   type CampaignState,
 } from '~/lib/preorder-campaign';
@@ -109,20 +104,15 @@ export function useGeoInStock(
 }
 
 /**
- * The parcel of a cart, read for the visitor's region (root loader `geo`):
- * - `deliveryLines(lines)`: the lines whose "Delivery by" date counts
- *   (`latestDeliveryBy`): not batch 1 stock in a stock region (it ships in a
- *   few days), none for the US (on hold); other lines keep their own date;
- * - `preorderSkus(lines)`: the SKUs of the lines that are pre-orders for this
- *   visitor, for "Early bird preorder prices." (not batch 1 stock read as stock).
+ * The SKUs of the cart lines that are pre-orders for this visitor (root
+ * loader `geo`), for "Early bird preorder prices." (not batch 1 stock read
+ * as stock).
  */
 export function useGeoParcel(): {
-  deliveryLines: <T extends {shipPromise?: string | null}>(lines: readonly T[]) => T[];
   preorderSkus: (lines: ReadonlyArray<{shipPromise?: string | null; sku?: string | null}>) => Array<string | null | undefined>;
 } {
   const region = useShipGeo()?.region ?? null;
   return {
-    deliveryLines: (lines) => geoDeliveryLines(lines, region, BATCH_ONE),
     preorderSkus: (lines) => lines.filter((l) => geoPreorderLine(l.shipPromise, region, BATCH_ONE)).map((l) => l.sku),
   };
 }
@@ -130,23 +120,19 @@ export function useGeoParcel(): {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
- * A dated promise as the one short line every surface shows: "Ships late Nov
- * 2026" for "ships late November 2026" (PDP, /products, cart, dialog). It
- * drops words of the checkout line text, never the month or its qualifier.
- * Null when the promise names no month and year.
+ * A stock or dated promise as the one short line every surface shows: "In
+ * stock", or "Ships with its batch" for a batch with a month of its own. No
+ * page names the month: checkout does. Null for any other promise.
  */
 export function datedShipText(promise: string | null | undefined): string | null {
-  // Stock on hand names no month: its short line.
   if (stockPromise(promise)) return copyText('preorder.ship_stock') ?? 'In stock';
-  const parts = datedShipParts(promise);
-  if (!parts) return null;
-  return shipWord('ships', parts.when);
+  return datedShipParts(promise) ? (copyText('preorder.ship_ships') ?? 'Ships with its batch') : null;
 }
 
 /**
- * The ship chip text for a line: "Ships late Nov 2026" for a dated batch,
- * "Ships by 31 Mar 2027" for a funding target, "Ships by 31 Mar 2027 if the target is reached" with
- * `ifFunded` while the target is not met.
+ * The ship chip text for a line: "In stock", or "Ships with batch 2" for a
+ * pre-order, "Ships with batch 2 if the target is reached" with `ifFunded`
+ * while a target is not met.
  */
 export function shipChipText(
   promise: string | null | undefined,
@@ -154,19 +140,13 @@ export function shipChipText(
 ): {kind: 'date' | 'target'; text: string} | null {
   const short = shortShipPromise(promise);
   if (!short) return null;
-  let text = short.text;
-  if (short.kind === 'date') {
-    text = datedShipText(promise) ?? text;
-  } else {
-    const eta = shortCampaignDate(latestShipDate(CAMPAIGN));
-    if (eta) {
-      // A confirmed batch has no condition, whatever the caller knows of its count.
-      text = ifFunded && !CAMPAIGN.confirmed
-        ? (copyText('preorder.ship_eta_if_funded') ?? 'Ships by {date} if the target is reached').replace('{date}', eta)
-        : shipWord('eta', eta);
-    }
-  }
-  return {kind: short.kind, text};
+  if (short.kind === 'date') return {kind: 'date', text: datedShipText(promise) ?? short.text};
+  const batch = salesBatch();
+  // A confirmed batch has no condition, whatever the caller knows of its count.
+  const text = ifFunded && !CAMPAIGN.confirmed
+    ? copyFill('preorder.ship_eta_if_funded', 'Ships with {batch} if the target is reached', {batch})
+    : copyFill('preorder.ship_eta', 'Ships with {batch}', {batch});
+  return {kind: 'target', text};
 }
 
 /**
@@ -184,27 +164,6 @@ export function parcelPromise(promises: Array<string | null | undefined>): strin
     if (!latest || at > latest.at) latest = {promise, at};
   }
   return latest?.promise ?? null;
-}
-
-/**
- * The earliest dated month ("Nov 2026") among lines that ship before a
- * funding-target line waits, or null when the order has no such pair. That
- * pair is what a buyer can split into two orders to get the dated items
- * sooner; without a target line (or without a dated one) there is nothing
- * to split off.
- */
-export function soonerMonth(promises: Array<string | null | undefined>): string | null {
-  if (!promises.some((p) => shortShipPromise(p)?.kind === 'target')) return null;
-  let best: {month: string; at: number} | null = null;
-  for (const promise of promises) {
-    if (shortShipPromise(promise)?.kind !== 'date') continue;
-    const month = shipMonth(promise);
-    if (!month) continue;
-    const [mon, year] = month.split(' ');
-    const at = Number(year) * 12 + MONTHS.indexOf(mon);
-    if (!best || at < best.at) best = {month, at};
-  }
-  return best?.month ?? null;
 }
 
 /** The ship chip on a cart or drawer line (see {@link shipChipText}). */
@@ -251,75 +210,9 @@ export function shipWord(kind: 'ships' | 'eta' | 'deadline', date: string): stri
 }
 
 /**
- * The ship line under a Pre-order button. A dated batch reads "Ships late
- * Nov 2026"; a funding target "Deadline 15 Dec 2026. Ships by 31 Mar 2027 if
- * funded", and "Ships by 31 Mar 2027" once it is funded.
- */
-export function shipLine(
-  campaign: CampaignState | null | undefined,
-  promise: string | null | undefined,
-): {kind: 'date' | 'target'; text: string} | null {
-  const full = campaign?.shipPromise ?? promise;
-  const short = shortShipPromise(full);
-  if (!short) return null;
-  if (short.kind === 'date') return {kind: 'date', text: datedShipText(full) ?? short.text};
-  const eta = shortCampaignDate(campaign?.latestShip ?? latestShipDate(CAMPAIGN)) ?? '';
-  // An accessory waits for another product's batch: name it, so "the target"
-  // is not left without an owner.
-  const lead = leadProduct(campaign?.shipsWith);
-  const month = lead ? promiseBatchMonth(full) : null;
-  const withLead = (text: string) => {
-    if (!lead) return text;
-    const head = month
-      ? (copyText('preorder.ships_with_batch') ?? 'Ships with the {lead} {month} batch').replace('{month}', month)
-      : (copyText('preorder.ships_with') ?? 'Ships with the {lead} batch');
-    return `${head.replace('{lead}', lead)}. ${text}`;
-  };
-  if (campaign?.targetReached || CAMPAIGN.confirmed) return {kind: 'target', text: withLead(shipWord('eta', eta))};
-  const deadline =
-    shortCampaignDate(campaign?.deadline ?? campaignDate(CAMPAIGN.endsOn)) ?? CAMPAIGN.endsOn;
-  const ifFunded = (
-    copyText(lead ? 'preorder.ship_eta_if_lead_funded' : 'preorder.ship_eta_if_funded') ??
-    (lead ? 'Ships by {date} if that target is reached' : 'Ships by {date} if the target is reached')
-  ).replace('{date}', eta);
-  return {kind: 'target', text: withLead(`${shipWord('deadline', deadline)}. ${ifFunded}`)};
-}
-
-/**
  * The product a shipsWith SKU waits for ("OpenFC Lite"), from its lead SKU
  * (`name` and `skus` in content/products). Null without a lead.
  */
 export function leadProduct(sku: string | null | undefined): string | null {
   return productNameOfSku(sku);
-}
-
-export function ShipLine({
-  campaign,
-  promise,
-  className = '',
-}: {
-  campaign: CampaignState | null | undefined;
-  promise: string | null | undefined;
-  className?: string;
-}) {
-  const line = shipLine(campaign, promise);
-  const geoText = useGeoShipText(campaign?.shipPromise ?? promise);
-  if (!line) return null;
-  // An accessory whose date is another product's funding target says so, so a
-  // buyer of props does not wonder why a flight controller sets the date.
-  const lead = line.kind === 'target' && !campaign?.targetReached && !CAMPAIGN.confirmed ? leadProduct(campaign?.shipsWith) : null;
-  const shipLineEl = (
-    <p className={`ship-line ${className}`.trim()} data-kind={line.kind}>
-      {(line.kind === 'date' && geoText) || line.text}
-    </p>
-  );
-  if (!lead) return shipLineEl;
-  return (
-    <>
-      {shipLineEl}
-      <p className="product-buy-ship">
-        {(copyText('preorder.ships_with_wait') ?? 'This item ships when the {lead} target is reached.').replace('{lead}', lead)}
-      </p>
-    </>
-  );
 }

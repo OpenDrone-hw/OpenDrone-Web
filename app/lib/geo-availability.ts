@@ -339,18 +339,3 @@ export function geoPreorderLine(
   return !(stockRegion(region) && batchOne.has(promise));
 }
 
-/**
- * The lines whose "Delivery by" date the parcel shows. A batch 1 line in a
- * stock region ships within a week, so its late-November date drops; the US
- * (on hold) shows no date; elsewhere (`intl`, `fallback`) every line keeps its
- * own date. A line of another batch or a funding target always keeps it.
- */
-export function geoDeliveryLines<T extends {shipPromise?: string | null}>(
-  lines: readonly T[],
-  region: GeoAvailabilityRegion | null | undefined,
-  batchOne: ReadonlySet<string>,
-): T[] {
-  if (region === 'us') return [];
-  if (!stockRegion(region)) return [...lines];
-  return lines.filter((l) => !(l.shipPromise && batchOne.has(l.shipPromise)));
-}

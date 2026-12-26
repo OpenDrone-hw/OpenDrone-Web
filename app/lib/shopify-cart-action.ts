@@ -175,18 +175,6 @@ async function withShippingFrom(
   return from ? {...summary, shippingFrom: {country: destination.country, ...from}} : summary;
 }
 
-/** The latest of the recorded English calendar deadlines, parsed in UTC. */
-export function latestDeliveryBy(lines: readonly {deliveryBy?: string | null}[]): string | null {
-  let latest: {date: string; time: number} | null = null;
-  for (const line of lines) {
-    const date = line.deliveryBy;
-    if (!date || !/^\d{1,2} [A-Za-z]+ \d{4}$/.test(date)) continue;
-    const time = Date.parse(`${date} 00:00:00 GMT`);
-    if (Number.isFinite(time) && (!latest || time > latest.time)) latest = {date,time};
-  }
-  return latest?.date ?? null;
-}
-
 /** What a buyer reads when an add would take one item past 50 units. */
 export function lineLimitMessage(inCart: number): string {
   const room = Math.max(0, MAX_QUANTITY - inCart);

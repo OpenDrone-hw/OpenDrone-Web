@@ -13,7 +13,7 @@ import {
   variantDisplayName,
 } from '~/lib/product-content';
 import {usePendingShipTo} from '~/lib/pending-ship-to';
-import {ShipChip, parcelPromise, soonerMonth, useGeoDutiesNote, useGeoParcel} from './ShipChip';
+import {ShipChip, parcelPromise, useGeoDutiesNote, useGeoParcel} from './ShipChip';
 import {CompatAlert} from '~/components/commerce/CompatAlert';
 import {compatForLines, compatLocale} from '~/lib/cart-compat';
 import {LineShipChip, heldBy, parcelDelay} from './ParcelChip';
@@ -32,7 +32,7 @@ import {beginCartAdd, endCartAdd} from './cart-add-lock';
 import {BuildBundle, bundleFields} from './BuildBundle';
 import {sendOrderFieldsWith} from '~/lib/growth/order-fields';
 import {trackCheckoutClick} from '~/lib/growth/checkout-beacon';
-import {DATES_SEEN_FIELD, hasMixedShipGroups, latestDeliveryBy, type CartSummary} from '~/lib/shopify-cart-action';
+import {DATES_SEEN_FIELD, hasMixedShipGroups, type CartSummary} from '~/lib/shopify-cart-action';
 import {trackEvent} from '~/lib/growth/plausible';
 import {CART_ADDED_EVENT, postCartAdd, withCountry, type CartAddedDetail} from '~/lib/cart-client';
 import {CountryPicker} from './CountryPicker';
@@ -160,9 +160,6 @@ export function CartAddedDialog() {
   // for different funding targets are mixed even when their dates read the
   // same, so checkout never sends the buyer back to the cart unannounced.
   const mixed = hasMixedShipGroups(summary.lines);
-  // Dated lines next to a funding-target line: the buyer can order the dated
-  // ones separately to get them sooner (the cart page does the split).
-  const sooner = mixed ? soonerMonth(summary.lines.map((l) => l.shipPromise)) : null;
   const subtotal = summary.subtotal ?? null;
   // Same rule as the buy module and the cart: "incl. VAT" only where EU VAT
   // applies.
@@ -189,7 +186,6 @@ export function CartAddedDialog() {
       : null;
   const cartPromises = summary.lines.map((l) => l.shipPromise);
   const orderPromise = parcelPromise(cartPromises) ?? cartPromises.find(Boolean) ?? null;
-  const orderDeliveryBy = latestDeliveryBy(geoParcel.deliveryLines(summary.lines));
 
   // The parts that complete the build, judged on the cart as it was when
   // the drawer opened, so a part added from here stays listed as "Added".
@@ -451,13 +447,12 @@ export function CartAddedDialog() {
               </span>
             </p>
           ) : null}
-          {/* The order's one ship and delivery date, said once. */}
-          {orderPromise || orderDeliveryBy ? (
+          {/* What the order waits for, said once. */}
+          {orderPromise ? (
             <div className="cart-added-subtotal cart-added-when">
               <span>{t('parcel_label', 'Your parcel')}</span>
               <span className="cart-parcel-when">
                 <ShipChip promise={orderPromise} ifFunded />
-                {orderDeliveryBy ? <small>{t('delivery_by', 'Delivery by {date}', {date: orderDeliveryBy})}</small> : null}
               </span>
             </div>
           ) : null}
@@ -477,13 +472,6 @@ export function CartAddedDialog() {
           ) : null}
           {mixed ? (
             <p className="cart-added-parcel" role="note">{t('parcel_note', 'Your order ships in one parcel, when its last item is ready.')}</p>
-          ) : null}
-          {sooner ? (
-            <p className="cart-added-parcel">
-              <Link to="/cart" className="cart-added-split">
-                {t('split_dialog_link', 'Want the {month} items sooner? Order them separately in your cart.', {month: sooner})}
-              </Link>
-            </p>
           ) : null}
           {/* No consumer checkout here: say why. Otherwise Checkout is the
               bar below, a plain form post: the cart action checks every line

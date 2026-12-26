@@ -18,8 +18,6 @@ import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
 import {BUILD_ROLES, buildModes, buildPartName, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {shopifyImageUrl} from '~/lib/shopify-image';
-import {shortCampaignDate} from '~/lib/preorder-campaign';
-import {SALES, salesDay} from '~/lib/sales-model';
 import {BUILD_DISCOUNT_OFF, buildRowPrice} from '~/lib/build-discount';
 
 /**
@@ -78,15 +76,14 @@ export function HeroBuildChoice({
   const qty = Math.min(quantity, maxQuantity);
   const say = (key: string, fallback: string, vars: Record<string, string | number> = {}) => copyFill(`home.${key}`, fallback, vars);
 
-  // One short status line, for pre-order only: the stock lane's "in stock,
-  // ships in days" is already the site banner.
-  const shipBy = shortCampaignDate(salesDay(SALES.shipsBy));
+  // One short status line, for pre-order only: the stock lane's "in stock"
+  // is already the site banner.
   const shipLine = !selection.available
     ? null
     : ordinary
       ? say('choice_status_in_stock', 'In stock in {{stock_from}}')
-      : mode === 'preorder' && shipBy
-        ? say('build_ship_target', 'Ships by {date}', {date: shipBy})
+      : mode === 'preorder'
+        ? say('build_ship_target', 'Ships with {{preorder_batch}}')
         : null;
   const statusLine = shipLine && buildOff > 0
     ? `${shipLine} · ${say('build_discount_included', '{percent}% build discount', {percent: Math.round(BUILD_DISCOUNT_OFF * 100)})}`

@@ -135,6 +135,6 @@ describe('cart line ship chip', () => {
     const chip = readFileSync(new URL('../components/ParcelChip.tsx', import.meta.url), 'utf8');
     assert.match(chip, /<ShipChip promise=\{parcel && promise \? parcel : promise\} className=\{className\} ifFunded \/>/);
     const copy = JSON.parse(readFileSync(new URL('../../content/copy/preorder.json', import.meta.url), 'utf8')) as Record<string, string>;
-    assert.equal(copy.ship_eta_if_funded, 'Ships by {date} if the target is reached');
+    assert.equal(copy.ship_eta_if_funded, 'Ships with {batch} if the target is reached');
   });
 });
