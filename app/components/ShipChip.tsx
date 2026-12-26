@@ -196,20 +196,6 @@ export function ShipChip({
 }
 
 /**
- * The ship words every surface uses, from `content/copy/preorder.json`:
- * `Ships late Nov 2026` for a dated batch, `Ships by 31 Mar 2027` for a funding
- * target, `Deadline 15 Dec 2026` for its deadline. Dates come in short.
- */
-export function shipWord(kind: 'ships' | 'eta' | 'deadline', date: string): string {
-  const fallback = {
-    ships: 'Ships {date}',
-    eta: 'Ships by {date}',
-    deadline: 'Deadline {date}',
-  }[kind];
-  return (copyText(`preorder.ship_${kind}`) ?? fallback).replace('{date}', date);
-}
-
-/**
  * The product a shipsWith SKU waits for ("OpenFC Lite"), from its lead SKU
  * (`name` and `skus` in content/products). Null without a lead.
  */

@@ -15,19 +15,19 @@ const copy = Object.fromEntries(
 
 describe('/preorder channel copy', () => {
   // Founder 2026-11-03: Belgian FC/ESC stock (batch 1) ships to EU addresses
-  // only; every non-EU destination, UK/CH/NO included, gets the March 2027
-  // batch with import VAT and duties on delivery. The US line is not in this
+  // only; every non-EU destination, UK/CH/NO included, gets batch 2 with
+  // import VAT and duties on delivery. The US line is not in this
   // text: it follows the PUBLIC_US_SALES gate (geo-availability.ts).
-  it('EU text: Belgian stock ships to EU addresses, outside the EU the March 2027 batch, no US claim', () => {
+  it('EU text: Belgian stock ships to EU addresses, outside the EU batch 2, no US claim', () => {
     assert.match(copy.channel_eu_text, /stock in Belgium ships to EU addresses/);
-    assert.match(copy.channel_eu_text, /Outside the EU, orders ship with the March 2027 preorder batch/);
+    assert.match(copy.channel_eu_text, /Outside the EU, orders ship with batch 2\./);
     assert.doesNotMatch(copy.channel_eu_text, /\bUS\b/);
   });
 
-  it('international text: March 2027 batch with the duties note, never Belgian stock or November for non-EU', () => {
+  it('international text: batch 2 with the duties note, never Belgian stock or November for non-EU', () => {
     const text = copy.channel_international_text;
     assert.match(text, /stock in Belgium ships to EU addresses only/);
-    assert.match(text, /Outside the EU, everything ships with the confirmed March 2027 preorder batch\./);
+    assert.match(text, /Outside the EU, everything ships with batch 2\./);
     assert.doesNotMatch(text, /target/i);
     assert.match(text, /Outside the EU and US, import VAT and duties are paid by the buyer on delivery\./);
     assert.doesNotMatch(text, /ships to your country/);
@@ -53,13 +53,20 @@ describe('batch 1 stock on /preorder', () => {
   const route = readFileSync(new URL('../routes/preorder.tsx', import.meta.url), 'utf8');
   it('reads as stock for a visitor whose region gets it as stock, like the bar and the product page', () => {
     assert.match(route, /useGeoInStock\(null, data\.stackPromise\)/);
-    assert.match(route, /stockNow\?\.line \?\? shipWord\('ships', stackWhen \?\? stackMonth \?\? ''\)/);
+    assert.match(route, /<span className="po-group-meta">\{stockNow\}<\/span>/);
     // A visitor without a known country reads the stock promise itself, which names the EU.
     assert.match(route, /data\.stackStock && data\.stackPromise/);
   });
-  it('has a parcel line without a ship month for that visitor', () => {
+  it('has a parcel line for that visitor', () => {
     assert.match(copy.targets_line_stock, /^One order ships in one parcel, when its last item is ready\./);
-    assert.doesNotMatch(copy.targets_line_stock, /\{month\}/);
-    assert.ok(copy.targets_line.startsWith('One order ships in one parcel, when its last item is ready.'));
+  });
+});
+
+describe('/preorder promises no date and no refund', () => {
+  it('in none of its texts, filled in as the page shows them', () => {
+    for (const [key, value] of Object.entries(copy)) {
+      if (typeof value !== 'string' || key.startsWith('$')) continue;
+      assert.doesNotMatch(value, /20\d\d|\bships? by\b|refund|cancel|within a|in days/i, key);
+    }
   });
 });

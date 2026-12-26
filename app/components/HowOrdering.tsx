@@ -4,7 +4,7 @@ import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {copyFill, copyText} from '~/lib/copy';
 import {formatPrice} from '~/lib/catalog';
 import {paysEuVat} from '~/lib/visitor-country';
-import {shortCampaignDate, campaignDate} from '~/lib/preorder-campaign';
+import {campaignDate} from '~/lib/preorder-campaign';
 
 export type HowOrderingStack = {
   size: string;
@@ -17,14 +17,13 @@ export type HowOrderingData = {
   /** The FC and ESC stacks this visitor can buy now: empty outside the EU
    *  or once batch 1 is gone, and the in-stock block is then absent. */
   stacks: HowOrderingStack[];
-  /** ISO days from content/preorders.json: the early bird end, the ship-by date. */
+  /** The ISO day the early bird ends (content/preorders.json). */
   endsDay: string;
-  shipDay: string;
   /** Any SKU still sells under retail on a price step (content/preorders.json `priceTiers`). */
   earlyBird: boolean;
   /** What happens after endsDay (content/preorders.json `afterEndsOn`). */
   afterEndsOn: 'closed' | 'retail' | 'earlyBird';
-  /** The server's day, so the "Today" mark renders the same on hydration. */
+  /** The server's day, so the page renders the same on hydration. */
   today: string;
   us: boolean;
   international: boolean;
@@ -35,15 +34,13 @@ const say = (key: string, fallback: string, vars: Record<string, string | number
 
 /**
  * /preorder with buy now or pre-order on: why pre-order, first. A few
- * reasons the company's own sources state, what happens to the order (the
- * dated stages of the campaign file), the buyer's rights when something goes
- * wrong (terms 2.9), then how to order: the stack in stock and everything on
- * pre-order. A visitor outside the EU sees the pre-order block alone.
+ * reasons the company's own sources state, then how to order: the stack in
+ * stock and everything on pre-order. A visitor outside the EU sees the
+ * pre-order block alone.
  */
 export function HowOrdering({data}: {data: HowOrderingData}) {
   const refusal = useExpressRefusal();
   const country = (useRouteLoaderData('root') as {visitorCountry?: string | null} | undefined)?.visitorCountry ?? null;
-  const shipBy = campaignDate(data.shipDay);
   const ends = campaignDate(data.endsDay);
   // The early bird runs while a price step is left and its end date is ahead.
   const earlyOpen = data.earlyBird && data.today <= data.endsDay;
@@ -54,19 +51,10 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
       : paysEuVat(country) || !country
         ? say('pay_vat', 'Prices include VAT')
         : null;
-  // Only the dates the campaign file states: today, the early bird end
-  // while it is ahead, the ship-by date.
-  const stages = [
-    {key: 'today', label: say('stage_today', 'Today'), day: data.today, now: true},
-    ...(earlyOpen ? [{key: 'ends', label: say('stage_ends', 'Early bird ends'), day: data.endsDay, now: false}] : []),
-    {key: 'ships', label: say('stage_ships', 'Ships by'), day: data.shipDay, now: false},
-  ];
-
   // Reasons, each from a source the company owns (PR #818 lists them).
-  const shipMonthOf = (day: string) => new Intl.DateTimeFormat('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${day}T12:00:00Z`));
   const reasons = [
     // Terms 2.9, art. 7bis.3bis; content/preorders.json `confirmed`.
-    {key: 'confirmed', title: say('why_confirmed_title', 'Batch confirmed'), line: say('why_confirmed_line', 'The {month} batch is made whatever the number of orders.', {month: shipMonthOf(data.shipDay)})},
+    {key: 'confirmed', title: say('why_confirmed_title', 'Batch confirmed'), line: say('why_confirmed_line', 'It is made whatever the number of orders.')},
     // content/preorders.json `endsOn` and `afterEndsOn`.
     ...(earlyOpen && data.afterEndsOn === 'retail'
       ? [{key: 'early', title: say('why_early_title', 'Early bird price'), line: say('why_early_line', 'Under retail until {date}.', {date: ends})}]
@@ -94,28 +82,6 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
           </li>
         ))}
       </ul>
-      <div className="ho-pair">
-        <section className="ho-panel" aria-labelledby="ho-when">
-          <h2 id="ho-when" className="ho-lane-title">{say('when_title', 'What happens to my order')}</h2>
-          <ol className="ho-stages" aria-label={say('stages_aria', 'Pre-order dates')}>
-            {stages.map((stage) => (
-              <li key={stage.key} className={stage.now ? 'is-now' : undefined}>
-                <span className="ho-stage-dot" aria-hidden="true" />
-                <span className="ho-stage-label">{stage.label}</span>
-                <time dateTime={stage.day}>{shortCampaignDate(campaignDate(stage.day)) ?? stage.day}</time>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section className="ho-panel is-trust" aria-labelledby="ho-wrong">
-          <h2 id="ho-wrong" className="ho-lane-title">{say('wrong_title', 'If something goes wrong')}</h2>
-          <ul className="ho-rights">
-            <li>{say('wrong_cancel', 'Cancel any time before delivery: full refund.')}</li>
-            <li>{say('wrong_late', 'Ship date missed: you choose a refund or to wait.')}</li>
-          </ul>
-          <Link to="/en/algemene-voorwaarden#art-7bis" className="product-buy-terms-link">{say('pay_terms', 'Pre-order terms')}</Link>
-        </section>
-      </div>
       <h2 className="ho-section-title">{say('how_title', 'How to order')}</h2>
       <div className={`ho-lanes${data.stacks.length ? '' : ' is-single'}`}>
         {data.stacks.length ? (
@@ -143,9 +109,9 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
           <p className="ho-line">
             {data.stacks.length
               ? earlyOpen
-                ? say('lane_preorder_line_rest', 'Motors, frames, receivers and props. One order ships together by {date}, so an FC or ESC in it waits too, at the early bird price.', {date: shipBy})
-                : say('lane_preorder_line_rest_retail', 'Motors, frames, receivers and props. One order ships together by {date}, so an FC or ESC in it waits too.', {date: shipBy})
-              : say('lane_preorder_line', 'Every product, {{stock_lines}} included. Ships by {date}, worldwide.', {date: shipBy})}
+                ? say('lane_preorder_line_rest', 'Motors, frames, receivers and props. One order ships together with {{preorder_batch}}, so an FC or ESC in it waits too, at the early bird price.')
+                : say('lane_preorder_line_rest_retail', 'Motors, frames, receivers and props. One order ships together with {{preorder_batch}}, so an FC or ESC in it waits too.')
+              : say('lane_preorder_line', 'Every product, {{stock_lines}} included. Ships with {{preorder_batch}}, worldwide.')}
           </p>
           <div className="ho-actions">
             <Link to="/products" prefetch="intent" className="hero-build-add">
@@ -155,7 +121,8 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
         </section>
       </div>
       <p className="ho-line is-muted ho-pay-line">
-        {[say('pay_full', 'Pay in full when you order.'), priceLine ? priceLine.replace(/\.?$/, '.') : null].filter(Boolean).join(' ')}
+        {[say('pay_full', 'Pay in full when you order.'), priceLine ? priceLine.replace(/\.?$/, '.') : null].filter(Boolean).join(' ')}{' '}
+        <Link to="/en/algemene-voorwaarden#art-7bis" className="product-buy-terms-link">{say('pay_terms', 'Pre-order terms')}</Link>
       </p>
     </div>
   );
