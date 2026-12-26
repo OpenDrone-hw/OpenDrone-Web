@@ -1,13 +1,13 @@
 {
   "$comment": "Contributor roster per product handle. Written by scripts/sync-contributors.mjs from the GitHub API; read by app/lib/contributors-snapshot.ts as the fallback when the live fetch is rate-limited.",
-  "updated": "2026-12-14",
+  "updated": "2026-12-21",
   "products": {
     "openesc": [
       {
         "login": "Just4Stan",
         "avatarUrl": "https://avatars.githubusercontent.com/u/120202504?v=4",
         "htmlUrl": "https://github.com/Just4Stan",
-        "contributions": 282
+        "contributions": 321
       },
       {
         "login": "Vishal01Mehra",
@@ -21,7 +21,7 @@
         "login": "Just4Stan",
         "avatarUrl": "https://avatars.githubusercontent.com/u/120202504?v=4",
         "htmlUrl": "https://github.com/Just4Stan",
-        "contributions": 295
+        "contributions": 350
       },
       {
         "login": "bastian2001",
@@ -34,6 +34,18 @@
         "avatarUrl": "https://avatars.githubusercontent.com/u/124248?v=4",
         "htmlUrl": "https://github.com/benlamonica",
         "contributions": 2
+      },
+      {
+        "login": "prajwal-raj",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/49208092?v=4",
+        "htmlUrl": "https://github.com/prajwal-raj",
+        "contributions": 2
+      },
+      {
+        "login": "VitroidFPV",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/76877124?v=4",
+        "htmlUrl": "https://github.com/VitroidFPV",
+        "contributions": 1
       }
     ],
     "openframe": [
@@ -41,7 +53,7 @@
         "login": "Just4Stan",
         "avatarUrl": "https://avatars.githubusercontent.com/u/120202504?v=4",
         "htmlUrl": "https://github.com/Just4Stan",
-        "contributions": 91
+        "contributions": 97
       }
     ],
     "openmotor": [],
@@ -50,7 +62,7 @@
         "login": "Just4Stan",
         "avatarUrl": "https://avatars.githubusercontent.com/u/120202504?v=4",
         "htmlUrl": "https://github.com/Just4Stan",
-        "contributions": 583
+        "contributions": 625
       },
       {
         "login": "bastian2001",
