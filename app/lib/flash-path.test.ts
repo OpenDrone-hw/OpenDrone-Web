@@ -103,11 +103,10 @@ describe('links to the flasher', () => {
     assert.match(read('../components/GuideText.tsx'), /if \(isFlashHref\(n\.href\)\)/);
   });
 
-  it('the guides index lists the flasher above the guide families', () => {
+  it('the board cards of the guides index open the flasher on that board with a full document load', () => {
     const index = read('../routes/guides._index.tsx');
-    const entry = index.indexOf('<a href="/guides/flash"');
-    assert.ok(entry > 0);
-    assert.ok(entry < index.indexOf('GUIDE_FAMILIES.map'), 'flasher entry comes before the families');
+    assert.match(index, /href: `\/guides\/flash\?board=\$\{card\.board\}`/);
+    assert.match(index, /<a className="product-card-link" href=\{href\}>/);
   });
 
   it('the flasher page carries the guide back link and breadcrumb', () => {
