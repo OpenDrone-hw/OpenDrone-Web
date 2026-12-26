@@ -336,6 +336,11 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
           <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, plug both back in.</dd>
           <dt>Do I need the Flash firmware button on am32.ca?</dt>
           <dd>{ESC_UPDATE_NOTE}</dd>
+          <dt>Pressed Write Settings or Restore Default Settings on esc-configurator.com, even if it said Failed?</dt>
+          <dd>
+            Do steps 1 to 4, click <strong>Send default config</strong>, select 1 to 4 and click <strong>Apply</strong>. Then
+            do step 5 for every motor that has to turn the other way. Finish with step 6.
+          </dd>
         </dl>
       </section>
     </>
