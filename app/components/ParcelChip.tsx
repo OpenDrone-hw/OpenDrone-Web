@@ -1,12 +1,7 @@
-import {copyText} from '~/lib/copy';
 import {datedShipParts} from '~/lib/preorder-campaign';
 import {ShipChip, parcelPromise, shipChipText} from './ShipChip';
 import {delaysStockParcel} from '~/lib/stock-parcel';
-import {stockShips} from '~/lib/stock-ships';
 
-function t(key: string, fallback: string, vars: Record<string, string>): string {
-  return (copyText(`cart.${key}`) ?? fallback).replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
-}
 
 /** When a promise ships as a phrase: "by 31 Mar 2027" for a funding-target
  *  ETA, "in early Dec 2026" for a dated batch. Null when it names neither. */
@@ -18,32 +13,27 @@ export function whenPhrase(promise: string | null | undefined, ifFunded = false)
   return when ? `in ${when}` : null;
 }
 
-/** A dated promise's own month, "late Nov 2026", for "Ready ...". */
-function readyWhen(promise: string | null | undefined): string | null {
-  return shipChipText(promise, false)?.kind === 'date' ? (datedShipParts(promise)?.when ?? null) : null;
-}
-
 /**
- * How much a candidate line would move the parcel: the ship phrase now and
- * with it, or null when the parcel keeps its date (or the cart is empty).
- * A one-parcel order ships with its latest line.
+ * When the parcel would ship with a candidate line in it, or null when the
+ * parcel keeps its date (or the cart is empty). A one-parcel order ships
+ * with its latest line.
  */
 export function parcelDelay(
   cartPromises: Array<string | null | undefined>,
   candidate: string | null | undefined,
-): {from: string; to: string} | null {
+): {to: string} | null {
   // A cart that ships from stock: a March item makes the whole order wait.
   if (delaysStockParcel(cartPromises, candidate)) {
     const to = whenPhrase(candidate, true);
-    return to ? {from: t('stock_when', stockShips('within a week'), {}), to} : null;
+    return to ? {to} : null;
   }
   const now = parcelPromise(cartPromises);
   if (!now || !candidate) return null;
   const next = parcelPromise([...cartPromises, candidate]);
   if (!next || next === now) return null;
-  const from = readyWhen(now);
-  const to = whenPhrase(next, true);
-  return from && to ? {from, to} : null;
+  // Only a parcel with a date of its own is delayed: one that waits for a batch waits already.
+  const to = shipChipText(now)?.kind === 'date' ? whenPhrase(next, true) : null;
+  return to ? {to} : null;
 }
 
 /**

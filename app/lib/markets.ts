@@ -1,18 +1,17 @@
 /**
  * /markets compares rates across destinations. Only the selected country
- * has a catalog, so its dispatch times stay out of the comparison table.
+ * has a catalog, so what it can order stays out of the comparison table.
  *
  * Bundler-free (relative imports) so the node:test suites can load it.
  */
 
 import {COUNTRY_NAMES_EN} from './country-names.ts';
 import {EU_COUNTRY_CODES, IMPORT_COUNTRY_CODES} from './eu-countries.ts';
-import {geoAvailabilityRegion, shipByDate, stockRegion, type BarOffers} from './geo-availability.ts';
-import {stockFrom} from './sales-model.ts';
+import {geoAvailabilityRegion, stockRegion, type BarOffers} from './geo-availability.ts';
+import {salesBatch, stockFrom} from './sales-model.ts';
 import {regionFor, type MarketId, type Region, type TaxShown} from './region.ts';
 import type {RegistrationsFile} from './registrations.ts';
 import {SHIPPING_ZONES, countryName} from './shipping-rates.ts';
-import {stockShips} from './stock-ships.ts';
 
 export type MarketRow = {
   market: MarketId;
@@ -54,9 +53,8 @@ export function marketDispatch(region: Region, offers: BarOffers, ordinary = fal
   const stock = offers !== 'preorder' && (ordinary || (region.lanes.buyNow && stockRegion(geoAvailabilityRegion(region.country))));
   const preorder = offers !== 'stock' && region.lanes.preorder;
   if (!stock && !preorder) return null;
-  const text = stock
-    ? `Orders from stock ship ${stockShips('in days')}.` + (preorder ? ` With a pre-order, we ship by ${shipByDate('en')}.` : '')
-    : `Pre-orders ship by ${shipByDate('en')}.`;
+  const waits = `Pre-orders ship with ${salesBatch()}.`;
+  const text = stock ? `Orders ship from stock.${preorder ? ` ${waits}` : ''}` : waits;
   return {text, preorder};
 }
 

@@ -121,9 +121,8 @@ export type CampaignBatch = {
   /** The ship promise once the supplier order is placed, e.g.
    *  "ships early November 2026". Required for paid stock. */
   ships?: string;
-  /** Paid stock that is on hand in Belgium: it ships within a few working
-   *  days of the order, so `ships` names no month ("in stock in Belgium,
-   *  ships to EU addresses within a week") and the batch has no
+  /** Paid stock that is on hand in Belgium: `ships` names no date or time
+   *  ("in stock in Belgium, ships to EU addresses") and the batch has no
    *  delivery date of its own (terms 7.1 govern). */
   inStock?: boolean;
   /** Reviewed final customer delivery date, separate from dispatch. The ship promise names it; null leaves it out. */
@@ -275,6 +274,13 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
   return {...config, shipsBy: old.shipsBy ?? config.shipsBy, pendingShips: old.pendingShips ?? config.pendingShips, skus};
 }
 
+/** A stock promise as it is written now, and with the "within a week" that
+ *  older carts and orders carry. */
+export function stockWords(ships: string): string[] {
+  const now = ships.trim();
+  return stockPromise(now) ? [now, `${now} within a week`] : [now];
+}
+
 /** Every ship promise a paid batch of `sku` has carried: its `ships` today
  *  and the `paidShips` of each `soldUnder` entry. A line from before the
  *  `_batch` attribute is matched to paid stock by these. */
@@ -282,7 +288,7 @@ export function paidPromises(config: Pick<CampaignConfig, 'skus' | 'soldUnder'>,
   const out = new Set<string>();
   const batches = config.skus[sku]?.batches ?? [];
   if (!batches.some((b) => b.paid)) return out;
-  for (const b of batches) if (b.paid && b.ships?.trim()) out.add(b.ships.trim());
+  for (const b of batches) if (b.paid && b.ships?.trim()) for (const words of stockWords(b.ships)) out.add(words);
   for (const era of soldUnderEras(config)) out.add(era.paidShips.trim());
   return out;
 }
@@ -397,8 +403,8 @@ export type CampaignState = {
    *  funding batch is produced whatever its count, so `targetReached` is
    *  true and nothing reads as waiting for a target. Set by `applyCampaign`. */
   confirmed?: boolean;
-  /** The next unit is paid stock on hand (`CampaignBatch.inStock`): it ships
-   *  within a week and has no ship month or delivery day. */
+  /** The next unit is paid stock on hand (`CampaignBatch.inStock`): it has
+   *  no ship month or delivery day. */
   inStock?: boolean;
   /** The next unit still gets a price step, so Shopify's price is under
    *  retail. */
@@ -1342,11 +1348,8 @@ export function fundingPromise(promise: string | null | undefined): {latestShip:
   return plain ? {latestShip: plain[1], conditional: false} : null;
 }
 
-/** Stock on hand on a chip or a cart line: the short form of its promise. */
-export const STOCK_SHORT = 'In stock, ships within a week';
-
-/** A promise of stock on hand ("in stock in Belgium, ships to EU addresses
- *  within a week", `CampaignBatch.inStock`): it names no month. */
+/** A promise of stock on hand ("in stock in Belgium, ships to EU addresses",
+ *  `CampaignBatch.inStock`): it names no month. */
 export function stockPromise(promise: string | null | undefined): boolean {
   return /^in stock\b/i.test(promise?.trim() ?? '');
 }
@@ -1390,8 +1393,7 @@ export function datedShipParts(
 /** A dated promise, short: "Ships early Nov 2026".
  *  A promise that names no month and year keeps its own words. */
 function datedShort(promise: string): string {
-  // When it ships stands in the promise: `stock_ships` can hold other words.
-  if (stockPromise(promise)) return STOCK_SHORT.replace('within a week', promise.match(/\bships to EU addresses ([^.,;]+)/i)?.[1].trim() ?? 'within a week');
+  if (stockPromise(promise)) return 'In stock';
   const parts = datedShipParts(promise);
   if (!parts) return capitalizeFirst(promise.trim());
   return `Ships ${parts.when}`;

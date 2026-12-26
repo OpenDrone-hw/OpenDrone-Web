@@ -367,7 +367,7 @@ export function CartAddedDialog() {
                       />
                       {delay ? (
                         <small className="cart-added-delay" role="note">
-                          {t('upsell_delay', 'Adding this delays your whole parcel: instead of {from} it ships {to}.', delay)}
+                          {t('upsell_delay', 'Adding this makes your whole parcel ship {to}.', delay)}
                         </small>
                       ) : null}
                     </div>

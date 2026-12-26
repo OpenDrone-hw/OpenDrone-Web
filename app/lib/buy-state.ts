@@ -1,7 +1,6 @@
 import {copyFill, copyText} from './copy.ts';
 import {shortCampaignDate} from './preorder-campaign.ts';
 import {laneShipping} from './sales-model.ts';
-import {stockShips} from './stock-ships.ts';
 
 /**
  * What a product page offers the visitor for the chosen version, in one of
@@ -65,7 +64,7 @@ export function buyStateWords(
   if (state.kind === 'order') {
     return {
       label: say('offer_in_stock', 'In stock'),
-      detail: say('status_order_detail', 'Ships {when}', {when: stockShips('in days')}),
+      detail: say('status_order_detail', 'Ships from {{stock_from}}'),
     };
   }
   if (state.kind === 'preorder') {

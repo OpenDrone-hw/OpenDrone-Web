@@ -477,8 +477,7 @@ function CartSuggestions({cart, group}: {cart: ShopifyCart; group: 'build' | 'ex
           />
           {delay ? (
             <small className="cart-added-delay" role="note">
-              {/* The chip above names the later date. */}
-              {t('upsell_delay_short', 'Holds your whole parcel until then (now {from}).', delay)}
+              {t('upsell_delay_short', 'Your whole parcel then ships {to}.', delay)}
             </small>
           ) : null}
         </div>

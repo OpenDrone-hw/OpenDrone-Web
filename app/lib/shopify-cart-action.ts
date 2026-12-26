@@ -749,7 +749,7 @@ function waitsForBatch(line: Pick<ShopifyCartLine, 'sku' | 'merchandiseId'>, cat
  * Which offer each in-stock board in the cart takes, so the cart always
  * reads the way a buyer expects (founder 2026-11-23):
  * - only stock in the cart: the boards are Buy now and the order ships from
- *   stock within a week;
+ *   stock;
  * - anything in the cart waits for the March batch: the whole order ships
  *   together then, so the boards take their pre-order (early bird) offer.
  * A board stays a pre-order when the stock left cannot cover its quantity.
@@ -1534,14 +1534,14 @@ export type CartLineInfo = {
   shipLabel: string | null;
   /** The line ships to the EU only: it cannot go to a US destination. */
   euOnly: boolean;
-  /** `now`: the line ships from stock within a week. `preorder`: it
+  /** `now`: the line ships from stock. `preorder`: it
    *  ships with a batch still to be produced; `month` then names it ("March
    *  2027"). Null when the line's ship state is unknown. */
   ships: 'now' | 'preorder' | null;
   month: string | null;
   /** The line's price is under the board's retail price: an early bird price. */
   early: boolean;
-  /** An in-stock board: it ships in days on an order of stock items only. */
+  /** An in-stock board: it ships from stock on an order of stock items only. */
   stockBoard: boolean;
 };
 

@@ -118,7 +118,6 @@ import {fetchStatusFlagsFast, statusForHandle} from '~/lib/roadmap-data';
 import {parseCampaignConfig, priceLadder, promiseBatchMonth, tiersFor} from '~/lib/preorder-campaign';
 import {reachableSteps, stepBarView} from '~/lib/preorder-meter';
 import {paysEuVat} from '~/lib/visitor-country';
-import {offerShippingDetails} from '~/lib/offer-policies';
 import {hasPublicRepo, pageDescription} from '~/lib/product-summary';
 import {geoOfferAvailability, geoShipText, hasBatchOne, offerAvailability, offerRegionRestriction} from '~/lib/geo-availability';
 import {isInternationalQuote, notSoldDirect, shippingQuote} from '~/lib/shipping-rates';
@@ -1650,21 +1649,6 @@ function ProductPage() {
     };
     delete productJsonLd.sku;
   }
-  // The EU flat rates with the stock line's handling time, on an in-stock
-  // EUR offer only (offer-policies.ts), and only while checkout is open.
-  const shipTo = (offer: Record<string, unknown>) => {
-    if (!rootData?.shopOpen) return;
-    const shipping = offerShippingDetails({
-      currency: offer.priceCurrency as string | undefined,
-      country: rootData?.geo?.country ?? null,
-      usRate: rootData?.usShippingRate ?? null,
-      inStock: offer.availability === 'https://schema.org/InStock',
-    });
-    if (shipping.length) offer.shippingDetails = shipping;
-  };
-  const jsonLdOffers = productJsonLd.offers as {offers?: Array<Record<string, unknown>>} | undefined;
-  if (jsonLdOffers?.offers) jsonLdOffers.offers.forEach(shipTo);
-  else if (offerBase) shipTo(offerBase);
 
   // The ladder + buy module, rendered once in the hero in normal flow.
   // Ladder clicks are the PDP's main variant switch: track them as

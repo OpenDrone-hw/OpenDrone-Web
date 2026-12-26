@@ -1,5 +1,5 @@
 import {useRouteLoaderData} from 'react-router';
-import {copyFill, copyText} from '~/lib/copy';
+import {copyText} from '~/lib/copy';
 import {
   GEO_BAR_SHORT,
   batchOnePromises,
@@ -25,7 +25,6 @@ import {
   stockPromise,
   type CampaignState,
 } from '~/lib/preorder-campaign';
-import {stockShips} from '~/lib/stock-ships';
 import preorders from '../../content/preorders.json';
 
 const CAMPAIGN = parseCampaignConfig(preorders);
@@ -45,8 +44,8 @@ export function useShipGeo() {
 }
 
 /**
- * The visitor's line in place of a batch 1 promise ("In stock in Belgium,
- * ships within a week." in the EU, "Pre-order, ships March 2027." elsewhere),
+ * The visitor's line in place of a batch 1 promise ("In stock in Belgium."
+ * in the EU, "Pre-order, ships with batch 2." elsewhere),
  * or null to show the promise itself: another batch, or no known country
  * (app/lib/geo-availability.ts).
  */
@@ -59,7 +58,7 @@ export function useGeoShipText(promise: string | null | undefined): string | nul
 
 /** A retailer outside the EU and the US with an applied code (root loader
  *  `wholesaleExport`) buys batch 1 stock: its line in place of the region's
- *  "Pre-order, ships March 2027", as the product page states it. */
+ *  "Pre-order, ships with batch 2", as the product page states it. */
 function useWholesaleExportLine(): string | null {
   const root = useRouteLoaderData<RootLoader>('root') as {wholesaleExport?: boolean} | undefined;
   if (!root?.wholesaleExport) return null;
@@ -70,7 +69,7 @@ function useWholesaleExportLine(): string | null {
 /**
  * {@link useGeoShipText} as a function of the promise, for a caller that
  * picks the promise after its hooks ran: `geoLine(promise)`. With `short`,
- * the bar's phone line ("In stock, ships in days"), for chips.
+ * the short line ("In stock", "Pre-order"), for chips.
  */
 export function useGeoShipLine(short = false): (promise: string | null | undefined) => string | null {
   const geo = useShipGeo();
@@ -138,7 +137,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  */
 export function datedShipText(promise: string | null | undefined): string | null {
   // Stock on hand names no month: its short line.
-  if (stockPromise(promise)) return copyFill('preorder.ship_stock', 'In stock, ships {when}', {when: stockShips('in days')});
+  if (stockPromise(promise)) return copyText('preorder.ship_stock') ?? 'In stock';
   const parts = datedShipParts(promise);
   if (!parts) return null;
   return shipWord('ships', parts.when);
@@ -218,19 +217,21 @@ export function ShipChip({
   promise: string | null | undefined;
   className?: string;
   ifFunded?: boolean;
-  /** The bar's short line ("In stock, ships in days"), for product cards. */
+  /** "In stock" or "Pre-order" alone, for product cards. */
   short?: boolean;
 }) {
   const chip = shipChipText(promise, ifFunded);
   const longText = useGeoShipText(promise);
   const shortText = useGeoShipLine(true)(promise);
-  const geoText = short ? (shortText ?? longText) : longText;
   // Batch 1 stock in a stock region: the line takes the in-stock (green) dot.
   const inStock = useGeoInStock(null, promise);
   if (!chip) return null;
+  const text = short
+    ? shortText ?? (stockPromise(promise) ? chip.text : copyText('product-chrome.offer_preorder') ?? 'Pre-order')
+    : (chip.kind === 'date' && longText) || chip.text;
   return (
     <small className={`ship-chip ${className}`} data-kind={chip.kind} data-in-stock={inStock ? '' : undefined}>
-      {(chip.kind === 'date' && geoText) || chip.text}
+      {text}
     </small>
   );
 }

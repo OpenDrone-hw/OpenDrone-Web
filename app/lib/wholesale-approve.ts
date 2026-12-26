@@ -16,7 +16,6 @@
  * write_discounts, plus read_markets for the market checks.
  */
 import {sha256Hex} from './accounts/crypto.ts';
-import {stockShips} from './stock-ships.ts';
 import {companyInbox, sendTradeMail, tradeConfigured, type TradeEnv} from './trade.ts';
 import type {ApprovalPayload} from './wholesale-approve-token.ts';
 import {
@@ -353,7 +352,7 @@ export function welcomeMail(m: {
       'What ships when',
       m.kind === 'us'
         ? 'Everything ships with the batch shown on its product page.'
-        : `Flight controllers and ESCs in stock in Belgium ship ${stockShips('within a week')}${m.kind === 'non-eu' ? ', by courier' : ''}. Everything else ships with the batch shown on its product page.`,
+        : `Flight controllers and ESCs are in stock in Belgium${m.kind === 'non-eu' ? ' and ship by courier' : ''}. Everything else ships with the batch shown on its product page.`,
       `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits.${m.kind === 'us' ? '' : ' Order the flight controllers and ESCs on their own to get them first.'}`,
       '',
       'VAT',
@@ -365,7 +364,7 @@ export function welcomeMail(m: {
         : "An invoice in your company's name follows every order by email.",
       ...(m.country === 'GB' ? ['For the invoice and the customs papers, reply with your VAT and EORI number.'] : []),
       '',
-      'Prices and batch dates are on each product page.',
+      'Prices and batches are on each product page.',
       '',
       'Questions? Reply to this email.',
       '',

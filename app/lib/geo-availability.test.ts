@@ -5,6 +5,7 @@ import {EU_COUNTRY_CODES} from './eu-countries.ts';
 import {parseCampaignConfig} from './preorder-campaign.ts';
 import {
   GEO_AVAILABILITY_COPY,
+  GEO_BAR_SHORT,
   availabilityBannerHiddenOn,
   GEO_BANNER_COPY,
   INTL_AVAILABILITY_STARTS,
@@ -55,8 +56,15 @@ describe('geoAvailabilityRegion', () => {
 
 describe('geoShipText', () => {
   it('serves the approved English lines', () => {
-    assert.equal(geoShipText('eu', 'en'), 'In stock in Belgium, ships within a week.');
-    assert.equal(geoShipText('intl', 'en'), 'Pre-order, ships March 2027.');
+    assert.equal(geoShipText('eu', 'en'), 'In stock in Belgium.');
+    assert.equal(geoShipText('intl', 'en'), 'Pre-order, ships with batch 2.');
+    assert.equal(geoShipText('intl', 'fr'), 'Précommande, expédiée avec le lot 2.');
+  });
+
+  it('names no ship date or ship time in any language', () => {
+    for (const lines of [...Object.values(GEO_AVAILABILITY_COPY), ...Object.values(GEO_BAR_SHORT)]) {
+      for (const line of Object.values(lines)) assert.doesNotMatch(line, /20\d\d|days|dagen|jours|week|semaine|binnen|sous /i);
+    }
   });
 
   it('keeps the batch 1 promise of main when the country is unknown', () => {
@@ -87,6 +95,7 @@ describe('batchOnePromises', () => {
   it('reads the paid batch promise from content/preorders.json (#784)', () => {
     // Today's stock wording first, then what batch 1 was sold under before (existing carts and orders).
     assert.deepEqual([...batchOnePromises(PREORDERS)], [
+      'in stock in Belgium, ships to EU addresses',
       'in stock in Belgium, ships to EU addresses within a week',
       'ships late October 2026',
       'ships late November 2026',
@@ -125,16 +134,16 @@ describe('hasBatchOne', () => {
 
 describe('geoBannerLines', () => {
   it('shows only the visitor line when the country is known', () => {
-    assert.deepEqual(geoBannerLines('eu', 'en'), [{region: 'eu', label: 'EU', text: 'In stock in Belgium, ships within a week.'}]);
-    assert.deepEqual(geoBannerLines('intl', 'en'), [{region: 'intl', label: 'Elsewhere', text: 'Pre-order, ships March 2027.'}]);
-    assert.deepEqual(geoBannerLines('import', 'en'), [{region: 'import', label: 'UK, CH, NO', text: 'Pre-order, ships March 2027. Import VAT and duties: paid by you on delivery, unless collected at checkout.'}]);
+    assert.deepEqual(geoBannerLines('eu', 'en'), [{region: 'eu', label: 'EU', text: 'In stock in Belgium.'}]);
+    assert.deepEqual(geoBannerLines('intl', 'en'), [{region: 'intl', label: 'Elsewhere', text: 'Pre-order, ships with batch 2.'}]);
+    assert.deepEqual(geoBannerLines('import', 'en'), [{region: 'import', label: 'UK, CH, NO', text: 'Pre-order, ships with batch 2. Import VAT and duties: paid by you on delivery, unless collected at checkout.'}]);
     assert.deepEqual(geoBannerLines('us', 'en'), [{region: 'us', label: 'US', text: 'Not shipping to the US yet.'}]);
   });
 
   it('shows both lines, labelled, when the country is unknown', () => {
     assert.deepEqual(
       geoBannerLines('fallback', 'en').map((l) => `${l.label}: ${l.text}`),
-      ['EU: In stock in Belgium, ships within a week.', 'Elsewhere: Pre-order, ships March 2027.'],
+      ['EU: In stock in Belgium.', 'Elsewhere: Pre-order, ships with batch 2.'],
     );
   });
 

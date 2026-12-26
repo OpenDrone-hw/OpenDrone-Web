@@ -3,12 +3,12 @@
  * that goes with it, so the copy and the structured data never disagree.
  *
  * - `eu`: Cloudflare's `CF-IPCountry` is an EU member state (the one list,
- *   `eu-countries.ts`): "In stock in Belgium, ships within a week." InStock.
- * - `intl`: any other known country: "Pre-order, ships March 2027."
- *   PreOrder, available from March 2027.
+ *   `eu-countries.ts`): "In stock in Belgium." InStock.
+ * - `intl`: any other known country: "Pre-order, ships with batch 2."
+ *   PreOrder, with a start month for search engines only.
  * - `fallback`: no header or an unknown country (`XX`, Tor): no override.
- *   The line stays the batch 1 promise of `content/preorders.json` (#784,
- *   "Ships late Nov 2026") and the offer keeps its PreOrder availability: an
+ *   The line stays the batch 1 promise of `content/preorders.json` (#784)
+ *   and the offer keeps its PreOrder availability: an
  *   "in stock" claim nobody can tie to a country is the riskier mistake.
  *
  * The line replaces the batch 1 promise wherever a ship chip or ship line
@@ -27,12 +27,11 @@
 import type {Locale} from './i18n.ts';
 import type {RootCard} from './product-shapes.ts';
 import {EU_COUNTRY_CODES, IMPORT_COUNTRY_CODES} from './eu-countries.ts';
-import type {Region} from './preorder-campaign.ts';
-import {SALES, salesBatch, salesDay, salesMonth, stockShipsTo, type SalesModel} from './sales-model.ts';
-import {stockPromiseNow, stockShips} from './stock-ships.ts';
+import {stockWords, type Region} from './preorder-campaign.ts';
+import {SALES, salesBatch, stockShipsTo, type SalesModel} from './sales-model.ts';
 
 /**
- * - `eu`: an EU member state: batch 1 stock, "In stock in Belgium, ships within a week."
+ * - `eu`: an EU member state: batch 1 stock, "In stock in Belgium."
  * - `import`: UK, Switzerland, Norway (`IMPORT_COUNTRY_CODES`, allocation region NEAR):
  *   the March 2027 batch like `intl` (batch 1 is EU only, `paidRegions`), plus
  *   "Import VAT and duties: paid by you on delivery, unless collected at checkout." (`GEO_DUTIES_NOTE`).
@@ -77,46 +76,41 @@ export function stockRegionIn(region: GeoAvailabilityRegion | null | undefined, 
 }
 
 /** First day of the month every pre-order ships by: the latest ship-by date
- *  of any preorder batch (`sales-model.ts`). Every month in the lines below
- *  is read from it, so no line names a batch month of its own. */
+ *  of any preorder batch (`sales-model.ts`). Search engines ask it of a
+ *  pre-order offer; no line below names it. */
 export const INTL_AVAILABILITY_STARTS = `${SALES.shipsBy.slice(0, 7)}-01`;
 
-/** The stock line's "ships within a week" in working days (Monday to
- *  Friday): the Shopify fulfil-by deadline of released stock
- *  (`preorder-fulfilment.ts`) and the handling time the product structured
- *  data publishes for an in-stock EU offer. */
+/** Working days (Monday to Friday) until the Shopify fulfil-by deadline of
+ *  released stock (`preorder-fulfilment.ts`). No page shows it. */
 export const STOCK_SHIP_WORKING_DAYS = 5;
-
-/** The pre-order month in a locale: "March 2027", "maart 2027"; short: "Mar 2027", "mrt 2027". */
-export function shipMonth(locale: Locale, style: 'long' | 'short' = 'long', model: SalesModel = SALES): string {
-  return salesMonth(model.shipsBy, locale, style);
-}
 
 /** Where stock is held, as a locale's line needs it: "in Belgium", "en Belgique". */
 function stockIn(locale: Locale, model: SalesModel = SALES): string {
   return locale === 'fr' ? model.stockFrom.frIn : `in ${model.stockFrom[locale]}`;
 }
 
+const IN_STOCK: Record<Locale, string> = {en: 'In stock', nl: 'Op voorraad', fr: 'En stock'};
+
 /** The line a visitor reads instead of the batch 1 promise, per locale:
  *  `eu` is the stock line, the others the pre-order line of that region. */
 export function geoAvailabilityCopy(model: SalesModel = SALES): Record<Locale, Record<KnownGeoRegion, string>> {
   return {
     en: {
-      eu: `In stock ${stockIn('en', model)}, ships ${stockShips('within a week')}.`,
-      import: `Pre-order, ships ${shipMonth('en', 'long', model)}.`,
-      intl: `Pre-order, ships ${shipMonth('en', 'long', model)}.`,
+      eu: `${IN_STOCK.en} ${stockIn('en', model)}.`,
+      import: `Pre-order, ships with ${salesBatch('en', model)}.`,
+      intl: `Pre-order, ships with ${salesBatch('en', model)}.`,
       us: 'Not shipping to the US yet.',
     },
     nl: {
-      eu: `Op voorraad ${stockIn('nl', model)}, wordt ${stockShips('binnen een week', 'nl')} verzonden.`,
-      import: `Pre-order, verzending in ${shipMonth('nl', 'long', model)}.`,
-      intl: `Pre-order, verzending in ${shipMonth('nl', 'long', model)}.`,
+      eu: `${IN_STOCK.nl} ${stockIn('nl', model)}.`,
+      import: `Pre-order, wordt verzonden met ${salesBatch('nl', model)}.`,
+      intl: `Pre-order, wordt verzonden met ${salesBatch('nl', model)}.`,
       us: 'Nog geen verzending naar de VS.',
     },
     fr: {
-      eu: `En stock ${stockIn('fr', model)}, expédié ${stockShips('sous une semaine', 'fr')}.`,
-      import: `Précommande, expédition en ${shipMonth('fr', 'long', model)}.`,
-      intl: `Précommande, expédition en ${shipMonth('fr', 'long', model)}.`,
+      eu: `${IN_STOCK.fr} ${stockIn('fr', model)}.`,
+      import: `Précommande, expédiée avec le ${salesBatch('fr', model)}.`,
+      intl: `Précommande, expédiée avec le ${salesBatch('fr', model)}.`,
       us: 'Pas encore de livraison aux États-Unis.',
     },
   };
@@ -204,7 +198,7 @@ export function batchOnePromises(config: {
   soldUnder?: unknown;
 }): ReadonlySet<string> {
   const out = new Set<string>();
-  for (const sku of Object.values(config.skus)) for (const b of sku.batches) if (b.paid && b.ships) out.add(b.ships).add(stockPromiseNow(b.ships));
+  for (const sku of Object.values(config.skus)) for (const b of sku.batches) if (b.paid && b.ships) for (const words of stockWords(b.ships)) out.add(words);
   // The wording batch 1 was sold under before (`soldUnder` in preorders.json,
   // "ships late November 2026"): a cart line or order that still carries it
   // is the same stock.
@@ -234,26 +228,12 @@ export const GEO_BANNER_COPY: Record<Locale, Record<KnownGeoRegion, string> & {t
   fr: {title: 'Disponibilité', eu: 'UE', import: 'R.-U., CH, NO', intl: 'Ailleurs', us: 'É.-U.', dismiss: 'Fermer l’avis de disponibilité'},
 };
 
-const GEO_BAR_SHORT_EU: Record<Locale, string> = {
-  en: `In stock, ships ${stockShips('in days')}`,
-  nl: `Op voorraad, ${stockShips('binnen dagen', 'nl')} verzonden`,
-  fr: `En stock, expédié ${stockShips('sous quelques jours', 'fr')}`,
-};
-
-/** The shorter line per region for the bar on phones (one line, no wrap). */
+/** The short line per region, for chips. */
 export const GEO_BAR_SHORT: Record<Locale, Record<KnownGeoRegion, string>> = {
-  en: {eu: GEO_BAR_SHORT_EU.en, import: `${shipMonth('en', 'short')} + duties`, intl: `Pre-order, ${shipMonth('en', 'short')}`, us: 'Not shipping to the US yet'},
-  nl: {eu: GEO_BAR_SHORT_EU.nl, import: `${shipMonth('nl', 'short')} + rechten`, intl: `Pre-order, verzending ${shipMonth('nl', 'short')}`, us: 'Nog geen verzending naar de VS'},
-  fr: {eu: GEO_BAR_SHORT_EU.fr, import: `${shipMonth('fr')} + droits`, intl: `Précommande, ${shipMonth('fr')}`, us: 'Pas encore de livraison aux É.-U.'},
+  en: {eu: IN_STOCK.en, import: 'Pre-order + duties', intl: 'Pre-order', us: 'Not shipping to the US yet'},
+  nl: {eu: IN_STOCK.nl, import: 'Pre-order + rechten', intl: 'Pre-order', us: 'Nog geen verzending naar de VS'},
+  fr: {eu: IN_STOCK.fr, import: 'Précommande + droits', intl: 'Précommande', us: 'Pas encore de livraison aux É.-U.'},
 };
-
-/** The day every pre-order ships by (`sales-model.ts`). */
-export const PREORDER_SHIPS_BY = SALES.shipsBy;
-
-/** "31 March 2027" (long) or "31 Mar 2027" (short) in a locale. */
-export function shipByDate(locale: Locale, style: 'long' | 'short' = 'long', model: SalesModel = SALES): string {
-  return salesDay(model.shipsBy, locale, style);
-}
 
 export type BarOffers = 'stock' | 'preorder' | 'mixed' | null;
 
@@ -295,8 +275,6 @@ const BAR = {
     details: 'Expédition par destination',
   }),
 };
-
-const IN_STOCK: Record<Locale, string> = {en: 'In stock', nl: 'Op voorraad', fr: 'En stock'};
 
 function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
