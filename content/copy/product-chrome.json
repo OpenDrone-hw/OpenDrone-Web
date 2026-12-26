@@ -636,6 +636,7 @@
   "full_build_link": "See the full {size}-inch build",
   "full_build_link_discount": "Full {size}-inch build, {percent}% off",
   "offer_in_stock": "In stock",
+  "offer_preorder": "Pre-order",
   "status_order_detail": "Ships from {{stock_from}}",
   "status_board_revision": "Board {revision}",
   "offer_legend": "Buy now or pre-order",
