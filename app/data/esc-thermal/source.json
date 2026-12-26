@@ -1,0 +1,11 @@
+{
+  "repository": "OpenDrone-hw/OpenDrone-Tools",
+  "commit": "c7b743c98a4f5542a731cf867f9c6f546092e6b9",
+  "files": {
+    "demo/widget/data/OpenESC-20x20.json": "8d033ca35fa3a45e1d340060cf55f641c11bc4f340398686d12369a4af2c89d8",
+    "demo/widget/data/OpenESC-30x30.json": "98cfb3fc5aa07f3ec011d4ad08638e07f0b68b587bcc42464888cc4e48394e1d",
+    "demo/widget/models/OpenESC-20x20.glb": "f54f9d30089c0c252ed76a0209bf2a84a4665239f7a00b3fc166c1c3e8e7169e",
+    "demo/widget/models/OpenESC-30x30.glb": "f00399ca6929317ad761718d632f989ca00ea13915ca4d95474405953aeba263",
+    "demo/widget/models/CERN-OHL-S-2.0.txt": "7f5f157ad0ef933d9fb61ef69aba5a13f9e65d6d3519da10f9e2e5ff0e01d7e1"
+  }
+}

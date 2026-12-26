@@ -1668,3 +1668,70 @@ a.product-buy-vat-link:focus-visible {
   text-decoration: underline;
   text-underline-offset: 2px
 }
+/* "How hot does it get?" (components/EscThermal.tsx): the layout lives here
+   so the placeholder the page renders first has the section's final size;
+   the details load with the section (styles/esc-thermal.css). */
+.esc-thermal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-5);
+  align-items: start
+}
+.esc-thermal-stage {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 28%, transparent);
+  overflow: clip
+}
+.esc-thermal-flat {
+  position: absolute;
+  inset: 12%;
+  pointer-events: none
+}
+.esc-thermal-flat > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain
+}
+.esc-thermal-flat[data-side="B"] {
+  transform: scaleX(-1)
+}
+/* Reserve what the loaded section measures (scale under the board, then
+   the panel), so nothing below moves when it arrives. */
+.esc-thermal--pending .esc-thermal-view {
+  padding-bottom: 28px
+}
+.esc-thermal--pending .esc-thermal-panel {
+  min-height: 580px
+}
+@media (max-width: 879px) {
+  .esc-thermal--pending .esc-thermal-panel {
+    min-height: 516px
+  }
+}
+@media (max-width: 419px) {
+  .esc-thermal--pending .esc-thermal-panel {
+    min-height: 636px
+  }
+}
+.esc-thermal-note {
+  margin: var(--sp-4) 0 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted)
+}
+@media (max-width: 879px) {
+  .esc-thermal {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4)
+  }
+  .esc-thermal-stage {
+    aspect-ratio: 4 / 3
+  }
+  .esc-thermal-flat {
+    inset: 6% 18%
+  }
+}

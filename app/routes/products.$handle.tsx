@@ -67,6 +67,9 @@ import {PlugDiagrams} from '~/components/PlugDiagrams';
 import {BoardArt} from '~/components/BoardArt';
 import {SchematicViewer} from '~/components/SchematicViewer';
 import type {FrameViewerProps} from '~/components/FrameViewer';
+import type {EscThermalProps} from '~/components/EscThermal';
+import {THERMAL_BOARDS} from '~/data/esc-thermal';
+import {ratedAmps, ratedMaxCells, thermalBoard} from '~/lib/esc-thermal-board';
 import {SceneErrorBoundary} from '~/components/SceneErrorBoundary';
 import {ProvenanceCard} from '~/components/ProvenanceCard';
 import {InTheBox} from '~/components/InTheBoxImage';
@@ -491,6 +494,68 @@ function ClientFrameViewer(props: FrameViewerProps) {
   }, [near]);
   if (!Viewer) return <span ref={probe} hidden />;
   return <Viewer {...props} />;
+}
+
+/**
+ * Client-only loader for the OpenESC thermal section (its tables, chart and
+ * controls). Until the section comes within 600 px of the viewport the page
+ * carries only this placeholder: the board art at its final size, so nothing
+ * moves when the section arrives. three.js loads later still, from inside
+ * the section (components/EscThermal.tsx).
+ */
+function ClientEscThermal(props: EscThermalProps) {
+  const [Section, setSection] = useState<React.ComponentType<EscThermalProps> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const probe = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const slot = probe.current;
+    if (!slot || typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      {rootMargin: '600px 0px'},
+    );
+    io.observe(slot);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!near) return;
+    let alive = true;
+    import('~/components/EscThermal')
+      .then((m) => {
+        if (alive) setSection(() => m.EscThermal);
+      })
+      .catch((error: unknown) => {
+        console.warn('[EscThermal] section failed to load', error);
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [near]);
+  if (Section) return <Section {...props} />;
+  return (
+    <div ref={probe} className={`esc-thermal${failed ? ' esc-thermal--failed' : ' esc-thermal--pending'}`} aria-busy={!failed}>
+      <div className="esc-thermal-view">
+        <div className="esc-thermal-stage">
+          <div className="esc-thermal-flat">
+            <img src={props.images.front} alt="" width={1024} height={1024} loading="lazy" decoding="async" />
+          </div>
+        </div>
+      </div>
+      <div className="esc-thermal-panel">
+        {failed ? <p className="esc-thermal-note">The estimate could not load. Reload the page to try again.</p> : null}
+      </div>
+    </div>
+  );
 }
 
 /** Placeholder media slot. Renders a soft card with a geometric icon
@@ -1165,6 +1230,23 @@ function ProductPage() {
   // `boardArt` wins, otherwise the shared `teardown.boardArt` (the default
   // board) is shown. Lines without per-tier art just keep the default.
   const activeBoardArt = activeVariant?.boardArt ?? content.teardown?.boardArt;
+  // The thermal estimate follows the selected Model: OpenESC boards with a
+  // table synced from OpenDrone-Tools (scripts/sync-esc-thermal.mjs).
+  const thermalName = product.handle === 'openesc' ? thermalBoard(activeTier) : null;
+  const thermal = thermalName && THERMAL_BOARDS.includes(thermalName) && activeBoardArt?.src
+    ? (() => {
+        const art = activeBoardArt.src.replace(/\/[^/]*$/, '');
+        const v = BOARD_ART_VERSION ? `?v=${BOARD_ART_VERSION}` : '';
+        const spec = (k: string) => columnSpecs(content, activeTier).find(([name]) => name === k)?.[1];
+        return {
+          board: thermalName,
+          name: `${product.title} ${variantDisplayName(product.handle, activeTier)}`.trim(),
+          maxCells: ratedMaxCells(spec('Input')),
+          ratedAmps: ratedAmps(spec('Continuous')),
+          images: {front: `${art}/front-w1024.webp${v}`, back: `${art}/back-w1024.webp${v}`},
+        };
+      })()
+    : null;
   const silhouetteImage = selectedVariant?.image?.url ?? galleryImages[0]?.url;
   // The teardown pin list follows the tier the same way the board art does:
   // each board in a line has its own refdes layout, so a tier's own `pins`
@@ -2184,6 +2266,8 @@ function ProductPage() {
       // Only with data for the chosen version: an empty chapter is noise.
       case 'testing':
         return testingFigure !== null;
+      case 'thermal':
+        return thermal !== null;
       case 'inTheBox':
         return content.inTheBox.length > 0 || Boolean(content.bundle);
       // The firmware credit needs no price, so it shows even while the
@@ -2784,6 +2868,22 @@ function ProductPage() {
         {null}
       </Chapter>
     ),
+    /** How hot it gets: the open thermal model for the selected board. */
+    thermal: (n, title) =>
+      thermal ? (
+        <Chapter
+          id="thermal"
+          number={n}
+          label="Thermal"
+          title={title}
+          titleId="esc-thermal.chapter_title"
+          noMedia
+          centered
+        >
+          <ClientEscThermal {...thermal} />
+          <Txt id="esc-thermal.honesty" as="p" className="esc-thermal-note" />
+        </Chapter>
+      ) : null,
     /** What it measures. */
     specs: (n, title) => {
       const multi = sheet.columns.length > 1;
