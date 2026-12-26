@@ -23,7 +23,7 @@
  * Kept free of worker APIs and path aliases so node:test
  * (`node --experimental-strip-types`) can load it directly.
  */
-import {adminGraphql, parseBatchTag, type AdminEnv} from '../preorder-fulfilment.ts';
+import {adminGraphql, EU_STOCK_TAG, parseBatchTag, type AdminEnv} from '../preorder-fulfilment.ts';
 import {orderVariantName} from '../product-content.ts';
 import {
   campaignDate,
@@ -35,6 +35,7 @@ import {
   type CampaignBatch,
   type CampaignConfig,
 } from '../preorder-campaign.ts';
+import {stockShips} from '../stock-ships.ts';
 
 export type CustomerMarketingState = 'SUBSCRIBED' | 'UNSUBSCRIBED' | 'NOT_SUBSCRIBED' | 'PENDING' | 'REDACTED';
 
@@ -81,8 +82,8 @@ export type AccountOrder = {
   cancelled: boolean;
   /** The order carries the `preorder` tag. */
   isPreorder: boolean;
-  /** Latest promise of the order's live batches; null when not a preorder
-   *  or no batch tag matches a still-live line. */
+  /** Latest promise of the order's live batches; null when no batch tag
+   *  matches a still-live line. */
   promise: OrderPromise | null;
 };
 
@@ -158,7 +159,7 @@ export function batchPromiseOf(batch: CampaignBatch, config: Pick<CampaignConfig
   const ships = batch.ships?.trim();
   if (!ships) return target;
   // Stock on hand ships now: before every dated promise, and no pre-order.
-  if (batch.inStock || stockPromise(ships)) return {kind: 'date', day: STOCK_ORDER_DAY, text: 'ships within a week', stock: true};
+  if (batch.inStock || stockPromise(ships)) return {kind: 'date', day: STOCK_ORDER_DAY, text: `ships ${stockShips('within a week')}`, stock: true};
   const parts = datedShipParts(ships);
   const match = /\b(?:(early|mid|late)[- ])?([A-Za-z]+) (\d{4})\b/i.exec(ships);
   if (!parts || !match) return target;
@@ -175,14 +176,15 @@ export function batchPromiseOf(batch: CampaignBatch, config: Pick<CampaignConfig
  * The promise an order waits for. One order ships once, in one parcel, when
  * every item is ready, so this is the LATEST promise among the batch tags
  * that still match a live line (a shipsWith accessory counts through its
- * lead SKU). Null without a preorder tag or a matching live batch tag.
+ * lead SKU). Null without a `preorder` or `eu-stock` tag, or without a
+ * matching live batch tag.
  */
 export function orderPromise(
   order: Pick<RawOrder, 'tags' | 'lineItems'> & {createdAt?: string},
   campaign: CampaignConfig,
 ): OrderPromise | null {
   const config = configSoldUnder(campaign, order.createdAt);
-  if (!order.tags.includes('preorder')) return null;
+  if (!order.tags.includes('preorder') && !order.tags.includes(EU_STOCK_TAG)) return null;
   const shipsWith = config.shipsWith ?? {};
   const live = new Set(
     order.lineItems.nodes

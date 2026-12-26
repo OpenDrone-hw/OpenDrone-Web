@@ -18,6 +18,7 @@ import {EU_COUNTRY_CODES} from './eu-countries.ts';
 import {STOCK_SHIP_WORKING_DAYS} from './geo-availability.ts';
 import {REGISTRATIONS, euSaleOpen, type RegistrationsFile} from './registrations.ts';
 import {SHIPPING_ZONES, SHIP_COUNTRY_CODES, US_ZONE, shippingQuote} from './shipping-rates.ts';
+import {stockShips} from './stock-ships.ts';
 
 const SITE_ORIGIN = 'https://opendrone.be';
 
@@ -118,8 +119,8 @@ function details(rate: number, countries: string[]): OfferShippingDetails {
  * from an unknown country (whose price is the EU price). Stock ships to the
  * EU only. A pre-order (every US and non-EU offer, and EU offers without
  * stock) has no handling time Google can read, so it carries none, and
- * neither does a destination without a flat rate (Shopify prices it by
- * weight at checkout).
+ * neither does stock while `stock_ships` is filled, nor a destination
+ * without a flat rate (Shopify prices it by weight at checkout).
  */
 export function offerShippingDetails({
   currency,
@@ -134,7 +135,7 @@ export function offerShippingDetails({
   inStock: boolean;
   registrations?: RegistrationsFile;
 }): OfferShippingDetails[] {
-  if (!inStock || currency !== 'EUR') return [];
+  if (!inStock || currency !== 'EUR' || stockShips('')) return [];
   if (country) {
     const quote = shippingQuote(country, registrations, usRate);
     if (quote?.kind !== 'direct' || quote.zone === US_ZONE || quote.zone === 'international') return [];

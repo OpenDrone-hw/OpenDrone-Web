@@ -388,6 +388,8 @@ describe('welcome mail', () => {
     assert.doesNotMatch(mail('non-eu', 'PH').text, /EORI/);
     const us = mail('us', 'US').text;
     assert.match(us, /Everything ships with the batch shown on its product page/);
+    assert.doesNotMatch(us, /on their own to get them first/, 'stock is not for the US');
+    assert.match(be, /on their own to get them first/);
     assert.doesNotMatch(us, /within a week/);
   });
 

@@ -31,12 +31,13 @@ import {
 } from './preorder-campaign.ts';
 import {PAGE_COUNTS_MAX_MS, paidUnitRuns} from './shopify-orders.ts';
 import {isInternationalQuote, isUsQuote, shipCountryForRequest, shippingQuote} from './shipping-rates.ts';
+import {withStockShips} from './stock-ships.ts';
 import {withInternationalPrices} from './international-prices.ts';
 import {usSalesRate, withMarketPrices} from './us-sales.ts';
 import type {Timings} from './server-timing.ts';
 import preorders from '../../content/preorders.json';
 
-export const CAMPAIGN = parseCampaignConfig(preorders);
+export const CAMPAIGN = parseCampaignConfig(withStockShips(preorders));
 const CAMPAIGN_SKUS = countedSkus(CAMPAIGN);
 
 export type CatalogReader = {

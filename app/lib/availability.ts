@@ -17,6 +17,7 @@ import {
   type Region,
 } from './preorder-campaign.ts';
 import {productNameOfSku} from './sales-model.ts';
+import {stockShips} from './stock-ships.ts';
 
 export type Words = (key: string, fallback: string, vars?: Record<string, string | number>) => string;
 
@@ -115,7 +116,7 @@ function detailOf(b: Batch, dates: TargetDates, reached: boolean, words: Words, 
   const funding = fundingPromise(b.shipPromise);
   if (!funding) {
     // Stock on hand names no month: one short line, the scope says where.
-    if (stockPromise(b.shipPromise)) return words('ship_stock', 'In stock, ships within a week');
+    if (stockPromise(b.shipPromise)) return words('ship_stock', 'In stock, ships {when}', {when: stockShips('in days')});
     const parts = datedShipParts(b.shipPromise);
     return parts ? words('ship_ships', 'Ships {date}', {date: parts.when}) : b.shipPromise;
   }
