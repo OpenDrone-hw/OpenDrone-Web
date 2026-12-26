@@ -354,7 +354,7 @@ export function welcomeMail(m: {
       m.kind === 'us'
         ? 'Everything ships with the batch shown on its product page.'
         : `Flight controllers and ESCs in stock in Belgium ship ${stockShips('within a week')}${m.kind === 'non-eu' ? ', by courier' : ''}. Everything else ships with the batch shown on its product page.`,
-      `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits. Order the flight controllers and ESCs on their own to get them ${stockShips('now')}.`,
+      `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits.${m.kind === 'us' ? '' : ' Order the flight controllers and ESCs on their own to get them first.'}`,
       '',
       'VAT',
       vat[m.kind],

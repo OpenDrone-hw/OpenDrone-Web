@@ -224,8 +224,8 @@ the current terms in Brussels: a test holds it to the version line of
 `app/content/legal/en/algemene-voorwaarden.md`, so set both on the publish day.
 
 `inStock: true` on a paid batch: its units are on hand in Belgium. Its `ships`
-names no month ("in stock in Belgium, ships to EU addresses in a few working
-days"), it has no `deliveryBy`, and its lines never carry a `Preorder`
+names no month ("in stock in Belgium, ships to EU addresses within a
+week"), it has no `deliveryBy`, and its lines never carry a `Preorder`
 property (checkout and the confirmation read "Shipping: In stock in Belgium,
 ships within a week.").
 
@@ -293,7 +293,7 @@ Every product, the four Buy now variants included, is in the one General deliver
 | --- | --- |
 | Board product page | in stock: a status row, Buy now (straight to checkout) and Add to cart; nothing in stock: the pre-order |
 | Home and product page build block | one block per drone size: "Buy now" is the FC and ESC stack, "Pre-order" the full build with every line added as a pre-order (`offer=preorder`) |
-| Cart | one line at the top: "Everything in this cart is in stock and ships within a week", or "Everything in this cart ships together by <date>" with "Want the in-stock boards in a few days? Order them separately." |
+| Cart | one line at the top: "Everything in this cart is in stock and ships within a week", or "Everything in this cart ships together by <date>" with "Want the in-stock boards first? Order them separately." |
 
 The cart rule (`settleOffers` in `app/lib/shopify-cart-action.ts`, applied after every add and remove and on each cart page load): a cart of stock items only holds its boards as Buy now (retail, ships in days, up to the units left in batch 1). Once anything in the cart waits for the March batch, the whole order ships together then, so its boards move to their Pre-order variant (pre-order price). Taking the March items out moves them back. Outside the EU every board is a pre-order, except for a retailer with an applied code (above). Shopify binds the price to the variant, so no cart edit gets a ships-now board at the pre-order price; `batchChoiceConflict` still refuses a checkout of a Buy now board with a March item.
 

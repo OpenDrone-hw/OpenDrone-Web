@@ -287,7 +287,7 @@ const BAR = {
   nl: (date: string, short: boolean) => ({
     stock: short ? `Op voorraad, ${stockShips('snel', 'nl')} verzonden` : `Op voorraad? Verzending ${stockShips('binnen enkele dagen', 'nl')}`,
     preorder: short ? `Verzending uiterlijk ${date}` : `Pre-orders verzonden uiterlijk ${date}`,
-    mixed: short ? 'Wanneer verzenden we je bestelling?' : `Uit voorraad ${stockShips('binnen enkele dagen', 'nl')} · Pre-orders uiterlijk ${date}`,
+    mixed: short ? 'Wanneer verzenden we je bestelling?' : `${stockShips('') ? GEO_BAR_SHORT_EU.nl : 'Uit voorraad binnen enkele dagen'} · Pre-orders uiterlijk ${date}`,
     details: 'Verzending per bestemming',
   }),
   fr: (date: string, short: boolean) => ({
@@ -309,8 +309,9 @@ export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short:
   return offers === 'stock' ? words.details : words.preorder;
 }
 
-/** localStorage key of a dismissed banner; bump it when the lines change. */
-export const GEO_BANNER_DISMISSED_KEY = 'od-availability-bar-v1';
+/** localStorage key of a dismissed banner; bump it when the lines change. Other
+ *  words in `stock_ships` show it again by themselves. */
+export const GEO_BANNER_DISMISSED_KEY = `od-availability-bar-v1${stockShips('')}`;
 
 /** Skip the banner on tools, guides and its own destination pages. Match whole segments, with or
  *  without a locale segment (the same en/nl/fr as i18n.ts LOCALES; that module is not

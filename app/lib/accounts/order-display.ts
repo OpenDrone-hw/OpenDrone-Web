@@ -30,8 +30,8 @@ export function orderStatus(order: AccountOrder): OrderStatus {
   if (ful === 'FULFILLED') return {tone: 'shipped', label: 'Shipped', note: partlyRefunded};
   if (ful === 'PARTIALLY_FULFILLED') return {tone: 'shipped', label: 'Partly shipped', note: partlyRefunded};
 
-  // An order from stock on hand is no pre-order: it ships within a week, or
-  // as `stock_ships` says, which every such order then shows.
+  // An order from stock on hand is no pre-order: it ships within a week. While
+  // `stock_ships` is filled, every order sold as stock shows those words.
   if (order.promise?.stock && (order.isPreorder || stockShips(''))) {
     return {tone: 'processing', label: 'Processing', note: [partlyRefunded, `Ships ${stockShips('within a week')}.`].filter(Boolean).join(' ')};
   }
