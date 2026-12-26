@@ -412,10 +412,10 @@ const OPENESC: GuideFamily = {
         {
           title: 'Read the ESCs',
           text: 'Click **Read**.',
-          see: `One panel per motor, each with \`${ESC_NAME}\` and version ${ESC_VERSION}. Both sizes show that name.`,
+          see: `One panel per motor. Under Firmware it shows \`${ESC_NAME}\` and version ${ESC_VERSION}. That name is right for both sizes.`,
         },
         {
-          title: 'Disconnect, then unplug the battery',
+          title: 'Disconnect',
           text: 'Click **Disconnect**, then unplug the battery.',
           see: 'The flight controller connects in Betaflight Configurator again.',
         },
@@ -457,11 +457,11 @@ const OPENESC: GuideFamily = {
         },
         {
           title: 'Change what you need',
-          text: 'Change a setting only if you know why. The usual one is motor direction: tick **Reversed** in that motor\'s panel instead of swapping its wires.',
+          text: 'Change a setting only if you know why. The usual one is motor direction: tick or untick **Reversed** in the panel with that motor\'s number, instead of swapping its wires.',
         },
         {
           title: 'Save and check',
-          text: 'Click **Save**, then **Read** again.',
+          text: 'Click the blue **Save**, then **Read** again.',
           see: 'Your change is still there.',
         },
         {
@@ -476,7 +476,7 @@ const OPENESC: GuideFamily = {
         },
         {
           problem: 'The settings do not stick.',
-          fix: 'Click **Save**, then **Read** again. If they reset, open a [support ticket](/support).',
+          fix: 'Click the blue **Save**, then **Read** again. If they reset, open a [support ticket](/support).',
         },
       ],
     },

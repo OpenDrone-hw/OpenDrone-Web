@@ -301,15 +301,16 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
         <li>
           <p className="gd-step-title">Read the ESC</p>
           <p className="gd-step-text">
-            Click <strong>Read</strong>. You see one panel per motor, each with <code>{ESC_NAME}</code> and version{' '}
-            {ESC_VERSION}. Both sizes show that name.
+            Click <strong>Read</strong>. You see one panel per motor. Under Firmware it shows <code>{ESC_NAME}</code> and
+            version {ESC_VERSION}. That name is right for both sizes.
           </p>
         </li>
         <li>
           <p className="gd-step-title">Change and save</p>
           <p className="gd-step-text">
-            To turn a motor the other way, tick <strong>Reversed</strong> in its panel instead of swapping its wires. Click{' '}
-            <strong>Save</strong>, then <strong>Read</strong> again: the tick is still there.
+            To turn a motor the other way, tick or untick <strong>Reversed</strong> in the panel with its number, instead of
+            swapping its wires. Click the blue <strong>Save</strong>, then <strong>Read</strong> again: your change is still
+            there.
           </p>
         </li>
         <li>
