@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {afterEach, beforeEach, test} from 'node:test';
-import {CHANGE_REPOS, fetchChanges, resetChangesMemo, toProductChanges, type RawIssue} from './changes-data.ts';
+import {CHANGE_REPOS, CHANGE_TEXTS, changeCards, fetchChanges, resetChangesMemo, toProductChanges, type ProductChanges, type RawIssue} from './changes-data.ts';
 
 const R = CHANGE_REPOS[0];
 const issue = (number: number, over: Partial<RawIssue> = {}): RawIssue => ({
@@ -92,4 +93,32 @@ test('a later failure keeps the last good list and dates it', async (t) => {
   const r = await fetchChanges();
   assert.equal(r.asOf, '2 January 2030');
   assert.deepEqual(r.products?.[0].planned.map((i) => i.number), [99]);
+});
+
+const product = (over: Partial<ProductChanges>): ProductChanges => ({repo: 'A', name: 'OpenESC 30x30', href: '/products/openesc', issuesUrl: '', planned: [], fixed: [], released: [], ...over});
+const shown = (n: number) => ({number: n, title: `GitHub title ${n}`, url: `https://github.com/OpenDrone-hw/A/issues/${n}`, revision: null});
+
+test('a card is fixed once all its issues are, and says it in the words of content/changes.json', () => {
+  const texts = {cards: [{part: 'openesc', issues: ['A#1', 'B#2'], name: 'OpenESC', text: 'Bigger solder pads', image: 'pads'}], hidden: []};
+  const half = changeCards([product({fixed: [shown(1)]}), product({repo: 'B', planned: [shown(2)]})], texts);
+  assert.deepEqual(half.map((c) => [c.text, c.state, c.image]), [['Bigger solder pads', 'planned', 'pads']]);
+  const both = changeCards([product({fixed: [shown(1)]}), product({repo: 'B', fixed: [shown(2)]})], texts);
+  assert.deepEqual(both.map((c) => c.state), ['fixed']);
+  assert.deepEqual(changeCards([], texts), []);
+});
+
+test('a change without words keeps its GitHub title, a hidden one gets no card, fixed ones come first', () => {
+  const cards = changeCards([product({planned: [shown(1)], fixed: [shown(2), shown(3)]})], {cards: [], hidden: ['A#3']});
+  assert.deepEqual(cards.map((c) => [c.text, c.state, c.part, c.image]), [
+    ['GitHub title 2', 'fixed', 'openesc', null],
+    ['GitHub title 1', 'planned', 'openesc', null],
+  ]);
+});
+
+test('content/changes.json: each issue stands once, in a repository on the page, and each picture exists', () => {
+  const ids = [...CHANGE_TEXTS.cards.flatMap((c) => c.issues), ...CHANGE_TEXTS.hidden];
+  assert.ok(CHANGE_TEXTS.cards.length > 0);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) assert.ok(CHANGE_REPOS.some((r) => r.repo === id.split('#')[0]), id);
+  for (const c of CHANGE_TEXTS.cards) assert.ok(existsSync(new URL(`../../public/changes/${c.image}.webp`, import.meta.url)), c.image);
 });

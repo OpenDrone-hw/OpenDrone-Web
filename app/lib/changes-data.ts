@@ -130,21 +130,23 @@ function slim(i: RawIssue): RawIssue {
 
 type Snapshot = {taken: string; issues: RawIssue[]};
 
-/** content/changes-snapshot.json, read the way build-discount.ts reads its file, so Vite and node:test agree. */
-function loadSnapshot(): ChangeList | null {
-  let file: Snapshot | undefined;
+/** A file of content/, read the way build-discount.ts reads its file, so Vite and node:test agree. */
+function loadContent<T>(name: 'changes' | 'changes-snapshot'): T | null {
   if (import.meta.env) {
-    const files = import.meta.glob<{default: Snapshot}>('/content/changes-snapshot.json', {eager: true});
-    file = Object.values(files)[0]?.default;
+    const files = import.meta.glob<{default: unknown}>(['/content/changes.json', '/content/changes-snapshot.json'], {eager: true});
+    const file = files[`/content/${name}.json`]?.default;
+    if (file) return file as T;
   }
-  if (!file) {
-    const fs = (
-      globalThis as {process?: {getBuiltinModule?: (id: string) => unknown}}
-    ).process?.getBuiltinModule?.('node:fs') as {readFileSync: (url: URL, encoding: string) => string} | undefined;
-    if (!fs) return null;
-    file = JSON.parse(fs.readFileSync(new URL(['..', '..', 'content', 'changes-snapshot.json'].join('/'), import.meta.url), 'utf8')) as Snapshot;
-  }
-  return {at: Date.parse(file.taken), issues: file.issues};
+  const fs = (
+    globalThis as {process?: {getBuiltinModule?: (id: string) => unknown}}
+  ).process?.getBuiltinModule?.('node:fs') as {readFileSync: (url: URL, encoding: string) => string} | undefined;
+  if (!fs) return null;
+  return JSON.parse(fs.readFileSync(new URL(['..', '..', 'content', `${name}.json`].join('/'), import.meta.url), 'utf8')) as T;
+}
+
+function loadSnapshot(): ChangeList | null {
+  const file = loadContent<Snapshot>('changes-snapshot');
+  return file ? {at: Date.parse(file.taken), issues: file.issues} : null;
 }
 
 const SNAPSHOT = loadSnapshot();
@@ -219,4 +221,35 @@ export async function fetchChanges(
       ? null
       : new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Brussels'}).format(list.at),
   };
+}
+
+/** content/changes.json: what a change means for a pilot, in one line and a picture. */
+export type ChangeText = {part: string; issues: string[]; name: string; text: string; image: string};
+export type ChangeTexts = {cards: ChangeText[]; hidden: string[]};
+export type ChangeState = 'planned' | 'fixed' | 'released';
+export type ChangeCard = {key: string; part: string; name: string; text: string; image: string | null; state: ChangeState; url: string};
+
+export const CHANGE_TEXTS: ChangeTexts = loadContent<ChangeTexts>('changes') ?? {cards: [], hidden: []};
+
+const STATE_ORDER: ChangeState[] = ['fixed', 'planned', 'released'];
+
+/** One card per change: the state from GitHub, the words from content/changes.json. A change without words keeps its GitHub title. */
+export function changeCards(products: ProductChanges[], texts: ChangeTexts = CHANGE_TEXTS): ChangeCard[] {
+  const live = new Map<string, {state: ChangeState; issue: ChangeIssue; product: ProductChanges}>();
+  for (const product of products) {
+    for (const state of STATE_ORDER) for (const issue of product[state]) live.set(`${product.repo}#${issue.number}`, {state, issue, product});
+  }
+  const named = new Set([...texts.hidden, ...texts.cards.flatMap((c) => c.issues)]);
+  const cards: ChangeCard[] = [];
+  for (const {issues, ...card} of texts.cards) {
+    const found = issues.flatMap((id) => live.get(id) ?? []);
+    if (!found.length) continue;
+    // Still being worked on while one of its issues is; in the shop once all of them are.
+    const state = (['planned', 'fixed', 'released'] as const).find((s) => found.some((f) => f.state === s)) ?? 'planned';
+    cards.push({...card, key: issues[0], state, url: found[0].issue.url});
+  }
+  for (const [key, {state, issue, product}] of live) {
+    if (!named.has(key)) cards.push({key, part: product.href.split('/').pop() ?? '', name: product.name, text: issue.title, image: null, state, url: issue.url});
+  }
+  return cards.sort((a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state));
 }

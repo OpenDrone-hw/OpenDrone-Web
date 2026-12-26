@@ -110,8 +110,8 @@ export async function loader({request, context}: Route.LoaderArgs) {
   const topic = new URL(request.url).searchParams.get('topic');
   // The optional ChatFPV tile; off unless CHATFPV_ASK_ENABLED is "1".
   const ask = askEnabled(env);
-  // A product a link named (e.g. "still need help?" from a product page):
-  // opens the ChatFPV tile straight away, with this as its context.
+  // A product a link named (a part picked on /changes, "still need help?" from
+  // a product page): filled in on the form, and the context of the ChatFPV tile.
   const askProductParam = new URL(request.url).searchParams.get('product');
   const initialProduct = askProductParam && /^[\w .'-]{1,80}$/.test(askProductParam) ? askProductParam : null;
 
@@ -178,7 +178,7 @@ function FieldError({error, field}: {error?: FieldError; field: string}) {
 /** `onTryChatFpv` is only passed when the ChatFPV tile exists (`ask`); its one-line
  *  hint under "Product or build" opens that tile and scrolls to it. */
 function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
-  const {products, notify, initialTopic, communityLabel} = useLoaderData<typeof loader>();
+  const {products, notify, initialTopic, initialProduct, communityLabel} = useLoaderData<typeof loader>();
   const root = useRouteLoaderData('root') as {turnstileSiteKey?: string | null} | undefined;
   // Without JavaScript the page's action answers; with it, the fetch below.
   const actionResult = useActionData<ActionResult>();
@@ -194,7 +194,8 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
   const formRef = useRef<HTMLFormElement>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
   const bannerRef = useRef<HTMLParagraphElement>(null);
-  useDraft(formRef, 'new', initialTopic ? ['topic'] : []);
+  const pickedProduct = initialProduct && products.includes(initialProduct) ? initialProduct : '';
+  useDraft(formRef, 'new', [...(initialTopic ? ['topic'] : []), ...(pickedProduct ? ['product'] : [])]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const problem = guardSubmit(event);
@@ -374,7 +375,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
                 <label className="sp-field">
                   <span className="sp-label">{t('field_product')}</span>
                   {products.length ? (
-                    <select name="product" defaultValue="" required className="sp-input" {...invalid('product')}>
+                    <select name="product" defaultValue={pickedProduct} required className="sp-input" {...invalid('product')}>
                       <option value="" disabled>
                         {t('product_choose')}
                       </option>
