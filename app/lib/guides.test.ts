@@ -136,7 +136,7 @@ test('ESC pages say both sizes run the same AM32 build and never call the 30x30 
   const settings: GuidePage | undefined = esc.pages.find((p) => p.slug === 'flash');
   assert.ok(settings);
   assert.match(settings.title, /settings/i);
-  const update = settings.troubleshooting.find((t) => t.problem.includes('firmware update'));
+  const update = settings.troubleshooting.find((t) => t.problem.includes('Flash firmware'));
   assert.ok(update);
   assert.doesNotMatch(update.fix, /https?:|\.hex\b|\.bin\b/i);
   assert.ok(update.fix.includes(ESC_FIRMWARE));

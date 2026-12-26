@@ -219,14 +219,16 @@ const MINI_QC: readonly QcBuild[] = [
  * Upstream AM32 has OPENESC_20_F421 and OPENESC_30_F421 from 2.22 on, with the
  * same settings under two names:
  * https://github.com/am32-firmware/AM32/blob/v2.22/Inc/targets.h#L2239-L2257
+ * am32.ca only offers an ESC the file with the name it reports, so both sizes
+ * update with OPENESC_20_F421.
  */
 const ESC_SHIPPED_VERSION = '2.21';
 const ESC_BOOTLOADER = 'F421 PB4 V17';
 const AM32_RELEASES = 'https://github.com/am32-firmware/AM32/releases';
 
-function escBoard(target: string, line: string, size: string, upstreamTarget: string): BoardFirmware {
+function escBoard(target: string, line: string, size: string): BoardFirmware {
   const esc = escTarget(target);
-  const upstream: UpstreamBuild = {family: 'AM32', firstVersion: '2.22', target: upstreamTarget, releasesUrl: AM32_RELEASES};
+  const upstream: UpstreamBuild = {family: 'AM32', firstVersion: '2.22', target: esc.firmwareName, releasesUrl: AM32_RELEASES};
   return {
     kind: 'am32-hex',
     family: 'AM32',
@@ -236,7 +238,7 @@ function escBoard(target: string, line: string, size: string, upstreamTarget: st
     channelWhileUnpinned: 'stable',
     shipped: {version: ESC_SHIPPED_VERSION, target: esc.firmwareName, bootloader: ESC_BOOTLOADER},
     upstream,
-    advice: `A working board needs no flashing: keep AM32 ${ESC_SHIPPED_VERSION} and change settings in esc-configurator. To update, use ${upstreamFileName(upstream)} from AM32 ${upstream.firstVersion} or newer, never a generic AT32 target.`,
+    advice: `A working board needs no flashing: keep AM32 ${ESC_SHIPPED_VERSION} and change settings on am32.ca. To update, use ${upstreamFileName(upstream)} from AM32 ${upstream.firstVersion} or newer, never a generic AT32 target.`,
   };
 }
 
@@ -248,8 +250,8 @@ export function upstreamFileName(u: UpstreamBuild): string {
 const BOARDS = {
   OPENFC_LITE_RP2350B: fcBoard('OPENFC_LITE_RP2350B', 'OpenFC Lite', '30×30', LITE_QC, LITE_PIN),
   OPENFC_LITE_MINI_RP2350A: fcBoard('OPENFC_LITE_MINI_RP2350A', 'OpenFC Lite', '20×20', MINI_QC, MINI_PIN),
-  OPENESC_20_F421: escBoard('OPENESC_20_F421', 'OpenESC', '20×20', 'OPENESC_20_F421'),
-  OPENESC_30X30: escBoard('OPENESC_30X30', 'OpenESC', '30×30', 'OPENESC_30_F421'),
+  OPENESC_20_F421: escBoard('OPENESC_20_F421', 'OpenESC', '20×20'),
+  OPENESC_30X30: escBoard('OPENESC_30X30', 'OpenESC', '30×30'),
 } as const satisfies Record<string, BoardFirmware>;
 
 export type PinnedTarget = keyof typeof BOARDS;

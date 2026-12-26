@@ -42,7 +42,7 @@ test('firmware page: board cards with real photos, one Download button, no check
   assert.doesNotMatch(flash, /type="checkbox"|backed up my config|Other ways|Coming soon/);
   assert.ok(flash.indexOf('className="gd-source"') > flash.indexOf('Download firmware'), 'source line at the bottom');
   assert.match(flash, /If something goes wrong/);
-  for (const step of ['diff all', 'bl rom', 'RP2350', 'board_name', 'manufacturer_id', 'version', 'esc-configurator.com']) assert.ok(flash.includes(step), step);
+  for (const step of ['diff all', 'bl rom', 'RP2350', 'board_name', 'manufacturer_id', 'version', 'https://am32.ca']) assert.ok(flash.includes(step), step);
   assert.match(flash, /<div aria-live="polite" aria-atomic="true" className="sr-only">/);
 });
 
