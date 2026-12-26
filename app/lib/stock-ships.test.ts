@@ -15,7 +15,7 @@ const {geoBarText, geoShipText, shipByDate, GEO_BANNER_DISMISSED_KEY, GEO_BAR_SH
 const {marketDispatch} = await import('./markets.ts');
 const {offerShippingDetails} = await import('./offer-policies.ts');
 const {regionFor} = await import('./region.ts');
-const {applyCampaign, parseCampaignConfig} = await import('./preorder-campaign.ts');
+const {applyCampaign, parseCampaignConfig, shipLabelFromPromise} = await import('./preorder-campaign.ts');
 const {assignBatches, batchPromiseMismatch} = await import('./preorder-fulfilment.ts');
 const {lineAttributes, rederiveLines} = await import('./shopify-cart-action.ts');
 const {mapShopifyCatalog} = await import('./shopify-storefront.ts');
@@ -68,6 +68,11 @@ describe('stock_ships: when an order from stock ships', () => {
     assert.equal(GEO_BAR_SHORT.en.eu, 'In stock, ships after New Year');
     assert.equal(marketDispatch(regionFor('BE', 'choice', true), 'stock')?.text, 'Orders from stock ship after New Year.');
     assert.deepEqual(offerShippingDetails({currency: 'EUR', country: 'BE', usRate: null, inStock: true}), [], 'no handling time in days for search engines');
+  });
+
+  it('the short label of a stock promise says it too', () => {
+    assert.equal(shipLabelFromPromise(NEW, 'short'), 'In stock, ships after New Year');
+    assert.equal(shipLabelFromPromise(OLD, 'short'), 'In stock, ships within a week');
   });
 
   it('only the stock promises of the campaign change', () => {

@@ -1390,7 +1390,8 @@ export function datedShipParts(
 /** A dated promise, short: "Ships early Nov 2026".
  *  A promise that names no month and year keeps its own words. */
 function datedShort(promise: string): string {
-  if (stockPromise(promise)) return STOCK_SHORT;
+  // When it ships stands in the promise: `stock_ships` can hold other words.
+  if (stockPromise(promise)) return STOCK_SHORT.replace('within a week', promise.match(/\bships to EU addresses ([^.,;]+)/i)?.[1].trim() ?? 'within a week');
   const parts = datedShipParts(promise);
   if (!parts) return capitalizeFirst(promise.trim());
   return `Ships ${parts.when}`;
