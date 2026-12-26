@@ -2,6 +2,7 @@
  * How /account shows one order: status chip, item list and money. Pure, so
  * node:test loads it; the route only renders what these return.
  */
+import {stockShips} from '../stock-ships.ts';
 import type {AccountOrder, AccountOrderLine, OrderMoney} from './customer-shopify.ts';
 
 export type OrderStatusTone = 'preorder' | 'shipped' | 'processing' | 'muted';
@@ -29,9 +30,10 @@ export function orderStatus(order: AccountOrder): OrderStatus {
   if (ful === 'FULFILLED') return {tone: 'shipped', label: 'Shipped', note: partlyRefunded};
   if (ful === 'PARTIALLY_FULFILLED') return {tone: 'shipped', label: 'Partly shipped', note: partlyRefunded};
 
-  // An order from stock on hand is no pre-order: it ships within a week.
-  if (order.isPreorder && order.promise?.stock) {
-    return {tone: 'processing', label: 'Processing', note: [partlyRefunded, 'Ships within a week.'].filter(Boolean).join(' ')};
+  // An order from stock on hand is no pre-order: it ships within a week, or
+  // as `stock_ships` says, which every such order then shows.
+  if (order.promise?.stock && (order.isPreorder || stockShips(''))) {
+    return {tone: 'processing', label: 'Processing', note: [partlyRefunded, `Ships ${stockShips('within a week')}.`].filter(Boolean).join(' ')};
   }
   if (order.isPreorder) {
     const p = order.promise;

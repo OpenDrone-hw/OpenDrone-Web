@@ -229,6 +229,11 @@ days"), it has no `deliveryBy`, and its lines never carry a `Preorder`
 property (checkout and the confirmation read "Shipping: In stock in Belgium,
 ships within a week.").
 
+`stock_ships` in `content/copy/preorder.json` holds other words for when stock
+ships, in English, Dutch and French ("after New Year"): the banner, product
+pages, cart, order page, feeds and the line saved on an order then read them.
+`[]` puts the usual "in days" and "within a week" back.
+
 Every funding-target unit ships by the one `shipsBy` date, however early
 its target is reached. A SKU's last batch has no end when it is a funding
 target: once its `units` are ordered, every later unit ships with it, with

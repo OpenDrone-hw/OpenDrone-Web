@@ -2,6 +2,7 @@ import {copyText} from '~/lib/copy';
 import {datedShipParts} from '~/lib/preorder-campaign';
 import {ShipChip, parcelPromise, shipChipText} from './ShipChip';
 import {delaysStockParcel} from '~/lib/stock-parcel';
+import {stockShips} from '~/lib/stock-ships';
 
 function t(key: string, fallback: string, vars: Record<string, string>): string {
   return (copyText(`cart.${key}`) ?? fallback).replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
@@ -34,7 +35,7 @@ export function parcelDelay(
   // A cart that ships from stock: a March item makes the whole order wait.
   if (delaysStockParcel(cartPromises, candidate)) {
     const to = whenPhrase(candidate, true);
-    return to ? {from: t('stock_when', 'within a week', {}), to} : null;
+    return to ? {from: t('stock_when', stockShips('within a week'), {}), to} : null;
   }
   const now = parcelPromise(cartPromises);
   if (!now || !candidate) return null;

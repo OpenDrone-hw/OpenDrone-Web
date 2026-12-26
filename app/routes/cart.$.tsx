@@ -75,6 +75,7 @@ import {
   type SplitItem,
 } from '~/lib/cart-client';
 import {fillSalesTokens, SALES, salesDay} from '~/lib/sales-model';
+import {stockShips} from '~/lib/stock-ships';
 import '../styles/routes/cart.css';
 
 const CART_KEY = 'shopifyCartId';
@@ -742,7 +743,7 @@ function PopulatedCart({
                 <SplitButton
                   cart={cart}
                   later={stockLater}
-                  label={t('split_stock', 'Want the in-stock boards in a few days? Order them separately.')}
+                  label={t('split_stock', 'Want the in-stock boards {when}? Order them separately.', {when: stockShips('in a few days')})}
                   onSplit={onSplit}
                 />
               ) : null}
