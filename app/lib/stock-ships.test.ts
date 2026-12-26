@@ -11,7 +11,7 @@ import {registerCopy} from './copy.ts';
  */
 registerCopy('preorder', {stock_ships: ['after New Year', 'na Nieuwjaar', 'après le Nouvel An']});
 const {withStockShips} = await import('./stock-ships.ts');
-const {geoBarText, geoShipText, shipByDate, GEO_BANNER_DISMISSED_KEY, GEO_BAR_SHORT, batchOnePromises, geoInStock} = await import('./geo-availability.ts');
+const {geoShipText, GEO_BAR_SHORT, batchOnePromises, geoInStock} = await import('./geo-availability.ts');
 const {marketDispatch} = await import('./markets.ts');
 const {offerShippingDetails} = await import('./offer-policies.ts');
 const {regionFor} = await import('./region.ts');
@@ -41,24 +41,6 @@ describe('stock_ships: when an order from stock ships', () => {
     const words = read('copy/preorder.json').stock_ships as string[];
     assert.ok(Array.isArray(words) && (words.length === 0 || words.length === 3), 'use [] or [English, Dutch, French]');
     for (const word of words) assert.ok(word.trim(), 'use [] for the usual words');
-  });
-
-  it('the banner says it, on a phone too, and keeps the pre-order date', () => {
-    assert.equal(geoBarText('eu', 'en', false, 'stock'), 'Orders from stock ship after New Year');
-    assert.equal(geoBarText('eu', 'en', false, 'mixed'), `In-stock orders ship after New Year · Pre-orders ship by ${shipByDate('en')}`);
-    assert.equal(geoBarText('eu', 'en', true, 'mixed'), 'In-stock orders ship after New Year');
-    assert.equal(geoBarText('eu', 'nl', true, 'mixed'), 'Op voorraad, na Nieuwjaar verzonden');
-    assert.equal(geoBarText('eu', 'nl', false, 'stock'), 'Op voorraad? Verzending na Nieuwjaar');
-    assert.equal(geoBarText('eu', 'nl', false, 'mixed'), `Op voorraad, na Nieuwjaar verzonden · Pre-orders uiterlijk ${shipByDate('nl')}`);
-    assert.equal(geoBarText('eu', 'fr', true, 'mixed'), 'En stock, envoi après le Nouvel An');
-    assert.equal(geoBarText('eu', 'fr', false, 'stock'), 'Articles en stock expédiés après le Nouvel An');
-    for (const region of ['intl', 'import'] as const) {
-      assert.equal(geoBarText(region, 'en', false, 'mixed'), `Pre-orders ship by ${shipByDate('en')}`);
-    }
-  });
-
-  it('a visitor who closed the banner before sees the new words', () => {
-    assert.notEqual(GEO_BANNER_DISMISSED_KEY, 'od-availability-bar-v1');
   });
 
   it('the stock lines say it in each language', () => {

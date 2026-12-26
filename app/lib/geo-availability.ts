@@ -28,7 +28,7 @@ import type {Locale} from './i18n.ts';
 import type {RootCard} from './product-shapes.ts';
 import {EU_COUNTRY_CODES, IMPORT_COUNTRY_CODES} from './eu-countries.ts';
 import type {Region} from './preorder-campaign.ts';
-import {SALES, salesDay, salesMonth, stockShipsTo, type SalesModel} from './sales-model.ts';
+import {SALES, salesBatch, salesDay, salesMonth, stockShipsTo, type SalesModel} from './sales-model.ts';
 import {stockPromiseNow, stockShips} from './stock-ships.ts';
 
 /**
@@ -277,41 +277,43 @@ export function barOffers(products: readonly RootCard[], handle?: string): BarOf
   return stock ? (preorder ? 'mixed' : 'stock') : preorder ? 'preorder' : null;
 }
 
+/** The bar's words; `batch` is the pre-order batch ("batch 2", "lot 2"). No line names a date. */
 const BAR = {
-  en: (date: string, short: boolean) => ({
-    stock: `${short ? 'In-stock orders' : 'Orders from stock'} ship ${stockShips('in days')}`,
-    preorder: `Pre-orders ship by ${date}`,
-    mixed: short ? 'When will my order ship?' : `In-stock orders ship ${stockShips('in days')} · Pre-orders ship by ${date}`,
+  en: (batch: string, short: boolean) => ({
+    preorder: `${capital(batch)} is open for pre-order`,
+    mixed: short ? `Boards in stock · Pre-order ${batch}` : `Boards in stock · ${capital(batch)} open for pre-order`,
     details: 'Shipping by destination',
   }),
-  nl: (date: string, short: boolean) => ({
-    stock: short ? `Op voorraad, ${stockShips('snel', 'nl')} verzonden` : `Op voorraad? Verzending ${stockShips('binnen enkele dagen', 'nl')}`,
-    preorder: short ? `Verzending uiterlijk ${date}` : `Pre-orders verzonden uiterlijk ${date}`,
-    mixed: short ? 'Wanneer verzenden we je bestelling?' : `${stockShips('') ? GEO_BAR_SHORT_EU.nl : 'Uit voorraad binnen enkele dagen'} · Pre-orders uiterlijk ${date}`,
+  nl: (batch: string, short: boolean) => ({
+    preorder: `${capital(batch)} is open voor pre-order`,
+    mixed: short ? `Boards op voorraad · Pre-order ${batch}` : `Boards op voorraad · ${capital(batch)} open voor pre-order`,
     details: 'Verzending per bestemming',
   }),
-  fr: (date: string, short: boolean) => ({
-    stock: short ? `En stock, envoi ${stockShips('sous peu', 'fr')}` : `Articles en stock expédiés ${stockShips('sous quelques jours', 'fr')}`,
-    preorder: short ? `Envoi au plus tard le ${date}` : `Précommandes expédiées au plus tard le ${date}`,
-    mixed: short ? 'Délais d’expédition' : `En stock, envoi ${stockShips('sous quelques jours', 'fr')} · Précommandes expédiées au plus tard le ${date}`,
+  fr: (batch: string, short: boolean) => ({
+    preorder: `Le ${batch} est ouvert en précommande`,
+    mixed: short ? `En stock · ${capital(batch)} en précommande` : `Cartes en stock · ${capital(batch)} ouvert en précommande`,
     details: 'Expédition par destination',
   }),
 };
+
+const IN_STOCK: Record<Locale, string> = {en: 'In stock', nl: 'Op voorraad', fr: 'En stock'};
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 /** Stock requires both a sellable offer and a destination that can receive it.
  *  `ordinary`: no campaign is running, so stock ships to every served destination. */
 export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, offers: BarOffers, model: SalesModel = SALES, ordinary = false): string {
   if (region === 'us') return (short ? GEO_BAR_SHORT[locale].us : GEO_AVAILABILITY_COPY[locale].us).replace(/\.$/, '');
-  const words = BAR[locale](shipByDate(locale, short ? 'short' : 'long', model), short);
+  const words = {...BAR[locale](salesBatch(locale, model), short), stock: `${IN_STOCK[locale]} ${stockIn(locale, model)}`};
   if (!offers || region === 'fallback') return words.details;
-  // A phone has room for one line: a question, or what `stock_ships` says.
-  if (ordinary || stockRegionIn(region, model)) return words[short && offers === 'mixed' && stockShips('') ? 'stock' : offers];
+  if (ordinary || stockRegionIn(region, model)) return words[offers];
   return offers === 'stock' ? words.details : words.preorder;
 }
 
-/** localStorage key of a dismissed banner; bump it when the lines change. Other
- *  words in `stock_ships` show it again by themselves. */
-export const GEO_BANNER_DISMISSED_KEY = `od-availability-bar-v1${stockShips('')}`;
+/** localStorage key of a dismissed banner; bump it when the lines change. */
+export const GEO_BANNER_DISMISSED_KEY = 'od-availability-bar-v2';
 
 /** Skip the banner on tools, guides and its own destination pages. Match whole segments, with or
  *  without a locale segment (the same en/nl/fr as i18n.ts LOCALES; that module is not
