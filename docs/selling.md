@@ -192,9 +192,8 @@ with and the offer window. A bad entry stops `npm test`, the build and the dev s
 with the file and field named. Copy names these facts as `{{stock_from}}`,
 `{{stock_scope}}`, `{{stock_lines}}`, `{{preorder_lines}}`,
 and `{{preorder_batch}}`; `copy.ts` fills them in every copy string, so no copy
-file types a batch, a place or a product line. Pages and feeds name the batch,
-never a ship date, a ship time or a refund offer; checkout states the date on
-the order line (terms 7bis.2).
+file types a batch, a place or a product line. Pages and feeds name the batch;
+checkout states the date on the order line (terms 7bis.2).
 `app/lib/sales-model.test.ts` shows the everyday changes as file edits.
 
 **Confirmed batches.** `confirmed: true` removes the funding condition:

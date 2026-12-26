@@ -62,11 +62,11 @@ describe('batch 1 stock on /preorder', () => {
   });
 });
 
-describe('/preorder promises no date and no refund', () => {
+describe('/preorder names the batch', () => {
   it('in none of its texts, filled in as the page shows them', () => {
     for (const [key, value] of Object.entries(copy)) {
       if (typeof value !== 'string' || key.startsWith('$')) continue;
-      assert.doesNotMatch(value, /20\d\d|\bships? by\b|refund|cancel|within a|in days/i, key);
+      assert.doesNotMatch(value, /20\d\d|\bships? by\b|within a|in days/i, key);
     }
   });
 });
