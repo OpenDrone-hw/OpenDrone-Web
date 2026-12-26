@@ -5,7 +5,7 @@ import {
   type BatchRow,
   type Words,
 } from '~/lib/availability';
-import {campaignDate, latestShipDate, parseCampaignConfig, type CampaignState, type Region} from '~/lib/preorder-campaign';
+import {campaignDate, parseCampaignConfig, type CampaignState, type Region} from '~/lib/preorder-campaign';
 import {leadProduct, useGeoShipText} from '~/components/ShipChip';
 import preorders from '../../content/preorders.json';
 
@@ -19,10 +19,10 @@ export const preorderWords: Words = (key, fallback, vars = {}) =>
 
 /**
  * Which batches a buyer can choose between and which one is theirs: one row
- * per batch, "Batch 1, EU only, Ships late Nov 2026" and "March 2027 batch,
- * EU and US, Deadline 15 Dec 2026. Ships by 31 Mar 2027 if the target is
- * reached". The buyer's batch is highlighted; one their region cannot
- * get stays listed and says so. A SKU with a single batch gets a single row.
+ * per batch, "From Belgium, EU addresses only, In stock" and "Batch 2,
+ * Worldwide, Ships with batch 2". The buyer's batch is highlighted; one their
+ * region cannot get stays listed and says so. A SKU with a single batch gets
+ * a single row.
  */
 export function Availability({
   campaign,
@@ -36,10 +36,7 @@ export function Availability({
   /** The page already shows the units left (the step bar): no second count. */
   countShown?: boolean;
 }) {
-  const dates = targetDates(
-    campaign.deadline ?? campaignDate(CAMPAIGN.endsOn),
-    campaign.latestShip ?? latestShipDate(CAMPAIGN),
-  );
+  const dates = targetDates(campaign.deadline ?? campaignDate(CAMPAIGN.endsOn));
   const rows = availabilityRows(campaign, dates, region, preorderWords);
   const current = campaign.batches.find((b) => b.batch === campaign.batch);
   // The buyer's own batch 1 row reads the visitor's line (geo-availability.ts).

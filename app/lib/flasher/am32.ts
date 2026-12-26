@@ -176,7 +176,7 @@ export type Am32Image = {
   pages: Am32Page[];
   start: number;
   end: number;
-  /** The pinned EEPROM v4 defaults (192 B), or null when the image is only for the esc-configurator download. flashAm32 refuses null. */
+  /** The pinned EEPROM v4 defaults (192 B), or null when the image is only for the am32.ca download. flashAm32 refuses null. */
   eeprom: Uint8Array | null;
 };
 

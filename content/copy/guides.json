@@ -4,7 +4,6 @@
   "meta_title": "Guides",
   "meta_description": "Build the OpenFrame prototype kits, update Betaflight on an OpenFC or change AM32 settings on an OpenESC.",
   "title": "Guides",
-  "flash_cta": "Update firmware",
   "family_steps_label": "Steps",
   "back_link": "All guides",
   "step_label": "Step {n} of {total}",
@@ -20,10 +19,11 @@
   "pager_aria": "Previous and next step",
   "done_label": "All guides",
   "flash_link": "Go to the firmware page",
-  "flasher_heading": "Firmware",
-  "build_heading": "Prototype kits",
-  "booklet": "A4 booklet",
-  "parts": "TPU files · rev2.3",
-  "print": "Print double-sided on the long edge and fold to A5.",
-  "changes_link": "What changes next"
+  "booklet": "To print, A4",
+  "parts": "TPU files",
+  "card_build": "Build guide for the prototype kit",
+  "card_openfc": "Update Betaflight",
+  "card_openesc": "Change the AM32 settings",
+  "feedback_line": "Something wrong or unclear in a guide?",
+  "feedback_link": "Tell us"
 }

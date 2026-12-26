@@ -3,7 +3,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
 
 import {FACTS, SITE, WORDMARK, applyFacts, expandMacros, shell} from './email-shell.ts';
-import {parseCampaignConfig} from './preorder-campaign.ts';
+import {parseCampaignConfig, stockWords} from './preorder-campaign.ts';
 import {launchCopy, renderBlast, renderShopifyEmailMd} from '../../scripts/launch-blast.mjs';
 import {pasteList} from '../../scripts/emails/hash.mjs';
 
@@ -46,7 +46,7 @@ describe('email shell', () => {
   it('keeps preview ship and arrival dates on the reviewed campaign promises', () => {
     const p: any = JSON.parse(readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8'));
     const allowed = new Set([
-      p.skus['OPENFC-LITE-2020'].batches[0].ships,
+      ...stockWords(p.skus['OPENFC-LITE-2020'].batches[0].ships),
       parseCampaignConfig(p).pendingShips,
       `ships with the rest of this order by ${FACTS.shipBy}`,
       // What an order from before terms 2.9 carries (`soldUnder`): it keeps its promise and its delivery date.

@@ -11,12 +11,11 @@ import {
   datedShipParts,
   fundingPromise,
   stockPromise,
-  promiseBatchMonth,
   shortCampaignDate,
   type CampaignState,
   type Region,
 } from './preorder-campaign.ts';
-import {productNameOfSku} from './sales-model.ts';
+import {SALES, productNameOfSku, salesBatch} from './sales-model.ts';
 
 export type Words = (key: string, fallback: string, vars?: Record<string, string | number>) => string;
 
@@ -24,11 +23,11 @@ type Batch = CampaignState['batches'][number];
 
 export type BatchRow = {
   batch: number;
-  /** "Batch 1" for paid stock, "March 2027 batch" for a funding target. */
+  /** "From Belgium" for paid stock, "Batch 2" for a pre-order. */
   label: string;
   /** Where it ships: "EU only", "EU and US". */
   scope: string;
-  /** The ship words: dated, or deadline and ship-by for a funding target. */
+  /** The ship words: "In stock", "Ships with batch 2", or the deadline of a funding target. */
   detail: string;
   /** The buyer's batch is `current`; a batch their region cannot get is
    *  `other_region`. */
@@ -37,8 +36,8 @@ export type BatchRow = {
   note: string | null;
 };
 
-/** The dates a funding-target row names, short ("15 Dec 2026"). */
-export type TargetDates = {deadline: string; eta: string};
+/** The deadline a funding-target row names, short ("15 Dec 2026"). */
+export type TargetDates = {deadline: string};
 
 function scopeOf(regions: Batch['regions'], words: Words): string {
   if (regions.length === 1 && regions[0] === 'EU') return words('scope_eu', 'EU only');
@@ -63,31 +62,23 @@ export function leadName(sku: string | null | undefined, _words?: Words): string
 type LabelCampaign = Partial<Pick<CampaignState, 'shipsWith'>>;
 
 /**
- * "Batch 1" for paid stock, "March 2027 batch" for anything else. An item that
- * ships with another product's funding target names that product ("Ships with
- * the OpenFC Lite March 2027 batch") when `shipsWith` is passed, so the target
- * is never left without an owner. The name never carries a date: the ship line
- * gives the one date.
+ * "From Belgium" for paid stock, "Batch 2" for a pre-order. An item that ships
+ * with another product's batch names that product ("Ships with the OpenFC Lite
+ * batch") when `shipsWith` is passed. The name never carries a date.
  */
 export function batchLabel(
-  batch: Pick<Batch, 'batch' | 'paid' | 'shipPromise'>,
+  batch: Pick<Batch, 'batch' | 'paid'>,
   words: Words,
   shipsWith?: string | null,
 ): string {
-  const month = batch.paid ? null : promiseBatchMonth(batch.shipPromise);
-  if (!month) return words('batch_n', 'Batch {n}', {n: batch.batch});
+  if (batch.paid) return words('batch_n', 'Batch {n}', {n: batch.batch});
   const lead = leadName(shipsWith, words);
-  return lead
-    ? words('ships_with_batch', 'Ships with the {lead} {month} batch', {lead, month})
-    : words('batch_month', '{month} batch', {month});
+  return lead ? words('ships_with', 'Ships with the {lead} batch', {lead}) : SALES.preorderBatch;
 }
 
-/** The batch inside a sentence: "batch 1", "the March 2027 batch". */
-export function batchPhrase(batch: Pick<Batch, 'batch' | 'paid' | 'shipPromise'>, words: Words): string {
-  const month = batch.paid ? null : promiseBatchMonth(batch.shipPromise);
-  return month
-    ? words('batch_phrase_month', 'the {month} batch', {month})
-    : words('batch_phrase_n', 'batch {n}', {n: batch.batch});
+/** The batch inside a sentence: "the EU stock", "batch 2". */
+export function batchPhrase(batch: Pick<Batch, 'batch' | 'paid'>, words: Words): string {
+  return batch.paid ? words('batch_phrase_n', 'batch {n}', {n: batch.batch}) : salesBatch();
 }
 
 /** The batch a buyer's next unit falls into, from the campaign state. */
@@ -96,11 +87,10 @@ export function currentBatch(campaign: Pick<CampaignState, 'batches' | 'batch'>)
 }
 
 /**
- * The one name of a batch, on the cart line, the drawer and the checkout line
- * property: "Batch 1, EU only" for the paid November stock (FC, ESC and the
- * accessories that ship with it), "March 2027 batch, EU and US" for a funding
- * target, whose name already carries its month. Never a date: the ship line
- * and the `Preorder` property carry it, once.
+ * The one name of a batch: "From Belgium, EU addresses only" for the paid
+ * stock (FC, ESC and the accessories that ship with it), "Batch 2, Worldwide"
+ * for a pre-order. Never a date: the `Preorder` property at checkout carries
+ * it, once.
  */
 export function batchText(
   campaign: Pick<CampaignState, 'batches' | 'batch'> & LabelCampaign,
@@ -114,18 +104,17 @@ export function batchText(
 function detailOf(b: Batch, dates: TargetDates, reached: boolean, words: Words, lead: string | null): string {
   const funding = fundingPromise(b.shipPromise);
   if (!funding) {
-    // Stock on hand names no month: one short line, the scope says where.
-    if (stockPromise(b.shipPromise)) return words('ship_stock', 'In stock, ships within a week');
-    const parts = datedShipParts(b.shipPromise);
-    return parts ? words('ship_ships', 'Ships {date}', {date: parts.when}) : b.shipPromise;
+    // Stock on hand: one short line, the scope says where.
+    if (stockPromise(b.shipPromise)) return words('ship_stock', 'In stock');
+    return datedShipParts(b.shipPromise) ? words('ship_ships', 'Ships with its batch') : b.shipPromise;
   }
-  const eta = words('ship_eta', 'Ships by {date}', {date: dates.eta});
-  // A confirmed batch (its promise names no target) or a reached target: the date alone.
-  if (reached || !funding.conditional) return eta;
+  const batch = salesBatch();
+  // A confirmed batch (its promise names no target) or a reached target: the batch alone.
+  if (reached || !funding.conditional) return words('ship_eta', 'Ships with {batch}', {batch});
   return `${words('ship_deadline', 'Deadline {date}', {date: dates.deadline})}. ${
     lead
-      ? words('ship_eta_if_lead_funded', 'Ships by {date} if that target is reached', {date: dates.eta})
-      : words('ship_eta_if_funded', 'Ships by {date} if the target is reached', {date: dates.eta})
+      ? words('ship_eta_if_lead_funded', 'Ships with {batch} if that target is reached', {batch})
+      : words('ship_eta_if_funded', 'Ships with {batch} if the target is reached', {batch})
   }`;
 }
 
@@ -167,10 +156,7 @@ export function availabilityRows(
   return rows;
 }
 
-/** The short dates a funding-target row names, from the campaign's long ones. */
-export function targetDates(deadlineLong: string | null | undefined, etaLong: string | null | undefined): TargetDates {
-  return {
-    deadline: shortCampaignDate(deadlineLong) ?? deadlineLong ?? '',
-    eta: shortCampaignDate(etaLong) ?? etaLong ?? '',
-  };
+/** The short deadline a funding-target row names, from the campaign's long one. */
+export function targetDates(deadlineLong: string | null | undefined): TargetDates {
+  return {deadline: shortCampaignDate(deadlineLong) ?? deadlineLong ?? ''};
 }

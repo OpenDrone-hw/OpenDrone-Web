@@ -1,7 +1,7 @@
 /**
  * Flat customer charges in EUR, including VAT: they must equal the rates of
  * the Shopify General delivery profile, which checkout charges for the final
- * address. The product structured data publishes them (offer-policies.ts).
+ * address.
  * EU destinations retain their approvals and flat rates; the US retains its
  * sales gate and USD rate. Other permitted destinations accept preorders,
  * with shipping charges confirmed by Shopify at checkout.

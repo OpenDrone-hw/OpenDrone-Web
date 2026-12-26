@@ -34,7 +34,7 @@
   "stack_aria": "{size}-inch stack",
   "stack_add": "Add stack to cart",
   "stack_note": "Order the stack on its own to get it first. In one order with pre-order parts, everything ships together when the last part is ready.",
-  "build_ship_target": "Ships by {date}",
+  "build_ship_target": "Ships with {{preorder_batch}}",
   "build_notify": "Get launch news",
   "build_unavailable": "Unavailable",
   "loading_models": "loading models…",

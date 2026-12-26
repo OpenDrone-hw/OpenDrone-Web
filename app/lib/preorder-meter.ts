@@ -58,8 +58,8 @@ export function stepBarView(state: CampaignState, stepEnds: number[]): StepBarVi
 
 /**
  * What a step bar's count means in words: a paid batch is a cap, "213 of
- * 250 left in batch 1"; a funding target is a goal, "37 / 250 target for
- * the March 2027 batch". `text` looks up the `preorder` copy.
+ * 250 left in the EU stock"; a funding target is a goal, "37 / 250 target
+ * for batch 2". `text` looks up the `preorder` copy.
  */
 export function stepBarLabel(bar: StepBarView, batch: string | null = null, text: Lookup = () => undefined): string {
   const vars = {value: bar.value, max: bar.max, left: Math.max(0, bar.max - bar.value), batch: batch ?? ''};

@@ -23,7 +23,7 @@
  * FAIL-CLOSED GATES: every constant below that was not confirmed on an
  * OpenESC with the AM32 bootloader is covered by an AM32_*_VERIFIED flag.
  * While ANY of them is false the page does not write to an ESC at all. It
- * offers the verified file for esc-configurator.com instead. There is no
+ * offers the verified file for am32.ca instead. There is no
  * override. Flip a flag only in a reviewed PR that records how it was checked
  * (e.g. a read-only dump over the 4-way interface compared with a SWD read).
  */
@@ -198,7 +198,7 @@ export function am32WritesEnabled(): boolean {
 
 export class Am32WriteDisabledError extends Error {
   constructor() {
-    super('Direct ESC writes are disabled until every AM32_*_VERIFIED flag is confirmed on hardware. Use esc-configurator with the verified file.');
+    super('Direct ESC writes are disabled until every AM32_*_VERIFIED flag is confirmed on hardware. Use am32.ca with the verified file.');
     this.name = 'Am32WriteDisabledError';
   }
 }
@@ -208,8 +208,8 @@ export function assertAm32WritesEnabled(): void {
   if (!am32WritesEnabled()) throw new Am32WriteDisabledError();
 }
 
-/** Fallback when direct writes are disabled. Link only: no esc-configurator code is used. */
-export const ESC_CONFIGURATOR_URL = 'https://esc-configurator.com/';
+/** Fallback when direct writes are disabled. Link only: none of its code is used. */
+export const ESC_CONFIGURATOR_URL = 'https://am32.ca/';
 
 export class Am32AddressError extends Error {
   constructor(message: string) {

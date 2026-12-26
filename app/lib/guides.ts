@@ -110,7 +110,9 @@ export const MINI_TARGET = publishedBuild(MINI_PIN, 'OPENFC_LITE_MINI_RP2350A').
 export const FC_VERSION = publishedBuild(LITE_PIN, 'OPENFC_LITE_RP2350B').version;
 /** What every OpenESC ships with (firmware-manifest.ts BOARDS); both sizes run the same image. */
 export const ESC_FIRMWARE = `AM32 ${boardFirmware('OPENESC_20_F421').shipped.version}`;
-export const ESC_UPDATE_NOTE = `Keep the ${ESC_FIRMWARE} build supplied with your board. You can change settings without updating the firmware.`;
+/** What am32.ca shows for every motor, on both sizes: the name and version compiled into that build. */
+export const {target: ESC_NAME, version: ESC_VERSION} = boardFirmware('OPENESC_20_F421').shipped;
+export const ESC_UPDATE_NOTE = `No. You can change settings without updating the firmware. Keep the ${ESC_FIRMWARE} build supplied with your board. If you do flash, leave "Ignore current mcu layout" off.`;
 
 const FC_SAFETY: Callout = {
   kind: 'safety',
@@ -133,7 +135,7 @@ const ESC_SAFETY: Callout = {
 const ESC_FIRMWARE_NOTE: Callout = {
   kind: 'note',
   title: `Both OpenESC sizes run ${ESC_FIRMWARE}`,
-  text: 'You can change motor direction and other settings without installing firmware. Skip any update the configurator offers.',
+  text: 'You can change motor direction and other settings without installing firmware. Skip the **Flash firmware** button on am32.ca.',
 };
 
 const FC_TOOLS = [
@@ -388,7 +390,7 @@ const OPENESC: GuideFamily = {
         'Connect an OpenESC through a Betaflight flight controller with props off and read the AM32 version and settings of each motor channel.',
       intro: [
         'The OpenESC has one processor per motor, each running AM32. You reach them **through the flight controller**: the browser talks to it over USB and it passes the data on to the ESC over the 8-pin cable. Any flight controller running Betaflight works.',
-        'The tool is [esc-configurator.com](https://esc-configurator.com), in Chrome or Edge.',
+        'The tool is [am32.ca](https://am32.ca), in Chrome or Edge.',
       ],
       tools: ESC_TOOLS,
       callouts: [ESC_SAFETY, ESC_FIRMWARE_NOTE],
@@ -403,12 +405,17 @@ const OPENESC: GuideFamily = {
           see: 'The motors play their start-up beeps.',
         },
         {
-          title: 'Read the ESCs',
-          text: 'Open [esc-configurator.com](https://esc-configurator.com), click **Connect**, pick the flight controller\'s port, then click **Read Settings**.',
-          see: `One entry per motor, each with ${ESC_FIRMWARE}.`,
+          title: 'Open am32.ca',
+          text: 'On [am32.ca](https://am32.ca), click **Port select**. In the window that opens, choose the flight controller and click **Connect**. Then click the red **Connect** on am32.ca.',
+          see: 'A **Read** button.',
         },
         {
-          title: 'Disconnect, then unplug the battery',
+          title: 'Read the ESCs',
+          text: 'Click **Read**.',
+          see: `One panel per motor. Under Firmware it shows \`${ESC_NAME}\` and version ${ESC_VERSION}. That name is right for both sizes.`,
+        },
+        {
+          title: 'Disconnect',
           text: 'Click **Disconnect**, then unplug the battery.',
           see: 'The flight controller connects in Betaflight Configurator again.',
         },
@@ -419,7 +426,7 @@ const OPENESC: GuideFamily = {
           fix: 'Check the flight controller runs Betaflight (not bootloader mode), try another data cable, and close Betaflight Configurator or any tab that holds the port.',
         },
         {
-          problem: 'No ESCs are found.',
+          problem: 'No panels after **Read**.',
           fix: 'The battery was not in, so the ESCs had no power. Plug it in and read again. Check the 8-pin cable at both ends.',
         },
         {
@@ -436,36 +443,40 @@ const OPENESC: GuideFamily = {
       slug: 'flash',
       label: 'Settings',
       title: 'Change the settings of your OpenESC',
-      description: `Change motor direction, beeps and other AM32 settings on an OpenESC with esc-configurator. Both sizes ship ${ESC_FIRMWARE}.`,
+      description: `Change motor direction, beeps and other AM32 settings on an OpenESC with am32.ca. Both sizes ship ${ESC_FIRMWARE}.`,
       intro: [
-        'Use esc-configurator to change motor direction, beeps and other settings on each channel.',
+        'Use am32.ca to change motor direction, beeps and other settings on each channel.',
       ],
       tools: ESC_TOOLS,
       callouts: [ESC_SAFETY, ESC_FIRMWARE_NOTE],
       steps: [
         {
           title: 'Connect and read',
-          text: 'Follow [Connect your OpenESC and read it](/guides/flash-openesc/connect) up to **Read Settings**.',
-          see: 'One entry per motor with its settings.',
+          text: 'Follow [Connect your OpenESC and read it](/guides/flash-openesc/connect) up to **Read**.',
+          see: 'One panel per motor. The other settings are below the panels.',
         },
         {
           title: 'Change what you need',
-          text: 'Change a setting only if you know why. The usual one is motor direction, instead of swapping motor wires.',
+          text: 'Change a setting only if you know why. The usual one is motor direction: tick or untick **Reversed** in that motor\'s panel, instead of swapping its wires. The panel numbers are the motor numbers of the **Motors** tab in Betaflight.',
         },
         {
-          title: 'Write and disconnect',
-          text: 'Click **Write Setup**, then **Disconnect**, then unplug the battery.',
-          see: 'The ESCs beep once more as they restart.',
+          title: 'Save and check',
+          text: 'Click the blue **Save**, then **Read** again.',
+          see: 'Your change is still there.',
+        },
+        {
+          title: 'Disconnect and test',
+          text: 'Click **Disconnect**. Leave the battery in and [check motor direction](/guides/flash-openesc/verify#step-2).',
         },
       ],
       troubleshooting: [
         {
-          problem: 'esc-configurator offers a firmware update.',
+          problem: 'Do I need the **Flash firmware** button on am32.ca?',
           fix: ESC_UPDATE_NOTE,
         },
         {
           problem: 'The settings do not stick.',
-          fix: 'Read them again after Write Setup. If they reset, open a [support ticket](/support).',
+          fix: 'Click the blue **Save**, then **Read** again. If they reset, open a [support ticket](/support).',
         },
       ],
     },
@@ -481,12 +492,12 @@ const OPENESC: GuideFamily = {
       steps: [
         {
           title: 'Read the ESCs',
-          text: 'Read them as in [step 1](/guides/flash-openesc/connect).',
-          see: `All four show ${ESC_FIRMWARE}.`,
+          text: 'Follow [Connect your OpenESC and read it](/guides/flash-openesc/connect) up to **Read**.',
+          see: `All four panels show \`${ESC_NAME}\` and version ${ESC_VERSION}.`,
         },
         {
           title: 'Test the motors',
-          text: 'Disconnect in esc-configurator. In Betaflight Configurator, open the **Motors** tab, accept the safety notice and spin each motor briefly at low speed.',
+          text: 'Click **Disconnect** on am32.ca. In Betaflight Configurator, open the **Motors** tab, accept the safety notice and spin each motor briefly at low speed.',
           see: 'Each motor spins smoothly in the direction the motor diagram shows.',
         },
         {
@@ -509,7 +520,7 @@ const OPENESC: GuideFamily = {
         },
         {
           problem: 'Betaflight Configurator does not connect after reading the ESCs.',
-          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug USB back in.',
+          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug both back in.',
         },
       ],
     },
@@ -532,11 +543,11 @@ const OPENESC: GuideFamily = {
         },
         {
           title: 'Read and note',
-          text: 'Read the ESCs and write down which channel shows no firmware or a different version. Then disconnect and unplug the battery.',
+          text: 'Read the ESCs and write down which panel shows no firmware name, another version or "ESC did not respond!". Then disconnect and unplug the battery.',
         },
         {
           title: 'Send it to support',
-          text: 'Open a [support ticket](/support) with the ESC size, the channel and what esc-configurator showed. Do not flash files from elsewhere onto it.',
+          text: 'Open a [support ticket](/support) with the ESC size, the channel and what am32.ca showed. Do not flash files from elsewhere onto it.',
         },
       ],
       troubleshooting: [

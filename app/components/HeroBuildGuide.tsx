@@ -25,9 +25,7 @@ import {
   type HeroBuildPart,
 } from '~/lib/hero-build';
 import {shopifyImageUrl} from '~/lib/shopify-image';
-import {shortCampaignDate} from '~/lib/preorder-campaign';
 import {parcelPromise, shipChipText, useGeoShipLine} from '~/components/ShipChip';
-import {SALES, salesDay} from '~/lib/sales-model';
 
 /** Switching windings keeps the motor row checked (or unchecked) and updates its SKU. */
 export function useBuildParts(build: HeroBuild) {
@@ -46,10 +44,9 @@ export function useBuildParts(build: HeroBuild) {
 }
 
 /**
- * The line under the build's button: when the parcel ships, one date. A
- * build with a funding-target part waits for that target, so the whole
- * parcel goes with it (a dated Nov part included); a build of dated parts
- * states its date. Null when nothing selected has a ship promise.
+ * The line under the build's button: what the parcel ships with. A build
+ * with a pre-order part waits for its batch, so the whole parcel goes with
+ * it. Null when nothing selected has a ship promise.
  */
 function buildShipNote(
   mix: 'mixed' | 'target' | 'date' | 'none',
@@ -58,11 +55,9 @@ function buildShipNote(
 ): string | null {
   if (mix === 'none') return null;
   const promise = parcelPromise(promises);
-  // A batch 1 date reads the visitor's line, as the bar and buy box do.
+  // Batch 1 stock reads the visitor's line, as the bar and buy box do.
   if (mix === 'date') return geoText(promise) ?? shipChipText(promise)?.text ?? null;
-  const date = shortCampaignDate(salesDay(SALES.shipsBy));
-  if (!date) return null;
-  return (copyText('home.build_ship_target') ?? 'Ships by {date}').replace('{date}', date);
+  return copyFill('home.build_ship_target', 'Ships with {{preorder_batch}}', {});
 }
 
 export function HeroBuildGuide({

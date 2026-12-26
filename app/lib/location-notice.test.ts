@@ -2,7 +2,7 @@ import {appCss} from './test-css.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {describe, it} from 'node:test';
-import {GEO_NOTICE_COPY, batchOnePromises, geoDeliveryLines, geoPreorderLine} from './geo-availability.ts';
+import {GEO_NOTICE_COPY, batchOnePromises, geoPreorderLine} from './geo-availability.ts';
 import {nextLastSeen, noticeFor, noticeText} from './location-notice.ts';
 import {parseCampaignConfig} from './preorder-campaign.ts';
 
@@ -72,20 +72,6 @@ describe('noticeText', () => {
 describe('the parcel by region (cart "Your parcel", added-to-cart dialog)', () => {
   const batchOne = batchOnePromises(PREORDERS);
   const b1 = [...batchOne][0]!;
-  const lines = [
-    {shipPromise: b1, deliveryBy: '30 November 2026'},
-    {shipPromise: PREORDERS.pendingShips, deliveryBy: '30 April 2027'},
-  ];
-  it('drops the batch 1 date in a stock region, keeps a funding-target date', () => {
-    assert.deepEqual(geoDeliveryLines([lines[0]!], 'eu', batchOne), []);
-    assert.deepEqual(geoDeliveryLines(lines, 'eu', batchOne), [lines[1]]);
-  });
-  it('keeps every date elsewhere, none for the US', () => {
-    assert.deepEqual(geoDeliveryLines(lines, 'intl', batchOne), lines);
-    assert.deepEqual(geoDeliveryLines(lines, 'import', batchOne), lines);
-    assert.deepEqual(geoDeliveryLines(lines, 'fallback', batchOne), lines);
-    assert.deepEqual(geoDeliveryLines(lines, 'us', batchOne), []);
-  });
   it('a batch 1 line is a pre-order only outside the stock regions', () => {
     assert.equal(geoPreorderLine(b1, 'eu', batchOne), false);
     assert.equal(geoPreorderLine(b1, 'import', batchOne), true);
@@ -147,16 +133,15 @@ describe('wiring', () => {
     assert.match(phone[1], /top: calc\(var\(--test-banner-h, 0px\) \+ var\(--avail-bar-h, 0px\) \+ var\(--header-height\)/);
     assert.match(phone[1], /bottom: auto/);
   });
-  it('cart and dialog read the parcel date, early bird note and duties note by region', () => {
+  it('cart and dialog show no ship or delivery date, and read the early bird and duties note by region', () => {
     for (const file of ['../routes/cart.$.tsx', '../components/CartAddedDialog.tsx']) {
       const src = read(file);
-      assert.match(src, /latestDeliveryBy\(\w*(?:\.|\(\)\.)?deliveryLines\(|latestDeliveryBy\(useGeoParcel\(\)\.deliveryLines\(/, file);
+      assert.doesNotMatch(src, /deliveryBy|delivery_by|salesDay|\{date\}/, file);
       // Early bird prices stay on stock lines (hotfix), and the note's
       // "preorder" wording follows the visitor's pre-order lines.
       assert.match(src, /new Set\(\w*(?:\(\))?\.?preorderSkus\(|new Set\(useGeoParcel\(\)\.preorderSkus\(/, file);
       assert.match(src, /const stockEarly = useAnyEarlySku\([^;]*!preorderSkus\.has\(/, file);
       assert.match(src, /useGeoDutiesNote\(\)/, file);
-      assert.doesNotMatch(src, /latestDeliveryBy\((lines|summary\.lines)\)/, file);
     }
   });
   it('the PDP buy box shows the duties note', () => {

@@ -17,8 +17,8 @@ export function StepBar({
     current: boolean;
   }>;
   fundedLabel?: string;
-  /** The batch this counter counts toward ("batch 1", "the March 2027
-   *  batch"), so the count never reads as another batch's. */
+  /** The batch this counter counts toward ("the EU stock", "batch 2"),
+   *  so the count never reads as another batch's. */
   batch?: string | null;
 }) {
   const pct = barPercent(bar);
