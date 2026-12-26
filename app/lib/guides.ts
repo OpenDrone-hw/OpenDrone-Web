@@ -112,7 +112,7 @@ export const FC_VERSION = publishedBuild(LITE_PIN, 'OPENFC_LITE_RP2350B').versio
 export const ESC_FIRMWARE = `AM32 ${boardFirmware('OPENESC_20_F421').shipped.version}`;
 /** What am32.ca shows for every motor, on both sizes: the name and version compiled into that build. */
 export const {target: ESC_NAME, version: ESC_VERSION} = boardFirmware('OPENESC_20_F421').shipped;
-export const ESC_UPDATE_NOTE = `Keep the ${ESC_FIRMWARE} build supplied with your board. You can change settings without updating the firmware. If you do flash, leave "Ignore current mcu layout" off.`;
+export const ESC_UPDATE_NOTE = `No. You can change settings without updating the firmware. Keep the ${ESC_FIRMWARE} build supplied with your board. If you do flash, leave "Ignore current mcu layout" off.`;
 
 const FC_SAFETY: Callout = {
   kind: 'safety',
@@ -406,7 +406,7 @@ const OPENESC: GuideFamily = {
         },
         {
           title: 'Open am32.ca',
-          text: 'On [am32.ca](https://am32.ca), click **Port select**, choose the flight controller and click **Connect**.',
+          text: 'On [am32.ca](https://am32.ca), click **Port select**. In the window that opens, choose the flight controller and click **Connect**. Then click the red **Connect** on am32.ca.',
           see: 'A **Read** button.',
         },
         {
@@ -426,7 +426,7 @@ const OPENESC: GuideFamily = {
           fix: 'Check the flight controller runs Betaflight (not bootloader mode), try another data cable, and close Betaflight Configurator or any tab that holds the port.',
         },
         {
-          problem: 'No ESCs are found.',
+          problem: 'No panels after **Read**.',
           fix: 'The battery was not in, so the ESCs had no power. Plug it in and read again. Check the 8-pin cable at both ends.',
         },
         {
@@ -453,11 +453,11 @@ const OPENESC: GuideFamily = {
         {
           title: 'Connect and read',
           text: 'Follow [Connect your OpenESC and read it](/guides/flash-openesc/connect) up to **Read**.',
-          see: 'One panel per motor, with the settings below.',
+          see: 'One panel per motor. The other settings are below the panels.',
         },
         {
           title: 'Change what you need',
-          text: 'Change a setting only if you know why. The usual one is motor direction: tick or untick **Reversed** in the panel with that motor\'s number, instead of swapping its wires.',
+          text: 'Change a setting only if you know why. The usual one is motor direction: tick or untick **Reversed** in that motor\'s panel, instead of swapping its wires. The panel numbers are the motor numbers of the **Motors** tab in Betaflight.',
         },
         {
           title: 'Save and check',
@@ -466,12 +466,12 @@ const OPENESC: GuideFamily = {
         },
         {
           title: 'Disconnect and test',
-          text: 'Click **Disconnect** and unplug the battery. Then [check motor direction](/guides/flash-openesc/verify).',
+          text: 'Click **Disconnect**. Leave the battery in and [check motor direction](/guides/flash-openesc/verify#step-2).',
         },
       ],
       troubleshooting: [
         {
-          problem: 'The **Flash firmware** button on am32.ca.',
+          problem: 'Do I need the **Flash firmware** button on am32.ca?',
           fix: ESC_UPDATE_NOTE,
         },
         {
@@ -492,8 +492,8 @@ const OPENESC: GuideFamily = {
       steps: [
         {
           title: 'Read the ESCs',
-          text: 'Read them as in [step 1](/guides/flash-openesc/connect).',
-          see: `All four show ${ESC_FIRMWARE}.`,
+          text: 'Follow [Connect your OpenESC and read it](/guides/flash-openesc/connect) up to **Read**.',
+          see: `All four panels show \`${ESC_NAME}\` and version ${ESC_VERSION}.`,
         },
         {
           title: 'Test the motors',
@@ -520,7 +520,7 @@ const OPENESC: GuideFamily = {
         },
         {
           problem: 'Betaflight Configurator does not connect after reading the ESCs.',
-          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug USB back in.',
+          fix: 'The flight controller is still in ESC passthrough. Unplug USB and the battery, wait five seconds, plug both back in.',
         },
       ],
     },
@@ -543,7 +543,7 @@ const OPENESC: GuideFamily = {
         },
         {
           title: 'Read and note',
-          text: 'Read the ESCs and write down which channel shows no firmware or a different version. Then disconnect and unplug the battery.',
+          text: 'Read the ESCs and write down which panel shows no firmware name, another version or "ESC did not respond!". Then disconnect and unplug the battery.',
         },
         {
           title: 'Send it to support',

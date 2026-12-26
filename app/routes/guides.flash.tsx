@@ -286,7 +286,7 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
         </li>
         <li>
           <p className="gd-step-title">Plug in the battery</p>
-          <p className="gd-step-text">The ESC runs on battery power. The motors beep once it is powered.</p>
+          <p className="gd-step-text">The ESC runs on battery power. The motors beep as soon as it has power.</p>
         </li>
         <li>
           <p className="gd-step-title">Open am32.ca</p>
@@ -295,7 +295,8 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
             <a href="https://am32.ca" target="_blank" rel="noopener noreferrer">
               am32.ca
             </a>
-            , click <strong>Port select</strong>, choose your flight controller and click <strong>Connect</strong>.
+            , click <strong>Port select</strong>. In the window that opens, choose your flight controller and click{' '}
+            <strong>Connect</strong>. Then click the red <strong>Connect</strong> on am32.ca.
           </p>
         </li>
         <li>
@@ -308,16 +309,16 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
         <li>
           <p className="gd-step-title">Change and save</p>
           <p className="gd-step-text">
-            To turn a motor the other way, tick or untick <strong>Reversed</strong> in the panel with its number, instead of
-            swapping its wires. Click the blue <strong>Save</strong>, then <strong>Read</strong> again: your change is still
-            there.
+            To turn a motor the other way, tick or untick <strong>Reversed</strong> in its panel, instead of swapping its
+            wires. The panel numbers are the motor numbers of the Motors tab in Betaflight. Click the blue{' '}
+            <strong>Save</strong>, then <strong>Read</strong> again: your change is still there.
           </p>
         </li>
         <li>
           <p className="gd-step-title">Disconnect and test</p>
           <p className="gd-step-text">
-            Click <strong>Disconnect</strong> and unplug the battery. Then{' '}
-            <Link to="/guides/flash-openesc/verify">check motor direction</Link>.
+            Click <strong>Disconnect</strong>. Leave the battery in and{' '}
+            <Link to="/guides/flash-openesc/verify#step-2">check motor direction</Link>.
           </p>
         </li>
       </ol>
@@ -329,11 +330,11 @@ function EscPanel({board}: {board: Board; say: (t: string) => void}) {
         <dl>
           <dt>No port in the list</dt>
           <dd>The flight controller must run Betaflight, not boot mode. Close other tabs or apps using it and try another cable.</dd>
-          <dt>No ESCs found</dt>
+          <dt>No panels after Read</dt>
           <dd>The battery is not plugged in, or the ESC cable is loose at one end.</dd>
           <dt>Betaflight Configurator won&apos;t connect afterwards</dt>
-          <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, plug USB back in.</dd>
-          <dt>The Flash firmware button on am32.ca</dt>
+          <dd>The flight controller is still passing data to the ESC. Unplug USB and the battery, wait five seconds, plug both back in.</dd>
+          <dt>Do I need the Flash firmware button on am32.ca?</dt>
           <dd>{ESC_UPDATE_NOTE}</dd>
         </dl>
       </section>
