@@ -33,8 +33,13 @@ export type PlausibleEventOptions = {
   revenue?: PlausibleRevenue;
 };
 
+/** An event as the site script is about to send it; `p` holds its props. */
+export type PlausiblePayload = {n: string; p?: Record<string, unknown>};
+
 export type PlausibleInitOptions = {
   customProperties?: (eventName: string) => PlausibleProps;
+  /** Null drops the event. */
+  transformRequest?: (payload: PlausiblePayload) => PlausiblePayload | null;
 };
 
 type PlausibleFn = ((name: string, opts?: PlausibleEventOptions) => void) & {
@@ -91,17 +96,34 @@ export function plausibleRevenue(
   return {currency, amount};
 }
 
+/** A customer's order page at Shopify: `.../orders/<id>/authenticate?key=<key>`. */
+const ORDER_PAGE = /\/orders\/[^/]/i;
+
+/**
+ * Checks the address of a link event (`url`) before the site script sends it.
+ * A link to an order page opens the order for whoever has it, so that click
+ * is not sent. Every other address goes without its query, which can carry
+ * anything.
+ */
+function cleanLinkEvent(payload: PlausiblePayload): PlausiblePayload | null {
+  const url = payload.p?.url;
+  if (typeof url !== 'string') return payload;
+  const address = url.replace(/\?.*$/s, '');
+  return ORDER_PAGE.test(address) ? null : {...payload, p: {...payload.p, url: address}};
+}
+
 /**
  * Init the site script once per page load, with the session's
  * first-touch `source` and `ref` as custom properties on every event,
- * pageviews included. Event props of the same name win. No-op off the
- * production host, where the snippet is not rendered.
+ * pageviews included. Event props of the same name win. Link events pass
+ * `cleanLinkEvent`. No-op off the production host, where the snippet is not
+ * rendered.
  */
 export function initPlausible(): void {
   const w = plausibleWindow();
   if (!w?.plausible?.init || w.plausible.l || w.plausible.o) return;
   try {
-    w.plausible.init({customProperties: () => attributionProps()});
+    w.plausible.init({customProperties: () => attributionProps(), transformRequest: cleanLinkEvent});
   } catch (err) {
     console.warn('[growth/plausible] init failed', err);
   }

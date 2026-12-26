@@ -73,8 +73,44 @@ describe('Plausible client', () => {
     initPlausible();
     const options = fakeWindow.plausible?.o as {customProperties: (name: string) => unknown};
     assert.deepEqual(options.customProperties('pageview'), {source: 'other', ref: 'alice-fpv'});
-    assert.deepEqual(Object.keys(options), ['customProperties']);
+    assert.deepEqual(Object.keys(options), ['customProperties', 'transformRequest']);
     initPlausible();
     assert.equal(fakeWindow.plausible?.o, options);
+  });
+
+  describe('link events, as the site script hands them over before sending', () => {
+    type Payload = {n: string; u: string; p?: Record<string, unknown>};
+    /** What is sent for a payload, with the options the site inits the script with. */
+    const sent = (payload: Payload): Payload | null => {
+      trackEvent('PDP View');
+      initPlausible();
+      return (fakeWindow.plausible?.o as {transformRequest: (p: Payload) => Payload | null}).transformRequest(payload);
+    };
+    const click = (url: string): Payload => ({n: 'Outbound Link: Click', u: 'https://opendrone.be/account', p: {source: 'other', url}});
+
+    it('does not send a click on a link to an order page', () => {
+      for (const url of [
+        'https://checkout.example/123/orders/0a1b2c/authenticate?key=not-a-real-key',
+        'https://checkout.example/orders/1/authenticate?key=not-a-real-key',
+        'https://shopify.example/123/account/orders/456',
+      ]) assert.equal(sent(click(url)), null, url);
+    });
+
+    it('sends every other outbound link without the part after the question mark', () => {
+      const urls = {
+        'https://github.com/OpenDrone-hw/OpenFC?tab=readme&token=x?y#files': 'https://github.com/OpenDrone-hw/OpenFC',
+        'https://track.example/#/search?itemCode=1&postalCode=3000': 'https://track.example/#/search',
+        'https://shopify.example/123/account/orders?locale=en': 'https://shopify.example/123/account/orders',
+        'https://github.com/OpenDrone-hw/OpenRX': 'https://github.com/OpenDrone-hw/OpenRX',
+      };
+      for (const [url, address] of Object.entries(urls)) assert.deepEqual(sent(click(url)), click(address));
+    });
+
+    it('leaves every other event as it is', () => {
+      const pageview: Payload = {n: 'pageview', u: 'https://opendrone.be/?ref=alice-fpv', p: {source: 'other', ref: 'alice-fpv'}};
+      assert.equal(sent(pageview), pageview);
+      const bare: Payload = {n: 'pageview', u: 'https://opendrone.be/'};
+      assert.equal(sent(bare), bare);
+    });
   });
 });
