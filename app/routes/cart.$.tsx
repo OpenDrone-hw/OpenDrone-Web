@@ -742,7 +742,7 @@ function PopulatedCart({
                 <SplitButton
                   cart={cart}
                   later={stockLater}
-                  label={t('split_stock', 'Want the in-stock boards in a few days? Order them separately.')}
+                  label={t('split_stock', 'Want the in-stock boards first? Order them separately.')}
                   onSplit={onSplit}
                 />
               ) : null}

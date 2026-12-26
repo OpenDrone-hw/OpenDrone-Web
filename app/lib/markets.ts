@@ -12,6 +12,7 @@ import {stockFrom} from './sales-model.ts';
 import {regionFor, type MarketId, type Region, type TaxShown} from './region.ts';
 import type {RegistrationsFile} from './registrations.ts';
 import {SHIPPING_ZONES, countryName} from './shipping-rates.ts';
+import {stockShips} from './stock-ships.ts';
 
 export type MarketRow = {
   market: MarketId;
@@ -54,7 +55,7 @@ export function marketDispatch(region: Region, offers: BarOffers, ordinary = fal
   const preorder = offers !== 'stock' && region.lanes.preorder;
   if (!stock && !preorder) return null;
   const text = stock
-    ? 'Orders from stock ship in days.' + (preorder ? ` With a pre-order, we ship by ${shipByDate('en')}.` : '')
+    ? `Orders from stock ship ${stockShips('in days')}.` + (preorder ? ` With a pre-order, we ship by ${shipByDate('en')}.` : '')
     : `Pre-orders ship by ${shipByDate('en')}.`;
   return {text, preorder};
 }

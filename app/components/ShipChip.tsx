@@ -1,5 +1,5 @@
 import {useRouteLoaderData} from 'react-router';
-import {copyText} from '~/lib/copy';
+import {copyFill, copyText} from '~/lib/copy';
 import {
   GEO_BAR_SHORT,
   batchOnePromises,
@@ -23,9 +23,9 @@ import {
   promiseBatchMonth,
   shortCampaignDate,
   stockPromise,
-  STOCK_SHORT,
   type CampaignState,
 } from '~/lib/preorder-campaign';
+import {stockShips} from '~/lib/stock-ships';
 import preorders from '../../content/preorders.json';
 
 const CAMPAIGN = parseCampaignConfig(preorders);
@@ -138,7 +138,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  */
 export function datedShipText(promise: string | null | undefined): string | null {
   // Stock on hand names no month: its short line.
-  if (stockPromise(promise)) return copyText('preorder.ship_stock') ?? STOCK_SHORT;
+  if (stockPromise(promise)) return copyFill('preorder.ship_stock', 'In stock, ships {when}', {when: stockShips('in days')});
   const parts = datedShipParts(promise);
   if (!parts) return null;
   return shipWord('ships', parts.when);

@@ -5,6 +5,7 @@ import {copyFill, copyText} from '~/lib/copy';
 import {formatPrice} from '~/lib/catalog';
 import {paysEuVat} from '~/lib/visitor-country';
 import {shortCampaignDate, campaignDate} from '~/lib/preorder-campaign';
+import {stockShips} from '~/lib/stock-ships';
 
 export type HowOrderingStack = {
   size: string;
@@ -121,7 +122,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
         {data.stacks.length ? (
           <section className="ho-lane" aria-labelledby="ho-stock">
             <h3 id="ho-stock" className="ho-lane-title">{say('lane_stock_title', 'In stock: the {{stock_lines}} stack')}</h3>
-            <p className="ho-line is-stock">{say('lane_stock_line', 'Ships in days from {{stock_from}}, {{stock_scope}} only')}</p>
+            <p className="ho-line is-stock">{say('lane_stock_line', 'Ships {when} from {{stock_from}}, {{stock_scope}} only', {when: stockShips('in days')})}</p>
             <div className="ho-actions">
               {data.stacks.map((stack) => (
                 <ExpressBuy key={stack.size} lines={stack.lines} className="hero-build-add" product={`stack-${stack.size}-inch`}>
