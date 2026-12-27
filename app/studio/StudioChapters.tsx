@@ -32,6 +32,7 @@ const LABELS: Record<ChapterType, string> = {
   teardown: 'Teardown',
   specs: 'Datasheet',
   testing: 'Testing',
+  thermal: 'How hot does it get?',
   inTheBox: 'In the box',
   firmware: 'Firmware',
   contributors: 'Contributors',
@@ -54,6 +55,7 @@ const CAVEATS: Partial<Record<ChapterType, string>> = {
   teardown: 'Needs board art or a frame viewer for this product.',
   firmware: 'Hidden on bundles and on products not yet for sale.',
   testing: 'Only on products with a featured figure in public/testing/index.json.',
+  thermal: 'Only on OpenESC boards with a thermal table (scripts/sync-esc-thermal.mjs).',
   build: 'Only on parts listed in content/builds.json, and not while the product is coming soon.',
 };
 

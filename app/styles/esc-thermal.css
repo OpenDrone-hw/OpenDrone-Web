@@ -1,0 +1,326 @@
+/* The OpenESC thermal section's details (components/EscThermal.tsx); its
+   layout is in routes/pdp.css. Same inks as the spec table and plug cards:
+   gold hairlines, mono labels, Inter for the answer. */
+.esc-thermal {
+  --esc-limited: #ff917a;
+  --esc-continuous: var(--color-green);
+  --esc-line: color-mix(in srgb, var(--color-gold) 28%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.esc-thermal-label,
+.esc-thermal-air,
+.esc-thermal-scale,
+.esc-thermal-ticks,
+.esc-thermal-conditions,
+.esc-thermal-kicker,
+.esc-thermal-limit {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.esc-thermal-stage[data-view="3d"] {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.esc-thermal-stage[data-view="3d"]:active {
+  cursor: grabbing;
+}
+.esc-thermal-stage:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.esc-thermal-model {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.esc-thermal-air {
+  position: absolute;
+  top: var(--sp-3);
+  left: var(--sp-3);
+  pointer-events: none;
+}
+.esc-thermal-actions {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  display: flex;
+  gap: var(--sp-1);
+}
+.esc-thermal-btn {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--color-bg) 80%, transparent);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.esc-thermal-btn:hover {
+  border-color: var(--color-text-muted);
+}
+.esc-thermal-flip {
+  position: absolute;
+  right: var(--sp-2);
+  bottom: var(--sp-2);
+}
+.esc-thermal-scale {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.esc-thermal-ramp {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: var(--r-2xs);
+}
+.esc-thermal-ramp i {
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 16px;
+  translate: -50%;
+  border-radius: var(--r-2xs);
+  background: var(--color-bg);
+  box-shadow: 0 0 0 1.5px var(--color-text);
+  transition: left 0.2s ease;
+}
+
+.esc-thermal-question {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.esc-thermal-amps {
+  white-space: nowrap;
+  color: var(--color-gold-text);
+  cursor: pointer;
+}
+.esc-thermal-slider {
+  position: relative;
+  margin: var(--sp-3) 0 var(--sp-5);
+}
+.esc-thermal-slider input {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  --track: linear-gradient(to right, var(--color-gold) var(--progress), var(--color-border-strong) var(--progress));
+}
+.esc-thermal-slider input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--r-2xs);
+  background: var(--track);
+}
+.esc-thermal-slider input::-moz-range-track {
+  height: 4px;
+  border-radius: var(--r-2xs);
+  background: var(--track);
+}
+.esc-thermal-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-gold);
+  box-shadow: 0 0 0 1px var(--color-gold);
+}
+.esc-thermal-slider input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-gold);
+}
+.esc-thermal-slider input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.esc-thermal-ticks {
+  position: relative;
+  height: 14px;
+  margin: 0 9px;
+  font-size: 10px;
+}
+.esc-thermal-ticks span {
+  position: absolute;
+  translate: -50%;
+  white-space: nowrap;
+}
+.esc-thermal-ticks span:first-child {
+  translate: -9px;
+}
+.esc-thermal-ticks span:last-child {
+  translate: calc(-100% + 9px);
+}
+
+.esc-thermal-settings {
+  display: grid;
+  gap: var(--sp-4);
+}
+.esc-thermal-choice {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.esc-thermal-chips {
+  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+}
+.esc-thermal-chips .variant-tier {
+  padding: var(--sp-2) var(--sp-3);
+}
+.esc-thermal-chips .variant-tier-name {
+  font-size: var(--fs-xs);
+}
+/* Cooling names are long: a narrow phone stacks them. */
+@media (max-width: 419px) {
+  .esc-thermal-choice + .esc-thermal-choice .esc-thermal-chips {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.esc-thermal-readout {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--esc-line);
+}
+.esc-thermal-answer {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--esc-continuous);
+}
+.esc-thermal-readout.is-limited .esc-thermal-answer {
+  color: var(--esc-limited);
+}
+.esc-thermal-temps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-4);
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+.esc-thermal-temps strong {
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.esc-thermal-plot {
+  margin-top: var(--sp-5);
+}
+.esc-thermal-plot-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.esc-thermal-limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--esc-limited);
+}
+.esc-thermal-limit::before {
+  content: "";
+  width: 14px;
+  border-top: 1.5px dashed;
+}
+.esc-thermal-plot svg {
+  display: block;
+  width: 100%;
+  height: 120px;
+  margin-top: var(--sp-2);
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.esc-thermal-plot text {
+  font: 500 10px var(--font-mono);
+  fill: var(--color-text-muted);
+}
+.esc-thermal-plot .is-grid {
+  stroke: var(--color-border);
+}
+.esc-thermal-plot .is-guide {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 2 3;
+}
+.esc-thermal-plot .is-threshold {
+  stroke: var(--esc-limited);
+  stroke-dasharray: 4 4;
+  opacity: 0.8;
+}
+.esc-thermal-plot .is-selected {
+  stroke: var(--esc-limited);
+  stroke-width: 1.6;
+}
+.esc-thermal-plot .is-warning {
+  fill: var(--esc-limited);
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 4px;
+}
+.esc-thermal-hatch {
+  stroke: var(--esc-limited);
+  stroke-opacity: 0.18;
+}
+.esc-thermal-point {
+  fill: var(--color-bg);
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+.esc-thermal-conditions {
+  margin: var(--sp-3) 0 0;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 879px) {
+  .esc-thermal-question {
+    font-size: var(--fs-md);
+  }
+  .esc-thermal-settings {
+    gap: var(--sp-3);
+  }
+  .esc-thermal-answer {
+    font-size: var(--fs-xl);
+  }
+  .esc-thermal-plot svg {
+    height: 104px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esc-thermal-ramp i {
+    transition: none;
+  }
+}

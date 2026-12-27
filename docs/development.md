@@ -35,6 +35,7 @@ Commands, layout, the studio and the test shop. Start with the [README](../READM
 | `npm run check:reach` | read-only: Shopify markets and shipping zones against `NO_SHOPIFY_ROUTE` in `app/lib/shipping-rates.ts`; exits 1 when they differ |
 | `BASE=<url> npm run e2e:region` | drives the header region control in Chrome (pick a market, page currency, cookie, next page, a `?country` link); IP cases only against a local server |
 | `npm run us:prices` | compare the US price uplift and the International and UK fixed prices in Shopify with `content/us-sales.json` (`-- --check` exits 1 on a difference, `-- --apply` writes them; see [selling.md](selling.md#prices-outside-the-eu)) |
+| `npm run sync:esc-thermal [-- <tools dir>]` / `sync:esc-thermal:check` | copy the OpenESC thermal tables (`app/data/esc-thermal/`) and board models (`public/models/esc-thermal/`) from a commit of OpenDrone-Tools (default its HEAD, `--ref <commit>` for another; tools dir defaults to `OPENDRONE_TOOLS`, then `../tools`), recording the commit and file hashes in `app/data/esc-thermal/source.json`; `:check` diffs only. `app/lib/esc-thermal.test.ts` fails when a copy differs |
 | `npm run sync:lab-visit -- <game dir>` | copy the lab walkthrough's runtime files into `public/lab-visit/` (`-- --check <game dir>` diffs only) |
 | `npm run audit:perf`, `audit:lh`, `audit:mobile` | performance lab, Lighthouse, mobile screenshots |
 | `npm run gen:shopify-templates` | render the Shopify notification emails from `scripts/shopify-templates/` into `out/`, ready to paste into Shopify |

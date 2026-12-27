@@ -38,6 +38,7 @@ export const CHAPTER_TYPES = [
   'teardown',
   'specs',
   'testing',
+  'thermal',
   'inTheBox',
   'firmware',
   'contributors',
@@ -94,6 +95,8 @@ export const DEFAULT_CHAPTERS: ChapterEntry[] = [
   {id: 'specs', type: 'specs'},
   // Measured bench data, only on products that have some.
   {id: 'testing', type: 'testing'},
+  // The OpenESC thermal estimate, only on boards with a synced table.
+  {id: 'thermal', type: 'thermal'},
   {id: 'in-the-box', type: 'inTheBox'},
   {id: 'firmware', type: 'firmware'},
   {id: 'contributors', type: 'contributors'},
