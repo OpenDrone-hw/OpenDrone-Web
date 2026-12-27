@@ -34,7 +34,7 @@
   "shipsWith": {
     "ACC-ANT-T": {"sku": "OPENFC-LITE-2020", "batch": 1, "stock": 100, "after": 2},
     "ACC-ANT-DUAL-T": {"sku": "OPENFC-LITE-2020", "batch": 1, "stock": 100, "after": 2},
-    "ACC-CAP-470UF-35V": {"sku": "OPENFC-LITE-2020", "batch": 1, "stock": 50, "after": 2},
+    "ACC-CAP-470UF-35V": {"sku": "OPENFC-LITE-2020", "batch": 1, "stock": 11, "after": 2},
     "ACC-CAP-470UF-50V": {"sku": "OPENFC-LITE-2020", "batch": 1, "stock": 50, "after": 2},
     "ACC-STRAP-20X220": {"sku": "OPENFC-LITE-2020", "batch": 1},
     "ACC-STRAP-15X200": {"sku": "OPENFC-LITE-2020", "batch": 2},
