@@ -1,7 +1,7 @@
 {
   "$generated": "npm run studio:tokens — do not hand-edit",
   "$source": "app/styles/app.css @theme",
-  "count": 67,
+  "count": 76,
   "tokens": [
     {
       "name": "--color-bg",
@@ -124,6 +124,22 @@
       ]
     },
     {
+      "name": "--color-wordmark-gold",
+      "value": "var(--color-gold-fill)",
+      "group": "derived",
+      "derivedFrom": [
+        "--color-gold-fill"
+      ]
+    },
+    {
+      "name": "--color-wordmark-sheen",
+      "value": "color-mix(in srgb, var(--color-gold-fill) 55%, white)",
+      "group": "other",
+      "derivedFrom": [
+        "--color-gold-fill"
+      ]
+    },
+    {
       "name": "--color-green",
       "value": "#4ea866",
       "group": "colour",
@@ -162,6 +178,14 @@
       "value": "#34343c",
       "group": "colour",
       "derivedFrom": []
+    },
+    {
+      "name": "--color-field-border",
+      "value": "var(--color-text-dim)",
+      "group": "derived",
+      "derivedFrom": [
+        "--color-text-dim"
+      ]
     },
     {
       "name": "--color-on-accent",
@@ -421,10 +445,42 @@
       ]
     },
     {
-      "name": "--header-height",
-      "value": "56px",
+      "name": "--header-control-height",
+      "value": "2.3333rem",
       "group": "layout",
       "derivedFrom": []
+    },
+    {
+      "name": "--header-logo-height",
+      "value": "1.75rem",
+      "group": "layout",
+      "derivedFrom": []
+    },
+    {
+      "name": "--header-icon-size",
+      "value": "1.5rem",
+      "group": "layout",
+      "derivedFrom": []
+    },
+    {
+      "name": "--header-pill-gap",
+      "value": "clamp(0.5rem, 0.9vw, 0.9rem)",
+      "group": "derived",
+      "derivedFrom": []
+    },
+    {
+      "name": "--header-icon-gap",
+      "value": "0.3rem",
+      "group": "layout",
+      "derivedFrom": []
+    },
+    {
+      "name": "--header-height",
+      "value": "calc(var(--header-control-height) + 22px)",
+      "group": "derived",
+      "derivedFrom": [
+        "--header-control-height"
+      ]
     },
     {
       "name": "--aside-width",
@@ -439,11 +495,18 @@
       "derivedFrom": []
     },
     {
+      "name": "--rail-max",
+      "value": "1102px",
+      "group": "layout",
+      "derivedFrom": []
+    },
+    {
       "name": "--rail-width",
-      "value": "min(calc(100% - (2 * var(--rail-gutter))), 1440px)",
+      "value": "min(calc(100% - (2 * var(--rail-gutter))), var(--rail-max))",
       "group": "derived",
       "derivedFrom": [
-        "--rail-gutter"
+        "--rail-gutter",
+        "--rail-max"
       ]
     },
     {

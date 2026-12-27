@@ -214,12 +214,12 @@
   --aside-width: 400px;
 
   --rail-gutter: 1.25rem;
-  /* The one content rail every full-width surface shares. The cap dropped
-     from 1520 to 1440: on a 16:9 monitor the old rail ran nearly edge to
-     edge and the pages read as a wall. Margins are part of the design -
-     they are where the eye rests and what makes the column the obvious
-     place to look. Change the rail here, never per page. */
-  --rail-width: min(calc(100% - (2 * var(--rail-gutter))), 1440px);
+  /* The one content rail every page, the header and the footer share.
+     1102px is the width the maintainer chose for the product pages; at 1440px
+     the pages read as a wall. Margins are part of the design: they are where
+     the eye rests. Change the rail here, never per page. */
+  --rail-max: 1102px;
+  --rail-width: min(calc(100% - (2 * var(--rail-gutter))), var(--rail-max));
   --prose-width: 680px;
 }
 
@@ -1193,10 +1193,17 @@ html.anim-paused .board-sheet.is-active {
 .site-menu-link[aria-current='page'] {
   color: var(--color-gold-text);
 }
-/* Legal pages add an NL/FR/EN toggle to the right zone; below 1200px the pill
-   has no room for it next to the product pills. The footer's "Legal texts"
-   line offers the same three languages. */
-@media (min-width: 769px) and (max-width: 1199px) {
+/* Legal pages add an NL/FR/EN toggle to the right zone. It fits the full rail
+   with tighter gaps; below 1240px the rail is narrower than --rail-max and has
+   no room for it next to the product pills. The footer's "Legal texts" line
+   offers the same three languages. */
+@media (min-width: 1240px) {
+  .site-header-main:has(.header-lang-toggle) {
+    --header-pill-gap: 0.5rem;
+    column-gap: 1rem;
+  }
+}
+@media (min-width: 769px) and (max-width: 1239px) {
   .lang-toggle.header-lang-toggle {
     display: none;
   }
@@ -1288,7 +1295,7 @@ html.anim-paused .board-sheet.is-active {
   gap: var(--header-pill-gap);
 }
 
-@media (min-width: 1024px) and (max-width: 1100px) {
+@media (min-width: 1024px) and (max-width: 1180px) {
   .site-header-main {
     column-gap: 0.65rem;
   }
@@ -1300,6 +1307,24 @@ html.anim-paused .board-sheet.is-active {
   }
   .site-header-categories .site-header-cat-group > .header-cat > a {
     padding: 0 0.6em;
+  }
+}
+/* The rail is at its narrowest next to the product pills here. */
+@media (min-width: 1024px) and (max-width: 1100px) {
+  :root {
+    --header-pill-gap: 0.25rem;
+  }
+  .site-header-categories a {
+    letter-spacing: 0.04em;
+  }
+  .site-header-categories .site-header-cat-group > .header-cat > a {
+    padding: 0 0.4em;
+  }
+}
+/* No room for the Discord icon here: the menu next to it has the link. */
+@media (min-width: 1024px) and (max-width: 1059px) {
+  .site-header-utils .site-header-discord {
+    display: none;
   }
 }
 
@@ -2443,10 +2468,11 @@ button.reset {
 }
 
 /* Prose-column wrapper: constrains long-form text inside the rail
-   without breaking alignment with header/footer/product grids: it starts
-   on the rail's left edge like every other page. */
+   without breaking alignment with header/footer/product grids. Centred in
+   the rail, so a page of only text does not sit against its left edge. */
 .reading-column {
   max-width: var(--prose-width);
+  margin-inline: auto;
 }
 
 /* PCB via-grid accent: a faint grid of drill-hit dots that fades out, used
