@@ -31,7 +31,7 @@
  * Site overrides. `siteOverrides` in the config replaces one README value
  * (`from`, after the typography rules) with `value` in every variant that
  * carries it, for a hardware figure the storefront must not publish (a
- * transmit maximum above the EU firmware cap). Each entry names its reason;
+ * transmit maximum above what is allowed in the EU). Each entry names its reason;
  * an override that matches no row is an error, so a README change surfaces.
  */
 import fs from 'node:fs';

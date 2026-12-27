@@ -535,11 +535,11 @@ describe('spec sheet', () => {
 });
 
 describe('EU launch claims', () => {
-  it('uses the EU firmware setting for each OpenRX model sold', () => {
+  it('gives the telemetry power of the standard ExpressLRS release for each OpenRX model sold', () => {
     const c = PRODUCT_CONTENT.openrx;
     for (const [model, power] of [
-      ['Lite-UFL', 'Fixed in EU firmware'],
-      ['Mono', 'Fixed per band in EU firmware'],
+      ['Lite-UFL', '13 dBm (20 mW)'],
+      ['Mono', '10 mW (the maximum in the EU)'],
     ] as const) {
       const specs = new Map(columnSpecs(c, model));
       assert.equal(specs.get('ELRS version'), '4.1.0+');
