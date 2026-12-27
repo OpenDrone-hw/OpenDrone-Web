@@ -48,7 +48,11 @@ import {ShipChip, parcelPromise, useGeoDutiesNote, useGeoParcel} from '~/compone
 import {LineShipChip, heldBy, parcelDelay} from '~/components/ParcelChip';
 import {trackEvent} from '~/lib/growth/plausible';
 import {BuildBundle, bundleFields} from '~/components/BuildBundle';
+import {LineOffer} from '~/components/LineOffer';
 import {Price} from '~/components/Price';
+import {lineLimit} from '~/lib/line-limit';
+import {beatsBuildDiscount, lineOffers} from '~/lib/line-offer';
+import {loadPriceSteps} from '~/lib/price-steps';
 import {buildSeoMeta} from '~/lib/seo';
 import {copyText} from '~/lib/copy';
 import {cartQuoteCountry, countryName, geoCountryForRequest, isInternationalQuote, offersPickup, shipCountryForRequest, shippingQuote} from '~/lib/shipping-rates';
@@ -81,7 +85,6 @@ const BUILDS = parseBuilds(buildsJson);
 /** Props and extras are accessories, offered as add-ons; the rest of a
  *  build is offered apart. */
 const isAccessory = (part: {role: string}) => part.role === 'props' || part.role === 'extra';
-const MAX_LINE_QUANTITY = 50;
 
 /** A copy string with `{name}` placeholders filled, or the fallback. */
 function t(key: string, fallback: string, vars: Record<string, string | number> = {}): string {
@@ -211,6 +214,9 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
   const shippingFrom = cart?.lines.length && quote && isInternationalQuote(quote)
     ? {country: quote.country, price: await internationalShippingFrom(context.env, quote.country, cart)}
     : null;
+  // Each line's discount and the next quantity step.
+  const offers = cart ? lineOffers(cart, await loadPriceSteps(context.env), info) : {};
+  for (const [id, offer] of Object.entries(offers)) if (info[id]) info[id].offer = offer;
   // Parts that do not work together: a warning in the visitor's language, never a block.
   const compat = compatForLines(cart?.lines ?? [], country, compatLocale(readLocaleCookie(request.headers.get('Cookie'))));
   // Buy now or pre-order is on: every line says which it is.
@@ -219,7 +225,7 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
   const buildCode = context.env.BUILD_DISCOUNT_CODE;
   const buildApplied = Boolean(cart?.discountCodes?.some((c) => c.applicable && isBuildCode(c.code, buildCode)));
   if (cart?.discountCodes && buildCode) cart = {...cart, discountCodes: cart.discountCodes.filter((c) => !isBuildCode(c.code, buildCode))};
-  const near = buildCode && cart?.lines.length && !buildApplied ? missingForBuild(cart.lines) : null;
+  const near = buildCode && cart?.lines.length && !buildApplied && !beatsBuildDiscount(Object.values(offers).map((o) => o.off)) ? missingForBuild(cart.lines) : null;
   const buildDiscount = buildCode
     ? {applied: buildApplied, percent: Math.round(BUILD_DISCOUNT_OFF * 100), missing: near ? near.missing.map((m) => m.role) : null}
     : null;
@@ -394,7 +400,7 @@ function SplitReminder({
  * add-to-cart drawer offers them, each with an Add button. Hidden when
  * nothing applies.
  */
-function CartSuggestions({cart, group}: {cart: ShopifyCart; group: 'build' | 'extras'}) {
+function CartSuggestions({cart, info, group}: {cart: ShopifyCart; info: Record<string, CartLineInfo>; group: 'build' | 'extras'}) {
   const rootData = useRouteLoaderData<RootLoader>('root');
   const revalidator = useRevalidator();
   const [busy, setBusy] = useState<string | null>(null);
@@ -526,7 +532,7 @@ function CartSuggestions({cart, group}: {cart: ShopifyCart; group: 'build' | 'ex
         parts={build}
         label={buildLabel}
         cartPromises={promises}
-        discountLines={cart.discountCodes?.length ? undefined : cart.lines}
+        discountLines={cart.discountCodes?.length || beatsBuildDiscount(cart.lines.map((line) => info[line.id]?.offer?.off)) ? undefined : cart.lines}
         busy={busy === 'bundle' || revalidator.state !== 'idle'}
         failed={failed === 'bundle'}
         onAdd={() => void addAll()}
@@ -825,7 +831,7 @@ function PopulatedCart({
           <ParcelPanel lines={cart.lines} />
           {mixed && !together ? <MixedNote cart={cart} info={info} onSplit={onSplit} /> : null}
           {/* The cheap add-ons sit next to Checkout, where the buyer decides. */}
-          {shipBlocked || throughShops || closed ? null : <CartSuggestions cart={cart} group="extras" />}
+          {shipBlocked || throughShops || closed ? null : <CartSuggestions cart={cart} info={info} group="extras" />}
           {shipBlocked ? (
             <p className="cart-summary-note" role="note">
               {t('checkout_blocked', 'Not available in {country}.', {country: countryName(country ?? '')})}{' '}
@@ -896,7 +902,7 @@ function PopulatedCart({
           <PaymentMarks methods={payments} />
           <Txt id="cart.note_terms" as="p" className="cart-summary-note cart-terms [&_a]:underline! [&_a]:underline-offset-4" />
         </div>
-        <CartSuggestions cart={cart} group="build" />
+        <CartSuggestions cart={cart} info={info} group="build" />
       </section>
       {shipBlocked || throughShops || closed ? null : (
         <CheckoutBar
@@ -1099,6 +1105,7 @@ function CartLine({
   pending: boolean;
 }) {
   const max = info?.maxQuantity ?? null;
+  const limit = lineLimit(line.sku);
   return (
     <li className="cart-line cart-line--sheet">
       <div className="cart-sheet-row">
@@ -1111,15 +1118,16 @@ function CartLine({
           <Link to={variantLink(line.handle, line.selectedOptions)}><strong>{lineName(line)}</strong></Link>
           {max !== null && line.quantity > max ? (
             <small className="cart-line-error" role="alert">{t('line_over_batch', 'Only {left} left. Lower the quantity.', {left: max})}</small>
-          ) : max !== null && max < MAX_LINE_QUANTITY && line.quantity >= max ? (
+          ) : max !== null && max < limit && line.quantity >= max ? (
             <small>{t('paid_left', '{left} left', {left: max})}</small>
           ) : null}
+          <LineOffer {...info?.offer} />
         </div>
         <div className="cart-sheet-qty">
           <LineQuantity
             line={line}
             name={lineName(line)}
-            max={max === null ? MAX_LINE_QUANTITY : Math.min(MAX_LINE_QUANTITY, max)}
+            max={max === null ? limit : Math.min(limit, max)}
           />
         </div>
         <div className="cart-sheet-total" style={pending ? {opacity: 0.5} : undefined}>
@@ -1267,9 +1275,9 @@ function LineQuantity({line, name, max}: {line: ShopifyCartLine; name: string; m
       ) : null}
       {error ? (
         <small className="cart-line-error" role="alert">{error}</small>
-      ) : quantity >= max && max >= MAX_LINE_QUANTITY ? (
+      ) : quantity >= max && max >= lineLimit(line.sku) ? (
         <small className="cart-line-max">
-          {t('line_max', 'Max {count} per order', {count: MAX_LINE_QUANTITY})}
+          {t('line_max', 'Max {count} per order', {count: max})}
         </small>
       ) : null}
     </div>

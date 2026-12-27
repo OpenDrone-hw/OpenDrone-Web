@@ -30,6 +30,9 @@ import {
 import buildsJson from '../../content/builds.json';
 import {beginCartAdd, endCartAdd} from './cart-add-lock';
 import {BuildBundle, bundleFields} from './BuildBundle';
+import {LineOffer} from './LineOffer';
+import {Price} from './Price';
+import {beatsBuildDiscount} from '~/lib/line-offer';
 import {sendOrderFieldsWith} from '~/lib/growth/order-fields';
 import {trackCheckoutClick} from '~/lib/growth/checkout-beacon';
 import {DATES_SEEN_FIELD, hasMixedShipGroups, type CartSummary} from '~/lib/shopify-cart-action';
@@ -316,10 +319,11 @@ export function CartAddedDialog() {
                     {`${line.quantity} × ${formatPrice(Number(line.total.amount) / line.quantity, line.total.currencyCode)}`}
                   </span>
                 ) : null}
+                <LineOffer off={line.off} />
               </div>
               {line.total ? (
                 <span className="cart-added-price">
-                  {formatPrice(line.total.amount, line.total.currencyCode)}
+                  <Price was={line.undiscounted?.amount} now={line.total.amount} currency={line.total.currencyCode} />
                 </span>
               ) : null}
             </li>
@@ -402,7 +406,7 @@ export function CartAddedDialog() {
           parts={bundle}
           label={buildLabel}
           cartPromises={cartPromises}
-          discountLines={rootData?.appCommerce || rootData?.wholesaleExport ? undefined : summary.lines}
+          discountLines={rootData?.appCommerce || rootData?.wholesaleExport || beatsBuildDiscount(summary.lines.map((l) => l.off)) ? undefined : summary.lines}
           busy={busy === 'bundle' || switching}
           failed={failed === 'bundle'}
           onAdd={() => void addBundle()}

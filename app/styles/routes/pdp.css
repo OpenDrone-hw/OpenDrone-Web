@@ -1675,11 +1675,6 @@ a.product-buy-vat-link:focus-visible {
   line-height: 1.5rem;
   font-variant-numeric: tabular-nums
 }
-.price-steps caption {
-  padding-bottom: var(--sp-1);
-  text-align: left;
-  color: var(--color-text-muted)
-}
 .price-steps th,
 .price-steps td {
   padding: 0 0 0 var(--sp-2);
@@ -1698,6 +1693,12 @@ a.product-buy-vat-link:focus-visible {
 .price-steps-off td {
   color: var(--color-text-muted)
 }
-.buy-rail.is-pinned .price-steps {
+/* The step the chosen quantity reaches. */
+.price-steps .is-current {
+  font-weight: 600;
+  color: var(--color-gold)
+}
+.buy-rail.is-pinned .price-steps,
+.buy-rail.is-pinned .product-price .price-was {
   display: none
 }

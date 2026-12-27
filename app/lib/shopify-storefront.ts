@@ -73,6 +73,10 @@ const CART_FIELDS = `#graphql
         quantity
         attributes { key value }
         cost { subtotalAmount { amount currencyCode } totalAmount { amount currencyCode } }
+        discountAllocations {
+          discountedAmount { amount }
+          ... on CartCodeDiscountAllocation { code }
+        }
         merchandise {
           ... on ProductVariant {
             id
@@ -230,8 +234,10 @@ export type ShopifyCartLine = {
   /** The hidden `_batch` attribute, `SKU:N`. */
   batch?: string | null;
   total: ShopifyMoney;
-  /** The line total before discount codes; set only when a code lowered it. */
+  /** The line total before its discount; set only when one lowered it. */
   undiscounted?: ShopifyMoney;
+  /** A code lowered the line, not an automatic discount. Never which one: the build code stays on the server. */
+  byCode?: true;
 };
 
 export type ShopifyCart = {
@@ -647,6 +653,7 @@ type CartWire = {
       quantity: number;
       attributes: Array<{key: string; value: string}>;
       cost: {subtotalAmount?: ShopifyMoney; totalAmount: ShopifyMoney};
+      discountAllocations?: Array<{discountedAmount: {amount: string}; code?: string}>;
       merchandise: {
         id: string;
         title: string;
@@ -718,6 +725,7 @@ function validatedCart(
     ...(cart.discountCodes ? {discountCodes: cart.discountCodes} : {}),
     ...(zeroLineIds.length ? {zeroLineIds} : {}),
     lines: nodes.map((line) => {
+      const byCode = line.discountAllocations?.some((d) => d.code && Number(d.discountedAmount.amount) > 0);
       // Non-EU lines record their region; absence remains the EU default.
       const shipRegion = line.attributes.find(({key}) => key === SHIP_REGION_ATTRIBUTE)?.value;
       const preorder = line.attributes.find(({key}) => key === PREORDER_ATTRIBUTE)?.value
@@ -753,9 +761,9 @@ function validatedCart(
         ...(availability ? {availability} : {}),
         ...(batch ? {batch} : {}),
         total: line.cost.totalAmount,
-        // The line before its discount codes, when a code lowered it.
+        // The line before its discount, when one lowered it.
         ...(line.cost.subtotalAmount && Number(line.cost.subtotalAmount.amount) > Number(line.cost.totalAmount.amount) + 0.005
-          ? {undiscounted: line.cost.subtotalAmount}
+          ? {undiscounted: line.cost.subtotalAmount, ...(byCode ? {byCode} : {})}
           : {}),
       };
     }),

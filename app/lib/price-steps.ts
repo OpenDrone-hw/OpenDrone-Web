@@ -79,6 +79,29 @@ export function stepPrice(amount: number, off: number): number {
   return (cents - Math.ceil((cents * Math.round(off * 100) - 5_000) / 10_000)) / 100;
 }
 
+/** The steps for one version of a product. */
+export function stepsForSku(steps: readonly PriceStep[] | undefined, sku: string | null | undefined): PriceStep[] {
+  return (steps ?? []).filter((step) => !step.skus || (sku != null && step.skus.includes(sku)));
+}
+
+/** The step `units` pieces reach, or null below the first one. */
+export function stepAt(steps: readonly PriceStep[], units: number): PriceStep | null {
+  return steps.reduce<PriceStep | null>((best, step) => (step.from <= units && (!best || step.off > best.off) ? step : best), null);
+}
+
+/** What parts bought together cost, each at the step its own quantity reaches, and before the steps. */
+export function stepTotal(
+  steps: PriceSteps,
+  parts: ReadonlyArray<{handle: string; sku: string | null | undefined; price: number; quantity: number}>,
+): {now: number; was: number} {
+  const cents = (now: boolean) =>
+    parts.reduce((sum, part) => {
+      const step = now ? stepAt(stepsForSku(steps[part.handle], part.sku), part.quantity) : null;
+      return sum + Math.round((step ? stepPrice(part.price, step.off) : part.price) * 100) * part.quantity;
+    }, 0) / 100;
+  return {now: cents(true), was: cents(false)};
+}
+
 const CACHE_KEY = 'https://price-steps.invalid/v1';
 const FRESH_SECONDS = 600;
 /** The oldest copy shown while Shopify does not answer. */

@@ -1,6 +1,4 @@
 import {useId, useState} from 'react';
-/** The cart's per-line limit (cart.$.tsx, products.$handle.tsx). */
-const MAX_LINE_QUANTITY = 50;
 import {useRouteLoaderData} from 'react-router';
 import {ArrowUpRight, Fan, Mail, Package, RadioTower, ShoppingBag} from 'lucide-react';
 import type {RootLoader} from '~/root';
@@ -17,6 +15,7 @@ import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
 import {BUILD_ROLES, buildModes, buildPartName, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
+import {lineLimit} from '~/lib/line-limit';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {BUILD_DISCOUNT_OFF, buildRowPrice} from '~/lib/build-discount';
 
@@ -72,7 +71,8 @@ export function HeroBuildChoice({
   // One quantity for both modes, in one slot: stacks bought now, or builds
   // pre-ordered. Never more stacks than batch 1 still holds.
   const [quantity, setQuantity] = useState(1);
-  const maxQuantity = mode === 'buy_now' && stack ? Math.max(1, Math.min(MAX_LINE_QUANTITY, stack.max)) : MAX_LINE_QUANTITY;
+  const limit = Math.min(...shown.parts.map((part) => Math.floor(lineLimit(part.sku) / part.quantity)));
+  const maxQuantity = mode === 'buy_now' && stack ? Math.max(1, Math.min(limit, stack.max)) : limit;
   const qty = Math.min(quantity, maxQuantity);
   const say = (key: string, fallback: string, vars: Record<string, string | number> = {}) => copyFill(`home.${key}`, fallback, vars);
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {beforeEach, describe, it} from 'node:test';
-import {loadPriceSteps, resetPriceStepsMemo, stepPrice, stepsFromDiscounts, type DiscountNode} from './price-steps.ts';
+import {loadPriceSteps, resetPriceStepsMemo, stepAt, stepPrice, stepTotal, stepsForSku, stepsFromDiscounts, type DiscountNode} from './price-steps.ts';
 
 const node = (from: number, percentage: number, items: object, extra: object = {}): DiscountNode => ({
   discount: {
@@ -43,6 +43,21 @@ describe('price steps', () => {
       ]),
       {},
     );
+  });
+
+  it('finds the step a quantity reaches, for the versions it covers', () => {
+    const steps = [{from: 4, off: 10, skus: ['A-1']}, {from: 8, off: 20, skus: ['A-1']}];
+    assert.equal(stepAt(stepsForSku(steps, 'A-1'), 3), null);
+    assert.equal(stepAt(stepsForSku(steps, 'A-1'), 7)!.off, 10);
+    assert.equal(stepAt(stepsForSku(steps, 'A-1'), 90)!.off, 20);
+    assert.deepEqual(stepsForSku(steps, 'A-2'), []);
+    assert.deepEqual(stepsForSku(undefined, 'A-1'), []);
+  });
+
+  it('totals parts bought together, each at its own step', () => {
+    const steps = {a: [{from: 4, off: 10, skus: null}], b: [{from: 8, off: 25, skus: null}]};
+    const parts = [{handle: 'a', sku: 'A', price: 39, quantity: 5}, {handle: 'b', sku: 'B', price: 59, quantity: 5}];
+    assert.deepEqual(stepTotal(steps, parts), {now: 470.5, was: 490});
   });
 
   it('rounds each piece as the Shopify cart does', () => {

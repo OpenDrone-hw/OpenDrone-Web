@@ -451,8 +451,24 @@ describe('Shopify cart action: update, remove, checkout', () => {
   it('rejects a forged line id, a bad quantity and a missing cart', async () => {
     const deps: ShopifyCartDependencies = {fetchCatalog: async () => CATALOG, getCartId: () => 'cart-a', ...MUST_NOT};
     assert.equal((await thrownResponse(handleShopifyCartAction(request({intent: 'remove', lineId: 'https://attacker.test'}), ENABLED_ENV, deps))).status, 400);
-    assert.equal((await thrownResponse(handleShopifyCartAction(request({intent: 'update', lineId: 'gid://shopify/CartLine/1', quantity: '51'}), ENABLED_ENV, deps))).status, 400);
+    assert.equal((await thrownResponse(handleShopifyCartAction(request({intent: 'update', lineId: 'gid://shopify/CartLine/1', quantity: '0'}), ENABLED_ENV, deps))).status, 400);
     assert.equal((await thrownResponse(handleShopifyCartAction(request({intent: 'update', lineId: 'gid://shopify/CartLine/1', quantity: '1'}), ENABLED_ENV, {...deps, getCartId: () => undefined}))).status, 409);
+  });
+
+  it('refuses more of one item than its own limit: 50, and 200 for a motor', async () => {
+    const update = (sku: string, quantity: string) => {
+      const held = cart([{...line(), sku}], 'cart-a');
+      return handleShopifyCartAction(request({intent: 'update', lineId: held.lines[0].id, quantity}), ENABLED_ENV, {
+        fetchCatalog: async () => CATALOG,
+        getCartId: () => 'cart-a',
+        getCart: async () => held,
+        ...MUST_NOT,
+        updateCartLines: async () => held,
+      });
+    };
+    assert.equal((await thrownResponse(update('OPENESC-3030', '51'))).status, 400);
+    assert.equal((await thrownResponse(update('OPENMOTOR-2306', '201'))).status, 400);
+    assert.equal((await update('OPENMOTOR-2306', '200')).status, 303);
   });
 
   it('hands a current cart straight to Shopify checkout', async () => {

@@ -4,6 +4,7 @@
  * The same form fields as the Shopify action are read (`sku` and `qty`, or `lines` as `sku:qty,...`), the same
  * summary comes back for the drawer and the header.
  */
+import {lineLimit} from '../line-limit.ts';
 import type {Catalog} from '../catalog.ts';
 import type {CartSummary} from '../shopify-cart-action.ts';
 import {campaignDate, shipLabelFromPromise} from '../preorder-campaign.ts';
@@ -33,7 +34,7 @@ export function linesFromForm(form: FormData, catalog: Catalog): CartLine[] {
   }
   const out: CartLine[] = [];
   for (const [sku, qty] of asked) {
-    if (!sku || !Number.isInteger(qty) || qty < 1 || qty > 50) throw fail('Invalid cart line.', 400);
+    if (!sku || !Number.isInteger(qty) || qty < 1 || qty > lineLimit(sku)) throw fail('Invalid cart line.', 400);
     const variant = catalog.products.flatMap((p) => p.variants).find((v) => v.sku === sku);
     if (!variant?.merchandise_id) throw fail('Unknown product.', 404);
     if (variant.availability === 'sold_out') throw fail('This product is sold out.', 409);

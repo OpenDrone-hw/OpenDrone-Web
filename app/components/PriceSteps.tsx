@@ -4,43 +4,46 @@ import {formatPrice} from '~/lib/catalog';
 import type {Locale} from '~/lib/i18n';
 import {stepPrice, type PriceStep} from '~/lib/price-steps';
 
-const COPY: Record<Locale, {title: string; pieces: string; each: string; off: string}> = {
-  en: {title: 'Quantity prices, all versions together', pieces: 'Pieces', each: 'Each', off: 'Off'},
-  nl: {title: 'Staffelprijzen, alle versies samen', pieces: 'Stuks', each: 'Per stuk', off: 'Korting'},
-  fr: {title: 'Prix par quantité, toutes versions confondues', pieces: 'Pièces', each: 'À l’unité', off: 'Remise'},
+const COPY: Record<Locale, {title: string; pieces: string; each: string; off: string; percent: string}> = {
+  en: {title: 'Quantity prices', pieces: 'Pieces', each: 'Each', off: 'Off', percent: '%'},
+  nl: {title: 'Staffelprijzen', pieces: 'Stuks', each: 'Per stuk', off: 'Korting', percent: '%'},
+  fr: {title: 'Prix par quantité', pieces: 'Pièces', each: 'À l’unité', off: 'Remise', percent: ' %'},
 };
 
-/** The price per piece at each quantity step Shopify applies to this version (app/lib/price-steps.ts). */
+/** The price per piece at each quantity step (app/lib/price-steps.ts), with the step the chosen quantity reaches marked. */
 export function PriceSteps({
   steps,
-  sku,
+  current,
   price,
 }: {
   steps: PriceStep[];
-  sku: string | null | undefined;
+  current: PriceStep | null;
   price: {amount: string; currencyCode: string};
 }) {
   const locale = useRouteLoaderData<RootLoader>('root')?.geo?.locale ?? 'en';
-  const shown = steps.filter((step) => !step.skus || (sku && step.skus.includes(sku)));
-  if (!shown.length) return null;
+  if (!steps.length) return null;
   const words = COPY[locale];
+  const mark = (step: PriceStep) => (step === current ? 'is-current' : undefined);
   return (
-    <table className="price-steps" lang={locale}>
-      <caption>{words.title}</caption>
+    <table className="price-steps" lang={locale} aria-label={words.title}>
       <thead>
         <tr>
           <th scope="row">{words.pieces}</th>
-          {shown.map((step) => <th key={step.from} scope="col">{step.from}+</th>)}
+          {steps.map((step) => (
+            <th key={step.from} scope="col" className={mark(step)} aria-current={step === current || undefined}>{step.from}+</th>
+          ))}
         </tr>
       </thead>
       <tbody>
         <tr>
           <th scope="row">{words.each}</th>
-          {shown.map((step) => <td key={step.from}>{formatPrice(stepPrice(Number(price.amount), step.off), price.currencyCode)}</td>)}
+          {steps.map((step) => (
+            <td key={step.from} className={mark(step)}>{formatPrice(stepPrice(Number(price.amount), step.off), price.currencyCode)}</td>
+          ))}
         </tr>
         <tr className="price-steps-off">
           <th scope="row">{words.off}</th>
-          {shown.map((step) => <td key={step.from}>{step.off}%</td>)}
+          {steps.map((step) => <td key={step.from} className={mark(step)}>{step.off}{words.percent}</td>)}
         </tr>
       </tbody>
     </table>

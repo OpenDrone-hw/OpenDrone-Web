@@ -1,3 +1,5 @@
+import {lineLimit} from './line-limit.ts';
+
 const SKU_RE = /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 
 export function requestedLines(form: FormData): Array<{sku: string; quantity: number}> {
@@ -35,7 +37,7 @@ export function requestedLines(form: FormData): Array<{sku: string; quantity: nu
       throw new Response('Invalid cart lines.', {status: 400});
     }
     const total = (aggregated.get(sku) ?? 0) + quantity;
-    if (total > 50) throw new Response('One order holds at most 50 units of each item.', {status: 400});
+    if (total > lineLimit(sku)) throw new Response(`One order holds at most ${lineLimit(sku)} units of each item.`, {status: 400});
     aggregated.set(sku, total);
   }
   return [...aggregated].map(([sku, quantity]) => ({sku, quantity}));
