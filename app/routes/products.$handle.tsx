@@ -46,6 +46,7 @@ import {buyUrl, commerceHandoff} from '~/lib/shop-links';
 import {Txt} from '~/components/Txt';
 import {ConceptPlate} from '~/components/ConceptPlate';
 import {ProductDiscordRow} from '~/components/Discord';
+import {PriceSteps} from '~/components/PriceSteps';
 import {ProductPrice} from '~/components/ProductPrice';
 import {RetailPrice} from '~/components/EarlyPriceCue';
 import {ProductGallery} from '~/components/ProductGallery';
@@ -137,6 +138,7 @@ import type {
   ChapterPin,
   DownloadAsset,
 } from '~/lib/product-content';
+import {loadPriceSteps} from '~/lib/price-steps';
 import {loadReviews, productReviews, summarize} from '~/lib/reviews';
 import type {AdminEnv} from '~/lib/preorder-fulfilment';
 import '../styles/routes/pdp.css';
@@ -285,6 +287,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   // Published reviews: memory or edge copy, so this rarely waits on Shopify.
   const reviewsPromise = loadReviews(context.env as unknown as Partial<AdminEnv>);
+  // Quantity price steps: the same way, from Shopify's automatic discounts.
+  const priceStepsPromise = loadPriceSteps(context.env as unknown as Partial<AdminEnv>);
   const catalog = await context.catalog.forBuyer();
   const entry = byHandle(catalog, handle);
 
@@ -336,6 +340,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     // roadmap (accessories).
     roadmapStatus: statusForHandle(handle, await statusFlagsPromise),
     reviews: productReviews(await reviewsPromise, handle),
+    priceSteps: (await priceStepsPromise)[handle] ?? [],
   };
 }
 
@@ -717,6 +722,7 @@ function ProductPage() {
     chatfpvHandoff,
     testingCards,
     reviews,
+    priceSteps,
   } = useLoaderData<typeof loader>();
   useChapterReveal(product.handle);
 
@@ -2070,6 +2076,9 @@ function ProductPage() {
           }
         />
       )}
+      {!later && !isBundle && buyPrice ? (
+        <PriceSteps steps={priceSteps} sku={selectedVariant?.sku} price={buyPrice} />
+      ) : null}
       {/* One quiet row under the action: the terms (or, not sold here, where
           to ask) and the full build at the left, the ticked total at the right. */}
       <div className="buybox-meta">
