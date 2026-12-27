@@ -572,8 +572,8 @@ a:hover {
 
 /* Floating pill header. The .site-header is a transparent fixed band that
    provides the top gap and lets pointer events fall through to the hero; the
-   visible chrome is .site-header-main, a rounded pill as wide as the content
-   rail that stays pinned while scrolling. */
+   visible chrome is .site-header-main, a centred rounded pill that stays
+   pinned while scrolling. */
 .site-header {
   position: fixed;
   top: 0;
@@ -611,14 +611,16 @@ html[data-cart-preview] .site-header {
    transient, so they never sustain the cost. */
 .site-header-main {
   pointer-events: auto;
-  /* Logo left, utilities right, the product pills centred between them. */
+  /* The pill follows its three content zones with a gap between each: it is
+     narrower than the content rail on purpose, and never wider. */
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
+  grid-template-columns: max-content max-content max-content;
   grid-template-areas: 'logo cats actions';
   column-gap: clamp(1rem, 2vw, 2.25rem);
   align-items: center;
   height: auto;
-  width: var(--rail-width);
+  width: fit-content;
+  max-width: var(--rail-width);
   margin: 0 auto;
   padding: 10px 1.25rem;
   background: var(--pod-bg-strong);
