@@ -1667,3 +1667,38 @@ a.product-buy-vat-link:focus-visible {
   text-decoration: underline;
   text-underline-offset: 2px
 }
+/* The price per piece at each quantity step, under the buy buttons. */
+.price-steps {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  line-height: 1.5rem;
+  font-variant-numeric: tabular-nums
+}
+.price-steps th,
+.price-steps td {
+  padding: 0 0 0 var(--sp-2);
+  text-align: right;
+  font-weight: 400;
+  color: var(--color-text)
+}
+.price-steps th[scope='row'] {
+  padding-left: 0;
+  text-align: left;
+  color: var(--color-text-muted)
+}
+.price-steps thead th {
+  border-bottom: 1px solid var(--color-border)
+}
+.price-steps-off td {
+  color: var(--color-text-muted)
+}
+/* The step the chosen quantity reaches. */
+.price-steps .is-current {
+  font-weight: 600;
+  color: var(--color-gold)
+}
+.buy-rail.is-pinned .price-steps,
+.buy-rail.is-pinned .product-price .price-was {
+  display: none
+}

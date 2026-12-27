@@ -7,12 +7,12 @@
  */
 import type {CartLine} from './app-api.ts';
 import {variantKey} from '../legacy-urls.ts';
+import {lineLimit} from '../line-limit.ts';
 
-type VariantLike = {merchandise_id?: string; alias?: string; availability?: string | null};
+type VariantLike = {sku?: string; merchandise_id?: string; alias?: string; availability?: string | null};
 type CatalogLike = {products: ReadonlyArray<{variants: readonly VariantLike[]}>};
 
 const MAX_PARTS = 20;
-const MAX_QTY = 50;
 
 export function permalinkLines(spec: string, catalog: CatalogLike): CartLine[] {
   const variants = catalog.products.flatMap((p) => p.variants);
@@ -21,9 +21,9 @@ export function permalinkLines(spec: string, catalog: CatalogLike): CartLine[] {
     const [id, rawQty] = part.split(':');
     const key = variantKey(id);
     const qty = rawQty === undefined ? 1 : Number(rawQty);
-    if (!key || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) continue;
+    if (!key || !Number.isInteger(qty) || qty < 1) continue;
     const hit = variants.find((v) => variantKey(v.merchandise_id) === key || variantKey(v.alias) === key);
-    if (!hit?.merchandise_id || hit.availability === 'sold_out') continue;
+    if (!hit?.merchandise_id || hit.availability === 'sold_out' || qty > lineLimit(hit.sku)) continue;
     out.push({variant: hit.merchandise_id, qty});
   }
   return out;

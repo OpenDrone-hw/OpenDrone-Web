@@ -308,12 +308,6 @@ export function buildAddonUrl(
   return modeAddUrl(cartAddUrl(build.addUrl, lines), 'preorder');
 }
 
-/** The total beside the button: this part and the ticked parts, times the quantity, in cents then back. */
-export function buildAddonTotal(ownPrice: number, ticked: ReadonlyArray<Pick<HeroBuildPart, 'price' | 'quantity'>>, quantity: number): number {
-  const cents = Math.round(ownPrice * 100) + ticked.reduce((sum, part) => sum + Math.round((part.price ?? 0) * 100) * part.quantity, 0);
-  return (cents * quantity) / 100;
-}
-
 /** The `lines` field of an express purchase: each line times the quantity. */
 export function expressLinesField(lines: ReadonlyArray<{sku: string; quantity: number}>, quantity: number): string {
   return lines.map((line) => `${line.sku}:${line.quantity * quantity}`).join(',');

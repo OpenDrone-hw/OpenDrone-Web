@@ -6,6 +6,7 @@ import {useGeoInStock} from './ShipChip';
 import {useComingSoon, useProductStatus} from '~/lib/coming-soon';
 import {copyFill, copyText} from '~/lib/copy';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
+import {lineLimit} from '~/lib/line-limit';
 import {trackEvent} from '~/lib/growth/plausible';
 import {attributionProps} from '~/lib/growth/attribution';
 import type {
@@ -24,10 +25,11 @@ export function ProductForm({
   buyDisabled,
   buyCtaLabel,
   quantity,
-  maxQuantity = 50,
+  maxQuantity = lineLimit(selectedVariant?.sku),
   maxQuantityNote,
   onQuantityChange,
   showLineTotal = false,
+  unitPrice,
   express,
   addUrl,
 }: {
@@ -72,6 +74,8 @@ export function ProductForm({
   /** Name the quantity and the line total on the button once more than one
    *  unit is asked for ("Pre-order 4, €68.40"): products sold in sets. */
   showLineTotal?: boolean;
+  /** The price per piece at this quantity, when a quantity step lowers it. */
+  unitPrice?: number;
 }) {
   const navigate = useNavigate();
   // Variant switches are server navigations; on a slow connection the pill
@@ -115,7 +119,7 @@ export function ProductForm({
     soon ||
     !href ||
     (isBundle ? Boolean(buyDisabled) : !selectedVariant?.availableForSale);
-  const amount = Number.parseFloat(selectedVariant?.price?.amount ?? '');
+  const amount = unitPrice ?? Number.parseFloat(selectedVariant?.price?.amount ?? '');
   const lineTotalLabel =
     showLineTotal && !isBundle && qty > 1 && Number.isFinite(amount) && selectedVariant?.price?.currencyCode
       ? copyFill('product-chrome.buy_cta_line_total', '{cta} {quantity}, {price}', {

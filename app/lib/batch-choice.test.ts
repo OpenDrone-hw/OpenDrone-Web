@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {describe, it} from 'node:test';
 import {bySku, catalogHasPreorders, offerSaving, preorderView, variantByMerchandise, variantOffers, type Catalog} from './catalog.ts';
-import {boardExpressLines, buildAddonTotal, buildAddonUrl, buildForPart, buildModes, expressLinesField, fullBuildHref, partnerBoard, heroBuildSelection, modeAddUrl, resolveHeroBuilds, stackOffer} from './hero-build.ts';
+import {boardExpressLines, buildAddonUrl, buildForPart, buildModes, expressLinesField, fullBuildHref, partnerBoard, heroBuildSelection, modeAddUrl, resolveHeroBuilds, stackOffer} from './hero-build.ts';
 import {parseBuilds} from './build-recommendations.ts';
 import {applyCampaign, parseCampaignConfig, preorderChoiceLine, shipsOnlyWithPaid, type CampaignConfig} from './preorder-campaign.ts';
 import {batchOnePromises, geoInStock} from './geo-availability.ts';
@@ -572,8 +572,6 @@ describe('buy now lane: an express checkout of in-stock boards, never the cart',
       const url = new URL(buildAddonUrl(build, FC, [pre], 2), 'https://opendrone.be');
       assert.equal(url.searchParams.get('lines'), `${FC}:2,${ESC}:2`);
       assert.equal(url.searchParams.get('offer'), 'preorder');
-      // The total is the sum of the two pre-order prices, times the quantity.
-      assert.equal(buildAddonTotal(26.1, [pre], 2), Math.round((26.1 + pre.price!) * 2 * 100) / 100);
       assert.equal(fullBuildHref(build.size), `/?build=${build.size}#build`);
     });
 

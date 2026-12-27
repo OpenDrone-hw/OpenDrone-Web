@@ -7,6 +7,8 @@ import {destinationForRequest, geoCountryForRequest, isInternationalQuote, isIso
 import {type RegistrationsFile} from './registrations.ts';
 import {usSalesRate} from './us-sales.ts';
 import {buildDiscountCodes, completeBuild} from './build-discount.ts';
+import {lineLimit} from './line-limit.ts';
+import {percentOff, type LineOffer} from './line-offer.ts';
 import {cartWholesaleCode, codesToApply, discountCodeInput, wholesaleCartPath, wholesaleCodes, wholesaleMainCode} from './wholesale-codes.ts';
 import {cartAttributesFromForm, ORDER_ATTRIBUTE} from './growth/attribution.ts';
 import type {CheckoutStart} from './growth/visit-server.ts';
@@ -77,8 +79,6 @@ export type ShopifyCartDependencies = {
   logError?: (message: string) => void;
 };
 
-/** Most units of one SKU a cart may hold. */
-const MAX_QUANTITY = 50;
 const NO_STORE = {'Cache-Control': 'no-store'};
 
 function fail(message: string, status: number, headers: Record<string, string> = {}): Response {
@@ -131,6 +131,10 @@ export type CartSummary = {
     shipLabel: string | null;
     /** Line total, VAT included. */
     total?: {amount: string; currencyCode: string};
+    /** Line total before its discount; absent without one. */
+    undiscounted?: {amount: string; currencyCode: string};
+    /** The percentage that discount takes off. */
+    off?: number;
     /** The line's ship group (`CartLineInfo.group`), set when the summary
      *  was built with the campaign-aware catalog. Checkout groups the same
      *  way, so the drawer and checkout agree on a mixed order. */
@@ -157,6 +161,7 @@ export function cartSummary(cart: ShopifyCart, catalog: Catalog | null = null): 
       availability: line.availability ?? null,
       shipLabel: shipLabelFromPromise(line.shipPromise, 'short'),
       total: {amount: line.total.amount, currencyCode: line.total.currencyCode},
+      ...(line.undiscounted ? {undiscounted: {amount: line.undiscounted.amount, currencyCode: line.undiscounted.currencyCode}, off: percentOff(line)} : {}),
       ...(info?.[line.id] ? {shipGroup: info[line.id].group} : {}),
     })),
   };
@@ -175,12 +180,12 @@ async function withShippingFrom(
   return from ? {...summary, shippingFrom: {country: destination.country, ...from}} : summary;
 }
 
-/** What a buyer reads when an add would take one item past 50 units. */
-export function lineLimitMessage(inCart: number): string {
-  const room = Math.max(0, MAX_QUANTITY - inCart);
+/** What a buyer reads when an add would take one item past its limit. */
+export function lineLimitMessage(inCart: number, limit = lineLimit(null)): string {
+  const room = Math.max(0, limit - inCart);
   return room === 0
-    ? `One order holds at most ${MAX_QUANTITY} units of each item, and your cart already has ${inCart}. Check out this order first, then place a second one.`
-    : `One order holds at most ${MAX_QUANTITY} units of each item. Your cart already has ${inCart}, so you can add ${room} more.`;
+    ? `One order holds at most ${limit} units of each item, and your cart already has ${inCart}. Check out this order first, then place a second one.`
+    : `One order holds at most ${limit} units of each item. Your cart already has ${inCart}, so you can add ${room} more.`;
 }
 
 /**
@@ -1026,7 +1031,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
         throw fail('Invalid cart line.', 400);
       }
       const quantity = Number(form.get('quantity'));
-      if (intent === 'update' && (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY || lineIds.length !== 1)) {
+      if (intent === 'update' && (!Number.isSafeInteger(quantity) || quantity < 1 || lineIds.length !== 1)) {
         throw fail('Invalid quantity.', 400);
       }
       if (!dependencies.getCart) throw new Error('shopify: cart session dependencies missing');
@@ -1058,6 +1063,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
           if (!wantsSummary) return redirect('/cart');
           throw fail('This item is no longer in your cart.', 409);
         }
+        if (quantity > lineLimit(target.sku)) throw fail('Invalid quantity.', 400);
         if (quantity > target.quantity) {
           const catalog = await dependencies.fetchCatalog(region, destination?.country);
           const variant = catalogVariant(catalog, target.merchandiseId);
@@ -1259,8 +1265,9 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
         }
         for (const line of lines) {
           const inCart = quantities.get(line.merchandiseId) ?? 0;
-          if (inCart + line.quantity > MAX_QUANTITY) {
-            throw fail(lineLimitMessage(inCart), 400);
+          const limit = lineLimit(catalogVariant(catalog, line.merchandiseId)?.sku);
+          if (inCart + line.quantity > limit) {
+            throw fail(lineLimitMessage(inCart, limit), 400);
           }
         }
         checkPaidBatches(catalog, lines, quantities);
@@ -1531,6 +1538,8 @@ export type CartLineInfo = {
   early: boolean;
   /** An in-stock board: it ships from stock on an order of stock items only. */
   stockBoard: boolean;
+  /** The line's discount and the next quantity step; the cart page's loader sets it. */
+  offer?: LineOffer;
 };
 
 /**

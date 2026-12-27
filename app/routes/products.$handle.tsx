@@ -46,6 +46,8 @@ import {buyUrl, commerceHandoff} from '~/lib/shop-links';
 import {Txt} from '~/components/Txt';
 import {ConceptPlate} from '~/components/ConceptPlate';
 import {ProductDiscordRow} from '~/components/Discord';
+import {Price} from '~/components/Price';
+import {PriceSteps} from '~/components/PriceSteps';
 import {ProductPrice} from '~/components/ProductPrice';
 import {RetailPrice} from '~/components/EarlyPriceCue';
 import {ProductGallery} from '~/components/ProductGallery';
@@ -56,7 +58,7 @@ import {BuildWithThis} from '~/components/BuildWithThis';
 import {CartPlacementProvider, notSoldNote} from '~/components/AddToCartButton';
 import {parseBuilds} from '~/lib/build-recommendations';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
-import {boardExpressLines, buildAddonTotal, buildAddonUrl, buildForPart, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
+import {boardExpressLines, buildAddonUrl, buildForPart, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import buildsJson from '../../content/builds.json';
 import {FirmwareSupport} from '~/components/FirmwareSupport';
@@ -137,6 +139,8 @@ import type {
   ChapterPin,
   DownloadAsset,
 } from '~/lib/product-content';
+import {lineLimit} from '~/lib/line-limit';
+import {loadPriceSteps, stepAt, stepPrice, stepTotal, stepsForSku} from '~/lib/price-steps';
 import {loadReviews, productReviews, summarize} from '~/lib/reviews';
 import type {AdminEnv} from '~/lib/preorder-fulfilment';
 import '../styles/routes/pdp.css';
@@ -162,9 +166,6 @@ function fill(template: string, vars: Record<string, string | number>): string {
 function say(id: string, fallback: string, vars: Record<string, string | number> = {}): string {
   return fill(fillSalesTokens(copyText(id) ?? fallback), vars);
 }
-
-/** Largest quantity one add may ask for: the cart action's per-line cap. */
-const MAX_LINE_QUANTITY = 50;
 
 export const meta: Route.MetaFunction = ({data, location}) =>
   buildSeoMeta({
@@ -285,6 +286,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   // Published reviews: memory or edge copy, so this rarely waits on Shopify.
   const reviewsPromise = loadReviews(context.env as unknown as Partial<AdminEnv>);
+  // Quantity price steps: the same way, from Shopify's automatic discounts.
+  const priceStepsPromise = loadPriceSteps(context.env as unknown as Partial<AdminEnv>);
   const catalog = await context.catalog.forBuyer();
   const entry = byHandle(catalog, handle);
 
@@ -336,6 +339,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     // roadmap (accessories).
     roadmapStatus: statusForHandle(handle, await statusFlagsPromise),
     reviews: productReviews(await reviewsPromise, handle),
+    priceSteps: await priceStepsPromise,
   };
 }
 
@@ -717,6 +721,7 @@ function ProductPage() {
     chatfpvHandoff,
     testingCards,
     reviews,
+    priceSteps,
   } = useLoaderData<typeof loader>();
   useChapterReveal(product.handle);
 
@@ -1812,10 +1817,11 @@ function ProductPage() {
   const paidLeft = campaign?.paidStock
     ? (campaign.paidLeft ?? campaign.batchUnits - campaign.batchOrdered)
     : null;
+  const limit = lineLimit(pickedVariant?.sku);
   const maxQuantity =
     stackOn && stack
-      ? Math.max(1, Math.min(MAX_LINE_QUANTITY, stack.max))
-      : paidLeft != null ? Math.max(1, Math.min(MAX_LINE_QUANTITY, paidLeft)) : MAX_LINE_QUANTITY;
+      ? Math.max(1, Math.min(limit, stack.max))
+      : paidLeft != null ? Math.max(1, Math.min(limit, paidLeft)) : limit;
   // The buy module's quantity, reset whenever the variant changes.
   // A product sold singly but used in sets (4 motors per quad) starts at
   // one set; the stepper still moves by one.
@@ -1826,10 +1832,14 @@ function ProductPage() {
     // Keyed on the picked variant: choosing buy now or pre-order keeps the quantity.
   }, [pickedVariant?.id, setOf]);
   const buyQuantity = Math.min(quantity, maxQuantity);
+  // The quantity step this quantity reaches, for this version alone: what is already in the cart is not known here.
+  const steps = isBundle ? [] : stepsForSku(priceSteps[product.handle], selectedVariant?.sku);
+  const step = stepAt(steps, buyQuantity);
+  const unitPrice = step && buyPrice ? stepPrice(Number(buyPrice.amount), step.off) : null;
   // Why the stepper stops: the per-order cap, or the units left in the
   // paid batch when fewer remain.
   const maxQuantityNote =
-    maxQuantity < MAX_LINE_QUANTITY
+    maxQuantity < limit
       ? say('product-chrome.buy_qty_max_batch', '{count} left', {count: maxQuantity})
       : say('product-chrome.buy_qty_max', 'Max {count} per order', {count: maxQuantity});
 
@@ -1870,7 +1880,6 @@ function ProductPage() {
   const buildAdd = build && preorderStack && partner && pickedVariant?.sku
     ? {
         url: buildAddonUrl(build, pickedVariant.sku, [partner], buyQuantity),
-        total: formatPrice(buildAddonTotal(Number(selectedVariant?.price.amount ?? 0), [partner], buyQuantity).toFixed(2), selectedVariant?.price.currencyCode ?? 'EUR'),
       }
     : null;
   // The US notice under the ship date: the EU-only stock line.
@@ -1938,12 +1947,13 @@ function ProductPage() {
           : {productHandle: product.handle, productTitle: product.title}
     : null;
   // The total beside the terms link: its slot is kept whenever a partner
-  // board can be ticked, so ticking it changes a number, not the layout.
-  const totalText = stackOn && stack
-    ? {label: say('product-chrome.offer_stack_total', 'Stack total'), amount: formatPrice((stack.price * buyQuantity).toFixed(2), stack.currency)}
-    : buildAdd
-      ? {label: say('product-chrome.build_total', 'Total'), amount: buildAdd.total}
-      : null;
+  // board can be ticked or the product has quantity steps, so a change
+  // moves a number, not the layout. A set's total is on its button.
+  const own = {handle: product.handle, sku: pickedVariant?.sku, price: Number(buyPrice?.amount ?? 0), quantity: 1};
+  const parts = stackOn && stack ? stack.parts : buildAdd && partner ? [own, partner] : step && !setOf ? [own] : null;
+  const totalLabel = stackOn ? say('product-chrome.offer_stack_total', 'Stack total') : say('product-chrome.build_total', 'Total');
+  const total = parts && stepTotal(priceSteps, parts.map((part) => ({...part, price: part.price ?? 0, quantity: part.quantity * buyQuantity})));
+  const totalSlot = !later && ((addonShown && partnerEver) || (steps.length > 0 && !setOf));
   const termsLink = later
     ? null
     : state.kind === 'preorder'
@@ -1983,7 +1993,7 @@ function ProductPage() {
         <div className="product-buy-price buybox-price">
           {/* Price + "incl. VAT" (art. VI.45 WER pre-contractual info). */}
           <span className="product-buy-amount">
-            <ProductPrice price={buyPrice} />
+            <ProductPrice price={unitPrice === null ? buyPrice : {...buyPrice, amount: String(unitPrice)}} was={unitPrice === null ? null : buyPrice.amount} />
             {content.priceUnit && !isBundle ? (
               <span className="product-buy-unit" {...prodEdit('priceUnit')}>
                 {content.priceUnit}
@@ -2058,6 +2068,7 @@ function ProductPage() {
           maxQuantityNote={maxQuantityNote}
           onQuantityChange={isBundle ? undefined : setQuantity}
           showLineTotal={Boolean(setOf)}
+          unitPrice={unitPrice ?? undefined}
           addUrl={buildAdd?.url}
           express={
             offerChoice && pickedVariant?.sku
@@ -2100,13 +2111,14 @@ function ProductPage() {
             </Link>
           ) : null}
         </span>
-        {!later && addonShown && partnerEver ? (
-          <span className={`buy-total${totalText ? '' : ' is-empty'}`} aria-live="polite">
-            <span className="buy-total-label">{totalText?.label ?? say('product-chrome.build_total', 'Total')}</span>
-            <span className="buy-total-amount">{totalText?.amount ?? formatPrice('0', currency)}</span>
+        {totalSlot ? (
+          <span className={`buy-total${total ? '' : ' is-empty'}`} aria-live="polite">
+            <span className="buy-total-label">{totalLabel}</span>
+            <span className="buy-total-amount"><Price was={total?.was} now={total?.now ?? 0} currency={currency} /></span>
           </span>
         ) : null}
       </div>
+      {later || !buyPrice ? null : <PriceSteps steps={steps} current={step} price={buyPrice} />}
       {/* The notes a region needs, each one short line. */}
       {notDirect === 'shops' && rootData?.geo?.region === 'us' ? (
         <p className="product-buy-ship" role="note">{geoShipText('us', rootData.geo.locale)}</p>
