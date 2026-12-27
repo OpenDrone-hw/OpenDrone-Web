@@ -20,13 +20,10 @@ Deze site (opendrone.be) plaatst zelf de cookies hieronder. Het afrekenen verloo
 | `opendrone_lang` (opendrone.be) | Onthoudt de taal die u kiest voor de juridische pagina's | 1 jaar |
 | `od_ship_country` (opendrone.be) | Onthoudt het leverland dat u kiest in de regiokeuze, in het veld "Ship to" van het winkelmandje of via een link met een land, zodat prijzen, verzending, verzenddata en beschikbaarheid voor dat land worden getoond; enkel geplaatst wanneer u een land kiest (strikt noodzakelijk voor de dienst die u vraagt) | 1 jaar |
 | `od_support` (opendrone.be) | Onthoudt welke supporttickets deze browser mag openen; enkel geplaatst wanneer u een ticket opent of terugvindt | 180 dagen |
-| `__Host-od_sid` (opendrone.be) | Houdt u aangemeld bij uw OpenDrone-account, ook voor aanmelding op chatfpv.com; enkel geplaatst wanneer u zich aanmeldt (strikt noodzakelijk) | 30 dagen na uw laatste bezoek, of tot u zich afmeldt |
+| `__Host-od_sid` (opendrone.be) | Houdt u aangemeld bij uw OpenDrone-account; enkel geplaatst wanneer u zich aanmeldt (strikt noodzakelijk) | 30 dagen na uw laatste bezoek, of tot u zich afmeldt |
 | `__Host-od_oauth` (opendrone.be) | Beschermt een lopende aanmelding tegen vervalsing; geplaatst wanneer u op Aanmelden klikt (strikt noodzakelijk) | 10 minuten |
-| `__Host-od_logout` (opendrone.be) | Rondt een afmelding af die op chatfpv.com begon; enkel geplaatst tijdens die afmelding (strikt noodzakelijk) | 5 minuten |
 | Shopify-checkoutcookies | Houden uw winkelmandje, het afrekenen en uw aanmelding op uw klantenaccount werkend en voorkomen betalingsfraude; geplaatst door Shopify op de checkoutpagina's, niet op opendrone.be. Cookielijst van Shopify: https://www.shopify.com/legal/cookies | Sessie tot 1 jaar, afhankelijk van de cookie |
 | Stripe-cookies (`m`, `__stripe_mid`, `__stripe_sid`) | Fraudepreventie bij betaling: geplaatst door Stripe, dat Shopify Payments verwerkt, op de checkoutpagina's tijdens de betaling, niet op opendrone.be (strikt noodzakelijk voor de uitdrukkelijk gevraagde dienst; Art. 10/2 Wet van 30 juli 2018 (zoals ingevoegd door de Wet van 21 december 2021); Art. 5(3) ePrivacy-richtlijn 2002/58/EG) | Sessie tot 1 jaar, afhankelijk van de cookie |
-
-Wanneer chatfpv.com nagaat of u al aangemeld bent met uw OpenDrone-account (stille aanmelding), plaatst opendrone.be geen cookie voor een bezoeker die niet aangemeld is.
 
 #### Opslag in uw browser
 
