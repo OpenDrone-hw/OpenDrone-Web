@@ -52,7 +52,7 @@ the client bundle; tokens and the SKU policy never do.
 | Mail | `SHOPIFY_NEWSLETTER_WRITE_ENABLED`, `RESEND_API_KEY`, `SUPPORT_FROM_EMAIL`, `TURNSTILE_*`, `DISCORD_SUPPORT_INVITE`, `PUBLIC_DISCORD_INVITE`, `PUBLIC_COMPANY_*` | Worker secrets or vars |
 | Support tickets | `SUPPORT_DB` (D1 binding), `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_SUPPORT_CHANNEL_ID`, `DISCORD_STAFF_METADATA_CHANNEL_ID`, `SUPPORT_MOD_ROLE_ID`, `SUPPORT_MODERATION_MODE`, `SUPPORT_SESSION_SECRET`, `SUPPORT_CLEANUP_SECRET` | binding in the wrangler config, the rest Worker secrets |
 | Support switches | `SUPPORT_SHOPIFY_WRITE_ENABLED`, `SUPPORT_EMAIL_NOTIFY_ENABLED` | `[vars]` in `wrangler.production.toml` |
-| Accounts | `ACCOUNTS_ENABLED` (var); `SHOPIFY_CUSTOMER_ACCOUNT_*`, `SESSION_ENC_KEY` (secrets); `ACCOUNTS_TEST_IDP` never in production | see [accounts.md](accounts.md#accounts) |
+| Shared accounts | `ACCOUNTS_ENABLED`, `CHATFPV_OAUTH_REDIRECTS`, `CHATFPV_POST_LOGOUT_REDIRECTS` (vars); `SHOPIFY_CUSTOMER_ACCOUNT_*`, `ACCOUNT_PAIRWISE_SALT`, `SESSION_ENC_KEY`, `CHATFPV_OAUTH_CLIENT_SECRET` (secrets); `ACCOUNTS_TEST_IDP` never in production | see [accounts.md](accounts.md#shared-accounts) |
 | Roadmap | `GITHUB_STATUS_TOKEN` | Worker secret |
 | Analytics | `PLAUSIBLE_PURCHASE_EVENTS_ENABLED`, `VISIT_STATS_ENABLED` (off unless `1`; [growth-architecture.md](growth-architecture.md#own-visit-statistics)) | `[vars]` in the wrangler config |
 | Staging only | `STAGING_PASSWORD` | Worker secret |

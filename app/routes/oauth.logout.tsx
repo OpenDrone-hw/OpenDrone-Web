@@ -1,7 +1,9 @@
 import type {Route} from './+types/oauth.logout';
-import {finishLogout} from '~/lib/accounts/signin';
+import {identityProvider} from '~/lib/accounts/idp';
+import {oauthLogout} from '~/lib/accounts/oauth';
 
-/** GET /oauth/logout: the Logout URI registered at Shopify; its sign-out sends the browser back here. */
+/** GET /oauth/logout?post_logout_redirect_uri=<allowlisted>: sign-out started on chatfpv.com. */
 export function loader({request, context}: Route.LoaderArgs) {
-  return finishLogout(request, context.env);
+  const {env} = context;
+  return oauthLogout(request, env, identityProvider(env, request));
 }

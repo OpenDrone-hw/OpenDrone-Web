@@ -2,15 +2,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
 import {testD1} from '../support/testing.ts';
+import {chatFpvBackchannelLogout} from './chatfpv-logout.ts';
 import {accountHeaders, safeReturnTo, testIdpActive, type AccountsEnv} from './config.ts';
-import {b64url, pkceChallenge, randomToken, seal, unseal} from './crypto.ts';
-import {identityProvider, type IdentityProvider} from './idp.ts';
+import {b64url, pairwiseSub, pkceChallenge, randomToken, seal, unseal} from './crypto.ts';
+import {identityProvider} from './idp.ts';
+import {authorize, oauthLogout, token} from './oauth.ts';
 import {createSession, readSession, SESSION_COOKIE, upsertAccount} from './sessions.ts';
 import {customerGid, shopifyIdentityProvider, shopifyScope} from './shopify-idp.ts';
-import {finishLogin, finishLogout, logout, OAUTH_COOKIE, startLogin} from './signin.ts';
+import {finishLogin, OAUTH_COOKIE, startLogin} from './signin.ts';
 import {issueTestCode, testIdentityProvider} from './test-idp.ts';
 
 const STAGING = 'https://abc-opendrone-web-preview.sales-ee0.workers.dev';
+const REDIRECT = 'https://chatfpv.com/auth/callback';
+const SECRET = 'client-secret-for-tests';
 const GID = 'gid://shopify/Customer/test-1';
 
 async function env(extra: Partial<AccountsEnv> = {}): Promise<AccountsEnv> {
@@ -20,6 +24,10 @@ async function env(extra: Partial<AccountsEnv> = {}): Promise<AccountsEnv> {
     ACCOUNTS_ENABLED: '1',
     SESSION_SECRET: 'session-secret',
     SESSION_ENC_KEY: 'enc-key',
+    ACCOUNT_PAIRWISE_SALT: 'pairwise-salt',
+    CHATFPV_OAUTH_CLIENT_SECRET: SECRET,
+    CHATFPV_OAUTH_REDIRECTS: `${REDIRECT},https://preview.chatfpv.example/auth/callback`,
+    CHATFPV_POST_LOGOUT_REDIRECTS: 'https://chatfpv.com/',
     SUPPORT_DB: db,
     ...extra,
   };
@@ -34,7 +42,128 @@ async function signedIn(e: AccountsEnv, gid = GID, idToken = ''): Promise<{cooki
 
 const verifier = () => randomToken(48);
 
-describe('shopify scope', () => {
+async function authorizeCode(e: AccountsEnv, cookie: string, v: string, redirect = REDIRECT, origin = 'https://opendrone.be'): Promise<string> {
+  const url = new URL('/oauth/authorize', origin);
+  url.search = new URLSearchParams({client_id: 'chatfpv', redirect_uri: redirect, state: 'st', code_challenge: await pkceChallenge(v), code_challenge_method: 'S256'}).toString();
+  const res = await authorize(new Request(url, {headers: {Cookie: cookie}}), e);
+  assert.equal(res.status, 302);
+  const loc = new URL(res.headers.get('Location')!);
+  assert.equal(loc.searchParams.get('state'), 'st');
+  assert.equal(loc.searchParams.get('iss'), origin);
+  return loc.searchParams.get('code')!;
+}
+
+function tokenRequest(fields: Record<string, string>, opts: {origin?: string; publicHost?: boolean} = {}): Request {
+  return new Request(`${opts.origin ?? 'https://opendrone.be'}/oauth/token`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded', ...(opts.publicHost ? {'CF-Connecting-IP': '203.0.113.9'} : {})},
+    body: new URLSearchParams({grant_type: 'authorization_code', client_id: 'chatfpv', client_secret: SECRET, redirect_uri: REDIRECT, ...fields}).toString(),
+  });
+}
+
+describe('oauth authorize and token', () => {
+  it('issues a code and exchanges it for the pairwise sub, sid and iss', async () => {
+    const e = await env();
+    const {cookie, sid} = await signedIn(e);
+    const v = verifier();
+    const code = await authorizeCode(e, cookie, v);
+    const res = await token(tokenRequest({code, code_verifier: v}), e);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as Record<string, unknown>;
+    assert.equal(body.sub, await pairwiseSub('pairwise-salt', GID));
+    assert.equal(body.sid, sid);
+    assert.equal(body.iss, 'https://opendrone.be');
+    assert.equal(typeof body.auth_time, 'number');
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  });
+
+  it('refuses a PKCE mismatch', async () => {
+    const e = await env();
+    const {cookie} = await signedIn(e);
+    const code = await authorizeCode(e, cookie, verifier());
+    const res = await token(tokenRequest({code, code_verifier: verifier()}), e);
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), {error: 'invalid_grant'});
+  });
+
+  it('a reused code is refused and revokes the session', async () => {
+    const e = await env();
+    const {cookie} = await signedIn(e);
+    const v = verifier();
+    const code = await authorizeCode(e, cookie, v);
+    assert.equal((await token(tokenRequest({code, code_verifier: v}), e)).status, 200);
+    const again = await token(tokenRequest({code, code_verifier: v}), e);
+    assert.equal(again.status, 400);
+    assert.equal(await readSession(e.SUPPORT_DB, new Request('https://opendrone.be/', {headers: {Cookie: cookie}})), null);
+    // A fresh authorize now finds no session.
+    const url = `https://opendrone.be/oauth/authorize?client_id=chatfpv&redirect_uri=${encodeURIComponent(REDIRECT)}&state=s&code_challenge=${await pkceChallenge(v)}&code_challenge_method=S256&prompt=none`;
+    const res = await authorize(new Request(url, {headers: {Cookie: cookie}}), e);
+    assert.equal(new URL(res.headers.get('Location')!).searchParams.get('error'), 'login_required');
+  });
+
+  it('refuses a wrong redirect_uri at the token endpoint and an unlisted one at authorize', async () => {
+    const e = await env();
+    const {cookie} = await signedIn(e);
+    const v = verifier();
+    const code = await authorizeCode(e, cookie, v);
+    const res = await token(tokenRequest({code, code_verifier: v, redirect_uri: 'https://preview.chatfpv.example/auth/callback'}), e);
+    assert.equal(res.status, 400);
+    const bad = `https://opendrone.be/oauth/authorize?client_id=chatfpv&redirect_uri=${encodeURIComponent('https://evil.example/cb')}&state=s&code_challenge=${await pkceChallenge(v)}&code_challenge_method=S256`;
+    const r2 = await authorize(new Request(bad, {headers: {Cookie: cookie}}), e);
+    assert.equal(r2.status, 400);
+    assert.equal(r2.headers.get('Location'), null);
+    assert.match(r2.headers.get('Content-Security-Policy') ?? '', /frame-ancestors 'none'/);
+  });
+
+  it('refuses an expired code', async () => {
+    const e = await env();
+    const {cookie} = await signedIn(e);
+    const v = verifier();
+    const code = await authorizeCode(e, cookie, v);
+    const res = await token(tokenRequest({code, code_verifier: v}), e, Date.now() + 61_000);
+    assert.equal(res.status, 400);
+  });
+
+  it('refuses a wrong client secret', async () => {
+    const e = await env();
+    const {cookie} = await signedIn(e);
+    const v = verifier();
+    const code = await authorizeCode(e, cookie, v);
+    const res = await token(tokenRequest({code, code_verifier: v, client_secret: 'nope'}), e);
+    assert.deepEqual(await res.json(), {error: 'invalid_client'});
+  });
+
+  it('prompt=none without a session returns login_required; otherwise sends to /account/login', async () => {
+    const e = await env();
+    const c = await pkceChallenge(verifier());
+    const base = `https://opendrone.be/oauth/authorize?client_id=chatfpv&redirect_uri=${encodeURIComponent(REDIRECT)}&state=s1&code_challenge=${c}&code_challenge_method=S256`;
+    const silent = await authorize(new Request(`${base}&prompt=none`), e);
+    const loc = new URL(silent.headers.get('Location')!);
+    assert.equal(loc.origin + loc.pathname, REDIRECT);
+    assert.equal(loc.searchParams.get('error'), 'login_required');
+    assert.equal(loc.searchParams.get('state'), 's1');
+    const loud = await authorize(new Request(base), e);
+    assert.match(loud.headers.get('Location')!, /^\/account\/login\?return_to=%2Foauth%2Fauthorize%3F/);
+  });
+
+  it('token endpoint: 404 on the public host in production mode, reachable over the binding', async () => {
+    const e = await env();
+    const {cookie} = await signedIn(e);
+    const v = verifier();
+    const code = await authorizeCode(e, cookie, v);
+    assert.equal((await token(tokenRequest({code, code_verifier: v}, {publicHost: true}), e)).status, 404);
+    // Test IdP rule on: still 404 on opendrone.be, reachable on a staging host.
+    const t = {...e, ACCOUNTS_TEST_IDP: '1'};
+    assert.equal((await token(tokenRequest({code, code_verifier: v}, {publicHost: true}), t)).status, 404);
+    assert.equal((await token(tokenRequest({code, code_verifier: v}, {publicHost: true, origin: STAGING}), t)).status, 200);
+  });
+
+  it('every account route is 404 with ACCOUNTS_ENABLED off', async () => {
+    const e = await env({ACCOUNTS_ENABLED: '0'});
+    assert.equal((await authorize(new Request('https://opendrone.be/oauth/authorize'), e)).status, 404);
+    assert.equal((await token(tokenRequest({code: 'x'}), e)).status, 404);
+    assert.equal((await oauthLogout(new Request('https://opendrone.be/oauth/logout'), e, null)).status, 404);
+  });
   it('asks for the minimal scope; the override accepts only known scopes with openid', () => {
     assert.equal(shopifyScope({}), 'openid email');
     assert.equal(shopifyScope({SHOPIFY_CUSTOMER_ACCOUNT_SCOPE: 'openid'}), 'openid');
@@ -136,49 +265,58 @@ describe('test IdP rule', () => {
   });
 });
 
-describe('sign-out', () => {
-  const shopify = {logoutUrl: async (p: {idTokenHint: string; postLogoutRedirectUri: string}) => `https://shopify.example/logout?hint=${p.idTokenHint}&back=${p.postLogoutRedirectUri}`} as IdentityProvider;
-  const post = (cookie: string, origin = 'https://opendrone.be') =>
-    new Request('https://opendrone.be/account/logout', {method: 'POST', headers: {Cookie: cookie, Origin: origin}});
-  const live = async (e: AccountsEnv, cookie: string) => readSession(e.SUPPORT_DB, new Request('https://opendrone.be/', {headers: {Cookie: cookie}}));
-
-  it('revokes the session and goes through Shopify when it holds an id_token', async () => {
-    const e = await env();
-    const {cookie} = await signedIn(e, GID, 'tok');
-    const res = await logout(post(cookie), e, shopify);
-    assert.equal(res.status, 303);
-    assert.equal(res.headers.get('Location'), 'https://shopify.example/logout?hint=tok&back=https://opendrone.be/oauth/logout');
-    assert.match(res.headers.getSetCookie().join('\n'), /^__Host-od_sid=; Path=\/; Max-Age=0;/m);
-    assert.equal(await live(e, cookie), null);
+describe('pairwise sub', () => {
+  it('is stable, shaped acct_<32 hex> and differs from the GID and per salt', async () => {
+    const a = await pairwiseSub('salt', GID);
+    assert.equal(a, await pairwiseSub('salt', GID));
+    assert.match(a, /^acct_[0-9a-f]{32}$/);
+    assert.notEqual(a, GID);
+    assert.ok(!a.includes('test-1'));
+    assert.notEqual(a, await pairwiseSub('salt', 'gid://shopify/Customer/test-2'));
+    assert.notEqual(a, await pairwiseSub('other-salt', GID));
   });
+});
 
-  it('refuses a foreign Origin and leaves the session alone', async () => {
+describe('logout', () => {
+  it('oauth/logout allowlists post_logout_redirect_uri, revokes and calls ChatFPV back-channel', async () => {
     const e = await env();
     const {cookie} = await signedIn(e);
-    assert.equal((await logout(post(cookie, 'https://evil.example'), e, null)).status, 403);
-    assert.ok(await live(e, cookie));
+    const bad = await oauthLogout(new Request('https://opendrone.be/oauth/logout?post_logout_redirect_uri=https%3A%2F%2Fevil.example%2F', {headers: {Cookie: cookie}}), e, null);
+    assert.equal(bad.status, 400);
+    const calls: {url: string; body: string; key: string | null}[] = [];
+    const fetcher = (async (url: string, init: RequestInit) => {
+      calls.push({url, body: String(init.body), key: new Headers(init.headers).get('X-ChatFPV-Key')});
+      return new Response('{}', {status: 200});
+    }) as unknown as typeof fetch;
+    const withChatFpv = {...e, CHATFPV_URL: 'https://chatfpv.com', CHATFPV_KEY: 'store-key', CHATFPV: {fetch: fetcher}};
+    const ok = await oauthLogout(new Request('https://opendrone.be/oauth/logout?post_logout_redirect_uri=https%3A%2F%2Fchatfpv.com%2F&state=z', {headers: {Cookie: cookie}}), withChatFpv, null);
+    assert.equal(ok.status, 302);
+    assert.equal(ok.headers.get('Location'), 'https://chatfpv.com/?state=z');
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, 'https://chatfpv.com/v1/auth/backchannel-logout');
+    assert.equal(calls[0].key, 'store-key');
+    assert.ok((JSON.parse(calls[0].body) as {sid?: string}).sid);
+    assert.equal(await readSession(e.SUPPORT_DB, new Request('https://opendrone.be/', {headers: {Cookie: cookie}})), null);
   });
 
-  it('/oauth/logout, where Shopify sends the browser back, lands on / whatever the query says', async () => {
+  it('oauth/logout without a parameter ends a live session, not only its cookie', async () => {
     const e = await env();
-    const res = await finishLogout(new Request('https://opendrone.be/oauth/logout?post_logout_redirect_uri=https%3A%2F%2Fevil.example%2F'), e);
+    const {cookie} = await signedIn(e);
+    const calls: string[] = [];
+    const fetcher = (async (url: string) => {
+      calls.push(url);
+      return new Response('{}', {status: 200});
+    }) as unknown as typeof fetch;
+    const withChatFpv = {...e, CHATFPV_URL: 'https://chatfpv.com', CHATFPV_KEY: 'store-key', CHATFPV: {fetch: fetcher}};
+    const res = await oauthLogout(new Request('https://opendrone.be/oauth/logout', {headers: {Cookie: cookie}}), withChatFpv, null);
     assert.equal(res.status, 302);
     assert.equal(res.headers.get('Location'), '/');
-    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    assert.deepEqual(calls, ['https://chatfpv.com/v1/auth/backchannel-logout']);
+    assert.equal(await readSession(e.SUPPORT_DB, new Request('https://opendrone.be/', {headers: {Cookie: cookie}})), null);
   });
 
-  it('/oauth/logout ends a live session, not only its cookie', async () => {
-    const e = await env();
-    const {cookie} = await signedIn(e);
-    const res = await finishLogout(new Request('https://opendrone.be/oauth/logout', {headers: {Cookie: cookie}}), e);
-    assert.equal(res.headers.get('Location'), '/');
-    assert.match(res.headers.getSetCookie().join('\n'), /^__Host-od_sid=; Path=\/; Max-Age=0;/m);
-    assert.equal(await live(e, cookie), null);
-  });
-
-  it('/oauth/logout is 404 with ACCOUNTS_ENABLED off', async () => {
-    const e = await env({ACCOUNTS_ENABLED: '0'});
-    assert.equal((await finishLogout(new Request('https://opendrone.be/oauth/logout'), e)).status, 404);
+  it('back-channel needs the store key', async () => {
+    assert.equal(await chatFpvBackchannelLogout({CHATFPV_URL: 'https://chatfpv.com'}, 'sid'), false);
   });
 });
 

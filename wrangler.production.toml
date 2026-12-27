@@ -95,17 +95,23 @@ SUPPORT_CRM_API = "1"
 # read only, same credential as the staff API. "0" off; needs the founder's go to turn on.
 EDITORIAL_API = "0"
 SUPPORT_COMMUNITY_ROUTE = "0"
-# Accounts (docs/accounts.md "Accounts"): sign-in on opendrone.be.
+# ChatFPV (chatfpv.com): sign-out, erase and export calls go here, with the
+# Worker secret CHATFPV_KEY (docs/accounts.md "Shared accounts").
+CHATFPV_URL = "https://chatfpv.com"
+# Shared accounts (docs/accounts.md "Shared accounts"): sign-in and /oauth/* for
+# chatfpv.com.
 # ACCOUNTS_TEST_IDP must never appear in this file (a unit test checks).
 ACCOUNTS_ENABLED = "1"
+CHATFPV_OAUTH_REDIRECTS = "https://chatfpv.com/auth/callback"
+CHATFPV_POST_LOGOUT_REDIRECTS = "https://chatfpv.com/"
 # Opt-in pilot map on /owners (docs/accounts.md "Owners map"): Discord link, pins, /account card.
 # "1" needs the founder's go; DISCORD_OAUTH_CLIENT_ID and _SECRET are Worker secrets.
 PILOT_MAP_ENABLED = "0"
 # The shop's own visit statistics (docs/growth-architecture.md "Own visit statistics"):
 # only "1" turns them on.
 VISIT_STATS_ENABLED = "0"
-# Ops alerts (app/lib/ops-alerts.ts): a data request that fails or waits on the
-# founder posts to DISCORD_STAFF_METADATA_CHANNEL_ID once per
+# Ops alerts (app/lib/ops-alerts.ts): a failed ChatFPV erase or a data request
+# waiting on the founder posts to DISCORD_STAFF_METADATA_CHANNEL_ID once per
 # UTC day. Production only: wrangler.toml never sets it.
 OPS_ALERTS_ENABLED = "1"
 
@@ -117,6 +123,12 @@ binding = "SUPPORT_DB"
 database_name = "opendrone-support"
 database_id = "0c84d763-1dd0-47f0-9950-53cce280296f"
 migrations_dir = "migrations"
+
+# ChatFPV Worker, called over a service binding: Cloudflare refuses a
+# Worker's fetch to another workers.dev Worker on the same account.
+[[services]]
+binding = "CHATFPV"
+service = "chatfpv"
 
 # This deployment's version id and time, shown by /api/editorial/receipt.
 [version_metadata]

@@ -1,7 +1,7 @@
 /**
  * Customer accounts in app mode (COMMERCE_SOURCE=app and ACCOUNTS_ENABLED=1): the email is the account: a mailed code and link, no password.
  * The incutec app owns the customer (`storefront.account*`); this file only keeps the opaque session token in a
- * signed HttpOnly cookie and passes it on. The Shopify account code (app/lib/accounts) is not used here.
+ * signed HttpOnly cookie and passes it on. The Shopify and ChatFPV account code (app/lib/accounts) is not used here.
  */
 import {createCookie} from 'react-router';
 import {safeReturnTo} from '../accounts/config.ts';
@@ -63,7 +63,7 @@ export type Account = {
   addresses: AccountAddress[];
   /** The profile name, empty when not set. */
   name: string;
-  /** Opaque and stable across an email change; what other systems key on. Empty until the account is next signed in. */
+  /** Opaque and stable across an email change; what other systems (ChatFPV) key on. Empty until the account is next signed in. */
   customer_id: string;
   marketing: Marketing;
   /** Addresses the account used before; their orders stay in the order list. */

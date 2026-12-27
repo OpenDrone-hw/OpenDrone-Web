@@ -3,12 +3,11 @@
  * 4.2 "Sign-out"). The pre-login `__Host-od_oauth` cookie binds state,
  * nonce, PKCE verifier and return_to to this browser for 10 minutes.
  */
+import {chatFpvBackchannelLogout, type BackchannelEnv} from './chatfpv-logout.ts';
 import {
   accountHeaders,
-  accountsEnabled,
   clearCookie,
   hostCookie,
-  notFound,
   readCookie,
   redirectTo,
   safeReturnTo,
@@ -20,13 +19,14 @@ import {IdpError, type IdentityProvider} from './idp.ts';
 import {clearSessionCookie, createSession, readSession, revokeSession, sessionCookie, sessionIdToken, upsertAccount} from './sessions.ts';
 
 export const OAUTH_COOKIE = '__Host-od_oauth';
+export const LOGOUT_COOKIE = '__Host-od_logout';
 const OAUTH_TTL_SEC = 600;
 const LABEL = 'od-oauth-state';
 
 type LoginState = {s: string; n: string; v: string; r: string; exp: number};
 
 export const callbackUri = (request: Request) => `${new URL(request.url).origin}/account/callback`;
-/** Shopify's registered Logout URI (`finishLogout`). */
+/** Shopify's registered Logout URI; finishes a pending ChatFPV logout (oauth.ts). */
 export const logoutReturnUri = (request: Request) => `${new URL(request.url).origin}/oauth/logout`;
 
 function page(status: number, text: string): Response {
@@ -83,13 +83,13 @@ export async function finishLogin(request: Request, env: AccountsEnv, idp: Ident
 }
 
 /**
- * Revoke the session and return where the browser goes next: Shopify's
- * end_session when a real id_token exists (it comes back to /oauth/logout),
- * else `fallback`.
+ * Revoke the session, tell ChatFPV (back-channel, over the binding) and
+ * return where the browser goes next: Shopify's end_session when a real
+ * id_token exists (it comes back to /oauth/logout), else `fallback`.
  */
-async function endSession(
+export async function endSession(
   request: Request,
-  env: AccountsEnv,
+  env: AccountsEnv & BackchannelEnv,
   idp: IdentityProvider | null,
   fallback: string,
   now = Date.now(),
@@ -98,6 +98,7 @@ async function endSession(
   const session = db ? await readSession(db, request, now) : null;
   if (!db || !session) return fallback;
   await revokeSession(db, session.sid, now);
+  await chatFpvBackchannelLogout(env, session.sid);
   const idToken = await sessionIdToken(env, session);
   if (!idToken || !idp) return fallback;
   try {
@@ -108,19 +109,8 @@ async function endSession(
 }
 
 /** POST /account/logout (same Origin only). */
-export async function logout(request: Request, env: AccountsEnv, idp: IdentityProvider | null, now = Date.now()): Promise<Response> {
+export async function logout(request: Request, env: AccountsEnv & BackchannelEnv, idp: IdentityProvider | null, now = Date.now()): Promise<Response> {
   if (request.method !== 'POST' || !sameOrigin(request)) return page(403, 'Forbidden');
   const next = await endSession(request, env, idp, '/', now);
   return redirectTo(next, [clearSessionCookie()], 303);
-}
-
-/**
- * GET /oauth/logout: where Shopify's end_session sends the browser after a
- * sign-out. A session still live here (any other arrival) is ended too.
- * Always lands on "/".
- */
-export async function finishLogout(request: Request, env: AccountsEnv, now = Date.now()): Promise<Response> {
-  if (!accountsEnabled(env)) return notFound();
-  await endSession(request, env, null, '/', now);
-  return redirectTo('/', [clearSessionCookie()]);
 }

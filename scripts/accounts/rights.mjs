@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Founder erase and export of one Shopify customer's opendrone.be account
-// rows, for an email request answered within one month (GDPR Art 12(3)).
+// Founder erase and export of one Shopify customer's shared-account data
+// (opendrone.be account rows and ChatFPV history), for an email request
+// answered within one month (GDPR Art 12(3)).
 //
 //   node scripts/accounts/rights.mjs status
 //   node scripts/accounts/rights.mjs erase 207119551 [--apply]
@@ -13,7 +14,8 @@
 //
 // erase/export add a row to the D1 `rights_requests` queue; the production
 // Worker works it within 5 minutes (app/lib/accounts/compliance.ts
-// runRightsQueue). `status` shows the queue. `fetch` writes a ready export to a
+// runRightsQueue), so this laptop needs neither the pairwise salt nor the
+// ChatFPV key. `status` shows the queue. `fetch` writes a ready export to a
 // file (mode 600) and, with --apply, clears the stored copy and marks the
 // request done. `close` marks a request done after a manual resolution.
 // Without --apply every write is a dry run that prints the SQL.

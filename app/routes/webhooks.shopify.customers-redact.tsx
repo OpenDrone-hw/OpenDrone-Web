@@ -4,7 +4,7 @@ import {notFound} from '~/lib/accounts/config';
 
 /**
  * POST /webhooks/shopify/customers-redact: Shopify `customers/redact` webhook
- * (app/lib/accounts/compliance.ts): erases that customer's opendrone.be account rows. Signed with
+ * (app/lib/accounts/compliance.ts): erases that customer's opendrone.be account rows and ChatFPV history. Signed with
  * SHOPIFY_WEBHOOK_SECRET; live whenever that secret is set, whatever ACCOUNTS_ENABLED says.
  */
 export function action({request, context}: Route.ActionArgs) {

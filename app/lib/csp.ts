@@ -45,7 +45,7 @@ function randomNonce(): string {
 }
 
 /**
- * Clickjacking guard for the sign-in surfaces (accounts design
+ * Clickjacking guard for the sign-in and OAuth surfaces (accounts design
  * section 7, row 5). Every HTML document already carries
  * `frame-ancestors 'none'` below; responses under /oauth/* and /account/*
  * that are not documents (redirects, JSON, plain text) set these headers

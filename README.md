@@ -23,7 +23,7 @@ brand. This repository is MIT; the hardware repositories are CERN-OHL-S.
 | [docs/architecture.md](docs/architecture.md) | catalog, checkout, preorders, product pages, trade, routes, editorial manifest, analytics, security |
 | [docs/selling.md](docs/selling.md) | open or close the shop, US and international preorders, preorder campaigns, buy now or pre-order, fulfil a batch, buyer mails, email preview and paste |
 | [docs/support.md](docs/support.md) | support tickets, staff API, support setup and local sandbox |
-| [docs/accounts.md](docs/accounts.md) | accounts (Shopify sign-in), Early Bird, owners map, pilot map |
+| [docs/accounts.md](docs/accounts.md) | shared accounts (Shopify sign-in, chatfpv.com IdP), Early Bird, owners map, pilot map |
 | [docs/deploy.md](docs/deploy.md) | hosting, staging, D1 migrations, environment variables |
 | [docs/product-status.md](docs/product-status.md) | roadmap display and checkout gates |
 | [docs/hero-studio.md](docs/hero-studio.md) | the homepage 3D pipeline |

@@ -23,7 +23,7 @@ Incutec BV heeft geen Functionaris voor Gegevensbescherming (DPO) aangesteld aan
 | Orderattributie | Campagnebron (utm-parameters), creatorcode en eerste bezochte pagina, bewaard bij uw bestelling in Shopify | Weten welke kanalen en creators tot bestellingen leiden |
 | Betalingsgegevens | Betalingsmethode, transactie-ID | Betalingsverwerking (via betaalprovider) |
 | Accountgegevens | E-mail (aanmelding met een eenmalige code via Shopify) | Klantaccount op webshop |
-| OpenDrone-account | Uw Shopify-klant-id, wanneer het account werd aangemaakt en voor het laatst werd aangemeld, begin en einde van de sessie, de versleutelde aanmeldbevestiging van Shopify | U aanmelden op opendrone.be |
+| Gedeeld OpenDrone-account (opendrone.be en chatfpv.com) | Op opendrone.be: uw Shopify-klant-id, wanneer het account werd aangemaakt en voor het laatst werd aangemeld, begin en einde van de sessie, de versleutelde aanmeldbevestiging van Shopify. Op chatfpv.com: enkel een paarsgewijze account-id en de ChatFPV-gesprekken die u voert terwijl u aangemeld bent | Eén aanmelding voor opendrone.be en chatfpv.com; uw ChatFPV-geschiedenis bewaren |
 | Communicatie | Naam, e-mail, ordernummer, inhoud van berichten en bijlagen (supporttickets) | Klantenservice, klachtenbehandeling |
 | Websitegebruik | IP-adres, browser, pagina's bezocht | Websiteoptimalisatie, beveiliging |
 | Nieuwsbrief | E-mail, land (afgeleid uit het IP-adres) | Marketingcommunicatie (enkel met toestemming) |
@@ -40,13 +40,14 @@ Incutec BV heeft geen Functionaris voor Gegevensbescherming (DPO) aangesteld aan
 | Betalingsverwerking | Noodzakelijk voor uitvoering overeenkomst (Art. 6.1.b) |
 | Facturatie en boekhouding | Wettelijke verplichting (Art. 6.1.c: BTW-wetgeving, boekhoudwet) |
 | Klantenservice | Gerechtvaardigd belang (Art. 6.1.f) |
+| Onbeantwoorde vragen, beoordelingen en correctie-opmerkingen gebruikt om ChatFPV te verbeteren | Gerechtvaardigd belang (Art. 6.1.f); u kunt op elk moment bezwaar maken |
 | Website-analyse | Gerechtvaardigd belang (Art. 6.1.f): de website verbeteren en meten welke kanalen en creators tot bestellingen leiden; cookieloos, geen persistente identifier |
 | Orderattributie en aankoopstatistieken | Gerechtvaardigd belang (Art. 6.1.f); u kunt op elk moment bezwaar maken via privacy@opendrone.be |
 | Nieuwsbrief | Toestemming (Art. 6.1.a) |
 | Handelsaanvragen | Precontractuele maatregelen op verzoek van de aanvrager (Art. 6.1.b) |
 | Discord Early Bird-rol | Toestemming (Art. 6.1.a): u start de aanvraag en kiest het Discord-account |
 | Fraude-/misbruikpreventie | Gerechtvaardigd belang (Art. 6.1.f) |
-| OpenDrone-account | Noodzakelijk voor de uitvoering van een overeenkomst (Art. 6.1.b) |
+| Gedeeld OpenDrone-account en ChatFPV-geschiedenis | Noodzakelijk voor de uitvoering van een overeenkomst (Art. 6.1.b) |
 | Eigenarenkaart (geaggregeerd) | Gerechtvaardigd belang (Art. 6.1.f): de reikwijdte van de community tonen. Een land of Amerikaanse staat wordt gepubliceerd als bereik (1-4, 5-9 en hoger), nooit als exact aantal, zodat niemand identificeerbaar is |
 | Pilotenkaart | Toestemming (Art. 6.1.a): een niet-aangevinkt vakje met de tekst die je ziet, plus je bevestiging dat je 16 of ouder bent. Je kunt op de pilotenkaart op elk moment intrekken, waarna het item meteen wordt verwijderd |
 
@@ -59,13 +60,18 @@ Incutec BV heeft geen Functionaris voor Gegevensbescherming (DPO) aangesteld aan
 | Klantaccount | Tot verwijdering op uw verzoek, uiterlijk 3 jaar na uw laatste aanmelding of bestelling |
 | Communicatie (klantenservice: supporttickets op de website, in Discord en de ticketverwijzing op uw klantrecord in Shopify) | 24 maanden na afsluiting van het ticket, daarna automatisch gewist. Een ticket dat wij beantwoordden, wordt afgesloten na 30 dagen zonder reactie van u, elk ander ticket na 90 dagen zonder activiteit |
 | Website-logbestanden | 6 maanden |
-| Aanmeldsessies van het account | 30 dagen na uw laatste bezoek, of tot u zich afmeldt; daarna automatisch verwijderd |
-| Aanmeldcookie | 10 minuten; na afloop automatisch verwijderd |
-| OpenDrone-account (het accountrecord op opendrone.be) | 3 jaar na uw laatste aanmelding; eerder wanneer uw klantaccount wordt verwijderd |
+| Aanmeldsessies van het gedeelde account | 30 dagen na uw laatste bezoek, of tot u zich afmeldt; daarna automatisch verwijderd |
+| Aanmeldcodes en aanmeldcookies voor chatfpv.com | 60 seconden (codes), 10 minuten (aanmeldcookie); na afloop automatisch verwijderd |
+| ChatFPV-gesprekken gevoerd terwijl u aangemeld bent | 12 maanden na het laatste bericht in het gesprek; eerder wanneer u ze verwijdert of uw klantaccount wordt verwijderd |
+| Gedeeld OpenDrone-account (het accountrecord op opendrone.be en de ChatFPV-account-id) | 3 jaar na uw laatste aanmelding; eerder wanneer uw klantaccount wordt verwijderd |
 | Nieuwsbrief-abonnement | Tot uitschrijving |
 | Handelsaanvragen zonder bestelling | 2 jaar na het laatste contact |
 | Early Bird-aanvraag (bestel-id en bestelnummer met de Discord-gebruikers-id) | Tot u ons via privacy@opendrone.be vraagt ze te verwijderen; de rol op uw Discord-account kan tegelijk worden verwijderd |
-| Antwoordvoorstellen die een AI-assistent die wij niet meer gebruiken bij een supportticket bewaarde | Verwijderd samen met het ticket |
+| ChatFPV-gesprekken in de hulp en het vraagvak, met beoordelingen | 90 dagen na het laatste bericht in het gesprek |
+| Antwoordvoorstellen van ChatFPV voor een supportticket | 24 maanden na het laatste bericht in het ticket; het antwoord van support blijft, zonder uw tekst |
+| Onbeantwoorde vragen gekopieerd om ChatFPV te verbeteren (zonder link naar wie de vraag stelde) | 90 dagen nadat de vraag voor het laatst werd gesteld |
+| Uw tekst gekopieerd in een voorgestelde ChatFPV-correctie | 24 maanden, daarna gewist; de kenniswijziging blijft zonder uw tekst |
+| Prompts en antwoorden bij Google (Gemini API) | 55 dagen voor misbruikdetectie (30 dagen voor Google Search grounding), door Google |
 | Eigenarenkaart (gepubliceerde bereiken per regio, geen persoonsgegevens) | Uiterlijk om de 30 dagen vervangen door de volgende verversing |
 | Item op de pilotenkaart | Tot je intrekt, of 24 maanden na je toestemming tenzij je opnieuw bevestigt, of wanneer je klantgegevens worden gewist of je account na 3 jaar zonder aanmelding wordt verwijderd |
 
@@ -85,16 +91,19 @@ Incutec BV heeft geen Functionaris voor Gegevensbescherming (DPO) aangesteld aan
 | Polar Advisory BV (boekhouder) | Facturatie en jaarrekening | België |
 | Resend (Plus Five Five, Inc.) | E-mail verzonden door opendrone.be: herroepingsbevestigingen, welkomst- en nieuwsbriefmails, handelsaanvragen, meldingen van een nieuw antwoord op een supportticket (enkel een link, geen berichtinhoud) | EU-regio infrastructuur; VS-rechtspersoon: SCC's |
 | Discord Inc. (verwerker) | Supporttickets: ons team leest en beantwoordt ze in een Discord-kanaal dat enkel voor medewerkers toegankelijk is (uw voornaam, e-mail, ordernummer en ordergegevens, berichten, bijlagen) | VS: EU-VS Data Privacy Framework (art. 45 AVG); verwerkersvoorwaarden van Discord: https://support.discord.com/hc/en-us/articles/37891902561687 |
-| Cloudflare, Inc. | Hosting en levering van de website (IP-adres, verzoekgegevens, afgeleid land); opslag van supporttickets en van tellers tegen misbruik (Cloudflare D1; tellers bevatten een gesleutelde hash van IP-adres en e-mail, nooit de waarden zelf, en worden na hoogstens twee dagen gewist); Turnstile-antispam op het nieuwsbrief-, handels- en supportformulieren | VS: EU-VS Data Privacy Framework (art. 45 AVG); SCC's (art. 46 AVG) in de verwerkersovereenkomst van Cloudflare voor elke doorgifte die het Framework niet dekt |
+| Cloudflare, Inc. | Hosting en levering van de website (IP-adres, verzoekgegevens, afgeleid land); opslag van supporttickets en van tellers tegen misbruik (Cloudflare D1; tellers bevatten een gesleutelde hash van IP-adres en e-mail, nooit de waarden zelf, en worden na hoogstens twee dagen gewist); Turnstile-antispam op het nieuwsbrief-, handels- en supportformulieren; het draaien van ChatFPV op chatfpv.com (Workers, gesprekken in D1, de kennisbank in Vectorize, een terugval-AI-model in Workers AI dat niet op uw inhoud traint) | VS: EU-VS Data Privacy Framework (art. 45 AVG); SCC's (art. 46 AVG) in de verwerkersovereenkomst van Cloudflare voor elke doorgifte die het Framework niet dekt |
+| Google (Gemini API, betaald niveau) | Antwoorden van ChatFPV schrijven op basis van uw vraag, het gesprek tot dan en opgehaalde brontekst; Google Search grounding voor antwoorden en voor onderzoek naar onbeantwoorde vragen. Op het betaalde niveau gebruikt Google prompts en antwoorden niet om zijn producten te verbeteren; het bewaart ze 55 dagen enkel om misbruik op te sporen (30 dagen voor Search grounding) | Verenigde Staten en andere locaties van Google: EU-VS Data Privacy Framework (art. 45 AVG) en SCC's (art. 46 AVG) in de verwerkersvoorwaarden van Google |
 | Europese Commissie (VIES) | Controle van het btw-nummer uit een handelsaanvraag | EU |
 
 Bestel- en klantgegevens (naam, adres, e-mail, betalingsreferentie, bestelgeschiedenis) en de nieuwsbrieftoestemming worden verwerkt in Shopify.
 
 **Verzendgegevens.** Om een bestelling te leveren, delen wij uw naam, leveradres en telefoonnummer, en de inhoud en waarde van het pakket, met de fulfilmentpartner, de vervoerder en, wanneer inklaring nodig is, de douanevertegenwoordiger, elk enkel voor zover die ze nodig heeft. De rechtsgrond is de uitvoering van de overeenkomst (art. 6.1.b AVG). Is een van hen buiten de EER gevestigd, dan steunt de doorgifte op standaardcontractuele clausules (art. 46 AVG) of, wanneer de doorgifte noodzakelijk is voor de uitvoering van uw overeenkomst, op art. 49.1.b AVG.
 
+**ChatFPV.** ChatFPV is een AI-assistent voor vragen over FPV en OpenDrone-producten, uitgebaat door Incutec BV op chatfpv.com. De antwoorden worden automatisch gegenereerd en kunnen fout zijn: controleer de bronnen die ChatFPV vermeldt. Een vraag die ChatFPV niet kon beantwoorden, wordt zonder de vraagsteller en na verwijdering van e-mailadressen, telefoonnummers en ordernummers gekopieerd naar een lijst die onze medewerkers gebruiken om ontbrekende kennis toe te voegen; een opmerking bij een beoordeling kan een voorgestelde correctie worden. U kunt tegen dit gebruik bezwaar maken via privacy@opendrone.be. De eigen privacyverklaring van ChatFPV, met de cookies en browseropslag die chatfpv.com gebruikt: https://chatfpv.com/privacy
+
 **Discord.** De OpenDrone-communityserver draait op Discord. Discord Inc. is een zelfstandige verwerkingsverantwoordelijke voor de communityserver waar u zelf voor kiest lid te worden. Voor supporttickets verwerkt Discord Inc. het ticket in onze opdracht als verwerker (tabel hierboven); u hebt geen Discord-account nodig om een ticket te openen. Privacybeleid van Discord: https://discord.com/privacy Wanneer u de Early Bird-rol opeist, geeft u op discord.com toestemming aan onze Discord-applicatie; wij registreren welke Discord-gebruikers-id welke bestelling opeiste (Cloudflare D1), en onze bot geeft dat account de rol en voegt het aan de server toe als het nog geen lid is. Er gaat geen naam, e-mailadres, adres of bestelinhoud naar Discord.
 
-**Aanmelding.** De toegangstokens van Shopify worden meteen na de aanmelding verwijderd; opendrone.be bewaart enkel de aanmeldbevestiging van Shopify (ID-token), versleuteld, om uw Shopify-sessie te beëindigen wanneer u zich afmeldt.
+**Gedeelde aanmelding met chatfpv.com.** chatfpv.com, de FPV-assistent ChatFPV, wordt ook door Incutec BV uitgebaat. Wanneer u zich op chatfpv.com aanmeldt met uw OpenDrone-account, bevestigt opendrone.be uw aanmelding aan chatfpv.com met een aparte account-id die enkel chatfpv.com ontvangt. chatfpv.com ontvangt geen naam, e-mailadres of Shopify-klant-id. De toegangstokens van Shopify worden meteen na de aanmelding verwijderd; opendrone.be bewaart enkel de aanmeldbevestiging van Shopify (ID-token), versleuteld, om uw Shopify-sessie te beëindigen wanneer u zich afmeldt. Wanneer chatfpv.com nagaat of u al aangemeld bent (stille aanmelding), plaatst opendrone.be geen cookie en bewaart het niets voor een bezoeker die niet aangemeld is.
 
 **Doorgifte buiten de EER.** Sommige ontvangers verwerken gegevens buiten de EER. Die doorgiften steunen op een adequaatheidsbesluit (art. 45 AVG: Canada, VK, of het EU-VS Data Privacy Framework voor gecertificeerde Amerikaanse ontvangers) of op standaardcontractuele clausules (art. 46 AVG, Besluit 2021/914). Verzendgegevens voor een levering kunnen ook worden doorgegeven omdat de doorgifte noodzakelijk is voor de uitvoering van uw overeenkomst (art. 49.1.b AVG). De grondslag per ontvanger staat in de tabel hierboven.
 
@@ -109,9 +118,9 @@ U heeft het recht om:
 - **Overdraagbaarheid** van uw gegevens te vragen (Art. 20)
 - Uw **toestemming** in te trekken (Art. 7.3)
 
-**Aanmelden maakt een Shopify-klantaccount aan.** Aanmelden met uw OpenDrone-account gebeurt via de klantaccounts van Shopify: Shopify stuurt een eenmalige code naar uw e-mailadres. Hebt u nog geen klantaccount, dan maakt Shopify er een aan met uw e-mailadres. Wij voegen er niets aan toe: geen nieuwsbrief- of marketingtoestemming, geen tags of notities.
+**Aanmelden maakt een Shopify-klantaccount aan.** Aanmelden met uw OpenDrone-account, op opendrone.be of vanuit chatfpv.com, gebeurt via de klantaccounts van Shopify: Shopify stuurt een eenmalige code naar uw e-mailadres. Hebt u nog geen klantaccount, dan maakt Shopify er een aan met uw e-mailadres. Wij voegen er niets aan toe: geen nieuwsbrief- of marketingtoestemming, geen tags of notities en geen ChatFPV-inhoud.
 
-**Uw accountgegevens.** Wanneer uw klantaccount in Shopify wordt verwijderd, worden uw OpenDrone-accountgegevens mee verwijderd. U kunt ook privacy@opendrone.be vragen ze te wissen of te exporteren; wij doen dat binnen een maand, zonder op Shopify te wachten.
+**Uw ChatFPV-geschiedenis.** Wanneer uw klantaccount in Shopify wordt verwijderd, worden uw OpenDrone-accountgegevens en uw ChatFPV-geschiedenis mee verwijderd. U kunt ook privacy@opendrone.be vragen ze te wissen of te exporteren; wij doen dat binnen een maand, zonder op Shopify te wachten.
 
 Verzoeken kunt u richten aan: privacy@opendrone.be
 Wij reageren binnen **één maand** op uw verzoek (Art. 12(3) AVG, verlengbaar met 2 maanden bij complexe of talrijke verzoeken).
@@ -127,7 +136,7 @@ U heeft het recht om een klacht in te dienen bij de Gegevensbeschermingsautorite
 | Website | https://www.gegevensbeschermingsautoriteit.be |
 | E-mail | contact@apd-gba.be |
 
-U kunt ook een klacht indienen bij de toezichthoudende autoriteit van uw woonplaats of werkplaats binnen de EU, indien u niet in België woont (Art. 77 AVG).
+U kunt ook een klacht indienen bij de toezichthoudende autoriteit van uw woonplaats of werkplaats binnen de EU, indien u niet in België woont (Art. 77 AVG). Dit geldt ook voor klachten over ChatFPV.
 
 ### 8. Beveiliging
 
@@ -138,7 +147,7 @@ Incutec BV neemt passende technische en organisatorische maatregelen om persoons
 
 ### 9. Geautomatiseerde besluitvorming
 
-Incutec BV verricht geen geautomatiseerde besluitvorming of profilering in de zin van Art. 22 AVG. Elke bestelling wordt verwerkt en, waar nodig, beoordeeld door een medewerker. Een antwoord op een supportticket wordt altijd door een medewerker verstuurd.
+Incutec BV verricht geen geautomatiseerde besluitvorming of profilering in de zin van Art. 22 AVG. Elke bestelling wordt verwerkt en, waar nodig, beoordeeld door een medewerker. De antwoorden van ChatFPV worden automatisch gegenereerd maar beslissen niets over u, en een antwoord op een supportticket wordt altijd door een medewerker verstuurd.
 
 **Verplicht karakter van de gegevens.** Naam, adres, e-mail en betaalgegevens zijn nodig om een bestelling te kunnen uitvoeren; zonder deze gegevens kan geen overeenkomst worden gesloten. Facturatiegegevens moeten wettelijk worden bewaard. Alle andere gegevens (telefoonnummer, nieuwsbrief, accountgegevens) zijn vrijwillig.
 

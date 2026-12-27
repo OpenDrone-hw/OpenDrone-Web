@@ -39,10 +39,15 @@ PUBLIC_US_SALES = "1"
 # Shopify and `choiceFrom` is set in content/preorders.json. Any other value
 # is off: the site reads as it did before the variants existed.
 BATCH_CHOICE = "0"
-# Accounts (docs/accounts.md "Accounts"). Off on staging until the
+# ChatFPV (chatfpv.com): sign-out, erase and export calls go here, with the
+# Worker secret CHATFPV_KEY (docs/accounts.md "Shared accounts").
+CHATFPV_URL = "https://chatfpv.sales-ee0.workers.dev"
+# Shared accounts (docs/accounts.md "Shared accounts"). Off on staging until the
 # Shopify Customer Account client exists; E2E previews turn it on with
 # `--var ACCOUNTS_ENABLED:1 --var ACCOUNTS_TEST_IDP:1`.
 ACCOUNTS_ENABLED = "0"
+CHATFPV_OAUTH_REDIRECTS = "https://chatfpv.sales-ee0.workers.dev/auth/callback"
+CHATFPV_POST_LOGOUT_REDIRECTS = "https://chatfpv.sales-ee0.workers.dev/"
 # Opt-in pilot map on /owners (docs/accounts.md "Owners map"): Discord link, pins, /account card.
 # "1" needs the founder's go; DISCORD_OAUTH_CLIENT_ID and _SECRET are Worker secrets.
 PILOT_MAP_ENABLED = "0"
@@ -67,6 +72,12 @@ binding = "SUPPORT_DB"
 database_name = "opendrone-support-preview"
 database_id = "3ef6d8ce-e1f4-4d38-8306-c9afc0418b6d"
 migrations_dir = "migrations"
+
+# ChatFPV Worker, called over a service binding: Cloudflare refuses a
+# Worker's fetch to another workers.dev Worker on the same account.
+[[services]]
+binding = "CHATFPV"
+service = "chatfpv"
 
 # Ticket attachments of the CRM (docs/support.md "Support CRM (staff API and community route)"). Declare this binding
 # only after the bucket exists, or the deploy fails:

@@ -1,37 +1,45 @@
 # Accounts, Early Bird and owners
 
 
-## Accounts
+## Shared accounts
 
-opendrone.be signs customers in with Shopify Customer Accounts
-(`app/lib/accounts/`). Everything is off unless `ACCOUNTS_ENABLED` is `"1"`;
-off, `/oauth/logout` answers 404 and `/account/*` keeps the legacy redirect to
-`SHOPIFY_CUSTOMER_ACCOUNT_URL`.
+opendrone.be signs customers in with Shopify Customer Accounts and is the
+identity provider for chatfpv.com (`app/lib/accounts/`). ChatFPV receives a
+pairwise `sub` only (`acct_` + 32 hex), never the Shopify customer id or email.
+Everything is off unless `ACCOUNTS_ENABLED` is `"1"`; off, `/oauth/*`
+answers 404 and `/account/*` keeps the legacy redirect to `SHOPIFY_CUSTOMER_ACCOUNT_URL`.
 
 ```mermaid
 sequenceDiagram
   participant B as Browser
   participant OD as opendrone.be
   participant SH as Shopify
+  participant CF as chatfpv.com
   B->>OD: GET /account/login?return_to=/path
   OD->>B: 302 Shopify authorize (state, nonce, PKCE S256), cookie __Host-od_oauth
   B->>SH: sign in
   SH->>B: 302 /account/callback?code&state
   OD->>SH: token (client_id + code_verifier, Origin), keep id_token only
   OD->>B: cookie __Host-od_sid (30 d sliding), 302 /path
+  B->>OD: GET /oauth/authorize?client_id=chatfpv (from chatfpv.com)
+  OD->>B: 302 chatfpv.com/auth/callback?code&state&iss
+  CF->>OD: POST /oauth/token over the service binding
+  OD-->>CF: {sub, sid, auth_time, iss}
 ```
 
 | Route | Purpose |
 |---|---|
-| `GET /account/login?return_to=` | Sign-in notice (signing in creates a Shopify customer account holding the email), then `?go=1&return_to=` starts sign-in; `return_to` must be a same-origin path |
+| `GET /account/login?return_to=` | Sign-in notice (signing in creates a Shopify customer account holding the email; ChatFPV gets a separate id), then `?go=1&return_to=` starts sign-in; `return_to` must be a same-origin path |
 | `GET /account/callback` | Finish sign-in, new session id |
-| `POST /account/logout` | Same Origin only; revokes the session, ends the Shopify session |
+| `POST /account/logout` | Same Origin only; revokes the session, calls ChatFPV `/v1/auth/backchannel-logout {sid}` over the binding, ends the Shopify session |
 | `GET /account` | Orders link (`SHOPIFY_CUSTOMER_ACCOUNT_URL`), sign out |
-| `POST /webhooks/shopify/customers-redact` | Shopify `customers/redact`: deletes that customer's `od_accounts`, `od_sessions` and leftover `oauth_codes` rows |
+| `POST /webhooks/shopify/customers-redact` | Shopify `customers/redact`: deletes that customer's `od_accounts`, `od_sessions`, `oauth_codes` rows and erases ChatFPV; a failed ChatFPV erase becomes a pending `rights_requests` row and an ops alert |
 | `POST /webhooks/shopify/customers-delete` | Shopify `customers/delete`, the fallback when the app cannot subscribe compliance topics: the same erase |
 | `POST /webhooks/shopify/customers-data-request` | Shopify `customers/data_request`: recorded in `rights_requests`; the scheduled job builds the export into D1 for `scripts/accounts/rights.mjs fetch` |
 | `POST /webhooks/shopify/shop-redact` | Shopify `shop/redact`: recorded, nothing else to delete |
-| `GET /oauth/logout` | The Logout URI registered at Shopify: its sign-out sends the browser back here, then to `/`; a session still live is ended too |
+| `GET /oauth/authorize` | Codes for client `chatfpv` (60 s, single use; a reused code revokes the session) |
+| `POST /oauth/token` | Service binding only; public host 404 (staging test IdP excepted) |
+| `GET /oauth/logout` | Sign-out from chatfpv.com; `post_logout_redirect_uri` from `CHATFPV_POST_LOGOUT_REDIRECTS`; Shopify's registered logout URI |
 | `GET /account/test-idp/authorize` | Test sign-in form, only with the test IdP rule below |
 
 The four webhooks are live whenever `SHOPIFY_WEBHOOK_SECRET` is set,
@@ -55,9 +63,9 @@ node scripts/accounts/rights.mjs status
 node scripts/accounts/rights.mjs fetch <request id> --apply     # writes the export file
 ```
 
-Both cover the opendrone.be rows only (`app/lib/accounts/rights.ts`). Nothing
-writes the table `oauth_codes` any more; the scheduled purge empties it. Legal
-text for accounts is in `app/content/legal/{en,nl,fr}/` (privacy, cookies) and
+ChatFPV calls for erase and export go by pairwise `sub` with `CHATFPV_KEY`
+over the `CHATFPV` binding (`app/lib/accounts/rights.ts`). Legal text for
+shared accounts is in `app/content/legal/{en,nl,fr}/` (privacy, cookies) and
 the cookie list on `/cookie-settings`.
 
 Test IdP rule: `ACCOUNTS_TEST_IDP="1"` replaces Shopify with the test form
@@ -102,12 +110,18 @@ previews use the test IdP.
 | Name | Where | Value |
 |---|---|---|
 | `ACCOUNTS_ENABLED` | `[vars]` in both wrangler configs | `"1"` in `wrangler.production.toml`, `"0"` in `wrangler.toml` |
+| `CHATFPV_OAUTH_REDIRECTS` | `[vars]` | `https://chatfpv.com/auth/callback` (production) |
+| `CHATFPV_POST_LOGOUT_REDIRECTS` | `[vars]` | `https://chatfpv.com/` (production) |
 | `SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID`, `SHOPIFY_CUSTOMER_ACCOUNT_SHOP_ID` (or `SHOPIFY_CUSTOMER_ACCOUNT_ISSUER`); `SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_SECRET` only for a Headless channel confidential client (the Hydrogen channel client is public and has none) | `npx wrangler secret put <NAME> --config wrangler.production.toml` (Worker `opendrone-web`) | Step 4 above |
+| `ACCOUNT_PAIRWISE_SALT` | secret, `opendrone-web` | `openssl rand -base64 32`; never rotate (every ChatFPV account id derives from it) |
 | `SESSION_ENC_KEY` | secret, `opendrone-web` | `openssl rand -base64 32` |
+| `CHATFPV_OAUTH_CLIENT_SECRET` | secret on `opendrone-web` AND on the ChatFPV Worker `chatfpv` (same value) | `openssl rand -base64 32` |
+| `CHATFPV_KEY` | existing store key secret | unchanged; back-channel logout, erase and export use it |
 | `ACCOUNTS_TEST_IDP` | never in a wrangler config; `--var ACCOUNTS_TEST_IDP:1` on staging version uploads only | `1` |
 
 Staging (`opendrone-web-preview`) takes the same secrets with
-`--config wrangler.toml` and its own random values.
+`--config wrangler.toml` and its own random values, shared with the ChatFPV
+eval or staging Worker it talks to.
 
 ### Enable order
 
@@ -116,15 +130,19 @@ after a rollback:
 
 1. Apply `migrations/0005_accounts.sql` and `0006_rights_requests.sql`:
    `npx wrangler d1 migrations apply SUPPORT_DB --remote --config wrangler.production.toml`.
-2. Put the secrets above on `opendrone-web`.
+2. Put the storefront secrets above on `opendrone-web`, and
+   `CHATFPV_OAUTH_CLIENT_SECRET` on `chatfpv` too.
 3. In the Shopify Dev Dashboard, open the custom app whose client secret is
    `SHOPIFY_WEBHOOK_SECRET`, Versions, and add the compliance webhooks:
    customer data request `https://opendrone.be/webhooks/shopify/customers-data-request`,
    customer erasure `.../customers-redact`, shop erasure `.../shop-redact`,
    then release. If that app offers no compliance form, subscribe
    `customers/delete` to `.../customers-delete` on the same app instead.
-4. `ACCOUNTS_ENABLED = "1"` in `wrangler.production.toml`
+4. Storefront: `ACCOUNTS_ENABLED = "1"` in `wrangler.production.toml`
    (squash-merged PR). Check sign-in and sign-out on opendrone.be.
+5. ChatFPV: its `ACCOUNTS_ENABLED` to `"1"`. Check "Sign in with OpenDrone"
+   on chatfpv.com and silent SSO.
+6. Roll back in reverse: ChatFPV first, then the storefront.
 
 ## Early Bird
 

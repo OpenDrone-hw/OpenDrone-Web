@@ -43,6 +43,7 @@ export async function hmac(secret: string, data: string): Promise<ArrayBuffer> {
   return crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(data));
 }
 
+export const hmacHex = async (secret: string, data: string) => hex(await hmac(secret, data));
 export const hmacB64url = async (secret: string, data: string) => b64url(await hmac(secret, data));
 
 /** Constant-time string comparison (length leaks, content does not). */
@@ -60,6 +61,14 @@ export async function pkceChallenge(verifier: string): Promise<string> {
 
 /** A PKCE challenge or verifier-sized value: 43 to 128 unreserved characters. */
 export const PKCE_VALUE = /^[A-Za-z0-9._~-]{43,128}$/;
+
+/**
+ * Pairwise subject for chatfpv.com (accounts contract): `acct_` + first 32
+ * hex of HMAC-SHA256(ACCOUNT_PAIRWISE_SALT, "chatfpv.com|" + GID).
+ */
+export async function pairwiseSub(salt: string, gid: string): Promise<string> {
+  return `acct_${(await hmacHex(salt, `chatfpv.com|${gid}`)).slice(0, 32)}`;
+}
 
 /** SESSION_ENC_KEY (any string, 32 random bytes recommended) as an AES-256-GCM key. */
 async function aesKey(secret: string): Promise<CryptoKey> {

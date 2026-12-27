@@ -2,6 +2,7 @@ import * as serverBuild from 'virtual:react-router/server-build';
 import {createRequestHandler} from 'react-router';
 import {complianceWebhooksActive, runRightsQueue} from '~/lib/accounts/compliance';
 import {accountsEnabled} from '~/lib/accounts/config';
+import {tokenEndpointReachable} from '~/lib/accounts/oauth';
 import {purgeExpired} from '~/lib/accounts/sessions';
 import {handleAppMedia} from '~/lib/commerce/app-media';
 import {handleVideoLink} from '~/lib/commerce/video-links';
@@ -35,6 +36,12 @@ import preordersJson from './content/preorders.json';
  */
 function stagingGate(request: Request, env: Env): Response | null {
   if (import.meta.env.DEV) return null;
+  // POST /oauth/token authenticates with the client secret; a caller that
+  // may reach it at all (service binding, or the staging test IdP rule)
+  // cannot send the staging password (app/lib/accounts/oauth.ts).
+  if (request.method === 'POST' && new URL(request.url).pathname === '/oauth/token' && tokenEndpointReachable(request, env)) {
+    return null;
+  }
   const password = env.STAGING_PASSWORD?.trim();
   if (!password) return null;
   // Shared with the staging firmware route (app/lib/staging-auth.ts); a malformed header asks again.
@@ -188,7 +195,7 @@ async function handleFetch(
       }
     }
 
-    // Sign-in responses are never framed, documents or not.
+    // Sign-in and OAuth responses are never framed, documents or not.
     if (NO_FRAMING_PATH.test(url.pathname) && !response.headers.has('X-Frame-Options')) {
       response = new Response(response.body, response);
       for (const [k, v] of Object.entries(NO_FRAMING_HEADERS)) {
@@ -227,7 +234,7 @@ export default {
    *   threads, send reply notices when enabled, auto-close silent answered
    *   tickets and delete tickets closed more than 24 months ago. Off until
    *   SUPPORT_DB and the Discord secrets exist.
-   * - Accounts (app/lib/accounts/): purge expired sessions and codes
+   * - Shared accounts (app/lib/accounts/): purge expired sessions and codes
    *   and accounts 3 years without sign-in, work the data subject request
    *   queue (compliance.ts). Runs while ACCOUNTS_ENABLED is "1" or the
    *   compliance webhooks are live (SHOPIFY_WEBHOOK_SECRET set).

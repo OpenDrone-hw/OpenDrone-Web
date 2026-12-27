@@ -291,9 +291,16 @@ declare global {
     RESEND_API_KEY?: string;
     SUPPORT_FROM_EMAIL?: string;
 
-    // Accounts (app/lib/accounts/, docs/accounts.md "Accounts").
+    // ChatFPV (app/lib/accounts/, docs/accounts.md "Shared accounts"): sign-out,
+    // erase and export calls. CHATFPV_KEY is a Worker secret, read on the server only.
+    CHATFPV_URL?: string;
+    CHATFPV_KEY?: string;
+    /** Service binding to the ChatFPV Worker ([[services]] in the wrangler configs). */
+    CHATFPV?: Fetcher;
+
+    // Shared accounts (app/lib/accounts/, docs/accounts.md "Shared accounts").
     // ACCOUNTS_ENABLED "1" turns on /account/login, /account/callback,
-    // /account/logout, /account and /oauth/logout.
+    // /account/logout, /account and /oauth/*.
     // ACCOUNTS_TEST_IDP is never set in production; it is honoured only on
     // hosts other than opendrone.be and www.opendrone.be.
     ACCOUNTS_ENABLED?: string;
@@ -317,6 +324,10 @@ declare global {
     OPS_ALERTS_ENABLED?: string;
     /** Space-separated Shopify Customer Account API scope override; default `openid email` (shopify-idp.ts). */
     SHOPIFY_CUSTOMER_ACCOUNT_SCOPE?: string;
+    /** Exact-match, comma-separated redirect_uri allowlist for the `chatfpv` OAuth client. */
+    CHATFPV_OAUTH_REDIRECTS?: string;
+    /** Exact-match, comma-separated post_logout_redirect_uri allowlist for /oauth/logout. */
+    CHATFPV_POST_LOGOUT_REDIRECTS?: string;
     // Secrets (wrangler secret put).
     SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID?: string;
     SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_SECRET?: string;
@@ -324,7 +335,9 @@ declare global {
     SHOPIFY_CUSTOMER_ACCOUNT_SHOP_ID?: string;
     /** OIDC discovery base (issuer), overriding SHOPIFY_CUSTOMER_ACCOUNT_SHOP_ID. */
     SHOPIFY_CUSTOMER_ACCOUNT_ISSUER?: string;
+    ACCOUNT_PAIRWISE_SALT?: string;
     SESSION_ENC_KEY?: string;
+    CHATFPV_OAUTH_CLIENT_SECRET?: string;
 
     // Newsletter / release-notes auto-dispatch
     // - NEWSLETTER_DISPATCH_SECRET: bearer token for the manual dispatch
