@@ -466,10 +466,7 @@ export function OwnersMap({
 
         {panel ? <PilotBlock panel={panel} notice={notice} geo={geo} draft={draft} onDraft={setDraft} onPlacing={onPlacing} /> : null}
 
-        <p className="visit-map-credit">
-          {copyText('owners.credit')}
-          {fixture && import.meta.env.DEV ? ` · ${copyText('owners.fixture_note') ?? 'Sample numbers.'}` : null}
-        </p>
+        {fixture && import.meta.env.DEV ? <p className="visit-map-credit">{copyText('owners.fixture_note') ?? 'Sample numbers.'}</p> : null}
       </div>
       {children}
     </section>

@@ -18,7 +18,7 @@ import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
 import {BUILD_ROLES, buildModes, buildPartName, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {shopifyImageUrl} from '~/lib/shopify-image';
-import {BUILD_DISCOUNT_OFF, buildRowPrice} from '~/lib/build-discount';
+import {buildRowPrice} from '~/lib/build-discount';
 
 /**
  * One build block per drone size, with the two ways to order it:
@@ -76,18 +76,9 @@ export function HeroBuildChoice({
   const qty = Math.min(quantity, maxQuantity);
   const say = (key: string, fallback: string, vars: Record<string, string | number> = {}) => copyFill(`home.${key}`, fallback, vars);
 
-  // One short status line, for pre-order only: the stock lane's "in stock"
-  // is already the site banner.
-  const shipLine = !selection.available
-    ? null
-    : ordinary
-      ? say('choice_status_in_stock', 'In stock in {{stock_from}}')
-      : mode === 'preorder'
-        ? say('build_ship_target', 'Ships with {{preorder_batch}}')
-        : null;
-  const statusLine = shipLine && buildOff > 0
-    ? `${shipLine} · ${say('build_discount_included', '{percent}% build discount', {percent: Math.round(BUILD_DISCOUNT_OFF * 100)})}`
-    : shipLine;
+  // In-stock parts say so. A pre-order build says nothing here: the button names
+  // it, the struck price shows the discount, and the cart gives the ship line.
+  const statusLine = selection.available && ordinary ? say('choice_status_in_stock', 'In stock in {{stock_from}}') : null;
 
   const options: Array<{mode: BuildMode; title: string}> = [
     {mode: 'preorder', title: say('choice_preorder_short', 'Pre-order')},
@@ -258,11 +249,7 @@ export function HeroBuildChoice({
           </div>
         )}
         {refusal && mode === 'buy_now' ? <p className="hero-build-ship cart-line-error" role="alert">{refusal}</p> : null}
-        {/* Always rendered, so the block keeps one height in both modes and
-            nothing moves when the buyer switches. */}
-        {!selection.notify ? (
-          <p className="hero-build-ship hero-build-status" role="status">{statusLine}</p>
-        ) : null}
+        {!selection.notify && statusLine ? <p className="hero-build-ship hero-build-status" role="status">{statusLine}</p> : null}
       </div>
     </section>
   );
