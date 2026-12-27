@@ -185,7 +185,7 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
       {/* The board is a full-width band ABOVE the editorial shell: inside
           the prose measure it could never show all five stages at once and
           clipped with an invisible scrollbar on 16:9 screens. Out here it
-          gets the full shared rail (up to 1440px) and the whole pipeline
+          gets the full shared rail and the whole pipeline
           fits on a desktop viewport. */}
       <div className="kanban-band">
       <SeriesRail slug="roadmap" />
