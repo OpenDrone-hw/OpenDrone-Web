@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import {beforeEach, describe, it} from 'node:test';
-import {COMMUNITY_TAKEOVER_NOTE, decideRoute, hardTeamReason, routeHint, routeTicket, syncCommunity, takeOver} from './community.ts';
-import {createDraftStore} from './ai-drafts.ts';
-import {createStore} from './store.ts';
+import {COMMUNITY_TAKEOVER_NOTE, decideRoute, hardTeamReason, redactTicketText, routeHint, routeTicket, syncCommunity, takeOver} from './community.ts';
+import {createStore, type Route} from './store.ts';
 import {createTicket, type Deps, type NewTicketInput, type SupportEnv} from './tickets.ts';
-import {fakeChatFpv, fakeDiscord, fakeR2, testD1} from './testing.ts';
+import {fakeDiscord, fakeR2, testD1} from './testing.ts';
 
 const skip = (await testD1()) ? false : 'node:sqlite unavailable';
 
@@ -20,23 +19,26 @@ const ENV: SupportEnv = {
 
 let clock = Date.parse('2026-10-12T09:00:00Z');
 
-async function setup(env: Partial<SupportEnv> = {}, route: 'community' | 'team' | 'none' = 'community') {
+async function setup(env: Partial<SupportEnv> = {}) {
   const db = (await testD1())!;
   const discord = fakeDiscord({now: () => clock});
   const r2 = fakeR2();
-  const ai = fakeChatFpv({
-    draft: (_req, n) => ({draftId: `dr_${n}`, draft: 'Recalibrate the gyro first [1].', citations: [], confidence: 0.8, note: 'ok', ...(route !== 'none' ? {route} : {})}),
-  });
   const deps: Deps = {
     env: {...ENV, ...env},
     store: createStore(db),
     discord: discord.client,
     files: r2.bucket,
-    chatfpv: {client: ai.client, drafts: createDraftStore(db)},
     now: () => clock,
     origin: 'https://opendrone.test',
   };
-  return {deps, discord, r2, ai};
+  return {deps, discord, r2};
+}
+
+/** Open a ticket and apply a label to it; returns the stored ticket. */
+async function routed(deps: Deps, ticket: NewTicketInput, label: Route | undefined = 'community') {
+  const t = await createTicket(deps, ticket);
+  await routeTicket(deps, t, label);
+  return (await deps.store.getTicket(t.ref))!;
 }
 
 const input = (over: Partial<NewTicketInput> = {}): NewTicketInput => ({
@@ -85,6 +87,13 @@ describe('hard rules force the team route', () => {
   });
 });
 
+describe('redactTicketText', () => {
+  it('redacts order references and every name part, with or without accents', () => {
+    const t = {name: 'Élodie van Dam', email: 'e@x.be', orderNumber: '#1042'};
+    assert.equal(redactTicketText('élodie: order 1042 and #1099, mail E@X.be', t), '[name]: order [order] and [order], mail [email]');
+  });
+});
+
 describe('routeHint', () => {
   const ticket = {route: 'team' as const, topic: 'product' as const, orderNumber: null, name: 'Jan Peeters', email: 'jan@example.com', communityConsent: true};
   it('suggests the forum for a plain question with consent, whatever the flag', () => {
@@ -111,7 +120,7 @@ describe('decideRoute', () => {
     assert.equal(decideRoute({ticket, texts, label: 'team', enabled: true}).reason, 'label');
     assert.equal(decideRoute({ticket, texts, label: undefined, enabled: true}).route, 'team');
   });
-  it('lets a hard rule beat the AI label', () => {
+  it('lets a hard rule beat the label', () => {
     assert.deepEqual(decideRoute({ticket, texts: ['I want a refund'], label: 'community', enabled: true}), {route: 'team', reason: 'warranty'});
   });
 });
@@ -120,18 +129,14 @@ describe('the community route', {skip}, () => {
   it('keeps a question ending in a typed Firmware line when the version box is empty', async () => {
     const {deps, discord} = await setup();
     const message = 'My display looks normal.\n\nFirmware: which version should I choose?';
-    const t = await createTicket(deps, input({message, firmware: null}));
-    await new Promise((r) => setTimeout(r, 20));
-    const row = (await deps.store.getTicket(t.ref))!;
+    const row = await routed(deps, input({message, firmware: null}));
     const post = discord.threads.get(row.communityPostId!)!;
     assert.ok(post.messages.some((m) => m.content.includes('which version should I choose?')));
   });
 
   it('posts an anonymised question and relays member replies back', async () => {
     const {deps, discord} = await setup();
-    const t = await createTicket(deps, input({firmware: 'Private build v1.2'}));
-    await new Promise((r) => setTimeout(r, 20));
-    const row = (await deps.store.getTicket(t.ref))!;
+    const row = await routed(deps, input({firmware: 'Private build v1.2'}));
     assert.equal(row.route, 'community');
     assert.ok(row.communityPostId);
     assert.equal(discord.forumPosts.length, 1);
@@ -139,38 +144,38 @@ describe('the community route', {skip}, () => {
     const post = discord.threads.get(row.communityPostId!)!;
     const text = `${post.name}\n${post.messages.map((m) => m.content).join('\n')}`;
     assert.ok(text.includes('gyro drifts'));
-    for (const secret of ['Jan', 'Peeters', 'jan@example.com', t.ref, 'Private build']) assert.ok(!text.includes(secret), `leaks ${secret}`);
+    for (const secret of ['Jan', 'Peeters', 'jan@example.com', row.ref, 'Private build']) assert.ok(!text.includes(secret), `leaks ${secret}`);
     assert.equal(discord.threads.size, 1, 'no staff thread for the ticket');
-    assert.ok((await deps.store.messages(t.ref)).some((m) => m.role === 'system' && m.body === 'sent_to_community'));
+    assert.ok((await deps.store.messages(row.ref)).some((m) => m.role === 'system' && m.body === 'sent_to_community'));
 
     discord.member(row.communityPostId!, 'Hold the quad still for 5 s after power-up, then run calibrate. Mail me at x@y.com');
     discord.member(row.communityPostId!, 'a'.repeat(20) + ' second tip');
     clock += 60_000;
     const synced = await syncCommunity(deps, row, {force: true});
-    const msgs = (await deps.store.messages(t.ref)).filter((m) => m.role === 'community');
+    const msgs = (await deps.store.messages(row.ref)).filter((m) => m.role === 'community');
     assert.equal(msgs.length, 2);
     assert.equal(msgs[0]!.author, 'Community');
     assert.ok(!msgs[0]!.body.includes('x@y.com'), 'member text is scrubbed');
     assert.ok(synced.lastCommunityAt);
     // Run again: nothing is copied twice.
     await syncCommunity(deps, synced, {force: true});
-    assert.equal((await deps.store.messages(t.ref)).filter((m) => m.role === 'community').length, 2);
+    assert.equal((await deps.store.messages(row.ref)).filter((m) => m.role === 'community').length, 2);
   });
 
   it('stays with the team without consent, on a hard rule, on a team label or while the flag is off', async () => {
-    const cases: Array<[string, Partial<NewTicketInput>, 'community' | 'team' | 'none', Partial<SupportEnv>]> = [
+    const cases: Array<[string, Partial<NewTicketInput>, Route | undefined, Partial<SupportEnv>]> = [
       ['no consent', {communityConsent: false}, 'community', {}],
       ['hard rule', {message: 'The gyro drifts and I want a refund for the board.'}, 'community', {}],
       ['order number', {orderNumber: '#1042'}, 'community', {}],
       ['team label', {}, 'team', {}],
-      ['no label', {}, 'none', {}],
+      ['no label', {}, undefined, {}],
       ['flag off', {}, 'community', {SUPPORT_COMMUNITY_ROUTE: '0'}],
       ['no help channel', {}, 'community', {DISCORD_HELP_CHANNEL_ID: ''}],
     ];
     for (const [name, over, label, env] of cases) {
-      const {deps, discord} = await setup(env, label);
+      const {deps, discord} = await setup(env);
       const t = await createTicket(deps, input(over));
-      await new Promise((r) => setTimeout(r, 20));
+      await routeTicket(deps, t, label);
       assert.equal((await deps.store.getTicket(t.ref))!.route, 'team', name);
       assert.equal(discord.forumPosts.length, 0, name);
     }
@@ -179,13 +184,11 @@ describe('the community route', {skip}, () => {
   it('leaves the ticket with the team when the forum post fails', async () => {
     const { deps } = await setup();
     deps.discord = {...deps.discord, createForumPostIn: async () => { throw new Error('boom'); }};
-    const t = await createTicket(deps, input());
-    await new Promise((r) => setTimeout(r, 20));
-    assert.equal((await deps.store.getTicket(t.ref))!.route, 'team');
+    assert.equal((await routed(deps, input())).route, 'team');
   });
 
   it('does not move a ticket the team already answered', async () => {
-    const { deps, discord } = await setup({}, 'none');
+    const { deps, discord } = await setup();
     const t = await createTicket(deps, input());
     await deps.store.updateTicket(t.ref, {lastStaffAt: clock});
     const decision = await routeTicket(deps, (await deps.store.getTicket(t.ref))!, 'community');
@@ -195,18 +198,14 @@ describe('the community route', {skip}, () => {
 
   it('returns the question to the team when the post is deleted, and on takeover tells the forum', async () => {
     const { deps, discord } = await setup();
-    const t = await createTicket(deps, input());
-    await new Promise((r) => setTimeout(r, 20));
-    let row = (await deps.store.getTicket(t.ref))!;
+    let row = await routed(deps, input());
     const postId = row.communityPostId!;
     row = await takeOver(deps, row, 'stan');
     assert.equal(row.route, 'team');
     assert.equal(row.assignee, 'stan');
     assert.ok(discord.threads.get(postId)!.messages.some((m) => m.content === COMMUNITY_TAKEOVER_NOTE));
 
-    const other = await createTicket(deps, input({message: 'Which PID values suit a 5 inch build on this board?'}));
-    await new Promise((r) => setTimeout(r, 20));
-    const o = (await deps.store.getTicket(other.ref))!;
+    const o = await routed(deps, input({message: 'Which PID values suit a 5 inch build on this board?'}));
     discord.threads.get(o.communityPostId!)!.deleted = true;
     clock += 60_000;
     const back = await syncCommunity(deps, o, {force: true});

@@ -4,13 +4,12 @@
  * POST came from this site.
  */
 import {createDraftStore} from './ai-drafts.ts';
-import {createChatFpvClient, draftsEnabled, type ChatFpvEnv} from './chatfpv.ts';
 import {createDiscordClient, discordConfigured} from './discord.ts';
 import {createStore, type Ticket} from './store.ts';
 import type {Deps, SupportEnv} from './tickets.ts';
 import {readTicketCookie, type CookieTicket} from './tokens.ts';
 
-export type SupportWorkerEnv = SupportEnv & ChatFpvEnv & {SUPPORT_DB?: D1Database; SUPPORT_FILES?: R2Bucket};
+export type SupportWorkerEnv = SupportEnv & {SUPPORT_DB?: D1Database; SUPPORT_FILES?: R2Bucket};
 
 /** Tickets can be opened: storage, Discord and a signing secret are there. */
 export function supportReady(env: SupportWorkerEnv): boolean {
@@ -27,8 +26,8 @@ export function supportDeps(env: SupportWorkerEnv, origin: string, defer?: (p: P
     defer,
     // R2 attachments of the CRM; absent until the bucket is declared in the wrangler file.
     files: env.SUPPORT_FILES,
-    // ChatFPV ticket drafts: absent unless CHATFPV_DRAFTS_ENABLED is "1".
-    chatfpv: draftsEnabled(env) ? {client: createChatFpvClient(env), drafts: createDraftStore(env.SUPPORT_DB)} : undefined,
+    // Answers the retired assistant left behind: still listed for staff and settled, never asked for.
+    drafts: createDraftStore(env.SUPPORT_DB),
   };
 }
 

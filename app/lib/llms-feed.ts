@@ -11,7 +11,6 @@ import {
 } from '~/lib/coming-soon';
 import {fetchStatusFlagsFast} from '~/lib/roadmap-data';
 import {toCards} from '~/lib/catalog';
-import {copyText} from '~/lib/copy';
 import {CAMPAIGN} from '~/lib/catalog-client';
 import {servesRegion} from '~/lib/preorder-campaign';
 import {GUIDE_FAMILIES, guidePath} from '~/lib/guides';
@@ -62,8 +61,6 @@ export async function agentFeed(
     ),
     context.catalog.live.get(),
   ]);
-
-  const chatfpvLive = askEnabled(context.env) || widgetEnabled(context.env);
 
   const catalog = toCards(feed)
     // Concept products (planned / in-progress) are not catalog.

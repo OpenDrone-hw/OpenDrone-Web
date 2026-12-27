@@ -287,7 +287,7 @@ export default function AccountRoute() {
       <div className="page-shell app-shop"><h1 className="app-shop-title">My account</h1><p className="app-shop-note">Your account cannot be reached right now. Try again in a minute.</p></div>
     );
   }
-  const {ordersUrl, since, notice, newsletterNotice, shopify, pilot} = loaded;
+  const {ordersUrl, since, newsletterNotice, shopify, pilot} = loaded;
   const nav = NAV.filter((item) => item.tab !== 'pilot-map' || pilot);
   const tab = nav.some((item) => item.tab === loaded.tab) ? loaded.tab : 'orders';
   const title = nav.find((item) => item.tab === tab)!.label;

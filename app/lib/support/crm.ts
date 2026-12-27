@@ -78,10 +78,10 @@ export async function sendStaffReply(
   }
 
   // Settle the AI drafts this reply answers: the unmodified draft is approved, anything else replaces it.
-  if (deps.chatfpv) {
-    for (const d of await deps.chatfpv.drafts.pending(ticket.ref)) {
+  if (deps.drafts) {
+    for (const d of await deps.drafts.pending(ticket.ref)) {
       const sent = d.draftId === opts.draftId && normalizeText(approvedText(d)) === text;
-      await settleDraft(deps, d, sent ? 'approved' : 'replaced', opts.login, sent ? null : scrubbed.content).catch(() => {});
+      await settleDraft(deps, d, sent ? 'approved' : 'replaced', opts.login).catch(() => {});
     }
   }
   if (!key) await deps.store.audit(opts.login, 'reply', ticket.ref, `seq=${message?.seq ?? 0} files=${attachments.length}${opts.draftId ? ` draft=${opts.draftId}` : ''} status=${status}`, now);

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {beforeEach, describe, it} from 'node:test';
 import {createDraftStore} from './ai-drafts.ts';
+import {routeTicket} from './community.ts';
 import {STAFF_BASE, handleStaff} from './staff-api.ts';
 import {createStore} from './store.ts';
 import {addCustomerReply, cleanupExpired, createTicket, parseNewTicket, publicMessage, runScheduled, RETENTION_MS, type Deps, type NewTicketInput, type SupportEnv} from './tickets.ts';
-import {fakeChatFpv, fakeDiscord, fakeR2, fakeShopify, testD1} from './testing.ts';
+import {fakeDiscord, fakeR2, fakeShopify, seedDraft, testD1} from './testing.ts';
 
 const skip = (await testD1()) ? false : 'node:sqlite unavailable';
 
@@ -60,7 +61,7 @@ async function setup(env: Partial<typeof ENV> = {}) {
   const discord = fakeDiscord({now: () => clock});
   const shopify = fakeShopify(SCRIPT);
   const r2 = fakeR2();
-  const ai = fakeChatFpv({draft: (_r, n) => ({draftId: `dr_${n}`, draft: 'Recalibrate the gyro first.', citations: [], confidence: 0.8, note: '', route: 'team'})});
+  const drafts = createDraftStore(db);
   const sent: Array<{to: string; body: string}> = [];
   const fetcher = (async (url: string, init: RequestInit) => {
     if (String(url).includes('resend')) {
@@ -75,7 +76,7 @@ async function setup(env: Partial<typeof ENV> = {}) {
     store: createStore(db),
     discord: discord.client,
     files: r2.bucket,
-    chatfpv: {client: ai.client, drafts: createDraftStore(db)},
+    drafts,
     fetcher,
     now: () => clock,
     origin: 'https://opendrone.test',
@@ -94,7 +95,7 @@ async function setup(env: Partial<typeof ENV> = {}) {
     const type = res.headers.get('Content-Type') ?? '';
     return {status: res.status, json: type.includes('json') ? ((await res.json()) as any) : null, res};
   };
-  return {db, deps, discord, r2, ai, sent, call};
+  return {db, deps, discord, r2, drafts, sent, call};
 }
 
 const input = (over: Partial<NewTicketInput> = {}): NewTicketInput => ({
@@ -128,7 +129,7 @@ describe('tickets with the CRM on', {skip}, () => {
   });
 
   it('keeps form firmware with the first question and out of previews and mail', async () => {
-    const {db, deps, call, sent, ai} = await setup();
+    const {db, deps, call, sent} = await setup();
     const form = new FormData();
     const message = 'The version is missing on my display.'.padEnd(4000, 'x');
     const firmware = 'Betaflight 2026.6.3'.padEnd(60, 'y');
@@ -151,12 +152,6 @@ describe('tickets with the CRM on', {skip}, () => {
     assert.equal(publicMessage((await deps.store.messages(t.ref))[0]!).body, first);
     const correction = 'I updated.\n\nFirmware: newer';
     await addCustomerReply(deps, t, correction);
-    assert.equal(ai.drafts.length, 2);
-    for (const d of ai.drafts) {
-      assert.equal(d.firmware, firmware);
-      assert.equal(d.conversation[0]!.text, message);
-    }
-    assert.equal(ai.drafts[1]!.conversation[1]!.text, correction);
     assert.deepEqual((await deps.store.messages(t.ref)).map((m) => publicMessage(m).body), [first, correction]);
   });
 
@@ -234,16 +229,19 @@ describe('staff API tickets', {skip}, () => {
     assert.equal((await call('GET', '/tickets?q=%25')).json.tickets.length, 0, 'LIKE wildcards are escaped');
   });
 
-  it('shows the full conversation, notes, drafts and audit', async () => {
-    const { deps, call } = await setup();
+  it('shows the full conversation, notes, stored drafts and audit', async () => {
+    const { db, deps, call } = await setup();
     const t = await createTicket(deps, input({topic: 'product', orderNumber: null, product: 'OpenFC F4', message: 'The gyro drifts after a power cycle. Help?'}));
+    await seedDraft(db, 'dr_1', t.ref, null, clock);
     await call('POST', `/tickets/${t.ref}/notes`, {body: 'Looks like a calibration issue.'});
     const d = await call('GET', `/tickets/${t.ref}`);
     assert.equal(d.status, 200);
     assert.equal(d.json.ticket.email, 'jan@example.com');
     assert.deepEqual(d.json.messages.map((m: any) => m.role), ['customer']);
     assert.equal(d.json.notes[0].author, 'stan');
+    assert.deepEqual(Object.keys(d.json.drafts[0]), ['draftId', 'body', 'text', 'citations', 'createdAt'], 'the shape the internal app reads');
     assert.equal(d.json.drafts[0].draftId, 'dr_1');
+    assert.equal((await call('GET', '/status')).json.drafts, true);
     assert.ok(d.json.drafts[0].text.includes('drafted with AI'));
     assert.equal(d.json.audit[0].action, 'note');
     assert.deepEqual(d.json.ticket.routeHint, {route: 'team', reason: 'no_consent'});
@@ -421,10 +419,10 @@ describe('staff reply idempotency', {skip}, () => {
   it('replays after an interruption between the commit and the HTTP response', async () => {
     const {deps, call} = await setup();
     const t = await createTicket(deps, input());
-    const pending = deps.chatfpv!.drafts.pending;
-    deps.chatfpv!.drafts.pending = async () => { throw new Error('test interruption'); };
+    const pending = deps.drafts!.pending;
+    deps.drafts!.pending = async () => { throw new Error('test interruption'); };
     await assert.rejects(call('POST', `/tickets/${t.ref}/reply`, body, headers), /test interruption/);
-    deps.chatfpv!.drafts.pending = pending;
+    deps.drafts!.pending = pending;
     const retry = await call('POST', `/tickets/${t.ref}/reply`, body, headers);
     assert.equal(retry.status, 201);
     assert.equal(retry.json.message.seq, (await deps.store.lastMessage(t.ref))!.seq);
@@ -452,14 +450,15 @@ describe('staff reply idempotency', {skip}, () => {
   });
 
   it('settles drafts and mirrors legacy threads only once', async () => {
-    const {deps, call, discord, ai} = await setup();
+    const {db, deps, call, discord, drafts} = await setup();
     const t = await createTicket({...deps, env: {...deps.env, SUPPORT_CRM_API: '0'}}, input({topic: 'product', orderNumber: null}));
+    await seedDraft(db, 'dr_1', t.ref, null);
     const path = `/tickets/${t.ref}/reply`;
     const first = await call('POST', path, body, headers);
-    const outcomes = ai.outcomes.length;
-    assert.equal(outcomes, 1);
+    const settled = await drafts.get('dr_1');
+    assert.equal(settled!.status, 'replaced');
     assert.deepEqual((await call('POST', path, body, headers)).json, first.json);
-    assert.equal(ai.outcomes.length, outcomes);
+    assert.deepEqual(await drafts.get('dr_1'), settled);
     assert.equal(discord.threads.get(t.threadId)!.messages.filter((m) => m.content.includes('staff (CRM)')).length, 1);
   });
 
@@ -480,8 +479,9 @@ describe('staff reply idempotency', {skip}, () => {
 
 describe('staff replies', {skip}, () => {
   it('writes the reply for the customer page, scrubs it, settles the draft and audits it', async () => {
-    const { deps, call, ai } = await setup();
+    const { db, deps, call, drafts } = await setup();
     const t = await createTicket(deps, input({topic: 'product', orderNumber: null, product: 'OpenFC F4', message: 'The gyro drifts after a power cycle. Help?'}));
+    await seedDraft(db, 'dr_1', t.ref, null);
     const draft = (await call('GET', `/tickets/${t.ref}/draft`)).json.draft;
     const sentDraft = await call('POST', `/tickets/${t.ref}/reply`, {body: draft.text, draftId: draft.draftId, authorName: 'Stan'});
     assert.equal(sentDraft.status, 201);
@@ -491,16 +491,18 @@ describe('staff replies', {skip}, () => {
     assert.equal(row.lastStaffAt, clock);
     const staff = (await deps.store.messages(t.ref)).find((m) => m.role === 'staff')!;
     assert.equal(staff.author, 'Stan');
-    assert.equal(ai.outcomes[0]!.status, 'approved');
-    assert.equal(ai.outcomes[0]!.decidedBy, 'stan');
+    const approved = (await drafts.get('dr_1'))!;
+    assert.deepEqual([approved.status, approved.decidedBy], ['approved', 'stan']);
+    assert.equal((await call('GET', `/tickets/${t.ref}/draft`)).json.draft, null, 'a sent draft is no longer offered');
     assert.ok((await deps.store.auditFor(t.ref)).some((a) => a.action === 'reply' && a.detail.includes(`draft=${draft.draftId}`)));
 
     // An edited text is a replacement; contact details are kept (staff may write them), card numbers are not; empty and oversized are refused.
     const second = await createTicket(deps, input({topic: 'product', orderNumber: null, email: 'eva@example.com', message: 'The motor stutters on throttle punch outs.'}));
+    await seedDraft(db, 'dr_2', second.ref, null);
     const edited = await call('POST', `/tickets/${second.ref}/reply`, {body: 'Mail us at someone@example.com, call +32 9 123 45 67 or try a lower gain.', draftId: 'dr_2', status: 'waiting'});
     assert.equal(edited.json.ticket.status, 'waiting');
     assert.ok(edited.json.message.body.includes('someone@example.com') && edited.json.message.body.includes('+32 9 123 45 67'));
-    assert.equal(ai.outcomes[1]!.status, 'replaced');
+    assert.equal((await drafts.get('dr_2'))!.status, 'replaced');
     assert.equal((await call('POST', `/tickets/${second.ref}/reply`, {body: '  '})).status, 422);
     assert.equal((await call('POST', `/tickets/${second.ref}/reply`, {body: 'x'.repeat(8001)})).status, 422);
   });
@@ -571,9 +573,9 @@ describe('community tickets in the staff API', {skip}, () => {
     const db = (await testD1())!;
     const s = await setup();
     s.deps.store = createStore(db);
-    s.deps.chatfpv = {client: fakeChatFpv({draft: (_r, n) => ({draftId: `dr_${n}`, draft: 'Recalibrate first.', citations: [], confidence: 0.8, note: '', route: 'community'})}).client, drafts: createDraftStore(db)};
+    s.deps.drafts = createDraftStore(db);
     const t = await createTicket(s.deps, input({topic: 'product', orderNumber: null, product: 'OpenFC F4', communityConsent: true, message: 'The gyro drifts after a power cycle. How do I recalibrate?'}));
-    await new Promise((r) => setTimeout(r, 20));
+    await routeTicket(s.deps, t, 'community');
     const row = (await s.deps.store.getTicket(t.ref))!;
     assert.equal(row.route, 'community');
     s.discord.member(row.communityPostId!, 'Keep the quad still for five seconds, then run the calibration.');

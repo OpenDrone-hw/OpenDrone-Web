@@ -4,8 +4,6 @@
  * imported by application code.
  */
 import {readdirSync, readFileSync} from 'node:fs';
-import type {AskContext, ChatFpvClient, ChatFpvRateLimited} from './chatfpv.ts';
-import type {ChatAnswer, DraftOutcomeRequest, DraftRequest, DraftResponse} from './chatfpv-contract.ts';
 import {DiscordError, type DiscordClient, type DiscordMessage, type OutboundFile} from './discord.ts';
 
 type SqliteDb = {
@@ -274,57 +272,13 @@ export function fakeShopify(script: ShopifyScript) {
   return {fetcher, writes, metafields};
 }
 
-/**
- * A ChatFPV client that records every call. `draft` answers from `opts.draft`
- * (default: a short grounded draft); `failOutcome` makes outcome posts fail
- * (null), as a timeout or 5xx would.
- */
-export function fakeChatFpv(opts: {
-  draft?: (req: DraftRequest, n: number) => DraftResponse | null;
-  answer?: ChatAnswer | null;
-  rateLimited?: ChatFpvRateLimited;
-  failOutcome?: boolean;
-  /** `askStream`'s delta chunks before it resolves with `answer`; default one chunk of the whole answer text. */
-  deltas?: string[];
-  /** `askStream`'s status lines, sent before any delta. */
-  statuses?: string[];
-} = {}) {
-  const drafts: DraftRequest[] = [];
-  const outcomes: DraftOutcomeRequest[] = [];
-  const asks: Array<{message: string; context?: AskContext}> = [];
-  const streamAsks: Array<{message: string; context?: AskContext; deltas: string[]}> = [];
-  const state = {failOutcome: opts.failOutcome ?? false};
-  const client: ChatFpvClient = {
-    async draft(req) {
-      drafts.push(req);
-      if (opts.draft) return opts.draft(req, drafts.length);
-      return {
-        draftId: `dr_${drafts.length}`,
-        draft: 'Flash the latest firmware with the configurator, then recalibrate the gyro [1].',
-        citations: [{n: 1, title: 'Flashing', url: 'https://docs.opendrone.be/flash', source: 'OpenDrone docs', kind: 'doc'}],
-        confidence: 0.82,
-        note: 'grounded in the OpenDrone docs',
-      };
-    },
-    async outcome(req) {
-      outcomes.push(req);
-      return state.failOutcome ? null : true;
-    },
-    async ask(message, context) {
-      asks.push({message, context});
-      if (opts.rateLimited) return opts.rateLimited;
-      return opts.answer ?? null;
-    },
-    async askStream(message, context, onDelta, onStatus) {
-      for (const st of opts.statuses ?? []) onStatus?.(st);
-      const deltas = opts.deltas ?? (opts.answer ? [opts.answer.answer] : []);
-      streamAsks.push({message, context, deltas});
-      for (const d of deltas) onDelta(d);
-      if (opts.rateLimited) return opts.rateLimited;
-      return opts.answer ?? null;
-    },
-  };
-  return {client, drafts, outcomes, asks, streamAsks, state};
+/** A stored AI draft, as the retired assistant left it: pending, one source, on a thread post or (null) for the staff API only. */
+export async function seedDraft(db: D1Database, draftId: string, ref: string, discordMessageId: string | null, createdAt = 1): Promise<void> {
+  const citations = [{n: 1, title: 'Flashing', url: 'https://docs.opendrone.be/flash', source: 'OpenDrone docs', kind: 'doc'}];
+  await db
+    .prepare("INSERT INTO support_ai_drafts (draft_id, ref, discord_message_id, body, citations, status, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?)")
+    .bind(draftId, ref, discordMessageId, 'Flash the latest firmware, then recalibrate the gyro [1].', JSON.stringify(citations), createdAt)
+    .run();
 }
 
 /** An in-memory R2 bucket (the calls files.ts makes). */
