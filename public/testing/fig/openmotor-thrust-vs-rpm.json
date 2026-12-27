@@ -3,10 +3,10 @@
   "title": "Thrust against rotor speed",
   "finding": "Peak thrust is 1652 g at 31283 rpm.",
   "product": "openmotor",
-  "tier": "2306",
+  "tier": "2306 / 6S",
   "runId": "drv-04-2026-10-10",
   "domain": "THR",
-  "chip": "One OpenMotor-2306, one 6S pack, cell calibrated to 1726 g",
+  "chip": "One OpenMotor-2306 at 1950 KV, one 6S pack, cell calibrated to 1726 g, propeller not recorded",
   "caveats": [
     {
       "text": "One capture, not repeated. Propeller, ESC model, packs and cooling are not recorded, and neither the load cell nor the pack voltage was checked against an independent reference.",

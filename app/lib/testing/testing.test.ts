@@ -158,7 +158,7 @@ describe('published figures', () => {
     assert.doesNotMatch(c, /reversed/);
     const setup = (index.runs[index.figures['openmotor-thrust-vs-rpm']!.runId]!.table ?? []).flat().join(' ');
     assert.match(setup, /207\.4 counts\/g/);
-    assert.equal(index.figures['openmotor-thrust-vs-rpm']!.tier, '2306', 'the 2306 data is not shown on the 1604');
+    assert.equal(index.figures['openmotor-thrust-vs-rpm']!.tier, '2306 / 6S', 'the 1950 KV data shows on the 2306 6S only');
   });
 
   it('the thrust figure has one frame per rotor speed reading and holds are markers joined by a thin line', () => {
@@ -232,9 +232,8 @@ describe('selection', () => {
     assert.equal(normalizeTier('20×20'), '20x20');
   });
   it('keeps size-only test runs off the individual winding pages', () => {
-    const size = index.figures['openmotor-thrust-vs-rpm']!.tier;
     for (const cells of ['4S', '6S', null]) {
-      assert.equal(matchesSelection(size, '2306', cells), false);
+      assert.equal(matchesSelection('2306', '2306', cells), false);
       assert.equal(matchesSelection(null, '2306', cells), false);
     }
     assert.equal(matchesSelection('2306 / 6S', '2306', '4S'), false);
