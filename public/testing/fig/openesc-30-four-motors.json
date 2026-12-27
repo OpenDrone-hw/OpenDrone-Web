@@ -1,7 +1,7 @@
 {
   "id": "openesc-30-four-motors",
   "title": "Four motors in a ramp",
-  "finding": "Four motors hold 7545 to 7572 rpm at full throttle on 13 inch props; the ESC's own current reading peaks at 318 A.",
+  "finding": "Four motors at full throttle on 13 inch props: the ESC's own current reading peaks at 318 A, about 240 A on the clamp's scale.",
   "product": "openesc",
   "tier": "30x30",
   "runId": "rig-01-2026-08-30",
@@ -19,7 +19,7 @@
       "run": true
     },
     {
-      "text": "The ESC's own current reading is 1.16 to 1.45 times the clamp wherever both read; the clamp is over range above 89 A, so 318 A is not checked against it.",
+      "text": "Between 20 and 89 A the ESC's own reading is about 1.3 times the clamp (most samples 1.1 to 1.5). 240 A is 318 A divided by 1.3, not a measured value.",
       "run": true
     }
   ],
@@ -88,7 +88,7 @@
     },
     {
       "id": "s1.i_shunt",
-      "label": "ESC's own current reading, 1.16 to 1.45 times the clamp",
+      "label": "ESC's own current reading, about 1.3 times the clamp",
       "quantity": "current",
       "pack": "sense",
       "kind": "trace",

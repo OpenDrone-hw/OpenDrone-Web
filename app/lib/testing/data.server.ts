@@ -29,7 +29,6 @@ function getFigure(id: string): Fig | undefined {
 
 // Saved recordings remain accessible even if their captions misstate the data.
 const withheld = new Set([
-  'openesc-30-four-motors', // A binned ratio is described as applying to every sample.
   'openfc-lite-flight-die-temp', // Flight maxima are described as the entire temperature range.
 ]);
 

@@ -353,6 +353,10 @@
       "AM32"
     ],
     [
+      "PWM frequency",
+      "8–96 kHz"
+    ],
+    [
       "ESC protocol",
       "DShot, bidirectional"
     ],
