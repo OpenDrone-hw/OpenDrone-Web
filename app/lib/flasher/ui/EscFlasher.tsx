@@ -12,8 +12,7 @@
  *     AM32 EEPROM firmware name for every ESC.
  *   - Direct write: per ESC, only when escDirectWriteGate allows it. With the
  *     shipped AM32_*_VERIFIED=false flags it never does; there is no override.
- *   - Fallback, always shown: save the verified file and flash it with
- *     esc-configurator.com.
+ *   - Fallback, always shown: save the verified file and flash it with am32.ca.
  *   - F6 (review-fable-2.md): while a session is open the FC sits in 4-way
  *     passthrough and ignores MSP until InterfaceExit or a power cycle, so
  *     leaving the page warns (beforeunload) and pagehide sends a best-effort
@@ -218,7 +217,7 @@ export function EscFlasher({
       const erasePath = fallback ? ` Erase: the page erase command did not erase; the aligned-write fallback erased ${fallback} of ${report.erases.length} pages.` : '';
       setConnStatus({
         kind: 'ok',
-        text: `Installed ${verified.release.version} on ESC ${index + 1}. The whole firmware and the settings were read back and match. The ESC settings are now the pinned defaults: set the low-voltage cutoff in esc-configurator before flying.${erasePath}`,
+        text: `Installed ${verified.release.version} on ESC ${index + 1}. The whole firmware and the settings were read back and match. The ESC settings are now the pinned defaults: set the low-voltage cutoff on am32.ca before flying.${erasePath}`,
       });
     } catch (e) {
       if (e instanceof Am32FinalVerifyError) {
@@ -229,13 +228,13 @@ export function EscFlasher({
             e.disabled
               ? 'The page cleared the firmware start again, so the ESC stays in its bootloader and the motor stays silent.'
               : 'The page could not clear the firmware start: the ESC may run a damaged firmware. Keep props off and do not fly.'
-          } Recovery: disconnect, unplug the battery, plug it back in (props off) and read the ESCs again; then retry Install, or flash the verified file with esc-configurator. If the ESC is not detected any more, it needs an SWD reflash (see the bench sheet). Note this result on the bench sheet.`,
+          } Recovery: disconnect, unplug the battery, plug it back in (props off) and read the ESCs again; then retry Install, or flash the verified file with am32.ca. If the ESC is not detected any more, it needs an SWD reflash (see the bench sheet). Note this result on the bench sheet.`,
         });
         return;
       }
       setConnStatus({
         kind: 'error',
-        text: `${errText(e)} The AM32 bootloader is not touched by this page, so the ESC can be flashed again: retry, or use esc-configurator with the verified file.`,
+        text: `${errText(e)} The AM32 bootloader is not touched by this page, so the ESC can be flashed again: retry, or use am32.ca with the verified file.`,
       });
     } finally {
       setWriting(null);
@@ -314,7 +313,7 @@ export function EscFlasher({
         <StatusLine status={fwStatus} />
       </Step>
 
-      <Step id="esc" n={3} title="Install with esc-configurator" open={!!verifiedForEsc}>
+      <Step id="esc" n={3} title="Install with am32.ca" open={!!verifiedForEsc}>
         {verifiedForEsc ? (
           <ol className="list-decimal pl-6 text-[16px]">
             <li>
@@ -330,9 +329,10 @@ export function EscFlasher({
             <li>
               Open{' '}
               <a href={ESC_CONFIGURATOR_URL} target="_blank" rel="noopener noreferrer" className="underline">
-                esc-configurator.com
+                am32.ca
               </a>
-              , connect through the flight controller, read the ESCs, then <em>Flash all</em> with the saved file.
+              , connect through the flight controller and click <em>Read</em>. Click <em>Flash firmware</em>, open{' '}
+              <em>Local</em>, choose the saved file, select the ESCs and click <em>Start flash</em>.
             </li>
           </ol>
         ) : null}
@@ -425,7 +425,7 @@ function EscRow({
     <li className="mt-3">
       <strong>ESC {id.index + 1}:</strong> chip {show(id.mcu)}, firmware {show(id.firmwareName)}{' '}
       <strong>{problems.length ? 'MISMATCH' : 'Match'}</strong>
-      <BlockedReasons title="Install from this page not available. Use esc-configurator:" reasons={gate.reasons} />
+      <BlockedReasons title="Install from this page not available. Use am32.ca:" reasons={gate.reasons} />
       {gate.allowed ? (
         <p className="mt-2">
           <strong>Installing resets the ESC settings.</strong> Set the low-voltage cutoff afterwards (the default is off).

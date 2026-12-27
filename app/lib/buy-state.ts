@@ -1,5 +1,4 @@
 import {copyFill, copyText} from './copy.ts';
-import {shortCampaignDate} from './preorder-campaign.ts';
 import {laneShipping} from './sales-model.ts';
 
 /**
@@ -22,7 +21,7 @@ export type LaterReason = 'soon' | 'idea' | 'paused' | 'sold_out' | 'not_direct'
 
 export type BuyState =
   | {kind: 'order'}
-  | {kind: 'preorder'; date: string | null}
+  | {kind: 'preorder'}
   | {kind: 'later'; reason: LaterReason};
 
 export type BuyStateInput = {
@@ -47,10 +46,7 @@ export function buyState(input: BuyStateInput): BuyState {
   if (input.paused) return {kind: 'later', reason: 'paused'};
   if (input.notDirect) return {kind: 'later', reason: 'not_direct'};
   if (!input.available) return {kind: 'later', reason: 'sold_out'};
-  if (input.campaign && !input.geoInStock) {
-    const lane = laneShipping(input.campaign);
-    if (lane.kind !== 'stock') return {kind: 'preorder', date: lane.kind === 'date' ? lane.date : null};
-  }
+  if (input.campaign && !input.geoInStock && laneShipping(input.campaign).kind !== 'stock') return {kind: 'preorder'};
   return {kind: 'order'};
 }
 
@@ -59,21 +55,17 @@ export function buyStateWords(
   state: BuyState,
   notDirectNote: string | null = null,
 ): {label: string; detail: string | null} {
-  const say = (key: string, fallback: string, vars: Record<string, string> = {}) =>
-    copyFill(`product-chrome.${key}`, fallback, vars);
+  const say = (key: string, fallback: string) => copyFill(`product-chrome.${key}`, fallback, {});
   if (state.kind === 'order') {
     return {
       label: say('offer_in_stock', 'In stock'),
-      detail: say('status_order_detail', 'Ships in days'),
+      detail: say('status_order_detail', 'Ships from {{stock_from}}'),
     };
   }
   if (state.kind === 'preorder') {
     return {
       label: say('offer_preorder', 'Pre-order'),
-      // One date format on every surface: "31 Mar 2027".
-      detail: state.date
-        ? say('offer_preorder_ships', 'Ships by {date}', {date: shortCampaignDate(state.date) ?? state.date})
-        : say('offer_preorder_ships_plain', 'Ships with the next batch'),
+      detail: say('offer_preorder_ships', 'Ships with {{preorder_batch}}'),
     };
   }
   switch (state.reason) {

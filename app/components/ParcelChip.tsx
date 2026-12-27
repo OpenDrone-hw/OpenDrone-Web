@@ -1,55 +1,41 @@
-import {copyText} from '~/lib/copy';
-import {datedShipParts} from '~/lib/preorder-campaign';
+import {stockPromise} from '~/lib/preorder-campaign';
 import {ShipChip, parcelPromise, shipChipText} from './ShipChip';
 import {delaysStockParcel} from '~/lib/stock-parcel';
 
-function t(key: string, fallback: string, vars: Record<string, string>): string {
-  return (copyText(`cart.${key}`) ?? fallback).replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
-}
-
-/** When a promise ships as a phrase: "by 31 Mar 2027" for a funding-target
- *  ETA, "in early Dec 2026" for a dated batch. Null when it names neither. */
+/** What a promise ships with as a phrase: "with batch 2". Null for stock. */
 export function whenPhrase(promise: string | null | undefined, ifFunded = false): string | null {
-  const chip = shipChipText(promise, ifFunded);
-  if (!chip) return null;
-  if (chip.kind === 'target') return chip.text.replace(/^Ships\s+/, '');
-  const when = datedShipParts(promise)?.when;
-  return when ? `in ${when}` : null;
-}
-
-/** A dated promise's own month, "late Nov 2026", for "Ready ...". */
-function readyWhen(promise: string | null | undefined): string | null {
-  return shipChipText(promise, false)?.kind === 'date' ? (datedShipParts(promise)?.when ?? null) : null;
+  const chip = stockPromise(promise) ? null : shipChipText(promise, ifFunded);
+  return chip ? chip.text.replace(/^Ships\s+/, '') : null;
 }
 
 /**
- * How much a candidate line would move the parcel: the ship phrase now and
- * with it, or null when the parcel keeps its date (or the cart is empty).
- * A one-parcel order ships with its latest line.
+ * When the parcel would ship with a candidate line in it, or null when the
+ * parcel does not wait longer for it (or the cart is empty). A one-parcel
+ * order ships with its latest line.
  */
 export function parcelDelay(
   cartPromises: Array<string | null | undefined>,
   candidate: string | null | undefined,
-): {from: string; to: string} | null {
+): {to: string} | null {
   // A cart that ships from stock: a March item makes the whole order wait.
   if (delaysStockParcel(cartPromises, candidate)) {
     const to = whenPhrase(candidate, true);
-    return to ? {from: t('stock_when', 'within a week', {}), to} : null;
+    return to ? {to} : null;
   }
   const now = parcelPromise(cartPromises);
   if (!now || !candidate) return null;
   const next = parcelPromise([...cartPromises, candidate]);
   if (!next || next === now) return null;
-  const from = readyWhen(now);
-  const to = whenPhrase(next, true);
-  return from && to ? {from, to} : null;
+  // Only a parcel with a date of its own is delayed: one that waits for a batch waits already.
+  const to = shipChipText(now)?.kind === 'date' ? whenPhrase(next, true) : null;
+  return to ? {to} : null;
 }
 
 /**
  * The promise of the parcel that would hold a candidate line back, or null
- * when the candidate sets the parcel's date itself (or the cart is empty).
+ * when the candidate itself is the last one ready (or the cart is empty).
  * A part offered next to a cart that ships later says it ships with that
- * order, on the order's date, not on its own.
+ * order, not on its own.
  */
 export function heldBy(
   cartPromises: Array<string | null | undefined>,
@@ -61,10 +47,10 @@ export function heldBy(
 }
 
 /**
- * The ship chip of a cart or drawer line: one short date. In a one-parcel
- * order a line that is ready before the parcel shows the parcel's date, the
- * one it ships on. A funding-target date carries its condition, as checkout
- * does: "Ships by 31 Mar 2027 if the target is reached".
+ * The ship chip of a cart or drawer line. In a one-parcel order a line that
+ * is ready before the parcel shows what the parcel waits for. A funding
+ * target carries its condition: "Ships with batch 2 if the target is
+ * reached".
  */
 export function LineShipChip({
   promise,
@@ -72,7 +58,7 @@ export function LineShipChip({
   className,
 }: {
   promise: string | null | undefined;
-  /** The promise the one-parcel order waits for, or null for a single date. */
+  /** The promise the one-parcel order waits for, or null when every line ships together. */
   parcel: string | null;
   className?: string;
 }) {

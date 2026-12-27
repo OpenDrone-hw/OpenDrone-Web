@@ -99,8 +99,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
   // shareable browse hub that lists every model on its own card. The
   // search term filters the same cards.
   const catalog = await context.catalog.forBuyer();
-  // The one fixed ship date of the campaign, the stack's paid batch, for
-  // the "Ships late Nov 2026" filter chip.
+  // The stock promise of the stack's paid batch, for the "In stock" filter chip.
   // A buyer outside the stock region (`paidRegions`) has no paid stock
   // batch: no chip, as /preorder drops the stack lane.
   const stackShips =
@@ -628,9 +627,7 @@ export default function ProductsIndex() {
                 <ul className="catalog-filter-list">
                   {filterLink(
                     'ships-paid',
-                    geoChip(stackShips) ??
-                      datedShipText(stackShips) ??
-                      (copyText('collections-all.chip_paid') ?? 'Ships {ships}').replace('{ships}', stackShips.replace(/^ships\s+/i, '')),
+                    geoChip(stackShips) ?? datedShipText(stackShips),
                     activeShips === 'paid',
                     () => setParam('ships', activeShips === 'paid' ? null : 'paid'),
                   )}
@@ -756,12 +753,7 @@ export default function ProductsIndex() {
                   aria-pressed={activeShips === 'paid'}
                   onClick={() => setParam('ships', activeShips === 'paid' ? null : 'paid')}
                 >
-                  {geoChip(stackShips) ??
-                    datedShipText(stackShips) ??
-                    (copyText('collections-all.chip_paid') ?? 'Ships {ships}').replace(
-                      '{ships}',
-                      stackShips.replace(/^ships\s+/i, ''),
-                    )}
+                  {geoChip(stackShips) ?? datedShipText(stackShips)}
                 </button>
               ) : null}
             </div>

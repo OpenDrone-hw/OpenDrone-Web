@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
 import {MARKET_COLUMNS, marketDispatch, marketRows} from './markets.ts';
-import {PREORDER_SHIPS_BY, shipByDate} from './geo-availability.ts';
 import {regionFor} from './region.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
@@ -51,15 +50,15 @@ describe('/markets: generated from the region data', () => {
     assert.equal(rows.find((r) => r.market === 'none')!.who, 'Countries not served yet (58)');
   });
 
-  it('limits dispatch times to eligible offers in the selected country', () => {
+  it('names only the offers the selected country can order, no date', () => {
     const be = regionFor('BE', 'choice', true);
-    assert.deepEqual(marketDispatch(be, 'stock'), {text: 'Orders from stock ship in days.', preorder: false});
-    assert.equal(marketDispatch(be, 'preorder')?.text, 'Pre-orders ship by 31 March 2027.');
-    assert.equal(marketDispatch(be, 'mixed')?.text, 'Orders from stock ship in days. With a pre-order, we ship by 31 March 2027.');
+    assert.deepEqual(marketDispatch(be, 'stock'), {text: 'Orders ship from stock.', preorder: false});
+    assert.equal(marketDispatch(be, 'preorder')?.text, 'Pre-orders ship with batch 2.');
+    assert.equal(marketDispatch(be, 'mixed')?.text, 'Orders ship from stock. Pre-orders ship with batch 2.');
     for (const country of ['GB', 'US', 'AU']) {
       const region = regionFor(country, 'choice', true);
       assert.equal(marketDispatch(region, 'stock'), null);
-      assert.equal(marketDispatch(region, 'mixed')?.text, 'Pre-orders ship by 31 March 2027.');
+      assert.equal(marketDispatch(region, 'mixed')?.text, 'Pre-orders ship with batch 2.');
     }
   });
 
@@ -70,23 +69,17 @@ describe('/markets: generated from the region data', () => {
     }
     assert.equal(marketDispatch(regionFor('DE', 'choice', true, {}), 'mixed'), null);
   });
-
-  it('the ship-by date is the campaign one', () => {
-    const config = JSON.parse(read('../../content/preorders.json')) as {shipsBy: string};
-    assert.equal(PREORDER_SHIPS_BY, config.shipsBy);
-    assert.equal(shipByDate('en'), '31 March 2027');
-  });
 });
 
-describe('/markets: dispatch estimate for the selected country', () => {
-  it('stock ships in days only where stock can go; outside a campaign it goes everywhere served', () => {
+describe('/markets: what the selected country can order', () => {
+  it('stock ships only where stock can go; outside a campaign it goes everywhere served', () => {
     const be = regionFor('BE', 'choice', false);
     const gb = regionFor('GB', 'choice', false);
-    assert.equal(marketDispatch(be, 'stock')?.text, 'Orders from stock ship in days.');
+    assert.equal(marketDispatch(be, 'stock')?.text, 'Orders ship from stock.');
     assert.equal(marketDispatch(be, 'mixed')?.preorder, true);
     assert.equal(marketDispatch(gb, 'stock'), null);
-    assert.equal(marketDispatch(gb, 'mixed')?.text, `Pre-orders ship by ${shipByDate('en')}.`);
-    assert.equal(marketDispatch(gb, 'stock', true)?.text, 'Orders from stock ship in days.');
+    assert.equal(marketDispatch(gb, 'mixed')?.text, 'Pre-orders ship with batch 2.');
+    assert.equal(marketDispatch(gb, 'stock', true)?.text, 'Orders ship from stock.');
     assert.equal(marketDispatch(be, null), null);
   });
 });

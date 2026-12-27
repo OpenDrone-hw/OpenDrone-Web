@@ -36,7 +36,9 @@ statistics" below), off unless the Worker variable `VISIT_STATS_ENABLED` is
   `initPlausible` (called after `captureAttribution` on hydration; sets the
   session's `source` and `ref` as custom properties on every event,
   pageviews included), `trackEvent` and `plausibleRevenue` (amount rounded
-  to cents; a missing or zero amount is dropped, never sent as 0).
+  to cents; a missing or zero amount is dropped, never sent as 0). A click
+  on a link to an order page is not sent, because its address opens the
+  order; every other outbound link is sent without the part after the "?".
 - `app/lib/growth/attribution.ts`: first-touch capture in `sessionStorage`;
   `ref=<slug>` is kept as `ref` and is the `source` fallback when no
   `utm_source` is given. The record goes out as `attr_*` fields with every

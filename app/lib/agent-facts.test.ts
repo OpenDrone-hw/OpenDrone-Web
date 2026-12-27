@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {describe, it} from 'node:test';
-import {RETURNS_LINE, boxLines, productFactsMarkdown, shippingLines, sourceLines} from './agent-facts.ts';
+import {boxLines, productFactsMarkdown, shippingLines, sourceLines} from './agent-facts.ts';
 import {robotsTxtData} from './robots.ts';
 import {ACCESSORY_SPECS, PRODUCT_CONTENT, pageContent, specSheet} from './product-content.ts';
 import {SHIPPING_ZONES, countryName, offersPickup} from './shipping-rates.ts';
@@ -77,20 +77,6 @@ describe('shippingLines', () => {
     const {rate} = JSON.parse(fs.readFileSync(new URL('../../content/us-sales.json', import.meta.url), 'utf8')) as {rate: number};
     assert.ok(shippingLines(rate).includes(`United States: USD ${rate.toFixed(2)} per order`));
     assert.ok(page.includes(`Flat USD ${rate.toFixed(2)} per order`));
-  });
-});
-
-describe('RETURNS_LINE', () => {
-  it('says what the terms say', () => {
-    const terms = fs.readFileSync(new URL('../content/legal/en/algemene-voorwaarden.md', import.meta.url), 'utf8');
-    assert.match(terms, /cooling-off period of \*\*14 calendar days\*\* without giving any reason/);
-    assert.match(terms, /5\.2\. The cooling-off period starts on the day after the consumer[^.]*has received the product/);
-    assert.match(terms, /5\.5\. The costs of returning the product are borne by the consumer\./);
-    assert.match(terms, /If one order is delivered in several parcels, the period starts on the day after the consumer receives the last item/);
-    assert.match(terms, /7bis\.4\. The right of withdrawal under Article 5 applies to pre-orders\. The consumer may also exercise it before delivery/);
-    assert.match(RETURNS_LINE, /^Consumers may withdraw within 14 calendar days from receipt of the last item/);
-    assert.match(RETURNS_LINE, /cancel a pre-order before delivery/);
-    assert.match(RETURNS_LINE, /the consumer pays the cost of returning the product/);
   });
 });
 

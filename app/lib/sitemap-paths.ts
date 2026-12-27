@@ -29,7 +29,6 @@ export const STATIC_PATHS = [
   '/markets',
   '/changes',
   '/reviews',
-  '/guides/flash',
 ];
 
 export const SITEMAP_LEGAL_SLUGS = [

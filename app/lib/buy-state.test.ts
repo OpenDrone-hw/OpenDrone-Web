@@ -8,8 +8,8 @@ test('in stock sells as an order', () => {
   assert.deepEqual(buyState(base), {kind: 'order'});
 });
 
-test('a campaign with a ship date is a pre-order with that date', () => {
-  assert.deepEqual(buyState({...base, status: 'preorder', campaign: {latestShip: '31 March 2027'}}), {kind: 'preorder', date: '31 March 2027'});
+test('a campaign with a ship date is a pre-order', () => {
+  assert.deepEqual(buyState({...base, status: 'preorder', campaign: {latestShip: '31 March 2027'}}), {kind: 'preorder'});
 });
 
 test('batch stock in the stock region sells as an order', () => {
@@ -28,7 +28,7 @@ test('everything that cannot be ordered now is later, most specific reason first
 
 test('words: one short label per state, a detail only where it adds something', () => {
   assert.equal(buyStateWords({kind: 'order'}).label, 'In stock');
-  assert.equal(buyStateWords({kind: 'preorder', date: '31 March 2027'}).detail, 'Ships by 31 Mar 2027');
+  assert.equal(buyStateWords({kind: 'preorder'}).detail, 'Ships with batch 2');
   assert.equal(buyStateWords({kind: 'later', reason: 'paused'}).label, 'Not in production');
   assert.equal(buyStateWords({kind: 'later', reason: 'paused'}).detail, null);
   assert.equal(buyStateWords({kind: 'later', reason: 'not_direct'}, 'Not available in Russia').label, 'Not available in Russia');

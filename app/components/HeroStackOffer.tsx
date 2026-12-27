@@ -3,12 +3,12 @@ import {ShoppingBag} from 'lucide-react';
 import type {RootLoader} from '~/root';
 import {Link} from '~/components/nav';
 import {AddToCartButton} from '~/components/AddToCartButton';
-import {useGeoShipText} from '~/components/ShipChip';
+import {shipChipText, useGeoShipText} from '~/components/ShipChip';
 import {Txt} from '~/components/Txt';
 import {copyFill} from '~/lib/copy';
 import {useProductStatusResolver} from '~/lib/coming-soon';
 import {formatPrice} from '~/lib/catalog';
-import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
+import {isPurchasableStatus} from '~/lib/product-content';
 import {heroBuildSelection, heroStack, type HeroBuild} from '~/lib/hero-build';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 
@@ -20,7 +20,7 @@ import {shopifyImageUrl} from '~/lib/shopify-image';
  *
  * The ship tag follows the visitor's region exactly like the availability
  * bar (useGeoShipText, root loader `geo`): the EU line or the non-EU line for
- * a batch 1 promise, the promise itself when the country is unknown. `geo` is
+ * a batch 1 promise, the ship chip when the country is unknown. `geo` is
  * server-rendered loader data, so the first paint already has the final text
  * and hydration changes nothing.
  */
@@ -40,7 +40,7 @@ export function HeroStackOffer({build, show}: {build: HeroBuild; show: boolean})
     comingSoon,
   );
   if (!selection.available || selection.total === null || !selection.currency) return null;
-  const ships = geoShips ?? shortShipPromise(stack.parts[0].shipPromise)?.text;
+  const ships = geoShips ?? shipChipText(stack.parts[0].shipPromise)?.text;
   return (
     <section
       className="hero-build-guide hero-stack-offer"

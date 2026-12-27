@@ -10,7 +10,7 @@ import {CountryPicker} from '~/components/CountryPicker';
 import {SiteWordmark} from '~/components/SiteWordmark';
 import {IncutecWordmark} from '~/components/IncutecWordmark';
 import {Pod} from '~/components/Pod';
-import {HEADER_MENU_LINKS} from '~/lib/header-menu';
+import {headerMenuGroups} from '~/lib/header-menu';
 import {
   ProductPods,
   type ProductPodItem,
@@ -61,7 +61,6 @@ interface HeaderProps {
   shopOpen?: boolean;
 }
 
-type Viewport = 'desktop' | 'mobile';
 
 // The header's own words live in `content/copy/chrome.json` and are rendered
 // through <Txt> or copyText. The family labels below also double as dropdown
@@ -532,226 +531,76 @@ function FamilyNav({
   );
 }
 
-export function HeaderMenu({
-  viewport,
-  accountUrl,
-}: {
-  viewport: Viewport;
-  accountUrl: string | null;
-}) {
+/** The site menu in the phone drawer: search, the products, then the groups of the menu button. */
+export function HeaderMenu({accountUrl}: {accountUrl: string | null}) {
   const {close} = useAside();
-  const isMobile = viewport === 'mobile';
-  // An ordinary shop (nothing is pre-order): no Preorders item; /preorder redirects anyway.
-  const ordinaryShop = Boolean((useRouteLoaderData('root') as {ordinaryShop?: boolean} | undefined)?.ordinaryShop);
-
   return (
-    <nav
-      className={
-        isMobile
-          ? 'site-mobile-nav flex flex-col gap-1 px-1'
-          : 'hidden md:flex items-center gap-8 ml-10'
-      }
-      aria-label={
-        isMobile
-          ? (copyText('chrome.menu_toggle_aria') ?? 'Menu')
-          : (copyText('chrome.main_nav_aria') ?? 'Main')
-      }
-    >
-      {/* Mobile drawer only: surface Search + the product families + Home up
-          top. The desktop header carries these in its own bar / FamilyNav,
-          which is hidden on phones - without this the drawer was four links in
-          a sea of empty panel and the whole product taxonomy vanished. */}
-      {isMobile && (
-        <>
-          {/* The listing filters the catalog client-side, so this is a
-              plain GET form onto it rather than a search API call. */}
-          <Form
-            action="/products"
-            method="get"
-            className="site-mobile-nav-search"
-            onSubmit={() => close()}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="search"
-              name="q"
-              placeholder={
-                copyText('chrome.search_placeholder') ?? 'Search products'
-              }
-              aria-label={
-                copyText('chrome.search_placeholder') ?? 'Search products'
-              }
-              enterKeyHint="search"
-            />
-          </Form>
-          <Txt
-            id="chrome.heading_shop"
-            as="p"
-            className="site-mobile-nav-label"
-          />
-          {CATEGORY_LINKS.map((c) => (
-            <NavLink
-              key={c.to}
-              onClick={close}
-              prefetch="intent"
-              to={c.to}
-              className="text-base text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-            >
-              {familyLong(c.type, MOBILE_FAMILY_LABEL[c.type] ?? c.label)}
-            </NavLink>
-          ))}
-          <NavLink
-            onClick={close}
-            prefetch="intent"
-            to="/products"
-            className="text-base text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-          >
-            <Txt id="chrome.nav_all_products_mobile" />
+    <nav className="site-mobile-nav" aria-label={copyText('chrome.menu_toggle_aria') ?? 'Menu'}>
+      {/* The listing filters the catalog client-side, so this is a
+          plain GET form onto it rather than a search API call. */}
+      <Form action="/products" method="get" className="site-mobile-nav-search" onSubmit={() => close()}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="search"
+          name="q"
+          placeholder={copyText('chrome.search_placeholder') ?? 'Search products'}
+          aria-label={copyText('chrome.search_placeholder') ?? 'Search products'}
+          enterKeyHint="search"
+        />
+      </Form>
+      <section className="site-menu-group">
+        <Txt id="chrome.menu_products" as="p" className="site-menu-heading" />
+        {CATEGORY_LINKS.map((c) => (
+          <NavLink key={c.to} onClick={close} prefetch="intent" to={c.to} className="site-menu-link">
+            {familyLong(c.type, MOBILE_FAMILY_LABEL[c.type] ?? c.label)}
           </NavLink>
-          <Txt
-            id="chrome.heading_more"
-            as="p"
-            className="site-mobile-nav-label"
-          />
-          <NavLink
-            end
-            onClick={close}
-            prefetch="intent"
-            to="/"
-            className="text-base text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-          >
-            <Txt id="chrome.nav_home" />
-          </NavLink>
-        </>
-      )}
-      {HEADER_MENU.items.filter((item) => !(ordinaryShop && item.url === '/preorder')).map((item) => {
-        if (!item.url) return null;
-        const url = item.url;
-        // Desktop already exposes these destinations in its category bar,
-        // action links or footer. The mobile drawer keeps the full menu.
-        if (
-          !isMobile &&
-          (url === '/preorder' ||
-            url === '/wholesale' ||
-            url === '/products' ||
-            url === '/support' ||
-            url === '/newsletter' ||
-            url === 'https://github.com/OpenDrone-hw')
-        )
-          return null;
-        const className = isMobile
-          ? 'text-base text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors'
-          : 'text-[13px] transition-colors text-[var(--color-text-muted)] hover:text-[var(--color-text)]';
-
-        if (!url.startsWith('/')) {
-          return (
-            <a
-              className={className}
-              href={url}
-              key={item.id}
-              onClick={close}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              {menuTitle(item)}
-            </a>
-          );
-        }
-
-        return (
-          <NavLink
-            end
-            key={item.id}
-            onClick={close}
-            prefetch={url === '/guides/flash' ? 'none' : 'intent'}
-            reloadDocument={url === '/guides/flash'}
-            to={url}
-            className={({isActive}) =>
-              `${isMobile ? 'text-base' : 'text-[13px]'} transition-colors ${
-                isActive
-                  ? 'text-[var(--color-text)]'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-              }`
-            }
-          >
-            {menuTitle(item)}
-          </NavLink>
-        );
-      })}
-      {isMobile ? (
-        <DiscordLink
-          placement="mobile-menu"
-          onClick={close}
-          className="site-mobile-nav-discord text-base text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-        >
-          <DiscordMark size={16} />
-          <Txt id="chrome.nav_discord" />
-        </DiscordLink>
-      ) : null}
-      {/* Mobile aside only: a Newsletter link in the slide-out menu. On
-          desktop Newsletter lives in the right-side CTA group (left of
-          Catalog), so it's omitted here to avoid duplicating it. Skipped if
-          HEADER_MENU already links to /newsletter. */}
-      {isMobile &&
-      !HEADER_MENU.items.some((it) => it.url?.includes('/newsletter')) ? (
-        <NavLink
-          end
-          onClick={close}
-          prefetch="intent"
-          to="/newsletter"
-          className={({isActive}) =>
-            `${isMobile ? 'text-base' : 'text-[13px]'} transition-colors ${
-              isActive
-                ? 'text-[var(--color-text)]'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-            }`
-          }
-        >
-          <Txt id="chrome.nav_newsletter" />
+        ))}
+        <NavLink onClick={close} prefetch="intent" to="/products" end className="site-menu-link">
+          <Txt id="chrome.nav_all_products_mobile" />
         </NavLink>
-      ) : null}
-      {isMobile && accountUrl ? (
-        <>
-          <Txt
-            id="chrome.heading_account"
-            as="p"
-            className="site-mobile-nav-label"
-          />
+      </section>
+      <MenuGroups onNavigate={close} />
+      {accountUrl ? (
+        <section className="site-menu-group">
+          <Txt id="chrome.heading_account" as="p" className="site-menu-heading" />
           {/* Accounts live in Shopify customer accounts, so this leaves
               the site rather than routing inside it. */}
-          <a
-            onClick={close}
-            href={accountUrl}
-            className="text-base text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-          >
+          <a onClick={close} href={accountUrl} className="site-menu-link">
             <Txt id="chrome.nav_account_signin" />
           </a>
-        </>
+        </section>
       ) : null}
     </nav>
   );
 }
 
-/** Preorders, Wholesale, Newsletter, Contact: the links of the menu button. */
-function SecondaryLinks({onNavigate}: {onNavigate?: () => void}) {
-  const cls = ({isActive}: {isActive: boolean}) =>
-    `site-header-link${isActive ? ' is-active' : ''}`;
+/** The groups of pages behind the menu button, on desktop and in the phone drawer. */
+function MenuGroups({onNavigate, placement = 'mobile-menu'}: {onNavigate: () => void; placement?: 'header' | 'mobile-menu'}) {
+  const ordinaryShop = Boolean((useRouteLoaderData('root') as {ordinaryShop?: boolean} | undefined)?.ordinaryShop);
   return (
     <>
-      {HEADER_MENU_LINKS.map((l) => (
-        <NavLink
-          key={l.to}
-          prefetch={l.to === '/guides/flash' ? 'none' : 'intent'}
-          reloadDocument={l.to === '/guides/flash'}
-          to={l.to}
-          className={cls}
-          onClick={onNavigate}
-        >
-          <Txt id={l.copy} />
-        </NavLink>
+      {headerMenuGroups(ordinaryShop).map((group) => (
+        <section key={group.heading} className="site-menu-group">
+          <Txt id={group.heading} as="p" className="site-menu-heading" />
+          {group.links.map((l) =>
+            l.copy === 'chrome.nav_discord' ? (
+              <DiscordLink key={l.to} placement={placement} onClick={onNavigate} className="site-menu-link">
+                <Txt id={l.copy} />
+              </DiscordLink>
+            ) : l.to.startsWith('/') ? (
+              <NavLink key={l.to} end prefetch="intent" to={l.to} className="site-menu-link" onClick={onNavigate}>
+                <Txt id={l.copy} />
+              </NavLink>
+            ) : (
+              <a key={l.to} href={l.to} target="_blank" rel="noopener noreferrer" className="site-menu-link" onClick={onNavigate}>
+                <Txt id={l.copy} />
+              </a>
+            ),
+          )}
+        </section>
       ))}
     </>
   );
@@ -759,7 +608,7 @@ function SecondaryLinks({onNavigate}: {onNavigate?: () => void}) {
 
 /**
  * The menu button at the right of the desktop bar: a hamburger that opens a
- * small dropdown of the text links. Enter or Space opens it, ArrowDown opens
+ * panel under the bar with the site's pages in groups. Enter or Space opens it, ArrowDown opens
  * it and lands on the first link, arrows, Home and End move between links,
  * Tab walks them, Escape closes and returns focus to the button. Hidden on
  * phones, where the drawer carries the same links.
@@ -836,7 +685,7 @@ function MoreMenu() {
           className="header-popover-panel header-more-panel"
           aria-label={copyText('chrome.nav_more_aria') ?? 'More pages'}
         >
-          <SecondaryLinks onNavigate={() => close()} />
+          <MenuGroups placement="header" onNavigate={() => close()} />
         </nav>
       ) : null}
     </div>
@@ -1006,30 +855,3 @@ function CartIcon() {
     </svg>
   );
 }
-
-/**
- * The site menu. It used to be edited in the Shopify admin and read
- * through the Storefront API; it is these few links. The id and url are
- * structure; the rendered title reads `chrome.menu_<id>` and falls back to
- * `title` here.
- */
-function menuTitle(item: {id: string; title: string}): string {
-  return copyText(`chrome.${item.id.replace(/-/g, '_')}`) ?? item.title;
-}
-
-const HEADER_MENU = {
-  items: [
-    {id: 'menu-preorder', title: 'Preorders', url: '/preorder'},
-    {id: 'menu-wholesale', title: 'Wholesale', url: '/wholesale'},
-    {id: 'menu-newsletter', title: 'Newsletter', url: '/newsletter'},
-    {id: 'menu-owners', title: 'Owners map', url: '/owners'},
-    {id: 'menu-guides', title: 'Guides', url: '/guides'},
-    // Mobile drawer only: desktop shows Support as the Contact link.
-    {id: 'menu-support', title: 'Support', url: '/support'},
-    {
-      id: 'menu-open-source',
-      title: 'Open Source',
-      url: 'https://github.com/OpenDrone-hw',
-    },
-  ],
-};

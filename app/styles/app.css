@@ -571,16 +571,16 @@ a:hover {
 /* Little caret pointing up at the mark. */
 
 /* Floating pill header. The .site-header is a transparent fixed band that
-   provides the top gap + side gutters and lets pointer events fall through to
-   the hero; the visible chrome is .site-header-main, a centered rounded pill
-   that stays pinned while scrolling. */
+   provides the top gap and lets pointer events fall through to the hero; the
+   visible chrome is .site-header-main, a rounded pill as wide as the content
+   rail that stays pinned while scrolling. */
 .site-header {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 30;
-  padding: clamp(0.5rem, 1.6vh, 0.85rem) var(--rail-gutter) 0;
+  padding: clamp(0.5rem, 1.6vh, 0.85rem) 0 0;
   pointer-events: none;
 }
 /* While a family dropdown is open, lift the whole header above the pinned
@@ -611,15 +611,14 @@ html[data-cart-preview] .site-header {
    transient, so they never sustain the cost. */
 .site-header-main {
   pointer-events: auto;
-  /* The pill follows its three content zones with a gap between each. */
+  /* Logo left, utilities right, the product pills centred between them. */
   display: grid;
-  grid-template-columns: max-content max-content max-content;
+  grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
   grid-template-areas: 'logo cats actions';
   column-gap: clamp(1rem, 2vw, 2.25rem);
   align-items: center;
   height: auto;
-  width: fit-content;
-  max-width: 100%;
+  width: var(--rail-width);
   margin: 0 auto;
   padding: 10px 1.25rem;
   background: var(--pod-bg-strong);
@@ -630,7 +629,7 @@ html[data-cart-preview] .site-header {
 
 @media (max-width: 1023px) {
   .site-header-main {
-    grid-template-columns: max-content max-content;
+    grid-template-columns: minmax(0, 1fr) max-content;
     grid-template-areas: 'logo actions';
   }
 }
@@ -980,7 +979,7 @@ html.anim-paused .board-sheet.is-active {
   }
 }
 
-/* Right zone: quiet text links, then the utility icons. */
+/* Right zone: the utility icons and the menu button. */
 .site-header-actions {
   grid-area: actions;
   justify-self: end;
@@ -992,19 +991,6 @@ html.anim-paused .board-sheet.is-active {
   display: flex;
   align-items: center;
   gap: var(--header-icon-gap);
-}
-.site-header-link {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--color-text-muted);
-  transition: color 0.15s ease;
-}
-.site-header-link:hover,
-.site-header-link.is-active {
-  color: var(--color-text);
 }
 @media (min-width: 769px) {
   .site-header-wordmark,
@@ -1087,7 +1073,7 @@ html.anim-paused .board-sheet.is-active {
 }
 .header-popover-trigger:focus-visible,
 .header-popover-item:focus-visible,
-.header-popover-panel .site-header-link:focus-visible {
+.site-menu-link:focus-visible {
   outline: 2px solid var(--color-gold-fill);
   outline-offset: 2px;
 }
@@ -1106,8 +1092,7 @@ html.anim-paused .board-sheet.is-active {
   border-radius: var(--r-md);
   box-shadow: var(--pod-shadow);
 }
-.header-popover-item,
-.header-more-panel .site-header-link {
+.header-popover-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1125,13 +1110,11 @@ html.anim-paused .board-sheet.is-active {
   white-space: nowrap;
   cursor: pointer;
 }
-.header-popover-item:hover,
-.header-more-panel .site-header-link:hover {
+.header-popover-item:hover {
   background: var(--color-bg-elevated);
   color: var(--color-text);
 }
-.header-popover-item[aria-checked='true'],
-.header-more-panel .site-header-link.is-active {
+.header-popover-item[aria-checked='true'] {
   color: var(--color-text);
 }
 /* A dropdown open under the pill sits above the pinned buy rail (z 60). */
@@ -1139,7 +1122,7 @@ html.anim-paused .board-sheet.is-active {
   z-index: 70;
 }
 
-/* The menu button holds the text links on desktop; phones use the drawer. */
+/* The menu button opens the site's pages in groups on desktop; phones use the drawer. */
 .header-more {
   display: none;
 }
@@ -1165,10 +1148,50 @@ html.anim-paused .board-sheet.is-active {
   border-radius: var(--r-pill);
 }
 .header-more-panel {
-  top: calc(100% + (var(--header-height) - var(--header-control-height)) / 2 + 0.5rem);
+  /* Flush with the right end of the pill, over its padding. */
+  right: -1.25rem;
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: 0 2.75rem;
+  padding: var(--sp-5) var(--sp-6);
   /* Opaque: the page under the menu must not show through. */
   background: linear-gradient(var(--pod-bg-strong), var(--pod-bg-strong)), var(--color-bg);
-  min-width: 11rem;
+  border-radius: var(--r-pod);
+}
+
+/* A group of the menu: the panel on desktop, the drawer on phones. */
+.site-menu-group {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+}
+.site-menu-heading {
+  margin: 0 0 var(--sp-2);
+  color: var(--color-gold-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.site-menu-link {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  margin-inline: calc(-1 * var(--sp-2));
+  padding-inline: var(--sp-2);
+  border-radius: var(--r-sm);
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  line-height: 1.3;
+  text-decoration: none;
+}
+.site-menu-link:hover,
+.site-menu-link[aria-current='page'] {
+  background: var(--color-bg-elevated);
+}
+.site-menu-link[aria-current='page'] {
+  color: var(--color-gold-text);
 }
 /* Legal pages add an NL/FR/EN toggle to the right zone; below 1200px the pill
    has no room for it next to the product pills. The footer's "Legal texts"
@@ -1228,9 +1251,6 @@ html.anim-paused .board-sheet.is-active {
 }
 
 @media (max-width: 430px) {
-  .site-header {
-    --rail-gutter: 0.5rem;
-  }
   .site-header-main {
     column-gap: 0.5rem;
     padding-inline: 0.75rem 0.125rem;
@@ -1266,12 +1286,6 @@ html.anim-paused .board-sheet.is-active {
   justify-content: center;
   grid-area: cats;
   gap: var(--header-pill-gap);
-}
-
-@media (min-width: 1024px) {
-  .site-header {
-    --rail-gutter: 1rem;
-  }
 }
 
 @media (min-width: 1024px) and (max-width: 1100px) {
@@ -2429,12 +2443,10 @@ button.reset {
 }
 
 /* Prose-column wrapper: constrains long-form text inside the rail
-   without breaking alignment with header/footer/product grids.
-   Centred horizontally so legal/contact/search pages don't sit
-   awkwardly against the left edge of the wider rail on desktop. */
+   without breaking alignment with header/footer/product grids: it starts
+   on the rail's left edge like every other page. */
 .reading-column {
   max-width: var(--prose-width);
-  margin-inline: auto;
 }
 
 /* PCB via-grid accent: a faint grid of drill-hit dots that fades out, used
@@ -3404,16 +3416,8 @@ button.reset {
 /* Product page uses the same container width as the rest of the site
    for a consistent gutter. Top padding kept small: the breadcrumb
    was dropped and the hero is the opening statement. */
-/* Product pages run a tighter rail than the shared 1520px one. At full rail
-   width the chapters reach nearly edge to edge on a large display and the
-   page reads as a wall. 1102px (2026-08-12, maintainer: two 10% trims off the old
-   1360px cap) matches the shrink-wrapped chapter cards, which no longer need
-   the width. Scoped here on purpose: --rail-width is shared with the footer
-   and the other routes, and narrowing it globally is the site lane's call,
-   not this one's. Below the cap the shared responsive gutter still governs,
-   so nothing changes on a laptop or a phone. */
 .product-page {
-  width: min(var(--rail-width), 1102px);
+  width: var(--rail-width);
   margin: 0 auto;
   padding: var(--sp-5) 0 var(--sp-7);
 }
@@ -6759,14 +6763,15 @@ a.what-chain-chip:hover {
   flex-direction: column;
   align-items: center;
   gap: 1.75rem;
-  padding: 3.5rem 1.25rem 5rem;
+  padding: 3.5rem 0 5rem;
 }
 
 /* the OSD "video feed" frame */
 .signal-lost-osd {
   position: relative;
-  width: min(640px, 92vw);
+  width: var(--rail-width);
   aspect-ratio: 4 / 3;
+  max-height: 32rem;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--r-md);
   background:
@@ -8267,18 +8272,14 @@ a.what-chain-chip:hover {
 
 /* ============================================
    Editorial pages (Open source, Firmware partners)
-   Narrow-column reading layout shared between the
-   two JSX-driven explainer pages.
+   Reading layout shared between the JSX-driven
+   explainer pages, always inside .editorial-shell.
    ============================================ */
 
 .editorial-page {
-  /* Centered reading column, 640px: ~70-75 characters at 16px, the
-     measure Oxide's docs run and nobody serious exceeds by much. Mono is
-     for labels and data on these pages, never body prose, so the column
-     no longer needs mono's extra width. */
-  width: var(--rail-width);
-  max-width: 720px;
-  margin: 0 auto;
+  /* The column fills its grid track; running text keeps --prose-width.
+     Mono is for labels and data on these pages, never body prose. */
+  min-width: 0;
   /* 1.25rem top below 1360 (restored to 4rem beside the sticky rail): the
      4rem only existed to align with the rail head and otherwise stacked
      dead space under the series strip. */
@@ -8302,15 +8303,12 @@ a.what-chain-chip:hover {
 }
 
 /* Keep the head on ONE line where the viewport allows (maintainer, 2026-08-12,
-   all six public-infrastructure pages): the title alone may run past the
-   640px reading column into the shell's empty right margin. The cap is
-   the distance from the centred column's left edge to the viewport gutter,
-   so it can never cause horizontal scroll; below 1100px the head wraps in
-   the column as before. */
-@media (min-width: 1100px) {
-  .editorial-title {
+   all six public-infrastructure pages): on a page without a side visual the
+   title may run over the empty aside track, up to the rail's right edge. */
+@media (min-width: 1120px) {
+  .editorial-shell.is-narrow .editorial-title {
     width: max-content;
-    max-width: calc(50vw + 320px - var(--rail-gutter));
+    max-width: calc(100% + var(--sp-7) + 19rem);
   }
 }
 
@@ -8328,6 +8326,7 @@ a.what-chain-chip:hover {
   line-height: 1.65;
   color: color-mix(in srgb, var(--color-text) 72%, var(--color-text-muted));
   margin: 0;
+  max-width: var(--prose-width);
 }
 
 /* Space is spent between sections, not between paragraphs (0.85rem);
@@ -8343,7 +8342,7 @@ a.what-chain-chip:hover {
 
 .editorial-section p {
   margin: 0 0 0.7rem;
-  max-width: 76ch;
+  max-width: var(--prose-width);
 }
 
 .editorial-section strong {
@@ -8762,30 +8761,17 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    Editorial shell: series rail | prose | page visual
 
    The long-form pages read as one series, so every page carries the index
-   of the whole series and a picture of its own argument. `.editorial-page`
-   is untouched inside here: it still owns the 720px measure, which is why
-   a page can adopt the shell without a word of its copy reflowing.
-
-   Column budget at the 1360px breakpoint: 13rem rail + 640 prose + 19rem
-   aside + two 3rem gaps = 1208px, inside the rail gutters. Below that the
-   rail drops under the prose; below 1120px the aside does too. Nothing is
-   display:none at any width: the rail IS the navigation for the series.
+   of the whole series and a picture of its own argument. The shell sits on
+   the shared rail: the prose starts on its left edge, the 19rem aside ends on
+   its right edge. Below 1120px the aside drops under the prose. Nothing is
+   display:none at any width: the strip IS the navigation for the series.
    ═══════════════════════════════════════════════════════════════════════ */
 .editorial-shell {
   width: var(--rail-width);
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  justify-content: center;
   gap: var(--sp-7);
-}
-
-/* The prose column already centres itself; inside the grid the track does
-   that job, so drop its own width rule or --rail-width re-resolves against
-   the (narrower) grid area and shrinks the measure. */
-.editorial-shell > .editorial-page {
-  width: auto;
-  margin: 0;
 }
 
 /* Aside before rail when both are stacked: the picture belongs to this
@@ -8806,10 +8792,8 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 }
 
 @media (min-width: 1120px) {
-  .editorial-shell,
-  .editorial-shell.is-narrow {
-    grid-template-columns: minmax(0, 640px) minmax(0, 19rem);
-    justify-content: center;
+  .editorial-shell {
+    grid-template-columns: minmax(0, 1fr) 19rem;
     align-items: start;
   }
 
@@ -9213,15 +9197,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   margin: 0 auto;
   padding-top: 0;
 }
-/* The strip and the title sit exactly where they sit on every other
-   editorial page (the shell's content span, centered); only the board
-   breaks out to the full rail. Switching pages must not move the text. */
-.kanban-band > .series-rail,
-.kanban-band > .editorial-hero,
-.kanban-band > .kanban-lead {
-  width: min(100%, calc(640px + var(--sp-7) + 19rem));
-  margin-inline: auto;
-}
 .kanban-band > .editorial-hero {
   /* Match the shell pages exactly: their strip and prose are separated by
      the grid's row gap plus the page's top padding; without both terms
@@ -9267,13 +9242,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   /* Page-background fill so the hollow stages punch through the spine
      instead of letting it run visibly behind them. */
   background: var(--color-bg);
-}
-
-/* Spill into the free canvas right of the prose column when it exists. */
-@media (min-width: 1280px) {
-  .kanban {
-    width: calc(100% + 15rem);
-  }
 }
 
 .kanban-col {
@@ -9501,17 +9469,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 }
 
 /* ---------- shared primitives (od-*) ---------------------- */
-.od-page-frame {
-  width: var(--rail-width);
-  margin: 0 auto;
-  padding: 1.5rem 0 80px;
-}
-.od-page-narrow {max-width: 760px;}
-/* .od-page-wide intentionally inherits the global rail-width so the
-   horizontal gutter matches the header, footer, and PDP. Was previously
-   capped at 1320px which left a 60px gutter at 1440 viewport while the
-   header used 32px: caused inconsistent left edges across routes. */
-
 .od-page-head {
   padding: 0 0 32px;
   border-bottom: 1.5px solid var(--od-line-strong);
@@ -9735,9 +9692,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 /* ---------- /contact (new design) ------------------------- */
 
 /* ---------- Mobile breakpoints --------------------------- */
-@media (max-width: 720px) {
-  .od-page-frame {padding: 1.25rem 0 60px;}
-}
 
 /* Focus rings */
 .od-btn:focus-visible,
@@ -9898,9 +9852,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 
 /* Mobile: stack everything */
 
-/* Keep od-page headings to a tight column on wide screens. */
-.od-page-frame .od-page-head h1 {max-width: 18ch;}
-.od-page-narrow .od-page-head h1 {max-width: 14ch;}
 
 /* =========================================================
    Release notes / newsletter (Apr 2026)
@@ -10807,19 +10758,17 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
     overflow-y: auto;
   }
   .site-mobile-nav {
-    gap: 0.15rem;
+    padding-inline: 0.25rem;
   }
-  /* Section dividers in the drawer (Shop / More / Account). */
-  .site-mobile-nav-label {
-    margin: 0.85rem 0 0.1rem;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
-    color: var(--color-text-dim);
+  /* Two links across, so every group fits without a long scroll. */
+  .site-mobile-nav .site-menu-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-4);
+    padding-top: var(--sp-4);
   }
-  .site-mobile-nav-label:first-child {
-    margin-top: 0;
+  .site-mobile-nav .site-menu-heading {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
   }
   /* Search affordance: a real search field at the top of the drawer (submits
      to /search and closes the drawer). The form is the pill; the input fills it. */
@@ -11533,11 +11482,6 @@ a.cart-added-suggestion-name:hover {
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }
-.cart-added-split {
-  color: var(--color-gold-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .cart-added-foot form {
   margin: 0;
 }
@@ -12208,7 +12152,7 @@ body:has(.cart-added-overlay) .buy-rail.is-pinned {
        and the availability bar: without their heights the pill sat on the
        header's lower edge whenever a bar was shown. */
     top: calc(var(--test-banner-h, 0px) + var(--avail-bar-h, 0px) + var(--header-height) + 1.1rem);
-    right: max(var(--rail-gutter, 1rem), calc((100vw - 1240px) / 2));
+    right: calc((100% - var(--rail-width)) / 2);
     left: auto;
     flex-direction: row;
     align-items: center;
@@ -13597,11 +13541,6 @@ html.hero-header-in .homepage-layout .site-header {
   .site-header-discord {
     display: none !important;
   }
-}
-.site-mobile-nav-discord {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 /* --- Add-to-cart busy state ------------------------------------------- */

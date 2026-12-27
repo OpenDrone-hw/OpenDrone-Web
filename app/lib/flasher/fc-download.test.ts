@@ -66,10 +66,10 @@ test('an unpublished board offers nothing', async () => {
 
 test('the firmware page starts with no board chosen and carries no internal wording', () => {
   const route = readFileSync(new URL('../../routes/guides.flash.tsx', import.meta.url), 'utf8');
-  assert.match(route, /return FLASH_BOARDS\.find\(\(b\) => b\.key === key\) \?\? null;/);
+  assert.match(route, /return FLASH_BOARDS\.find\(\(b\) => b\.key === key \|\| `openfc-lite-\$\{b\.size\}` === key\) \?\? null;/);
   assert.match(route, /const board = chosenBoard\(params\.get\('board'\)\);/);
   assert.doesNotMatch(route, /FLASH_BOARDS\[0\]/);
-  assert.match(route, /\{board \? \(\s*<section className="gd-panel"/);
+  assert.match(route, /\{board \? <Download key=\{board\.key\} board=\{board\}/);
   const visible = route.slice(route.indexOf('export default function'));
   assert.doesNotMatch(visible, /\bbeta\b|alpha|bench|pending|coming soon|comes later|not yet|QC/i);
   assert.doesNotMatch(visible, /FcFlasher|EscFlasher/, 'no unproven one-button install on the page');

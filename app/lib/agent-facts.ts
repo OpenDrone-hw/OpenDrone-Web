@@ -114,8 +114,3 @@ export function shippingLines(usRate: number | null): string[] {
   if (usRate != null) lines.push(`United States: USD ${usRate.toFixed(2)} per order`);
   return lines;
 }
-
-/** The right of withdrawal of the terms (Art. 5.1, 5.2, 5.5, 7bis.4), checked
- *  against them by `agent-facts.test.ts`. */
-export const RETURNS_LINE =
-  'Consumers may withdraw within 14 calendar days from receipt of the last item, without giving a reason, and may also cancel a pre-order before delivery; the consumer pays the cost of returning the product.';

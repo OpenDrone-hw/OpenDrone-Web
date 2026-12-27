@@ -959,7 +959,8 @@ export type ReleasePlan = {
  * so it is released only when every batch it carries is `ready` (the
  * requested batch plus any the operator names as ready or settled) and no
  * fulfillment order carries a hold of another handle (one placed in admin
- * or by another app), which this never lifts.
+ * or by another app), which this never lifts. An order with only such a hold
+ * is listed as waiting for it, with nothing to release.
  */
 export function planRelease(
   orders: PreorderOrder[],
@@ -982,11 +983,11 @@ export function planRelease(
         holdIds: fo.fulfillmentHolds.filter((h) => h.handle === PREORDER_HOLD_HANDLE).map((h) => h.id),
       }))
       .filter((fo) => fo.holdIds.length > 0);
-    if (!release.length) continue;
     const otherHolds = order.fulfillmentOrders.nodes
       .filter((fo) => HOLDABLE_STATES.has(fo.status))
       .flatMap((fo) => fo.fulfillmentHolds.filter((h) => h.handle !== PREORDER_HOLD_HANDLE))
       .map((h) => `another hold (${h.handle || 'no handle'}), release it in Shopify admin`);
+    if (!release.length && !otherHolds.length) continue;
     const waitsFor = [
       ...now.map((b) => batchTag(b.sku, b.batch)).filter((tag) => !covered.has(tag)),
       ...new Set(otherHolds),

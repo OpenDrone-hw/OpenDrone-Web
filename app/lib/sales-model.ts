@@ -8,7 +8,7 @@
  * | Where stock ships | `paidRegions` in `content/preorders.json` |
  * | Which products sell from stock | a SKU with a `paid` batch in `content/preorders.json` |
  * | Which products sell as a preorder | every other SKU in `content/preorders.json` `skus` |
- * | The ship-by date of a preorder | `shipsBy`, or a batch's own `ships` ("ships by 31 May 2027") |
+ * | The batch a preorder ships with | `run` of the first batch that is not `paid` ("Batch 2") |
  * | The early-bird offer | `priceTiers`, ending with `endsOn` (`afterEndsOn` says what follows) |
  * | Which SKUs make up a product | `skus` in `content/products/<handle>.json` |
  * | A product's name in a list of lines | `lineName` in `content/products/<handle>.json` |
@@ -23,8 +23,8 @@
  * Relative imports only, so node:test loads it without Vite.
  */
 
+import {laneRun, type PreorderRuns} from './board-revision.ts';
 import {
-  fundingPromise,
   parseCampaignConfig,
   type AfterEndsOn,
   type CampaignConfig,
@@ -49,24 +49,13 @@ export type SalesModel = {
   skus: string[];
   /** Every SKU a product file lists (`skus` in `content/products/*.json`). */
   productSkus: string[];
-  /** The latest ship-by day of any preorder batch, YYYY-MM-DD. Site-wide
-   *  lines name it: every preorder ships by then. */
-  shipsBy: string;
+  /** The batch every preorder ships with, as `run` names it: "Batch 2". */
+  preorderBatch: string;
   /** The last day of the early-bird offer, YYYY-MM-DD. */
   offerEndsOn: string;
   /** What follows the offer: `retail` (no step), `earlyBird` or `closed`. */
   afterOffer: AfterEndsOn;
 };
-
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-
-/** "31 March 2027" as "2027-03-31"; null for anything else. */
-function dayOf(longDate: string): string | null {
-  const m = longDate.trim().match(/^(\d{1,2}) ([A-Za-z]+) (\d{4})$/);
-  const month = m ? MONTHS.indexOf(m[2].toLowerCase()) : -1;
-  if (!m || month < 0) return null;
-  return `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-}
 
 function fail(message: string): never {
   throw new Error(`sales model: ${message}`);
@@ -114,19 +103,12 @@ export function salesModel(
   const owners = skuProducts(products);
   const stock: string[] = [];
   const preorder: string[] = [];
-  let shipsBy = config.shipsBy;
   for (const [sku, entry] of Object.entries(config.skus)) {
     const handle = owners.get(sku);
     if (!handle) fail(`SKU ${sku} in content/preorders.json is in no product: add it to "skus" in content/products/<handle>.json`);
     if (!products[handle]?.lineName) fail(`content/products/${handle}.json needs a "lineName" (its name in a list of lines, "FC")`);
     const list = entry.batches.some((b) => b.paid) ? stock : preorder;
     if (!list.includes(handle)) list.push(handle);
-    for (const batch of entry.batches) {
-      if (batch.paid || !batch.ships) continue;
-      const own = fundingPromise(batch.ships);
-      const day = own ? dayOf(own.latestShip) : null;
-      if (day && day > shipsBy) shipsBy = day;
-    }
   }
   for (const [sku, rule] of Object.entries(config.shipsWith ?? {})) {
     if (!config.skus[rule.sku]) fail(`content/preorders.json: shipsWith ${sku} names ${rule.sku}, which is not in skus`);
@@ -139,7 +121,7 @@ export function salesModel(
     // A product with stock and a preorder batch is a stock product.
     stockProducts: stock,
     preorderProducts: preorder.filter((h) => !stock.includes(h)),
-    shipsBy,
+    preorderBatch: Object.keys(config.skus).map((sku) => laneRun(raw as PreorderRuns, sku, 'preorder')).find(Boolean) ?? 'Next batch',
     offerEndsOn: config.endsOn,
     afterOffer: config.afterEndsOn ?? 'retail',
   };
@@ -171,18 +153,10 @@ function lineList(handles: readonly string[], products: Record<string, Pick<Prod
 
 const REGION_WORDS: Record<Region, string> = {EU: 'EU', US: 'US', NEAR: 'UK, Switzerland and Norway', INT: 'international'};
 
-/** The day as "31 March 2027" (long) or "31 Mar 2027" (short), in a locale. */
-export function salesDay(day: string, locale: SalesLocale = 'en', style: 'long' | 'short' = 'long'): string {
-  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {day: 'numeric', month: style, year: 'numeric', timeZone: 'UTC'})
-    .format(new Date(`${day}T12:00:00Z`))
-    .replace('.', '');
-}
-
-/** The month of a day as "March 2027" (long) or "Mar 2027" (short), in a locale. */
-export function salesMonth(day: string, locale: SalesLocale = 'en', style: 'long' | 'short' = 'long'): string {
-  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {month: style, year: 'numeric', timeZone: 'UTC'})
-    .format(new Date(`${day.slice(0, 7)}-01T12:00:00Z`))
-    .replace('.', '');
+/** The batch every preorder ships with, inside a sentence: "batch 2", French "lot 2". */
+export function salesBatch(locale: SalesLocale = 'en', model: SalesModel = SALES): string {
+  const batch = model.preorderBatch.toLowerCase();
+  return locale === 'fr' ? batch.replace('batch', 'lot') : batch;
 }
 
 /**
@@ -194,8 +168,7 @@ export function salesMonth(day: string, locale: SalesLocale = 'en', style: 'long
  * | `{{stock_scope}}` | EU |
  * | `{{stock_lines}}` | FC and ESC |
  * | `{{preorder_lines}}` | RX, frames, motors |
- * | `{{preorder_month}}` | March 2027 |
- * | `{{preorder_ships_by}}` | 31 March 2027 |
+ * | `{{preorder_batch}}` | batch 2 |
  */
 export function salesTokens(
   model: SalesModel = SALES,
@@ -206,8 +179,7 @@ export function salesTokens(
     stock_scope: model.stockRegions.map((r) => REGION_WORDS[r]).join(' and '),
     stock_lines: lineList(model.stockProducts, products, 'and'),
     preorder_lines: lineList(model.preorderProducts, products, 'comma'),
-    preorder_month: salesMonth(model.shipsBy),
-    preorder_ships_by: salesDay(model.shipsBy),
+    preorder_batch: salesBatch('en', model),
   };
 }
 

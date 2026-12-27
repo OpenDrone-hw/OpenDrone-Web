@@ -5,7 +5,7 @@
   "meta_description": "Shipping rates, currencies and taxes by destination.",
   "title": "Where we ship",
   "lead": "Choose your country to see local prices.",
-  "no_estimate": "No dispatch estimate available.",
+  "no_estimate": "Not open for orders right now.",
   "table_caption": "Destinations, currencies, taxes and shipping rates",
   "your_market": "You",
   "wholesale_link": "Apply for wholesale pricing",
