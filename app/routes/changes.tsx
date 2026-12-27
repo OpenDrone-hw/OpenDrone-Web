@@ -3,15 +3,14 @@ import type {Route} from './+types/changes';
 import {SmoothImage} from '~/components/SmoothImage';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {copyText} from '~/lib/copy';
-import {changeCards, fetchChanges, type ChangeState} from '~/lib/changes-data';
+import {CHANGE_REPOS, fetchChanges, type ChangeState} from '~/lib/changes-data';
 import {partPhotos} from '~/lib/part-photos';
 import '../styles/routes/guides.css';
 
 /**
  * /changes, "Feedback": pick a part and tell us (the ticket form of /support,
- * with that part filled in), and what changed because of it. The changes are
- * the GitHub issues labelled next-revision (app/lib/changes-data.ts), in the
- * words of content/changes.json.
+ * with that part filled in), and what changed because of it: one entry per
+ * GitHub issue that has a revision milestone (app/lib/changes-data.ts).
  */
 export const meta: Route.MetaFunction = () =>
   buildSeoMeta({
@@ -31,27 +30,27 @@ const PARTS = [
 
 const STEPS = ['step_tell', 'step_cause', 'step_fix', 'step_batch'] as const;
 
-/** Every change on GitHub, open and closed. */
-const GITHUB_URL = 'https://github.com/search?q=org%3AOpenDrone-hw+label%3Anext-revision&type=issues';
+/** Every issue with a milestone on GitHub, open and closed. */
+const GITHUB_URL = 'https://github.com/search?q=org%3AOpenDrone-hw+is%3Aissue+milestone%3A*&type=issues';
 
 export async function loader({context}: Route.LoaderArgs) {
   const env = context.env as unknown as Record<string, string | undefined>;
-  const [{products, asOf}, photos] = await Promise.all([
+  const [{changes, asOf}, photos] = await Promise.all([
     fetchChanges(env.GITHUB_STATUS_TOKEN, context.waitUntil),
-    partPhotos(context.catalog, PARTS.map((p) => p.sku)),
+    partPhotos(context.catalog, [...PARTS, ...CHANGE_REPOS].map((p) => p.sku)),
   ]);
-  return {cards: products ? changeCards(products) : null, asOf, photos};
+  return {changes, asOf, photos};
 }
 
 const STATE_COPY: Record<ChangeState, string> = {fixed: 'state_fixed', planned: 'state_planned', released: 'state_released'};
 const t = (key: string) => copyText(`changes.${key}`) ?? '';
 
 export default function Changes({loaderData}: Route.ComponentProps) {
-  const {cards, asOf, photos} = loaderData;
+  const {changes, asOf, photos} = loaderData;
   const [params, setParams] = useSearchParams();
-  const filters = PARTS.filter((p) => cards?.some((c) => c.part === p.handle));
+  const filters = PARTS.filter((p) => changes?.some((c) => c.part === p.handle));
   const active = filters.find((p) => p.handle === params.get('part'))?.handle ?? null;
-  const shown = (cards ?? []).filter((c) => !active || c.part === active);
+  const shown = (changes ?? []).filter((c) => !active || c.part === active);
   const pick = (part: string | null) => setParams(part ? {part} : {}, {preventScrollReset: true, replace: true});
   return (
     <article className="page-shell">
@@ -84,7 +83,7 @@ export default function Changes({loaderData}: Route.ComponentProps) {
       <section aria-labelledby="fb-changed">
         <h2 id="fb-changed" className="fb-title">{t('changed_title')}</h2>
         {asOf ? <p className="gd-note">{`${t('as_of')} ${asOf}.`}</p> : null}
-        {!cards ? <p className="gd-note">{t('unavailable')}</p> : null}
+        {!changes ? <p className="gd-note">{t('unavailable')}</p> : null}
         {filters.length > 1 ? (
           <div className="catalog-chips fb-filters" role="group" aria-label={t('filter_label')}>
             <button type="button" className="catalog-chip" aria-pressed={!active} onClick={() => pick(null)}>
@@ -98,20 +97,20 @@ export default function Changes({loaderData}: Route.ComponentProps) {
           </div>
         ) : null}
         <div className="products-grid fb-grid">
-          {shown.map((card) => (
-            <a key={card.key} className="product-card" href={card.url} target="_blank" rel="noopener noreferrer">
+          {shown.map((change) => (
+            <a key={change.id} className="product-card" href={change.url} target="_blank" rel="noopener noreferrer">
               <span className="product-card-media">
-                {card.image ? (
-                  <img src={`/changes/${card.image}.webp`} alt="" width={720} height={720} loading="lazy" decoding="async" />
-                ) : photos[PARTS.find((p) => p.handle === card.part)?.sku ?? ''] ? (
-                  <SmoothImage src={photos[PARTS.find((p) => p.handle === card.part)!.sku]} alt="" sizes="(min-width: 64em) 300px, 50vw" maxWidth={800} />
+                {change.image ? (
+                  <img src={change.image} alt="" width={720} height={720} loading="lazy" decoding="async" />
+                ) : photos[change.sku] ? (
+                  <SmoothImage src={photos[change.sku]} alt="" sizes="(min-width: 64em) 300px, 50vw" maxWidth={800} />
                 ) : null}
               </span>
               <span className="product-card-body">
-                <span className="fb-card-part">{card.name}</span>
-                <span className="product-card-title">{card.text}</span>
-                <span className="product-card-ship" data-in-stock={card.state === 'planned' ? undefined : ''}>
-                  {t(STATE_COPY[card.state])}
+                <span className="fb-card-part">{`${change.name} #${change.number}`}</span>
+                <span className="product-card-title">{change.title}</span>
+                <span className="product-card-ship" data-in-stock={change.state === 'planned' ? undefined : ''}>
+                  {t(STATE_COPY[change.state])}
                 </span>
               </span>
             </a>

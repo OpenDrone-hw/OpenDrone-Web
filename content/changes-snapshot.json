@@ -1,23 +1,12 @@
 {
-  "taken": "2026-12-16T10:54:36.034Z",
+  "taken": "2026-12-27T18:19:19.143Z",
   "issues": [
     {
       "number": 49,
       "title": "0201 pads: reduce inner gap to about 0.22 mm (tombstone risk)",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/49",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "enhancement"
-        },
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "not_planned",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -27,19 +16,8 @@
       "number": 50,
       "title": "L1 (RP2350 VREG inductor): mark the orientation on silkscreen and the assembly drawing",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/50",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "bug"
-        },
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -49,19 +27,8 @@
       "number": 52,
       "title": "0201 pads: reduce inner gap to about 0.22 mm (tombstone risk)",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/52",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "enhancement"
-        },
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "not_planned",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -71,19 +38,8 @@
       "number": 53,
       "title": "L4 (RP2350 VREG inductor): mark the orientation on silkscreen and the assembly drawing",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/53",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "bug"
-        },
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -91,18 +47,10 @@
     },
     {
       "number": 66,
-      "title": "Split the 6-pin peripheral connector (U14: +4v5, GND, PIO UART1 RX/TX, I2C0 SDA/SCL) into a 4-pin serial and a 4-pin I2C connector",
+      "title": "U14 becomes a 4-pin serial plug, I2C moves to the pads SDA and SCL",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/66",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -110,18 +58,10 @@
     },
     {
       "number": 67,
-      "title": "Gyro (U9) still open. Candidate: BMI423",
+      "title": "Gyro: BMI270 stays, pins 2 and 3 left open so that the BMI423 fits too",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/67",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -131,16 +71,8 @@
       "number": 76,
       "title": "LED strip driver Q6: wire it like the OpenFC Lite 30x30 (gate to 3.3 V, GPIO8 to the source, drain to the pad)",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/76",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "not_planned",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -148,18 +80,10 @@
     },
     {
       "number": 77,
-      "title": "Gyro (U9) still open. Candidate: BMI423",
+      "title": "Gyro: BMI270 stays, pins 2 and 3 left open so that the BMI423 fits too",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/77",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -169,16 +93,8 @@
       "number": 57,
       "title": "More room on the solder pads",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/57",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -188,19 +104,8 @@
       "number": 58,
       "title": "Move the hole for the capacitor leads",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/58",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "known-issue"
-        },
-        {
-          "name": "S2"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -210,16 +115,8 @@
       "number": 59,
       "title": "Gate driver NSG2065Q (C41414478) -> SD6288Q (C44606223): pin for pin, same QFN-24 4.0 x 4.0 footprint, no schematic change",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/59",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "not_planned",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -229,16 +126,8 @@
       "number": 60,
       "title": "More room on the solder pads",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/60",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -248,19 +137,8 @@
       "number": 61,
       "title": "Move the hole for the capacitor leads",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/61",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "known-issue"
-        },
-        {
-          "name": "S2"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -270,16 +148,8 @@
       "number": 62,
       "title": "Gate driver NSG2065Q (C41414478) -> SD6288Q (C44606223): pin for pin, same QFN-24 4.0 x 4.0 footprint, no schematic change",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/62",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "not_planned",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -289,67 +159,19 @@
       "number": 17,
       "title": "Expand the board outline a little",
       "html_url": "https://github.com/OpenDrone-hw/OpenRX-Mono/issues/17",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev2.3",
         "state": "open"
       }
     },
     {
-      "number": 17,
-      "title": "Expand the board outline a little",
-      "html_url": "https://github.com/OpenDrone-hw/OpenRX-Gemini/issues/17",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
-      "milestone": null
-    },
-    {
-      "number": 21,
-      "title": "Expand the board outline a little",
-      "html_url": "https://github.com/OpenDrone-hw/OpenRX-Lite/issues/21",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
-      "milestone": null
-    },
-    {
       "number": 20,
       "title": "Expand the board outline a little",
       "html_url": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/issues/20",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev2.4",
         "state": "open"
@@ -361,14 +183,6 @@
       "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/19",
       "state": "open",
       "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
       "milestone": {
         "title": "rev2.4",
         "state": "open"
@@ -380,14 +194,6 @@
       "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/27",
       "state": "open",
       "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
       "milestone": {
         "title": "rev2.4",
         "state": "open"
@@ -399,14 +205,6 @@
       "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/20",
       "state": "open",
       "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
       "milestone": {
         "title": "rev2.4",
         "state": "open"
@@ -418,33 +216,28 @@
       "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/28",
       "state": "open",
       "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
       "milestone": {
         "title": "rev2.4",
         "state": "open"
       }
     },
     {
+      "number": 72,
+      "title": "A DJI air unit on the stock cable disturbs the receiver: SBUS shares the receiver input",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/72",
+      "state": "closed",
+      "state_reason": "completed",
+      "milestone": {
+        "title": "rev3.4",
+        "state": "open"
+      }
+    },
+    {
       "number": 63,
-      "title": "Current sense taps planes, not Kelvin points on the shunts (31 % high reading)",
+      "title": "Battery current and mAh read too high",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/63",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "not_planned",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -454,16 +247,8 @@
       "number": 66,
       "title": "INA186 -IN taps the +BATT pour, not a Kelvin point on the shunt",
       "html_url": "https://github.com/OpenDrone-hw/OpenESC-20x20/issues/66",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "not_planned",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -471,18 +256,10 @@
     },
     {
       "number": 74,
-      "title": "CN1 Receiver connector: not the default Serial RX port, no USB power",
+      "title": "A receiver on plug CN1 gives no channels: the receiver input is on the pads RX1 and TX1",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/74",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -492,16 +269,8 @@
       "number": 75,
       "title": "microSD: add 10k pull-ups on CMD and DAT0 to DAT2",
       "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/75",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "not_planned",
       "milestone": {
         "title": "rev3.4",
         "state": "open"
@@ -511,16 +280,8 @@
       "number": 24,
       "title": "SX1281 pin 5 (GND) is left floating",
       "html_url": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/issues/24",
-      "state": "open",
-      "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "S3"
-        }
-      ],
+      "state": "closed",
+      "state_reason": "completed",
       "milestone": {
         "title": "rev2.4",
         "state": "open"
@@ -532,17 +293,6 @@
       "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/39",
       "state": "open",
       "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "known-issue"
-        },
-        {
-          "name": "S2"
-        }
-      ],
       "milestone": {
         "title": "rev2.4",
         "state": "open"
@@ -554,17 +304,6 @@
       "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/31",
       "state": "open",
       "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "known-issue"
-        },
-        {
-          "name": "S2"
-        }
-      ],
       "milestone": {
         "title": "rev2.4",
         "state": "open"
@@ -576,17 +315,6 @@
       "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/40",
       "state": "open",
       "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "known-issue"
-        },
-        {
-          "name": "S2"
-        }
-      ],
       "milestone": {
         "title": "rev2.4",
         "state": "open"
@@ -598,19 +326,74 @@
       "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/32",
       "state": "open",
       "state_reason": null,
-      "labels": [
-        {
-          "name": "next-revision"
-        },
-        {
-          "name": "known-issue"
-        },
-        {
-          "name": "S3"
-        }
-      ],
       "milestone": {
         "title": "rev2.4",
+        "state": "open"
+      }
+    },
+    {
+      "number": 71,
+      "title": "MOSFET burnt through in flight",
+      "html_url": "https://github.com/OpenDrone-hw/OpenESC-30x30/issues/71",
+      "state": "closed",
+      "state_reason": "not_planned",
+      "milestone": {
+        "title": "rev3.4",
+        "state": "open"
+      }
+    },
+    {
+      "number": 100,
+      "title": "3.3 V and gyro regulators fail after USB plug-in (IMU dead, regulator output near input)",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/issues/100",
+      "state": "closed",
+      "state_reason": "completed",
+      "milestone": {
+        "title": "rev3.4",
+        "state": "open"
+      }
+    },
+    {
+      "number": 119,
+      "title": "Before rev3.4 the labels TP1 and RP1 are swapped, on the front pads and at U14",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/119",
+      "state": "closed",
+      "state_reason": "completed",
+      "milestone": {
+        "title": "rev3.4",
+        "state": "open"
+      }
+    },
+    {
+      "number": 44,
+      "title": "Front stack screw heads catch the bottom plate: slots 0.5 mm off the stack holes",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-3F/issues/44",
+      "state": "open",
+      "state_reason": null,
+      "milestone": {
+        "title": "rev2.4",
+        "state": "open"
+      }
+    },
+    {
+      "number": 37,
+      "title": "Front stack screw heads catch the bottom plate: slots 0.5 mm off the stack holes",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFrame-5F/issues/37",
+      "state": "open",
+      "state_reason": null,
+      "milestone": {
+        "title": "rev2.4",
+        "state": "open"
+      }
+    },
+    {
+      "number": 125,
+      "title": "3.3 V and gyro regulators can fail when USB is plugged in without a battery",
+      "html_url": "https://github.com/OpenDrone-hw/OpenFC-Lite/issues/125",
+      "state": "closed",
+      "state_reason": "completed",
+      "milestone": {
+        "title": "rev3.4",
         "state": "open"
       }
     }
