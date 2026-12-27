@@ -66,11 +66,6 @@ PILOT_MAP_ENABLED = "0"
 # only "1" turns them on.
 VISIT_STATS_ENABLED = "0"
 
-# Customer mail (docs/support.md "Mail"): Gmail poll that saves a ChatFPV reply as a
-# Gmail draft for each customer mail; a person sends it. "0" off, "dry" reports
-# counts only, "1" on. Needs the founder's go; the Gmail credentials are Worker secrets.
-SUPPORT_MAIL_INTAKE_ENABLED = "0"
-
 # Support CRM (docs/support.md "Support CRM (staff API and community route)"): the staff API under /api/staff/support
 # for the internal app, and the community route to the public #help forum.
 # "0" off; each needs the founder's go. SUPPORT_STAFF_API_TOKEN is a Worker

@@ -41,7 +41,6 @@ const SAFE = {
   SHOPIFY_PRICE_TIER_WRITE_ENABLED: '0',
   SUPPORT_SHOPIFY_WRITE_ENABLED: '0',
   SUPPORT_EMAIL_NOTIFY_ENABLED: '0',
-  SUPPORT_MAIL_INTAKE_ENABLED: '0',
   OPS_ALERTS_ENABLED: '0',
   // Shows the open shop (Buy, Pre-order, cart drawer) while the gate above stays shut.
   LOCAL_SHOP_PREVIEW: '1',
