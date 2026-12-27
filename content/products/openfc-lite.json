@@ -920,7 +920,7 @@
   "specsExtra": [
     [
       "Connectors",
-      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, GPS 4-pin"
+      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, GPS 4-pin (6-pin on rev3.3)"
     ],
     [
       "Weight",
