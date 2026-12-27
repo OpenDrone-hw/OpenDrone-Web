@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Dated snapshot of the issues labelled next-revision, the fallback /changes
+ * Dated snapshot of the issues with a milestone, the fallback /changes
  * shows, with its date, when it has no live list (app/lib/changes-data.ts).
  *
  *   GITHUB_TOKEN=... node --experimental-strip-types scripts/sync-changes.mjs

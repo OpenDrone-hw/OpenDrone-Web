@@ -115,7 +115,7 @@ function MobileMenuAside({accountUrl}: {accountUrl: string | null}) {
           rendered here at full tap size, first so it never scrolls out of
           the drawer. The same control as the header pill and the cart. */}
       <CountryPicker variant="field" className="ship-to mobile-menu-region" />
-      <HeaderMenu viewport="mobile" accountUrl={accountUrl} />
+      <HeaderMenu accountUrl={accountUrl} />
       {/* Language switch lives in the drawer on phones - it's hidden from the
           top bar there to keep the header row inside a 320px viewport.
           LangToggle self-hides on non-legal routes. */}

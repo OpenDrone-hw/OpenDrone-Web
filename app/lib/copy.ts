@@ -65,8 +65,8 @@ export function copy(id: string): CopyValue | undefined {
 
 /**
  * A copy value with its sales facts filled in: `{{stock_from}}`,
- * `{{preorder_month}}` and the other tokens of `sales-model.ts` come from
- * `content/preorders.json`, so no copy file types a date, a place or a
+ * `{{preorder_batch}}` and the other tokens of `sales-model.ts` come from
+ * `content/preorders.json`, so no copy file types a batch, a place or a
  * product line that changes over time. Nested lists (legal tables) too.
  */
 function filled<T>(value: T): T {

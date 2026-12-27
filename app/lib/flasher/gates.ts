@@ -8,7 +8,7 @@
  * bench switch (staging.ts, build-time env + host check): `flag || stagingBenchEnabled()`.
  * It never replaces a target, MCU, name, chip-package, size or hash check.
  * When a direct write is blocked, the fallback is always the verified file:
- * UF2 copy for the FC, esc-configurator.com for the ESC.
+ * UF2 copy for the FC, am32.ca for the ESC.
  */
 
 import {AM32_GATES, type Am32Gates} from './am32-layout.ts';
@@ -239,7 +239,7 @@ export type EscDirectWriteInput = {
  * The ESC direct-write gate. Allowed only if every AM32_*_VERIFIED flag is
  * true, the release is published, the verified image is for the chosen ESC,
  * and BOTH the MCU (bootloader signature) and the name slot (flash 0x08007BE0) were
- * read and match the pinned target. Otherwise: esc-configurator fallback.
+ * read and match the pinned target. Otherwise: am32.ca fallback.
  */
 export function escDirectWriteGate(i: EscDirectWriteInput): GateResult {
   const gates = i.gates ?? AM32_GATES;

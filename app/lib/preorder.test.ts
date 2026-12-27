@@ -13,18 +13,18 @@ import {PRODUCT_CONTENT} from './product-content.ts';
 
 describe('preorderNote', () => {
   it("is the product's own statusNote when the content file carries one", () => {
-    assert.equal(preorderNote('openesc'), 'in stock in Belgium, ships to EU addresses within a week');
+    assert.equal(preorderNote('openesc'), 'in stock in Belgium, ships to EU addresses');
   });
 
-  it('falls back to the campaign promise, written from shipsBy, for a product without a note', () => {
-    assert.equal(preorderNote('openrx'), 'ships by 31 March 2027');
+  it('names the batch, no date, for a product without a note', () => {
+    assert.equal(preorderNote('openrx'), 'ships with batch 2');
     PRODUCT_CONTENT['__test-nonote'] = {
       ...PRODUCT_CONTENT.openesc,
       statusNote: undefined,
     };
     try {
-      assert.equal(preorderNote('__test-nonote'), 'ships by 31 March 2027');
-      assert.equal(preorderNote('no-such-product'), 'ships by 31 March 2027');
+      assert.equal(preorderNote('__test-nonote'), 'ships with batch 2');
+      assert.equal(preorderNote('no-such-product'), 'ships with batch 2');
     } finally {
       delete PRODUCT_CONTENT['__test-nonote'];
     }
@@ -32,16 +32,14 @@ describe('preorderNote', () => {
 });
 
 describe("the catalog ship promise", () => {
-  it("wins over the content file's note", () => {
-    assert.equal(
-      preorderNote('openesc', 'ships from mid-October 2026'),
-      'ships from mid-October 2026',
-    );
+  it("wins over the content file's note, and names the batch in place of its date", () => {
+    assert.equal(preorderNote('openesc', 'ships by 31 March 2027'), 'ships with batch 2');
+    assert.equal(preorderNote('openrx', 'in stock in Belgium, ships to EU addresses'), 'in stock in Belgium, ships to EU addresses');
   });
 
   it('falls through when the catalog carries none', () => {
-    assert.equal(preorderNote('openesc', null), 'in stock in Belgium, ships to EU addresses within a week');
-    assert.equal(preorderNote('openesc', ''), 'in stock in Belgium, ships to EU addresses within a week');
+    assert.equal(preorderNote('openesc', null), 'in stock in Belgium, ships to EU addresses');
+    assert.equal(preorderNote('openesc', ''), 'in stock in Belgium, ships to EU addresses');
   });
 });
 
@@ -78,14 +76,14 @@ describe('shipPromiseFor', () => {
 });
 
 describe('per-variant pre-order note', () => {
-  const batch1 = {shipPromise: 'ships early November 2026'};
+  const batch1 = {shipPromise: 'in stock in Belgium, ships to EU addresses'};
   const march = {
     shipPromise: 'ships by 31 March 2027',
   };
 
   it('uses each variant own promise, not the first variant', () => {
     assert.equal(variantPreorderNote('openfc-lite', batch1), batch1.shipPromise);
-    assert.equal(variantPreorderNote('openfc-lite', march), march.shipPromise);
+    assert.equal(variantPreorderNote('openfc-lite', march), 'ships with batch 2');
   });
 
   it('has no shared note when variants sit on different batches', () => {
@@ -95,7 +93,7 @@ describe('per-variant pre-order note', () => {
   it('has a shared note when every variant agrees', () => {
     assert.equal(
       sharedPreorderNote('openfc-lite', [march, {...march}]),
-      march.shipPromise,
+      'ships with batch 2',
     );
   });
 });

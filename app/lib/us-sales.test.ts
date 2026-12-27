@@ -134,7 +134,7 @@ describe('batch regions', () => {
       const batches = REAL.skus[sku].batches;
       assert.deepEqual(batches[0].regions, ['EU'], `${sku} batch 1 serves the EU only, not NEAR, INT or the US`);
       assert.equal(batches[0].paid, true);
-      assert.equal(batches[0].ships, 'in stock in Belgium, ships to EU addresses within a week');
+      assert.equal(batches[0].ships, 'in stock in Belgium, ships to EU addresses');
       for (const ordered of [0, 1, 249, 250, 400]) {
         const us = campaignState(batches, [{region: 'US', units: ordered}], REAL.pendingShips, [], null, 'US');
         assert.notEqual(us.batch, 1, `${sku}: a US unit never lands in batch 1 (${ordered} US units ordered)`);

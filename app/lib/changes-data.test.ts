@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
+import {readdirSync} from 'node:fs';
 import {afterEach, beforeEach, test} from 'node:test';
-import {CHANGE_REPOS, fetchChanges, resetChangesMemo, toProductChanges, type RawIssue} from './changes-data.ts';
+import {CHANGE_REPOS, fetchChanges, resetChangesMemo, toChanges, type RawIssue} from './changes-data.ts';
 
-const R = CHANGE_REPOS[0];
-const issue = (number: number, over: Partial<RawIssue> = {}): RawIssue => ({
+const REPO = CHANGE_REPOS[0].repo;
+const rev = (state: string) => ({title: 'rev3.4', state});
+const issue = (number: number, over: Partial<RawIssue> = {}, repo: string = REPO): RawIssue => ({
   number,
   title: `t${number}`,
-  html_url: `https://github.com/OpenDrone-hw/${R.repo}/issues/${number}`,
+  html_url: `https://github.com/OpenDrone-hw/${repo}/issues/${number}`,
   state: 'open',
-  labels: [{name: 'next-revision'}],
+  milestone: rev('open'),
   ...over,
 });
-const rev = (state: string) => ({title: 'rev3.4', state});
 const answer = (items: RawIssue[], over = {}) => Response.json({total_count: items.length, incomplete_results: false, items, ...over});
 
 const real = globalThis.fetch;
@@ -20,34 +21,49 @@ afterEach(() => {
   globalThis.fetch = real;
 });
 
-test('keeps next-revision issues of the repo, drops pull requests', () => {
-  const p = toProductChanges(R, [
+test('one entry per issue with a revision milestone, with the title of the issue', () => {
+  const list = toChanges([
     issue(3),
     issue(1),
-    issue(4, {labels: [{name: 'question'}]}),
+    issue(4, {milestone: null}),
+    issue(6, {milestone: {title: 'later', state: 'open'}}),
     issue(2, {pull_request: {}}),
-    issue(5, {html_url: 'https://github.com/OpenDrone-hw/Other/issues/5'}),
+    issue(5, {}, 'Other'),
   ]);
-  assert.deepEqual(p.planned.map((i) => i.number), [1, 3]);
+  assert.deepEqual(list.map((c) => [c.id, c.title, c.name]), [
+    [`${REPO}-1`, 't1', CHANGE_REPOS[0].name],
+    [`${REPO}-3`, 't3', CHANGE_REPOS[0].name],
+  ]);
 });
 
-test('an open issue names its revision, unless that revision is already on sale', () => {
-  const p = toProductChanges(R, [issue(1, {milestone: rev('open')}), issue(2, {milestone: rev('closed')}), issue(3), issue(4, {milestone: {title: 'later', state: 'open'}})]);
-  assert.deepEqual(p.planned.map((i) => i.revision), ['rev3.4', null, null, null]);
-});
-
-test('closed: on sale only when the milestone is closed, declined ones are not listed', () => {
+test('the state is what GitHub says: open, closed, or closed on a revision that is on sale', () => {
   const closed = {state: 'closed', state_reason: 'completed'};
-  const p = toProductChanges(R, [
-    issue(1, {...closed, milestone: rev('open')}),
-    issue(2, {...closed, milestone: rev('closed')}),
-    issue(3, closed),
-    issue(4, {state: 'closed', state_reason: 'not_planned', milestone: rev('closed')}),
-    issue(5, {state: 'closed', state_reason: 'duplicate'}),
+  const list = toChanges([
+    issue(1),
+    issue(2, {milestone: rev('closed')}),
+    issue(3, {...closed, milestone: rev('closed')}),
+    issue(4, closed),
+    issue(5, {state: 'closed', state_reason: 'not_planned'}),
+    issue(6, {state: 'closed', state_reason: 'duplicate'}),
   ]);
-  assert.deepEqual(p.planned, []);
-  assert.deepEqual(p.fixed.map((i) => [i.number, i.revision]), [[1, 'rev3.4'], [3, null]]);
-  assert.deepEqual(p.released.map((i) => [i.number, i.revision]), [[2, 'rev3.4']]);
+  assert.deepEqual(list.map((c) => [c.number, c.state]), [
+    [4, 'fixed'],
+    [1, 'planned'],
+    [2, 'planned'],
+    [3, 'released'],
+  ]);
+});
+
+test('an entry has a picture when a file carries the name of its issue', () => {
+  const list = toChanges([issue(1), issue(2)], {[`${REPO}-2`]: '/assets/x.webp'});
+  assert.deepEqual(list.map((c) => c.image), [null, '/assets/x.webp']);
+});
+
+test('every picture is named <repo>-<issue number> of a repo on the page', () => {
+  for (const file of readdirSync(new URL('../assets/changes/', import.meta.url))) {
+    const [, repo] = /^(.+)-\d+\.webp$/.exec(file) ?? [];
+    assert.ok(CHANGE_REPOS.some((r) => r.repo === repo), file);
+  }
 });
 
 test('OpenFC-Core is never listed', () => {
@@ -64,7 +80,7 @@ test('a live read has no date and is one request for every repo', async () => {
   assert.equal(calls, 1);
   assert.equal(a.asOf, null);
   assert.deepEqual(a, b);
-  assert.equal(a.products?.length, CHANGE_REPOS.length);
+  assert.deepEqual(a.changes?.map((c) => c.number), [1]);
 });
 
 test('GitHub down: every request shows the snapshot with its date', async () => {
@@ -74,7 +90,7 @@ test('GitHub down: every request shows the snapshot with its date', async () => 
   for (let i = 0; i < 3; i++) {
     const r = await fetchChanges();
     assert.match(r.asOf ?? '', /^\d+ \w+ 20\d\d$/);
-    assert.ok(r.products?.some((p) => p.planned.length));
+    assert.ok(r.changes?.length);
   }
 });
 
@@ -91,5 +107,5 @@ test('a later failure keeps the last good list and dates it', async (t) => {
   globalThis.fetch = async () => new Response('', {status: 403});
   const r = await fetchChanges();
   assert.equal(r.asOf, '2 January 2030');
-  assert.deepEqual(r.products?.[0].planned.map((i) => i.number), [99]);
+  assert.deepEqual(r.changes?.map((c) => c.number), [99]);
 });

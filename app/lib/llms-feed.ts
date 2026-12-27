@@ -11,30 +11,22 @@ import {
 } from '~/lib/coming-soon';
 import {fetchStatusFlagsFast} from '~/lib/roadmap-data';
 import {toCards} from '~/lib/catalog';
-import {CAMPAIGN} from '~/lib/catalog-client';
-import {servesRegion} from '~/lib/preorder-campaign';
-import {GUIDE_FAMILIES, guidePath} from '~/lib/guides';
+import {stockPromise} from '~/lib/preorder-campaign';
+import {salesBatch, stockShipsTo} from '~/lib/sales-model';
+import {GUIDES} from '~/lib/guides';
 import {buildMetaDescription} from '~/lib/seo';
 import {pageDescription} from '~/lib/product-summary';
 import {usSalesRate} from '~/lib/us-sales';
-import {RETURNS_LINE, productFactsMarkdown, shippingLines, sourceLines} from '~/lib/agent-facts';
+import {productFactsMarkdown, shippingLines, sourceLines} from '~/lib/agent-facts';
 
 /**
- * The availability words of a pre-order variant. A promise of paid stock
- * that serves EU addresses only (Belgian stock) holds for EU orders alone:
- * it reads as stock in the EU and as a pre-order, with the promise of the
- * SKU's next batch that ships outside the EU, elsewhere
- * (content/preorders.json). An accessory follows the SKU it ships with.
+ * The availability words of a pre-order variant, from its note
+ * (`preorderNote`): "pre-order, ships with batch 2". Belgian stock holds for
+ * EU orders alone, so it reads as stock there and as a pre-order elsewhere.
  */
-function preorderWords(sku: string | null | undefined, promise: string): string {
-  const lead = sku && (CAMPAIGN.skus[sku] ? sku : CAMPAIGN.shipsWith?.[sku]?.sku);
-  const batches = lead ? CAMPAIGN.skus[lead]?.batches ?? [] : [];
-  const i = batches.findIndex(
-    (b) => b.ships && promise.startsWith(b.ships) && !servesRegion(b, 'INT'),
-  );
-  if (i < 0) return `pre-order, ${promise}`;
-  const next = batches.slice(i + 1).find((b) => servesRegion(b, 'INT'));
-  return `${promise}; outside the EU, pre-order, ${next?.ships ?? CAMPAIGN.pendingShips}`;
+function preorderWords(note: string): string {
+  if (!stockPromise(note)) return `pre-order, ${note}`;
+  return stockShipsTo('INT') ? note : `${note}; outside the EU, pre-order, ships with ${salesBatch()}`;
 }
 
 /**
@@ -75,8 +67,8 @@ export async function agentFeed(
       );
       const desc = summary ? buildMetaDescription(summary) : '';
       // Locked products show "coming soon" instead of price + stock - this
-      // feed must not leak what the PDP hides. Pre-order products show the
-      // same ship promise the PDP, the cart line and the order carry.
+      // feed must not leak what the PDP hides. Pre-order products name the
+      // batch they ship with, as the product page does.
       const status = resolveStatus(
         p.handle,
         globalSoon,
@@ -91,7 +83,7 @@ export async function agentFeed(
         !v.availableForSale
           ? 'out of stock'
           : resolveStatus(p.handle, globalSoon, statusFlags, v.availability) === 'preorder'
-            ? preorderWords(v.sku, variantPreorderNote(p.handle, v))
+            ? preorderWords(variantPreorderNote(p.handle, v))
             : 'in stock';
       const lines = p.variants.nodes
         .map((v) => {
@@ -128,12 +120,7 @@ export async function agentFeed(
     })
     .join(full ? '\n\n' : '\n');
 
-  const guides = GUIDE_FAMILIES.map((f) =>
-    [
-      `- ${f.board} (${f.firmware}): ${f.blurb}`,
-      ...f.pages.map((p) => `  - [${p.title}](${origin}${guidePath(f.id, p.slug)})`),
-    ].join('\n'),
-  ).join('\n');
+  const guides = GUIDES.map((g) => `- [${g.title}](${origin}${g.path}): ${g.description}`).join('\n');
 
   const body = `# OpenDrone
 
@@ -153,7 +140,7 @@ subject to change; re-check the product page (its JSON-LD is authoritative)
 before quoting a price to a user.`
     : `Treat all prices as subject to change; re-check the product page (its
 JSON-LD is authoritative) before quoting a price to a user. Lines marked
-"pre-order" are charged in full at order and ship on the stated promise; an
+"pre-order" are charged in full at order and ship with the stated batch; an
 order mixing in-stock and pre-order lines ships as one parcel once every line
 is on hand. Details: ${origin}/en/shipping`
 }
@@ -193,7 +180,7 @@ at checkout: the charge is calculated at checkout.
 
 ${shippingLines(usRate).map((l) => `- ${l}`).join('\n')}
 
-${RETURNS_LINE} Details: ${origin}/en/shipping and ${origin}/en/herroepingsrecht
+Details: ${origin}/en/shipping and ${origin}/en/herroepingsrecht
 
 ## Design sources
 
@@ -227,8 +214,8 @@ its catalog line above.
 
 ## Firmware guides
 
-Beginner step-by-step guides for updating board firmware; the checked
-firmware files themselves are on ${origin}/guides/flash. Index: ${origin}/guides
+One page per job, for beginners; the checked firmware files are on
+${origin}/guides/flash. Index: ${origin}/guides
 
 ${guides}
 

@@ -15,15 +15,17 @@ test('the availability bar skips tools, guides and its own destination pages', (
 });
 
 test('bar text: one availability line for the visitor, no market label or tax sentence, a shorter phone line', () => {
-  assert.equal(geoBarText('eu', 'en', false, 'stock'), 'Orders from stock ship in days');
-  assert.equal(geoBarText('eu', 'en', true, 'stock'), 'In-stock orders ship in days');
-  assert.equal(geoBarText('eu', 'en', false, 'mixed'), 'In-stock orders ship in days · Pre-orders ship by 31 March 2027');
+  assert.equal(geoBarText('eu', 'en', false, 'stock'), 'In stock in Belgium');
+  assert.equal(geoBarText('eu', 'en', true, 'stock'), 'In stock in Belgium');
+  assert.equal(geoBarText('eu', 'en', false, 'mixed'), 'Boards in stock · Batch 2 open for pre-order');
+  assert.equal(geoBarText('eu', 'en', true, 'mixed'), 'Boards in stock · Pre-order batch 2');
+  assert.equal(geoBarText('eu', 'nl', false, 'mixed'), 'Boards op voorraad · Batch 2 open voor pre-order');
+  assert.equal(geoBarText('eu', 'fr', false, 'mixed'), 'Cartes en stock · Lot 2 ouvert en précommande');
   const banner = read('../components/AvailabilityBanner.tsx');
   assert.match(banner, /<Link [^>]*to=\{shipping\}/);
   assert.match(banner, /MARKETS_PATH .*\{geo.locale\}\/shipping/);
   for (const region of ['eu', 'import', 'intl'] as const) {
-    assert.equal(geoBarText(region, 'en', false, 'preorder'), 'Pre-orders ship by 31 March 2027', region);
-    assert.equal(geoBarText(region, 'en', true, 'preorder'), 'Pre-orders ship by 31 Mar 2027', region);
+    for (const short of [false, true]) assert.equal(geoBarText(region, 'en', short, 'preorder'), 'Batch 2 is open for pre-order', region);
     assert.equal(geoBarText(region, 'en', false, null), 'Shipping by destination', region);
   }
   for (const region of ['import', 'intl', 'fallback'] as const) {
@@ -31,8 +33,11 @@ test('bar text: one availability line for the visitor, no market label or tax se
     assert.doesNotMatch(geoBarText(region, 'en', false, 'mixed'), /stock|duties|VAT|UK, CH, NO|:/i);
   }
   // Outside a campaign (ordinary shop) stock ships to every served destination.
-  for (const region of ['import', 'intl'] as const) assert.equal(geoBarText(region, 'en', false, 'stock', undefined, true), 'Orders from stock ship in days', region);
+  for (const region of ['import', 'intl'] as const) assert.equal(geoBarText(region, 'en', false, 'stock', undefined, true), 'In stock in Belgium', region);
   assert.equal(geoBarText('fallback', 'en', false, 'stock', undefined, true), 'Shipping by destination');
+  for (const region of ['eu', 'import', 'intl', 'us', 'fallback'] as const) for (const locale of ['en', 'nl', 'fr'] as const) for (const short of [false, true]) for (const offers of ['stock', 'mixed', 'preorder', null] as const) {
+    assert.doesNotMatch(geoBarText(region, locale, short, offers), /20\d\d|days|dagen|jours|week|semaine/i, `no date or time: ${region} ${locale} ${offers}`);
+  }
   assert.match(banner, /to=\{shipping\} onClick=\{close\}/, 'the link closes the mobile menu');
   const css = read('../styles/site-ui.css');
   assert.match(css, /\.avail-bar \.avail-bar-text \{\s+color: inherit;/, 'Keep dark text over gold on hover');

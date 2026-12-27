@@ -3,9 +3,6 @@
 /* /markets ("Where we ship"): one table, phone first. On a phone each market
    is a block of label / value pairs (the column heading from data-label);
    from 900 px it is a plain table. One type scale: --fs-sm body, --fs-xs labels. */
-.markets-inner {
-  max-width: 64rem
-}
 .markets-header {
   margin-bottom: var(--sp-6, 1.5rem)
 }

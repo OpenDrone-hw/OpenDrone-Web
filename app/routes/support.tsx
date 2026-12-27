@@ -67,6 +67,10 @@ export async function loader({request, context}: Route.LoaderArgs) {
   const company = getCompanyIdentity(env as unknown as Record<string, string | undefined>);
   const ready = supportReady(env);
   const topic = new URL(request.url).searchParams.get('topic');
+  // A product a link named (a part picked on /changes, "still need help?" from
+  // a product page): filled in on the form.
+  const productParam = new URL(request.url).searchParams.get('product');
+  const initialProduct = productParam && /^[\w .'-]{1,80}$/.test(productParam) ? productParam : null;
 
   let products: string[] = [];
   try {
@@ -100,6 +104,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
       products,
       yours,
       initialTopic: TOPICS.includes(topic as TicketTopic) ? (topic as TicketTopic) : null,
+      initialProduct,
       salesEmail: company.email,
       discordInvite: env.DISCORD_SUPPORT_INVITE ?? env.PUBLIC_DISCORD_INVITE ?? DISCORD_INVITE_URL,
     },
@@ -127,7 +132,7 @@ function FieldError({error, field}: {error?: FieldError; field: string}) {
 }
 
 function TicketForm() {
-  const {products, notify, initialTopic, communityLabel} = useLoaderData<typeof loader>();
+  const {products, notify, initialTopic, initialProduct, communityLabel} = useLoaderData<typeof loader>();
   const root = useRouteLoaderData('root') as {turnstileSiteKey?: string | null} | undefined;
   // Without JavaScript the page's action answers; with it, the fetch below.
   const actionResult = useActionData<ActionResult>();
@@ -143,7 +148,8 @@ function TicketForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const detailsRef = useRef<HTMLDivElement>(null);
   const bannerRef = useRef<HTMLParagraphElement>(null);
-  useDraft(formRef, 'new', initialTopic ? ['topic'] : []);
+  const pickedProduct = initialProduct && products.includes(initialProduct) ? initialProduct : '';
+  useDraft(formRef, 'new', [...(initialTopic ? ['topic'] : []), ...(pickedProduct ? ['product'] : [])]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     const problem = guardSubmit(event);
@@ -318,7 +324,7 @@ function TicketForm() {
                 <label className="sp-field">
                   <span className="sp-label">{t('field_product')}</span>
                   {products.length ? (
-                    <select name="product" defaultValue="" required className="sp-input" {...invalid('product')}>
+                    <select name="product" defaultValue={pickedProduct} required className="sp-input" {...invalid('product')}>
                       <option value="" disabled>
                         {t('product_choose')}
                       </option>

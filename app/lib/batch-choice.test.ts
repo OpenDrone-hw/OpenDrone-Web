@@ -5,6 +5,7 @@ import {bySku, catalogHasPreorders, offerSaving, preorderView, variantByMerchand
 import {boardExpressLines, buildAddonTotal, buildAddonUrl, buildForPart, buildModes, expressLinesField, fullBuildHref, partnerBoard, heroBuildSelection, modeAddUrl, resolveHeroBuilds, stackOffer} from './hero-build.ts';
 import {parseBuilds} from './build-recommendations.ts';
 import {applyCampaign, parseCampaignConfig, preorderChoiceLine, shipsOnlyWithPaid, type CampaignConfig} from './preorder-campaign.ts';
+import {batchOnePromises, geoInStock} from './geo-availability.ts';
 import {assignBatches, batchPromiseMismatch, batchTag, type PreorderOrder} from './preorder-fulfilment.ts';
 import {
   CART_CHECK,
@@ -19,6 +20,7 @@ import {
   expressLines,
   handleShopifyCartAction as actualCartAction,
   lineAttributes,
+  rederiveLines,
   WHOLESALE_EXPORT_SHIPPING,
   splitPlan,
   type ShopifyCartDependencies,
@@ -249,13 +251,27 @@ describe('paid units: each variant counts as what it sold', () => {
   });
 
   it('flags a Buy now board that ended up in a March order', () => {
-    const stock = [{key: 'Shipping', value: 'In stock in Belgium, ships within a week.'}, {key: '_ship_promise', value: 'in stock in Belgium, ships to EU addresses within a week'}, {key: '_batch', value: `${FC}:1`}];
+    const stock = [{key: 'Shipping', value: 'In stock in Belgium.'}, {key: '_ship_promise', value: 'in stock in Belgium, ships to EU addresses'}, {key: '_batch', value: `${FC}:1`}];
     const raw = order(4, '2026-11-21T11:00:00Z', [[FC, '20×20 / Buy now', 1], ['OPENMOTOR-1604', '', 4]], stock);
     const batches = assignBatches([raw], CONFIG).get(raw.id)!;
     assert.deepEqual(batches.filter((b) => b.sku === FC).map((b) => b.batch), [2]);
     assert.equal(batchPromiseMismatch(raw, batches, CONFIG), true);
     const clean = order(5, '2026-11-21T12:00:00Z', [[FC, '20×20 / Buy now', 1]], stock);
     assert.equal(batchPromiseMismatch(clean, assignBatches([clean], CONFIG).get(clean.id)!, CONFIG), false);
+  });
+
+  it('a stock line saved with "within a week" is the same batch 1 stock, with and without its batch attribute', () => {
+    const batchOne = batchOnePromises(CONFIG);
+    for (const promise of ['in stock in Belgium, ships to EU addresses', 'in stock in Belgium, ships to EU addresses within a week']) {
+      assert.equal(geoInStock('eu', {paidStock: true, shipPromise: promise}, batchOne), true);
+      const saved = [{key: 'Shipping', value: 'In stock in Belgium, ships within a week.'}, {key: '_ship_promise', value: promise}, {key: '_batch', value: `${FC}:1`}];
+      for (const attributes of [saved, saved.slice(0, 2)]) {
+        const paid = order(8, '2026-11-21T12:00:00Z', [[FC, '20×20 / Buy now', 1]], attributes);
+        const batches = assignBatches([paid], CONFIG).get(paid.id)!;
+        assert.deepEqual(batches.map((b) => [b.sku, b.batch]), [[FC, 1]]);
+        assert.equal(batchPromiseMismatch(paid, batches, CONFIG), false);
+      }
+    }
   });
 });
 
@@ -266,7 +282,7 @@ const handleShopifyCartAction: typeof actualCartAction = (request, env, deps) =>
   actualCartAction(request, env, {registrations: APPROVED, ...deps});
 const ENV = {SHOPIFY_CHECKOUT_WRITE_ENABLED: '1', PUBLIC_COMING_SOON: '0', BATCH_CHOICE: '1'} as const;
 const CHECKOUT = 'https://checkout.opendrone.be/checkouts/cn/ok';
-const STOCK_PROMISE = 'in stock in Belgium, ships to EU addresses within a week';
+const STOCK_PROMISE = 'in stock in Belgium, ships to EU addresses';
 const MARCH = 'ships by 31 March 2027';
 
 function request(values: Record<string, string | string[]>): Request {
@@ -939,5 +955,17 @@ describe('decisions 2026-11-11: where stock ships, and who buys it outside the E
   it('decision 3: the footer drops "Early bird role on Discord" in the ordinary shop (source guard)', () => {
     const footer = fs.readFileSync(new URL('../components/Footer.tsx', import.meta.url), 'utf8');
     assert.match(footer, /const shopLinks = batchChoice && !root\?\.ordinaryShop \? \[\.\.\.baseLinks, \{to: '\/early-bird'/);
+  });
+});
+
+describe('cart: a stock line from before, saved with "within a week"', () => {
+  it('gets the words of today, and a line that has them stays as it is', () => {
+    const refresh = (shipPromise: string) => rederiveLines(cart([{...buyNowLine(), shipPromise}]), live(), 'EU', false).refresh;
+    assert.deepEqual(refresh(`${STOCK_PROMISE} within a week`), [{
+      id: buyNowLine().id,
+      quantity: 1,
+      attributes: [{key: 'Shipping', value: 'In stock in Belgium.'}, {key: '_ship_promise', value: STOCK_PROMISE}, {key: '_batch', value: `${FC}:1`}],
+    }]);
+    assert.deepEqual(refresh(STOCK_PROMISE), []);
   });
 });

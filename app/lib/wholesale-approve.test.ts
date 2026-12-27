@@ -367,7 +367,8 @@ describe('welcome mail', () => {
     assert.match(text, /75% of net retail, the retail price without the 19% VAT of Germany/);
     assert.match(text, /invoice in your company's name follows every order by email/);
     assert.match(text, /Fill in your company name \(Example Shop\) at checkout/);
-    assert.match(text, /batch dates are on each product page/);
+    assert.match(text, /Prices and batches are on each product page/);
+    assert.doesNotMatch(text, /within a week|in days|20[23]\d/i, 'the mail points to the product pages');
   });
 
   it('HU without a valid number pays Hungarian VAT until it sends one', () => {
@@ -377,18 +378,20 @@ describe('welcome mail', () => {
     assert.match(mail('eu-vat', 'HU').text, /You did not give a VAT number, so you pay the VAT of Hungary \(27%\)/);
   });
 
-  it('says what ships when: in-stock boards in days (by courier outside the EU), one parcel per order, EORI for the UK', () => {
+  it('says what ships when: in-stock boards from stock (by courier outside the EU), one parcel per order, EORI for the UK', () => {
     const be = mail('be', 'BE').text;
-    assert.match(be, /in stock in Belgium ship within a week\. /);
+    assert.match(be, /are in stock in Belgium\. Everything else ships with the batch/);
     assert.match(be, /One order ships as one parcel/);
     const gb = mail('non-eu', 'GB').text;
-    assert.match(gb, /ship within a week, by courier\./);
+    assert.match(gb, /are in stock in Belgium and ship by courier\./);
     assert.match(gb, /One order ships as one parcel/);
     assert.match(gb, /VAT and EORI number/);
     assert.doesNotMatch(mail('non-eu', 'PH').text, /EORI/);
     const us = mail('us', 'US').text;
     assert.match(us, /Everything ships with the batch shown on its product page/);
-    assert.doesNotMatch(us, /within a week/);
+    assert.doesNotMatch(us, /on their own to get them first/, 'stock is not for the US');
+    assert.match(be, /on their own to get them first/);
+    assert.doesNotMatch(us, /in stock/);
   });
 
   it('outside the EU: no EU VAT, duties are the buyer\'s; the US price includes duties', () => {

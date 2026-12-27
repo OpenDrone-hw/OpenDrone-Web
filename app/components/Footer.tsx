@@ -59,6 +59,7 @@ const HELP_LINKS: Array<{to: string; copy: string}> = [
   {to: '/support/find', copy: 'nav_find_ticket'},
   {to: '/guides/flash', copy: 'nav_flash'},
   {to: '/guides', copy: 'nav_guides'},
+  {to: '/changes', copy: 'nav_feedback'},
 ];
 
 const COMPANY_LINKS: Array<{to: string; copy: string}> = [

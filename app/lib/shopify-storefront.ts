@@ -164,8 +164,8 @@ export const DUTIES_VALUE = 'Paid by you on delivery, unless collected at checko
 export const DELIVERY_BY_OWN_ATTRIBUTE = '_delivery_by_own';
 
 /** The visible line attribute naming the batch and where it ships, in the
- *  words of the product page and the cart: "Batch 1, EU only", "March 2027
- *  batch, EU and US". */
+ *  words of the product page and the cart: "From Belgium, EU addresses only",
+ *  "Batch 2, Worldwide". */
 export const AVAILABILITY_ATTRIBUTE = 'Availability';
 
 /** The hidden line attribute (a leading underscore hides it at checkout)
@@ -185,7 +185,7 @@ export const BATCH_ATTRIBUTE = '_batch';
 export const PREORDER_OWN_ATTRIBUTE = '_preorder_own';
 
 /** The visible line attribute of an EU line sold from batch 1 stock in
- *  Belgium: "In stock in Belgium, ships within a week." in place of the
+ *  Belgium: "In stock in Belgium." in place of the
  *  `Preorder` promise and its `Delivery by` date. */
 export const SHIPPING_ATTRIBUTE = 'Shipping';
 

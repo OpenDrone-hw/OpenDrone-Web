@@ -78,7 +78,7 @@
   }
 }
 .testing-main {
-  width: min(100% - 32px, 1000px);
+  width: var(--rail-width);
   margin: 0 auto;
   padding-bottom: 48px;
   overflow-wrap: anywhere;

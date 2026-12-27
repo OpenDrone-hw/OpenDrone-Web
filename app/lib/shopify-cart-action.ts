@@ -175,18 +175,6 @@ async function withShippingFrom(
   return from ? {...summary, shippingFrom: {country: destination.country, ...from}} : summary;
 }
 
-/** The latest of the recorded English calendar deadlines, parsed in UTC. */
-export function latestDeliveryBy(lines: readonly {deliveryBy?: string | null}[]): string | null {
-  let latest: {date: string; time: number} | null = null;
-  for (const line of lines) {
-    const date = line.deliveryBy;
-    if (!date || !/^\d{1,2} [A-Za-z]+ \d{4}$/.test(date)) continue;
-    const time = Date.parse(`${date} 00:00:00 GMT`);
-    if (Number.isFinite(time) && (!latest || time > latest.time)) latest = {date,time};
-  }
-  return latest?.date ?? null;
-}
-
 /** What a buyer reads when an add would take one item past 50 units. */
 export function lineLimitMessage(inCart: number): string {
   const room = Math.max(0, MAX_QUANTITY - inCart);
@@ -749,7 +737,7 @@ function waitsForBatch(line: Pick<ShopifyCartLine, 'sku' | 'merchandiseId'>, cat
  * Which offer each in-stock board in the cart takes, so the cart always
  * reads the way a buyer expects (founder 2026-11-23):
  * - only stock in the cart: the boards are Buy now and the order ships from
- *   stock within a week;
+ *   stock;
  * - anything in the cart waits for the March batch: the whole order ships
  *   together then, so the boards take their pre-order (early bird) offer.
  * A board stays a pre-order when the stock left cannot cover its quantity.
@@ -946,7 +934,7 @@ export function hasMixedShipDates(cart: ShopifyCart, info: Record<string, CartLi
  * - `checkout`: re-check every line against the current catalog. A line
  *   over its paid batch, or a preorder line whose ship promise changed (the
  *   line is refreshed first), goes back to /cart with a notice so the buyer
- *   sees the date before paying; otherwise hand off to Shopify.
+ *   checks it before paying; otherwise hand off to Shopify.
  *
  * A variant sold from a paid batch (FC/ESC first run) can never be in the
  * cart in a larger quantity than the units left in that batch.
@@ -1534,14 +1522,14 @@ export type CartLineInfo = {
   shipLabel: string | null;
   /** The line ships to the EU only: it cannot go to a US destination. */
   euOnly: boolean;
-  /** `now`: the line ships from stock within a week. `preorder`: it
+  /** `now`: the line ships from stock. `preorder`: it
    *  ships with a batch still to be produced; `month` then names it ("March
    *  2027"). Null when the line's ship state is unknown. */
   ships: 'now' | 'preorder' | null;
   month: string | null;
   /** The line's price is under the board's retail price: an early bird price. */
   early: boolean;
-  /** An in-stock board: it ships in days on an order of stock items only. */
+  /** An in-stock board: it ships from stock on an order of stock items only. */
   stockBoard: boolean;
 };
 

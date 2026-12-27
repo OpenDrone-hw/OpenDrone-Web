@@ -8,7 +8,7 @@
     "OPENFC-LITE-3030"
   ],
   "status": "preorder",
-  "statusNote": "in stock in Belgium, ships to EU addresses within a week",
+  "statusNote": "in stock in Belgium, ships to EU addresses",
   "hero": {
     "line1": "",
     "line2Italic": "",
@@ -633,7 +633,7 @@
           "item": "Rubber mounts (soft-mount grommets), M2"
         },
         {
-          "qty": "8×",
+          "qty": "4×",
           "item": "Rubber O-rings, M2, 1 mm, 70 Shore A (Batch 2 boxes)"
         },
         {
@@ -834,8 +834,8 @@
           "item": "Rubber mounts (soft-mount grommets), M3"
         },
         {
-          "qty": "8×",
-          "item": "Rubber O-rings, M3, 1 mm, 70 Shore A (Batch 2 boxes)"
+          "qty": "4×",
+          "item": "Rubber O-rings, M3, 2 mm, 70 Shore A (Batch 2 boxes)"
         },
         {
           "qty": "4×",
@@ -920,7 +920,7 @@
   "specsExtra": [
     [
       "Connectors",
-      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, GPS 4-pin"
+      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, GPS 4-pin (6-pin on rev3.3)"
     ],
     [
       "Weight",

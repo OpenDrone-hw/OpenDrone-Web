@@ -72,7 +72,7 @@ describe('step bar words and reachable steps', () => {
     assert.equal(stepBarLabel(paid, 'batch 1'), '213 of 250 left in batch 1');
     const target = stepBarView(campaignState(FRAME, 37, PENDING, TIERS), ENDS);
     assert.equal(stepBarLabel(target), '37 / 250 target');
-    assert.equal(stepBarLabel(target, 'the March 2027 batch'), '37 / 250 target for the March 2027 batch');
+    assert.equal(stepBarLabel(target, 'batch 2'), '37 / 250 target for batch 2');
     assert.equal(stepBarLabel(paid, null, (key) => (key === 'meter_paid_left' ? '{left} left' : undefined)), '213 left');
   });
 
@@ -135,6 +135,6 @@ describe('cart line ship chip', () => {
     const chip = readFileSync(new URL('../components/ParcelChip.tsx', import.meta.url), 'utf8');
     assert.match(chip, /<ShipChip promise=\{parcel && promise \? parcel : promise\} className=\{className\} ifFunded \/>/);
     const copy = JSON.parse(readFileSync(new URL('../../content/copy/preorder.json', import.meta.url), 'utf8')) as Record<string, string>;
-    assert.equal(copy.ship_eta_if_funded, 'Ships by {date} if the target is reached');
+    assert.equal(copy.ship_eta_if_funded, 'Ships with {batch} if the target is reached');
   });
 });
