@@ -102,7 +102,7 @@ in `wrangler.toml`; `SUPPORT_COMMUNITY_ROUTE` is `"0"` in both.
 | Flag | On | Needs |
 |---|---|---|
 | `SUPPORT_CRM_API` | the staff API answers; a new ticket opens **no Discord staff thread and no staff-metadata post**; customer and staff attachments go to R2, Discord never gets a file | secret `SUPPORT_STAFF_API_TOKEN`; R2 bucket `SUPPORT_FILES` when attachments are used |
-| `SUPPORT_COMMUNITY_ROUTE` | a consenting customer's community-labelled question is posted, anonymised, to the public help forum | `SUPPORT_CRM_API`, `CHATFPV_DRAFTS_ENABLED`, `DISCORD_HELP_CHANNEL_ID` (forum channel, the bot can read and post), final consent wording |
+| `SUPPORT_COMMUNITY_ROUTE` | a consenting customer's community-labelled question is posted, anonymised, to the public help forum | `SUPPORT_CRM_API`, `DISCORD_HELP_CHANNEL_ID` (forum channel, the bot can read and post), final consent wording, and something that labels tickets: the label came from the retired assistant and nothing calls `routeTicket` now, so the flag alone posts nothing |
 
 Tickets opened before the flag keep their Discord thread: the thread is still read
 (customer and staff messages), a CRM reply is mirrored into it as text, files are not.
@@ -111,8 +111,8 @@ Tickets opened before the flag keep their Discord thread: the thread is still re
 flowchart TD
   C[Customer form] -->|ticket, optional community consent| W[Worker]
   W --> T{triage}
-  T -->|"hard rule: order, address, payment, warranty, refund, personal data, internal; or no consent; or ChatFPV label team"| TEAM[team route]
-  T -->|"consent + ChatFPV label community + no hard rule"| P[anonymised post, scrubbed, in public help forum]
+  T -->|"hard rule: order, address, payment, warranty, refund, personal data, internal; or no consent; or label team"| TEAM[team route]
+  T -->|"consent + label community + no hard rule"| P[anonymised post, scrubbed, in public help forum]
   P -->|member replies, scrubbed, every 5 min and on read| M[community messages on the ticket]
   M --> CP[customer ticket page and reply mail]
   M --> CRM
@@ -120,13 +120,12 @@ flowchart TD
   CRM -->|reply, a person clicks Send| CP
   CRM -->|take over| TEAM
   CRM -->|mark a community reply as the answer| M
-  W -->|AI draft stored in D1, never sent| CRM
+  W -->|stored AI drafts, never sent by themselves| CRM
 ```
 
-The hard rules (`app/lib/support/community.ts`) run before and beat the AI label.
+The hard rules (`app/lib/support/community.ts`) run before and beat the label.
 They are keyword and scrubber checks, deliberately broad: a false positive costs a
-team reply, a false negative publishes a customer's matter. ChatFPV's draft response
-may carry `route: "community" | "team"` (`chatfpv-contract.ts`); absent means team.
+team reply, a false negative publishes a customer's matter. No label means team.
 
 The consent checkbox and the post footer are placeholders marked `TODO-LEGAL` in
 `app/lib/support/community.ts` (not final text); the privacy notice must name the
@@ -161,7 +160,7 @@ blocks production deployment.
 |---|---|---|
 | `GET /status` | | `crm`, `communityRoute`, `files`, `drafts` booleans |
 | `GET /tickets` | `status` (comma list of open,waiting,answered,closed), `route` (team,community), `assignee` (login or `none`), `priority`, `topic`, `tag`, `q` (ref, subject, email, order, preview), `limit` (1-100, default 50), `before` (an `updatedAt`) | `tickets[]` (ticket object), `next` (cursor or null) |
-| `GET /tickets/:ref` | | `ticket`, `messages[]`, `notes[]`, `drafts[]` (pending AI drafts), `audit[]` (last 50). Reads the community post first |
+| `GET /tickets/:ref` | | `ticket`, `messages[]`, `notes[]`, `drafts[]` (stored AI drafts still pending), `audit[]` (last 50). Reads the community post first |
 | `GET /tickets/:ref/customer` | | `customer`: `match`, `orderMatched` (the ticket's order number matched this email; false means flag the email as not verified), `shopifyUrl`, `contact` (Shopify name, email, phone, default address), `orders[]` (name, createdAt, financial, fulfillment, `preorderBatches`, items, `total`, `shippingAddress`, `shippingPhone`, `trackingNumbers`; for a Shopify customer whose email equals the ticket's), `earlierTickets[]`. Unmasked: the app is behind Cloudflare Access and staff need it to fulfil. No card or bank data exists in it |
 | `POST /tickets/:ref/resend-confirmation` | | sends the "we received your ticket" mail again to the ticket's address (a person's click; audited); 502 `mail_not_sent` |
 | `GET /tickets/:ref/draft` | | `draft` (`draftId`, `body`, `text` = body plus the AI disclosure line, `citations`) or null |
@@ -185,77 +184,33 @@ size, href}]`; a `system` body is an event code (`closed_by_team`, `reopened_by_
 A staff reply keeps what staff write (emails, phone numbers, addresses); only card
 numbers and tokens are refused (`filtered`). It is stored for the ticket page, and mailed as the usual content-free "new reply"
 notice by the cron once `SUPPORT_EMAIL_NOTIFY_ENABLED` is `1`. The moderation gate is not
-applied: Send is the person's approval. An AI draft is only ever a draft: the reply that
-carries its `draftId` is reported to ChatFPV as approved (text unchanged) or replaced.
+applied: Send is the person's approval. An AI draft is only ever a draft ("Stored AI drafts" below).
 
 **Attachments.** R2 bucket `SUPPORT_FILES`, key `<ref>/<id>`, deleted with the ticket's
 24-month retention. `wrangler.production.toml` binds the bucket; `wrangler.toml` keeps the
 `[[r2_buckets]]` block commented out, so there a ticket or reply with files keeps the
 Discord thread path (files in the thread, `href: null` in the staff API).
 
-### ChatFPV (AI)
+### Stored AI drafts
 
-ChatFPV (`CHATFPV_URL`, repository OpenDrone-hw/chatfpv) answers FPV and
-OpenDrone questions with sources. Four switches in `[vars]`, each off
-unless `"1"`: `"1"` in `wrangler.toml` (staging); in
-`wrangler.production.toml` `CHATFPV_DRAFTS_ENABLED`, `CHATFPV_ASK_ENABLED`,
-`CHATFPV_WIDGET_ENABLED` and `HANDOFF_ENABLED` are all `"1"`. `CHATFPV_KEY` is a Worker secret read on the
-server only. Server calls go through the `CHATFPV` service binding to the
-`chatfpv` Worker: Cloudflare refuses a Worker's fetch to another workers.dev
-Worker on the same account (error 1042), so the public URL fails from here.
+Until December 2026 an AI assistant suggested answers for product and general
+tickets. It is retired: nothing asks for a new draft and no ticket text leaves
+the shop for one. The drafts it left stay in `support_ai_drafts` (migration
+`0004`; its columns `final_text` and `outcome_posted` are unused) and still wait
+for a person (`app/lib/support/ai-drafts.ts`):
 
-| Switch | Effect when `"1"` |
+| What happens | The pending draft |
 |---|---|
-| `CHATFPV_DRAFTS_ENABLED` | AI drafts in ticket threads (also needs `CHATFPV_KEY`) |
-| `CHATFPV_ASK_ENABLED` | "Ask ChatFPV (AI)" box above the `/support` form; `POST /api/support/ask` |
-| `CHATFPV_WIDGET_ENABLED` | "Ask ChatFPV (AI)" button on product pages and `/preorder`, opening `CHATFPV_URL/embed` in an iframe; the ChatFPV origin is added to the CSP `frame-src` |
-| `CHATFPV_SYNTHETIC` | `"1"` in `wrangler.toml` (previews) only: every server call to ChatFPV carries `X-ChatFPV-Synthetic: 1`, so preview traffic is stored as test traffic, not customer usage |
-| `HANDOFF_ENABLED` | A product page URL ending in `#cfh=<ticket>` (a ChatFPV product link) loses the fragment from the address bar and opens the widget with `CHATFPV_URL/embed?...#cfh=<ticket>`, where ChatFPV redeems the ticket and shows that conversation; needs `CHATFPV_WIDGET_ENABLED` |
+| Staff API reply with its `draftId`, text unchanged | approved |
+| Any other staff API reply, or a staff reply in the thread | replaced |
+| A holder of `SUPPORT_MOD_ROLE_ID` reacts with the approve emoji on its post in a ticket thread | sent with its AI disclosure line, approved; whatever `SUPPORT_MODERATION_MODE` says, and never without that role configured |
+| The ticket closes, or its post in the thread is deleted | rejected |
+| The ticket is deleted after 24 months | deleted |
+| The customer writes again | stays pending; check that it still answers the question |
 
-```mermaid
-flowchart LR
-  N[new ticket or customer follow-up<br/>topic product or other] -->|scrubbed conversation, no name, email, phone, order| D[POST /v1/draft]
-  D -->|one bot message: AI draft, sources, note, confidence| T[(ticket thread)]
-  T -->|support-role approve reaction| A[stored body + AI note + sources<br/>scrubbed, sent as OpenDrone]
-  T -->|support-role reply instead| R[outcome replaced, final text<br/>name, email, order redacted]
-  T -->|reply by anyone else| X
-  T -->|follow-up or close| X[outcome rejected]
-  A -->|outcome approved, reactor id| O[POST /v1/draft/outcome]
-  R --> O
-  X --> O
-```
-
-**Drafts in the thread.** A draft is one bot message: "AI draft by ChatFPV,
-not sent to the customer", the text, its sources, ChatFPV's note and a
-confidence. It reaches the customer only when a holder of
-`SUPPORT_MOD_ROLE_ID` reacts with the approve emoji, whatever
-`SUPPORT_MODERATION_MODE` says (`log` and `off` never send a draft; no
-role configured means no draft is ever sent). The stored text is sent, not
-the Discord message, with "This reply was drafted with AI (ChatFPV) and
-checked by the OpenDrone team." and the source links, through the same
-scrubber as every staff reply. Replying normally instead sends your own
-reply and, when you hold `SUPPORT_MOD_ROLE_ID`, tells ChatFPV it was
-replaced: your reply, with the customer's name, email and order references
-redacted, is its correction. A reply by anyone else rejects the draft and
-is never a correction. A
-customer follow-up replaces a pending draft with a new one; closing the
-ticket or deleting the draft message drops it. With no draft, the thread
-gets at most ChatFPV's one-line note. Rows live in `support_ai_drafts`
-(migration `0004`); outcomes ChatFPV did not accept are retried by the
-cron, except those it refused for good (400, 404, 409). A ChatFPV timeout (20 s) or error never blocks a ticket.
-
-**Ask box and widget.** The box answers on the page with sources and the AI
-label; "Still need help? Open a ticket" opens the form with the question
-filled in, and a question ChatFPV hands off (orders, refunds, warranty) or
-cannot ground goes to the form directly. `/support?ticket=1` skips the box.
-`POST /api/support/ask` accepts same-origin requests only, 20 an hour per
-IP (an IPv6 client by its /64, per isolate), and asks ChatFPV `/v1/chat`
-server side, so the browser never talks to ChatFPV and the CSP needs no
-`connect-src` entry. Each call carries `X-ChatFPV-Client`, a hash of the
-store key and the visitor's IP bucket, so ChatFPV limits each visitor on its
-own rather than every visitor behind the storefront's one address. A
-`FLAG_TURNSTILE="1"` on ChatFPV would refuse these calls: it expects a
-browser Turnstile token.
+**Unused tables.** `support_mail_messages` and `support_mail_copies`
+(migrations `0007`, `0008`) belonged to the retired mail drafts. Nothing reads or
+writes them.
 
 ### Set up support
 
@@ -303,7 +258,7 @@ SUPPORT_SANDBOX_PORT=5196 npm run support:staff -- reply OD-XXXX-XXXX "Hi"   # a
 | `support:sandbox` | applies `migrations/` to the local D1, writes `.env.local` (`--write-env`, else prints the lines), serves the fake APIs; `--moderation enforce` holds replies until approved |
 | `.env.local` | `SUPPORT_DEV_DISCORD_API`, `SUPPORT_DEV_SHOPIFY_ADMIN_URL`, `SUPPORT_DEV_STOREFRONT_URL` (localhost only), sandbox Discord ids, a sandbox signing secret, Cloudflare's test Turnstile key with the dev-only skip. Restart the dev server after changing it; delete it when done |
 | `VITE_CACHE_DIR=.vite-cache` | a private Vite cache; worktrees sharing `node_modules` otherwise share `node_modules/.vite` and serve each other stale modules |
-| `support:staff -- <command> <ref> [text]` | `reply`, `note` (`//`), `waiting`, `close`, `open`, `lock`, `approve` (moderator ✅ on the last staff message), `edit [id] text`, `delete [id]` (the last or given staff message), `state` (threads, metadata posts, Gmail drafts, Shopify writes as JSON); `mail <from> "Subject \| body"` puts a customer mail in the fake mailbox, `poll` runs the cron pass once (`SUPPORT_DEV_PORT` is the dev server, default 5195); mail gets a draft only when `CHATFPV_DRAFTS_ENABLED` is on, which the sandbox does not set |
+| `support:staff -- <command> <ref> [text]` | `reply`, `note` (`//`), `waiting`, `close`, `open`, `lock`, `approve` (moderator ✅ on the last staff message), `edit [id] text`, `delete [id]` (the last or given staff message), `state` (threads, metadata posts, Shopify writes as JSON), `poll` runs the cron pass once (`SUPPORT_DEV_PORT` is the dev server, default 5195) |
 
 The fake Shopify knows one customer, `jan@example.com`, with order `#1042`
 (preorder batch 2): that email with that order is verified, anything else
