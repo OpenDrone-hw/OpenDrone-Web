@@ -142,6 +142,7 @@ describe('oauth authorize and token', () => {
     assert.equal(loc.origin + loc.pathname, REDIRECT);
     assert.equal(loc.searchParams.get('error'), 'login_required');
     assert.equal(loc.searchParams.get('state'), 's1');
+    assert.equal(silent.headers.get('Set-Cookie'), null, 'a silent check sets no cookie on opendrone.be');
     const loud = await authorize(new Request(base), e);
     assert.match(loud.headers.get('Location')!, /^\/account\/login\?return_to=%2Foauth%2Fauthorize%3F/);
   });
