@@ -717,7 +717,12 @@ describe('SKUs that ship with a campaign SKU', () => {
     assert.equal(real.shipsWith?.['ACC-PROP-5-HQ-J37']?.batch, 2);
     assert.equal(real.shipsWith?.['ACC-STRAP-15X200']?.batch, 2);
     assert.deepEqual(real.shipsWith?.['ACC-ANT-T'], {sku: 'OPENFC-LITE-2020', batch: 1, stock: 100, after: 2});
-    assert.deepEqual(real.shipsWith?.['ACC-CAP-470UF-35V'], {sku: 'OPENFC-LITE-2020', batch: 1, stock: 50, after: 2});
+    // Stock used up: the next unit is a batch 2 pre-order. Pinned to batch 2 alone, orders
+    // that already shipped from stock would count as batch 2 and free batch 1 boards.
+    const cap = real.shipsWith?.['ACC-CAP-470UF-35V'];
+    assert.deepEqual(cap, {sku: 'OPENFC-LITE-2020', batch: 1, stock: 11, after: 2});
+    const capAfter = shipsWithState(real, cap!, 1, 1, [{region: 'EU', units: 11}], 'EU');
+    assert.deepEqual([capAfter.batch, capAfter.paidStock, capAfter.shipPromise], [2, false, real.pendingShips]);
     assert.equal(real.shipsWith?.['ACC-FRM-ARM-3']?.sku, 'OPENFRAME-3');
   });
 
