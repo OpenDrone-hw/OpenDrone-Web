@@ -162,7 +162,7 @@ export default function WholesaleApprove() {
   const blocked = !plan || Boolean(plan.refusal) || !writes;
   return (
     <div className="page-shell">
-      <div className="mx-auto max-w-[860px] pb-12">
+      <div className="max-w-[860px] pb-12">
         <h1 className="page-title">Wholesale approval</h1>
         <p className="text-[13px] text-[var(--color-text-muted)]">Staff only. Opening this page writes nothing; Approve runs the onboarding of docs/wholesale.md and mails the retailer.</p>
         <table className="mt-6 w-full border-collapse">

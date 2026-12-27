@@ -373,7 +373,7 @@
 }
 .home-mobile-glow {
   position: absolute;
-  inset: -8% -4%;
+  inset: -8% max(-4%, -1 * var(--rail-gutter)); /* never past the screen edge */
   background: radial-gradient(
     circle at 50% 50%,
     color-mix(in srgb, var(--color-gold) 34%, transparent) 0%,
