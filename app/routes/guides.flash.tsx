@@ -97,7 +97,7 @@ export default function FlashRoute() {
         <header className="page-header">
           <p className="page-eyebrow">Firmware</p>
           <h1 className="page-title">Update firmware</h1>
-          <p className="gd-lead">Pick your board. The name and size are printed on it. Everything you need is on this page.</p>
+          <p className="gd-lead">Pick your board. Not sure of the size? Measure between two mounting holes: 20 mm or 30.5 mm. Everything you need is on this page.</p>
         </header>
 
         <div aria-live="polite" aria-atomic="true" className="sr-only">

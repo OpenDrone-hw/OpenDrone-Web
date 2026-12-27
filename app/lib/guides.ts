@@ -279,7 +279,7 @@ const OPENFC: GuideFamily = {
         },
         {
           problem: 'I copied the file for the other size.',
-          fix: 'The two sizes use different pin layouts. Check the size printed on your board, then repeat steps 1 to 3 with the file for that size.',
+          fix: 'The two sizes use different pin layouts. Measure between two mounting holes of your board, 20 mm or 30.5 mm, then repeat steps 1 to 3 with the file for that size.',
         },
         {
           problem: 'The copy stopped halfway or the cable came out.',
