@@ -113,7 +113,7 @@
   "figures": {
     "openesc-30-four-motors": {
       "title": "Four motors in a ramp",
-      "finding": "Four motors hold 7545 to 7572 rpm at full throttle on 13 inch props; the ESC's own current reading peaks at 318 A.",
+      "finding": "Four motors at full throttle on 13 inch props: the ESC's own current reading peaks at 318 A.",
       "product": "openesc",
       "tier": "30x30",
       "featured": true,
@@ -376,5 +376,5 @@
       "figureId": "openrx-rssi-vs-distance"
     }
   ],
-  "built": "2026-10-11"
+  "built": "2026-12-27"
 }

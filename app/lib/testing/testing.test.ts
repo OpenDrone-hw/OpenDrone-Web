@@ -99,7 +99,7 @@ describe('published figures', () => {
     const draft = Object.keys(index.figures).filter((id) =>
       index.runs[index.figures[id]!.runId]!.setup.some((s) => s.startsWith('Run state: draft')),
     );
-    for (const id of [...draft, 'openesc-30-four-motors', 'openfc-lite-flight-die-temp']) {
+    for (const id of [...draft, 'openfc-lite-flight-die-temp']) {
       assert.equal(publishedCard(index, id, () => assert.fail('withheld file read')), null);
     }
     assert.deepEqual(publishedCard(index, 'openesc-die-temp-ramp', fig)!.gaps, ['Continuous current rating']);
