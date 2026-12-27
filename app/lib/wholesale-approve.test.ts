@@ -292,7 +292,7 @@ describe('approve', () => {
     assert.equal(w.mails.length, 1);
     const mail = w.mails[0].body;
     assert.deepEqual([mail.to, mail.reply_to, mail.bcc], [['einkauf@example.eu'], 'contact@example.eu', ['contact@example.eu']]);
-    assert.equal(mail.subject, 'Your OpenDrone wholesale code: WS25-BEISPIELGMBH');
+    assert.equal(mail.subject, 'Your OpenDrone wholesale account is ready');
     assert.equal(typeof mail.html, 'undefined');
 
     const again = await approveApplication(ON, DE, {fetcher: w.fetcher, now: NOW});
@@ -330,12 +330,10 @@ describe('approve', () => {
 });
 
 describe('welcome mail', () => {
-  const base = {email: 'buyer@example.eu', contact: 'Sam Example', company: 'Example Shop', code: 'WS25-EXAMPLESHOP', vatShown: ''};
+  const base = {email: 'buyer@example.eu', contact: 'Sam Example', company: 'Example Shop', vatShown: ''};
   const mail = (kind: MailCase, country: string, vatShown = '') => welcomeMail({...base, kind, country, vatShown});
   const common = (text: string) => {
-    assert.match(text, /WS25-EXAMPLESHOP/);
-    assert.match(text, /https:\/\/opendrone\.be\/cart /);
-    assert.match(text, /Discount code/);
+    assert.doesNotMatch(text, /WS\d|code field|discount|75%/i, 'no personal price code');
     assert.match(text, /buyer@example\.eu/);
     assert.match(text, /Shop Pay/);
     assert.doesNotMatch(text, /\u2014|\u2013/);
@@ -344,7 +342,7 @@ describe('welcome mail', () => {
   it('BE in English: 21% Belgian VAT, Peppol', () => {
     const {subject, text} = mail('be', 'BE');
     common(text);
-    assert.equal(subject, 'Your OpenDrone wholesale code: WS25-EXAMPLESHOP');
+    assert.equal(subject, 'Your OpenDrone wholesale account is ready');
     assert.match(text, /^Hello Sam Example,/);
     assert.match(text, /You pay 21% Belgian VAT/);
     assert.match(text, /through Peppol/);
@@ -354,17 +352,17 @@ describe('welcome mail', () => {
     const {text} = mail('reverse-charge', 'NL', 'NL123456789B01');
     common(text);
     assert.match(text, /NL123456789B01 is valid in VIES, so you pay no VAT/);
-    assert.match(text, /75% of net retail, the retail price without the 21% VAT of Netherlands/);
+    assert.match(text, /you account for the VAT in Netherlands/);
     assert.doesNotMatch(text, /Peppol/);
   });
 
   it('DE reverse charge in English', () => {
     const {subject, text} = mail('reverse-charge', 'DE', 'DE123456789');
     common(text);
-    assert.equal(subject, 'Your OpenDrone wholesale code: WS25-EXAMPLESHOP');
-    assert.match(text, /25% off retail on all OpenDrone products, with no minimum order/);
+    assert.equal(subject, 'Your OpenDrone wholesale account is ready');
+    assert.match(text, /There is no minimum order/);
     assert.match(text, /DE123456789 is valid in VIES, so you pay no VAT: reverse charge/);
-    assert.match(text, /75% of net retail, the retail price without the 19% VAT of Germany/);
+    assert.match(text, /you account for the VAT in Germany/);
     assert.match(text, /invoice in your company's name follows every order by email/);
     assert.match(text, /Fill in your company name \(Example Shop\) at checkout/);
     assert.match(text, /Prices and batches are on each product page/);
@@ -378,12 +376,12 @@ describe('welcome mail', () => {
     assert.match(mail('eu-vat', 'HU').text, /You did not give a VAT number, so you pay the VAT of Hungary \(27%\)/);
   });
 
-  it('says what ships when: in-stock boards from stock (by courier outside the EU), one parcel per order, EORI for the UK', () => {
+  it('says what ships when: in-stock boards from stock in the EU, one parcel per order, EORI for the UK', () => {
     const be = mail('be', 'BE').text;
     assert.match(be, /are in stock in Belgium\. Everything else ships with the batch/);
     assert.match(be, /One order ships as one parcel/);
     const gb = mail('non-eu', 'GB').text;
-    assert.match(gb, /are in stock in Belgium and ship by courier\./);
+    assert.match(gb, /Everything ships with the batch shown on its product page/);
     assert.match(gb, /One order ships as one parcel/);
     assert.match(gb, /VAT and EORI number/);
     assert.doesNotMatch(mail('non-eu', 'PH').text, /EORI/);
@@ -406,7 +404,6 @@ describe('welcome mail', () => {
     const nl = await plan(world(), app({email: 'winkel@example.eu', country: 'NL', vat: 'NL123456789B01', company: 'Voorbeeld BV', contact: 'Piet Example'}));
     assert.equal(nl.mailCase, 'reverse-charge');
     assert.match(nl.mail.text, /^Hello Piet Example,/);
-    assert.match(nl.mail.text, /WS25-VOORBEELDBV/);
     const ph = await plan(world(), app({email: 'shop-ph@example.eu', country: 'PH', vat: '', company: 'Sample Trading Inc', contact: 'Maria Example'}));
     assert.match(ph.mail.text, /^Hello Maria Example,/);
   });

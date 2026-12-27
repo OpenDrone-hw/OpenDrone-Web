@@ -37,9 +37,7 @@ await add('OPENMOTOR-1604', 4).catch(() => {});
 await page.goto(`${BASE}/cart?country=BE`, {waitUntil: 'networkidle'});
 if (!(await page.locator('.cart-lines-scroll li').count())) fail('cart', 'no lines after the adds');
 
-// 2. Wholesale code field.
-await page.goto(`${BASE}/wholesale`, {waitUntil: 'domcontentloaded'});
-if (!(await page.locator('[data-wholesale-code-link]').count())) fail('wholesale', 'no "Have a wholesale code?" link at the foot of /wholesale');
+// 2. Discount code field.
 await page.goto(`${BASE}/cart?country=BE`, {waitUntil: 'networkidle'});
 if (!(await page.locator('input[name="code"]:visible').count())) fail('cart', 'the Discount code field is missing');
 

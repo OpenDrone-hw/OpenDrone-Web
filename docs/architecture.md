@@ -126,30 +126,19 @@ plan. No customer or company record is created, nothing is mailed to the
 applicant, and no pricing, tax exemption, order or delivery commitment is made
 by an application.
 
-An approved retailer orders in the normal shop and pays 75% of retail (for a
-reverse-charge customer 75% of net retail, see `docs/wholesale.md`; 25%
-off, `WHOLESALE_PERCENT` in `scripts/wholesale_lib.py`) whatever preorder price
-step a product is on. Retail is the Shopify compare-at price. The retailer
-types one personal code, `WS<rate>-<NAME>` (for example `WS25-FPV24`), in the
-cart's "Discount code" field (`intent=discount` in
-`app/lib/shopify-cart-action.ts`), which always shows and takes any Shopify
-code: a code that is not a wholesale code goes to Shopify as typed, and one
+An approved retailer orders in the normal shop at the shop's prices; there are
+no personal price codes. The cart's "Discount code" field (`intent=discount` in
+`app/lib/shopify-cart-action.ts`) always shows and takes any Shopify code; one
 Shopify does not apply is taken out again with a notice. Each line shows its
-price before the codes struck through, and the register an Items and a
-Discount row above the subtotal. The cart sends a wholesale code with its price-group
-companions `-G2` to `-G4` (`app/lib/wholesale-codes.ts`) through
-`cartDiscountCodesUpdate`. Each is a customer-limited Shopify percentage code
-scoped to the variants of one price group, because Shopify takes a percentage
-off the live price, not off compare-at. `scripts/wholesale-onboard.py` (VIES
-check, customer, tag `wholesale`, EU reverse charge exemption only for a valid
-VIES number outside BE, the codes) and `scripts/wholesale-sync.py` (the manual
-fallback: the Worker re-points the groups after every price step and in an
-hourly catch-up, `app/lib/wholesale-sync.ts`) are dry run by default; `--apply` writes and reads back. The storefront passes no
-buyer identity to checkout (the sign-in drops Shopify's access token on
-purpose), so the retailer signs in at Shopify checkout with the approved email
-for the exemption and the customer-limited codes to apply. Procedure, VAT per
-country, batch caps, refunds and the test order: `docs/wholesale.md`. Public
-consumer checkout retains its existing behavior.
+price before the code struck through, and the register an Items and a Discount
+row above the subtotal. Approving a retailer (`/wholesale/approve`, or
+`scripts/wholesale-onboard.py` by hand) checks VIES and sets the customer, the
+tag `wholesale` and the EU reverse charge exemption, only for a valid VIES
+number outside BE. The storefront passes no buyer identity to checkout (the
+sign-in drops Shopify's access token on purpose), so the retailer signs in at
+Shopify checkout with the approved email for the exemption to apply. Procedure,
+VAT per country, batch caps, refunds and the test order: `docs/wholesale.md`.
+Public consumer checkout retains its existing behavior.
 
 The switch is `TRADE_MAIL_ENABLED=1` with `RESEND_API_KEY` set; without both
 the page shows the contact address instead of the form. A repeat application
