@@ -144,7 +144,7 @@ describe('batch model: flag off is the page it was', () => {
 describe('batch model: ordinary shop chrome (source guards; the browser suite renders it)', () => {
   const read = (rel: string) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
   it('header, footer and the home build block drop pre-order words once nothing is pre-order', () => {
-    assert.match(read('../components/Header.tsx'), /filter\(\(item\) => !\(ordinaryShop && item\.url === '\/preorder'\)\)/);
+    assert.match(read('../components/Header.tsx'), /headerMenuGroups\(ordinaryShop\)/);
     assert.match(read('../components/Footer.tsx'), /root\?\.ordinaryShop \? SHOP_LINKS\.filter\(\(link\) => link\.to !== '\/preorder'\)/);
     const hero = read('../components/HeroBuildChoice.tsx');
     assert.match(hero, /ordinary \? say\('choice_add_in_stock'/);

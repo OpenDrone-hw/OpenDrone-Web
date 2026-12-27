@@ -1,13 +1,10 @@
 import {redirect} from 'react-router';
 import type {Route} from './+types/guides.$family._index';
-import {findFamily, guidePath} from '~/lib/guides';
+import {oldGuideTarget} from '~/lib/guides';
 
-/**
- * /guides/<family> has no page of its own: a reader who trims the URL lands on
- * the family's first step rather than a 404.
- */
+/** /guides/flash-openfc and /guides/flash-openesc, from when a guide was several pages. */
 export async function loader({params}: Route.LoaderArgs) {
-  const family = findFamily(params.family ?? '');
-  if (!family) throw new Response('Not Found', {status: 404});
-  return redirect(guidePath(family.id, family.pages[0].slug), 301);
+  const target = oldGuideTarget(params.family);
+  if (!target) throw new Response('Not Found', {status: 404});
+  return redirect(target, 301);
 }

@@ -1,41 +1,52 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
-import {HEADER_MENU_LINKS} from './header-menu.ts';
+import {HEADER_MENU_GROUPS, headerMenuGroups} from './header-menu.ts';
 
-const header = readFileSync(new URL('../components/Header.tsx', import.meta.url), 'utf8');
-const chrome = JSON.parse(
-  readFileSync(new URL('../../content/copy/chrome.json', import.meta.url), 'utf8'),
-) as Record<string, unknown>;
+const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+const header = read('../components/Header.tsx');
+const footer = read('../components/Footer.tsx');
+const chrome = JSON.parse(read('../../content/copy/chrome.json')) as Record<string, unknown>;
+const links = HEADER_MENU_GROUPS.flatMap((g) => g.links);
 
 describe('header menu button', () => {
-  it('lists every destination the bar used to show as text', () => {
-    assert.deepEqual(
-      HEADER_MENU_LINKS.map((l) => l.to),
-      ['/preorder', '/wholesale', '/newsletter', '/owners', '/guides', '/support'],
-    );
-  });
-
-  it('does not list the firmware page (reached from Firmware guides and the footer)', () => {
-    assert.ok(!HEADER_MENU_LINKS.some((l) => l.to === '/guides/flash' || l.to === '/flash'));
-    assert.ok(!header.includes("url: '/guides/flash'"), 'phone drawer');
-    assert.ok(!header.includes("id: 'menu-flash'"), 'phone drawer');
-  });
-
-  it('has copy for each link', () => {
-    for (const l of HEADER_MENU_LINKS) {
-      assert.ok(chrome[l.copy.replace(/^chrome\./, '')], l.copy);
+  it('has the pages people look for, each once', () => {
+    const to = links.map((l) => l.to);
+    assert.equal(new Set(to).size, to.length);
+    for (const page of ['/preorder', '/wholesale', '/newsletter', '/owners', '/guides', '/support', '/shipping', '/herroepingsrecht', '/warranty', '/changes', '/reviews']) {
+      assert.ok(to.includes(page), page);
     }
   });
 
-  it('keeps the same destinations in the phone drawer', () => {
-    for (const l of HEADER_MENU_LINKS) {
-      assert.ok(header.includes(`url: '${l.to}'`), `drawer lacks ${l.to}`);
+  it('leaves the firmware page to Guides and the footer', () => {
+    assert.ok(!links.some((l) => l.to === '/guides/flash' || l.to === '/flash'));
+  });
+
+  it('has nothing the footer does not have', () => {
+    for (const l of links.filter((x) => x.to.startsWith('/'))) {
+      assert.ok(footer.includes(`'${l.to}'`) || footer.includes(`"${l.to}"`), `footer lacks ${l.to}`);
     }
+  });
+
+  it('has copy for each group and link', () => {
+    for (const id of [...HEADER_MENU_GROUPS.map((g) => g.heading), ...links.map((l) => l.copy), 'chrome.menu_products']) {
+      assert.ok(chrome[id.replace(/^chrome\./, '')], id);
+    }
+  });
+
+  it('shows the same groups on desktop and in the phone drawer', () => {
+    assert.match(header, /<MenuGroups placement="header" onNavigate=/);
+    assert.match(header, /<MenuGroups onNavigate=\{close\} \/>/);
+  });
+
+  it('drops Preorders, and only that, once nothing is on pre-order', () => {
+    assert.equal(headerMenuGroups(false), HEADER_MENU_GROUPS);
+    const left = headerMenuGroups(true).flatMap((g) => g.links.map((l) => l.to));
+    assert.deepEqual(left, links.map((l) => l.to).filter((to) => to !== '/preorder'));
+    assert.match(header, /headerMenuGroups\(ordinaryShop\)/);
   });
 
   it('keeps ChatFPV in the phone drawer', () => {
-    const layout = readFileSync(new URL('../components/PageLayout.tsx', import.meta.url), 'utf8');
-    assert.ok(layout.includes('<ChatFpvMenuEntry />'));
+    assert.ok(read('../components/PageLayout.tsx').includes('<ChatFpvMenuEntry />'));
   });
 });
