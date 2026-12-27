@@ -15,7 +15,7 @@ import {askEnabled, widgetEnabled} from '~/lib/support/chatfpv';
 import {copyText} from '~/lib/copy';
 import {stockPromise} from '~/lib/preorder-campaign';
 import {salesBatch, stockShipsTo} from '~/lib/sales-model';
-import {GUIDE_FAMILIES, guidePath} from '~/lib/guides';
+import {GUIDES} from '~/lib/guides';
 import {buildMetaDescription} from '~/lib/seo';
 import {pageDescription} from '~/lib/product-summary';
 import {usSalesRate} from '~/lib/us-sales';
@@ -124,12 +124,7 @@ export async function agentFeed(
     })
     .join(full ? '\n\n' : '\n');
 
-  const guides = GUIDE_FAMILIES.map((f) =>
-    [
-      `- ${f.board} (${f.firmware}): ${f.blurb}`,
-      ...f.pages.map((p) => `  - [${p.title}](${origin}${guidePath(f.id, p.slug)})`),
-    ].join('\n'),
-  ).join('\n');
+  const guides = GUIDES.map((g) => `- [${g.title}](${origin}${g.path}): ${g.description}`).join('\n');
 
   const body = `# OpenDrone
 
@@ -223,8 +218,8 @@ its catalog line above.
 
 ## Firmware guides
 
-Beginner step-by-step guides for updating board firmware; the checked
-firmware files themselves are on ${origin}/guides/flash. Index: ${origin}/guides
+One page per job, for beginners; the checked firmware files are on
+${origin}/guides/flash. Index: ${origin}/guides
 
 ${guides}
 

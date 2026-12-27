@@ -173,16 +173,10 @@
 /* Full content width (1120px). The brand watermark stays off this page:
    it sat behind the product cards. */
 .editorial-shell:has(> .editorial-page.preorder-page) {
-  grid-template-columns: minmax(0, 1120px);
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
 }
 .editorial-shell:has(> .editorial-page.preorder-page) > .editorial-watermark {
   display: none;
-}
-.editorial-page.preorder-page {
-  max-width: 1120px;
-  min-width: 0;
-  width: 100%;
 }
 /* Four text styles: the title, the group titles, body, mono labels. Groups
    are separated by whitespace; the only surfaces are the card image tiles. */
@@ -1285,11 +1279,11 @@ a.hero-build-add { text-decoration: none; }
    untouched: every rule sits behind a phone width or a short-height query.
    ============================================ */
 
-/* Safe areas: the floating header keeps its gutter on a notch phone in
-   landscape. max() equals the gutter everywhere else. */
+/* Safe areas: the floating header clears the notch of a phone in landscape.
+   Zero everywhere else, where the rail's own gutter is enough. */
 .site-header {
-  padding-left: max(var(--rail-gutter), env(safe-area-inset-left));
-  padding-right: max(var(--rail-gutter), env(safe-area-inset-right));
+  padding-left: max(0px, env(safe-area-inset-left) - var(--rail-gutter));
+  padding-right: max(0px, env(safe-area-inset-right) - var(--rail-gutter));
 }
 
 /* Menu drawer: dvh follows the iOS toolbar, the padding clears the home bar. */
@@ -1634,7 +1628,7 @@ a.hero-build-add { text-decoration: none; }
 .owners-zoom {
   position: absolute;
   top: calc(var(--header-height) + var(--sp-3));
-  right: var(--sp-3);
+  right: calc((100% - var(--rail-width)) / 2);
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
@@ -1647,8 +1641,8 @@ a.hero-build-add { text-decoration: none; }
 .owners-card {
   position: absolute;
   top: calc(var(--header-height) + var(--sp-4));
-  left: var(--sp-4);
-  width: min(22rem, calc(100% - 2 * var(--sp-4)));
+  left: calc((100% - var(--rail-width)) / 2);
+  width: min(22rem, var(--rail-width));
   max-height: calc(100% - var(--header-height) - 2 * var(--sp-4));
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1796,11 +1790,8 @@ a.hero-build-add { text-decoration: none; }
   }
   .owners-card {
     top: auto;
-    left: var(--sp-2);
-    right: var(--sp-2);
     bottom: var(--sp-2);
-    width: auto;
-    top: auto;
+    width: var(--rail-width);
     max-height: 46%;
     padding: 1rem 1rem 1.25rem;
     scroll-padding-bottom: 1.25rem;
@@ -1949,7 +1940,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 }
 
 /* App-backed shop pages (cart, order status, news): the site's rail, type and gold, no framework classes. */
-.app-shop { max-width: 48rem; padding-top: calc(var(--header-height, 5rem) + 2rem); }
+.app-shop { padding-top: calc(var(--header-height, 5rem) + 2rem); }
 .app-shop-title { font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; letter-spacing: -0.02em; margin: 0 0 1.5rem; }
 .app-shop-note, .app-shop-state { color: var(--color-text-muted); margin: 0 0 1rem; }
 .app-shop-note a { color: var(--color-gold-text); }
@@ -1988,7 +1979,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .app-shop-bank dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 
 /* One-page checkout of the app shop (/shop/cart): form left, order summary right; a phone folds the summary into a bar. */
-.app-shop-wide { max-width: 72rem; }
+.app-shop:not(.app-shop-wide) > * { max-width: 48rem; }
 .co { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .co-summary { order: -1; }
 @media (min-width: 62rem) {
@@ -2790,7 +2781,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 /* Home hero (laptop): the wordmark and the build card sit on the content
    rail's edges, the same left and right edges as the sections below. */
 @media (min-width: 1024px) {
-  .homepage .hero-wordmark { --mark-left: max(var(--rail-gutter), (100vw - 1440px) / 2); }
+  .homepage .hero-wordmark { --mark-left: calc((100vw - min(100vw - 2 * var(--rail-gutter), 1440px)) / 2); }
   /* The GitHub mark follows the wordmark: its own rule still assumed the old 2.5rem start. */
   .homepage .hero-github { left: calc((100% - var(--rail-width)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem); }
   .homepage .hero-buy--guide { right: calc((100% - var(--rail-width)) / 2); }

@@ -12,7 +12,7 @@ flowchart LR
   E --> F["Cart: Discount code<br/>checkout: sign in, pay"]
   F --> G["Hold pass: tags,<br/>hold or not"]
   G --> H["Ship: label, or release<br/>and courier for an export"]
-  H --> I["Invoice in Kyte"]
+  F --> I["Invoice: issued by<br/>the company app"]
   S["Worker sync<br/>after every price step, hourly catch-up"] -.-> D
 ```
 
@@ -111,22 +111,16 @@ What the shop charges (read from the paid orders of the Shopify store, 29 Oct 20
 
 ## Invoice
 
-Every paid order of a customer tagged `wholesale` gets one sales invoice in Kyte, in the company's name, dated on the payment date and marked paid. Consumer orders get none (B2C in Belgium and OSS distance sales need no invoice). Kyte has no API, so the invoice is typed by hand from what the script prints:
+The company app issues one sales invoice for every paid order with an amount, for retailers and consumers, and one credit note for every refund on an invoiced order. Nobody types an invoice; an issued one never changes.
 
-```bash
-python3 scripts/wholesale-invoice.py                      # paid retailer orders without the tag `invoiced`
-python3 scripts/wholesale-invoice.py 1507                 # company, VAT number, net lines, VAT, text to add
-python3 scripts/wholesale-invoice.py 1507 --done 20260005 --apply   # tag `invoiced`, note the Kyte number
-```
+| Buyer | VAT on the invoice | Sent |
+|---|---|---|
+| Belgium | 21% | mail (PDF), and Peppol for a Belgian VAT number |
+| Other EU, VIES valid | 0%, reverse charge text, both VAT numbers | mail (PDF) |
+| Other EU, consumer or no valid VAT number | the VAT the order carried | mail (PDF) |
+| Outside the EU | 0%, export text | mail (PDF) |
 
-| Retailer | VAT on the invoice | Sent | Extra |
-|---|---|---|---|
-| Belgium | 21% | Peppol (Kyte) | |
-| Other EU, VIES valid | 0%, the reverse charge text the script prints, both VAT numbers | e-mail (PDF) | intra-community listing (accountant, from Kyte) |
-| Other EU, no valid VAT number | the destination VAT the order carried (OSS) | e-mail (PDF) | |
-| Outside the EU | 0%, export text | e-mail (PDF) | the customs papers describe each product by its function |
-
-The lines come from the order after discounts and order edits, so the invoice total equals what the retailer paid; the script warns when they differ. A refund on an invoiced order becomes a credit note in Kyte. The company name and VAT number come from the customer (metafields `wholesale.company` and `wholesale.vat_number`, else the checkout company and the VIES line in the customer note); the script says MISSING when it has none.
+An order whose VAT does not fit one of these rows waits for a person in the app, for example an EU order without VAT and without a valid VAT number. The lines come from the order after discounts, so the invoice total equals what the buyer paid.
 
 ## Shipping rate names
 

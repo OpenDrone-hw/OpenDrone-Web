@@ -276,8 +276,7 @@
   align-items: center
 }
 .concept-plate-inner {
-  width: min(100% - 2 * var(--sp-6), 40rem);
-  margin: 0 auto;
+  max-width: 40rem;
   padding: var(--sp-8) 0
 }
 .concept-plate .product-hero-headline {

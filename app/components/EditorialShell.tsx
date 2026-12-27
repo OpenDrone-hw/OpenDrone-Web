@@ -16,10 +16,10 @@ import {EDITORIAL_SERIES, nextInSeries} from '~/lib/editorial-index';
 /**
  * Three-column reading frame for the long-form pages.
  *
- *   [ series rail ] [ prose, 720px measure ] [ page visual ]
+ *   [ series rail ] [ prose ] [ page visual ]
  *
- * The prose column is unchanged: `.editorial-page` still owns the measure,
- * so a page can adopt the shell without its copy reflowing. The rail is the
+ * The frame is as wide as every other page (`--rail-width`); running text
+ * keeps the `--prose-width` line length from the same left edge. The rail is the
  * table of contents for the whole series (where am I, what else is there,
  * how long is each), and the aside is whatever picture that page's argument
  * deserves.

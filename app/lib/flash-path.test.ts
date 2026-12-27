@@ -77,7 +77,7 @@ describe('links to the flasher', () => {
     '../routes/support.tsx',
     '../routes/products.$handle.tsx',
     '../routes/guides._index.tsx',
-    '../routes/guides.$family.$step.tsx',
+    '../routes/guides.openesc.tsx',
     './llms-feed.ts',
     './guides.ts',
   ];
@@ -99,19 +99,19 @@ describe('links to the flasher', () => {
     assert.match(footer, /\{to: '\/guides', copy: 'nav_guides'\}/, 'footer "Firmware guides" still points at the index');
     assert.match(read('../routes/support.tsx'), /<Link to="\/guides\/flash" reloadDocument/);
     assert.match(read('../routes/products.$handle.tsx'), /reloadDocument\s+to=\{`\/guides\/flash\$\{flashBoardKey\(/, 'the PDP opens /guides/flash on its board card');
-    assert.match(read('../routes/guides.$family.$step.tsx'), /<a href="\/guides\/flash" /);
     assert.match(read('../components/GuideText.tsx'), /if \(isFlashHref\(n\.href\)\)/);
   });
 
-  it('the board cards of the guides index open the flasher on that board with a full document load', () => {
+  it('the cards of the guides index open their guide with a full document load', () => {
     const index = read('../routes/guides._index.tsx');
-    assert.match(index, /href: `\/guides\/flash\?board=\$\{card\.board\}`/);
-    assert.match(index, /<a className="product-card-link" href=\{href\}>/);
+    assert.match(index, /title: 'OpenFC Lite', line: 'card_openfc', href: OPENFC_GUIDE\.path/);
+    assert.match(index, /title: 'OpenESC', line: 'card_openesc', href: OPENESC_GUIDE\.path/);
+    assert.match(index, /<a className="product-card-link" href=\{'slug' in card/);
   });
 
   it('the flasher page carries the guide back link and breadcrumb', () => {
     const page = read('../routes/guides.flash.tsx');
     assert.match(page, /<Link prefetch="intent" to="\/guides">/);
-    assert.match(page, /\{name: 'Update firmware', path: '\/guides\/flash'\}/);
+    assert.match(page, /\{name: OPENFC_GUIDE\.title, path: OPENFC_GUIDE\.path\}/);
   });
 });

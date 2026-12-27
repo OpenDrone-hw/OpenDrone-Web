@@ -8,9 +8,6 @@
 /* /flash readability (2026-11-02, "quite unreadable"). Unlayered like the rest of .flash-*: the global
    reset's `code { background: #ddd }` and the p/li resets beat utilities. Wider column, site body size,
    brighter secondary text, dark code chips, visible secondary-button states. */
-.flash-column {
-  max-width: 780px
-}
 .flash-page {
   --color-text-muted: color-mix(in srgb, var(--color-text) 78%, transparent)
 }

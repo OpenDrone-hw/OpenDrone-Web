@@ -33,7 +33,6 @@ function pageRoutes(): Array<{file: string; path: string; src: string}> {
 const DYNAMIC: Record<string, string> = {
   '/products/:handle': 'one line per catalog product',
   '/newsletter/:handle': 'one line per published post',
-  '/guides/:family/:step': 'guidePaths()',
 };
 
 /**

@@ -87,48 +87,46 @@ export default function NewsletterPost() {
 
   return (
     <article className="page-shell">
-      <div className="rn-post-page">
-        <div className="rn-post-crumb">
-          <Link prefetch="viewport" to="/newsletter">
-            <Txt id="newsletter.post_crumb" />
-          </Link>
-          <span className="rn-sep">/</span>
-          <span>{article.handle}</span>
-        </div>
-
-        <div className="rn-post-meta">
-          <time dateTime={publishedAt}>{date}</time>
-          {version ? (
-            <VersionChip version={version} />
-          ) : null}
-          {tag ? (
-            <span className={`rn-tag is-${tag}`}>{tag}</span>
-          ) : null}
-        </div>
-
-        <h1 className="rn-post-title">{title}</h1>
-        {excerpt ? <p className="rn-post-deck">{excerpt}</p> : null}
-
-        {image ? (
-          <div className="rn-post-hero">
-            <img
-              loading="eager"
-              sizes="(min-width: 768px) 920px, 100vw"
-              srcSet={shopifySrcSet(image.url, 1840)}
-              src={shopifyImageUrl(image.url, 920)}
-              decoding="async"
-              alt={image.altText || title}
-            />
-          </div>
-        ) : null}
-
-        <div
-          dangerouslySetInnerHTML={{__html: contentHtml}}
-          className="rn-post-body"
-        />
-
-        <PrevNextNav previous={previous} next={next} />
+      <div className="rn-post-crumb">
+        <Link prefetch="viewport" to="/newsletter">
+          <Txt id="newsletter.post_crumb" />
+        </Link>
+        <span className="rn-sep">/</span>
+        <span>{article.handle}</span>
       </div>
+
+      <div className="rn-post-meta">
+        <time dateTime={publishedAt}>{date}</time>
+        {version ? (
+          <VersionChip version={version} />
+        ) : null}
+        {tag ? (
+          <span className={`rn-tag is-${tag}`}>{tag}</span>
+        ) : null}
+      </div>
+
+      <h1 className="rn-post-title">{title}</h1>
+      {excerpt ? <p className="rn-post-deck">{excerpt}</p> : null}
+
+      {image ? (
+        <div className="rn-post-hero">
+          <img
+            loading="eager"
+            sizes="(min-width: 1640px) 1440px, 90vw"
+            srcSet={shopifySrcSet(image.url, 2400)}
+            src={shopifyImageUrl(image.url, 1440)}
+            decoding="async"
+            alt={image.altText || title}
+          />
+        </div>
+      ) : null}
+
+      <div
+        dangerouslySetInnerHTML={{__html: contentHtml}}
+        className="rn-post-body"
+      />
+
+      <PrevNextNav previous={previous} next={next} />
     </article>
   );
 }

@@ -3045,35 +3045,31 @@ function ProductPage() {
               <Link prefetch="intent" to="/warranty">
                 {say('product-chrome.firmware_freedom_link', 'Warranty')}
               </Link>
-            {/* Flasher links: FC and ESC only. "Flash firmware" only for a
-                tier whose firmware is published in the manifest
-                (tierFirmwarePublished); the OpenESC links to its settings steps.
-                Other tiers show "not available yet", except
-                on the staging bench build, which offers every tier.
-                /guides/flash has its own Permissions-Policy, so this is a
-                full document load. */}
-            {product.handle === 'openfc-lite' || product.handle === 'openesc' ? (
-              <>
-                <Link to={product.handle === 'openesc' ? '/guides/flash-openesc/connect' : '/guides/flash-openfc/boot-mode'}>
-                  {say('product-chrome.firmware_guide', '{project} guide', {project: content.firmware.project})}
-                </Link>
-                <Link
-                  prefetch="none"
-                  reloadDocument
-                  to={`/guides/flash${flashBoardKey(product.handle, activeTier) ? `?board=${flashBoardKey(product.handle, activeTier)}` : ''}`}
-                >
-                  {product.handle === 'openesc' ? (
-                    say('product-chrome.firmware_esc_settings', 'Change ESC settings')
-                  ) : tierFirmwarePublished(product.handle, activeTier) ? (
-                    say('product-chrome.firmware_flash_link', 'Flash firmware')
-                  ) : (
-                    <StagingBenchText
-                      normal={say('product-chrome.firmware_flash_unavailable', 'Firmware download: not available yet')}
-                      bench={say('product-chrome.firmware_flash_link', 'Flash firmware')}
-                    />
-                  )}
-                </Link>
-              </>
+            {/* The guide of the board: FC and ESC only. The OpenESC links to its
+                settings guide. "Flash firmware" only for a tier whose firmware is
+                published in the manifest (tierFirmwarePublished); other tiers show
+                "not available yet", except on the staging bench build, which offers
+                every tier. /guides/flash has its own Permissions-Policy, so this is
+                a full document load. */}
+            {product.handle === 'openesc' ? (
+              <Link prefetch="intent" to="/guides/openesc">
+                {say('product-chrome.firmware_esc_settings', 'Change ESC settings')}
+              </Link>
+            ) : product.handle === 'openfc-lite' ? (
+              <Link
+                prefetch="none"
+                reloadDocument
+                to={`/guides/flash${flashBoardKey(product.handle, activeTier) ? `?board=${flashBoardKey(product.handle, activeTier)}` : ''}`}
+              >
+                {tierFirmwarePublished(product.handle, activeTier) ? (
+                  say('product-chrome.firmware_flash_link', 'Flash firmware')
+                ) : (
+                  <StagingBenchText
+                    normal={say('product-chrome.firmware_flash_unavailable', 'Firmware download: not available yet')}
+                    bench={say('product-chrome.firmware_flash_link', 'Flash firmware')}
+                  />
+                )}
+              </Link>
             ) : null}
             </p>
           </div>

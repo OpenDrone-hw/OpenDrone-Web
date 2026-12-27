@@ -1,10 +1,6 @@
 /* Route-only rules split out of app.css by scripts: loaded with the route module, so other pages do not pay for them. */
 
-/* /releases/<handle> ---------------------------------------------- */
-.rn-post-page {
-  max-width: 920px;
-  margin: 0 auto
-}
+/* /newsletter/<handle> -------------------------------------------- */
 .rn-post-crumb {
   font-family: var(--font-mono);
   font-size: 11px;

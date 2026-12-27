@@ -187,27 +187,32 @@ export default function WholesaleRoute() {
   const codeLink = Boolean((useRouteLoaderData('root') as {batchChoice?: boolean} | undefined)?.batchChoice);
   return (
     <div className="page-shell wholesale-page">
-      <div className="mx-auto max-w-[560px] pb-6 sm:pb-12">
-        <header className="mb-8 sm:mb-10">
-          <h1 className="page-title">{t('title')}</h1>
-          <p className="wholesale-lead max-w-md text-[var(--color-text-muted)]">{t('lead')}</p>
-        </header>
-        <section aria-labelledby="how-title" className="mb-10">
-          <h2 id="how-title" className="m-0 text-base font-medium">{t('how_title')}</h2>
-          <ol className="mt-3 grid list-decimal gap-2 pl-5 text-[14px] leading-relaxed text-[var(--color-text-muted)]">
-            {['how_1', 'how_2', 'how_3', 'how_4', 'how_5', 'how_6'].map(key => <li key={key}>{t(key)}</li>)}
-          </ol>
-        </section>
-        <ApplicationForm />
-        <p className="wholesale-contact text-[var(--color-text-muted)]">{t('contact_lead')} <a href={`mailto:${email}`} className="text-[var(--color-text)] underline underline-offset-4">{email}</a></p>
-        {/* The cart's discount code field takes the retailer's code. */}
-        {codeLink ? (
-          <p className="wholesale-code-link mt-4 text-[13px] text-[var(--color-text-muted)]">
-            <Link to="/cart" className="underline underline-offset-4" data-wholesale-code-link>
-              {copyText('wholesale.code_link') ?? 'Have a wholesale code?'}
-            </Link>
-          </p>
-        ) : null}
+      {/* Wide screens: how it works on the left edge, the form up to the right edge. */}
+      <div className="grid gap-10 pb-6 sm:pb-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-16">
+        <div>
+          <header className="mb-8 sm:mb-10">
+            <h1 className="page-title">{t('title')}</h1>
+            <p className="wholesale-lead max-w-md text-[var(--color-text-muted)]">{t('lead')}</p>
+          </header>
+          <section aria-labelledby="how-title">
+            <h2 id="how-title" className="m-0 text-base font-medium">{t('how_title')}</h2>
+            <ol className="mt-3 grid list-decimal gap-2 pl-5 text-[14px] leading-relaxed text-[var(--color-text-muted)]">
+              {['how_1', 'how_2', 'how_3', 'how_4', 'how_5', 'how_6'].map(key => <li key={key}>{t(key)}</li>)}
+            </ol>
+          </section>
+        </div>
+        <div>
+          <ApplicationForm />
+          <p className="wholesale-contact text-[var(--color-text-muted)]">{t('contact_lead')} <a href={`mailto:${email}`} className="text-[var(--color-text)] underline underline-offset-4">{email}</a></p>
+          {/* The cart's discount code field takes the retailer's code. */}
+          {codeLink ? (
+            <p className="wholesale-code-link mt-4 text-[13px] text-[var(--color-text-muted)]">
+              <Link to="/cart" className="underline underline-offset-4" data-wholesale-code-link>
+                {copyText('wholesale.code_link') ?? 'Have a wholesale code?'}
+              </Link>
+            </p>
+          ) : null}
+        </div>
       </div>
     </div>
   );

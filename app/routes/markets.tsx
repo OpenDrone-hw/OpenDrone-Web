@@ -49,67 +49,65 @@ export default function MarketsRoute() {
   const pending = Boolean(geo?.country && !current);
   return (
     <div className="page-shell markets-page">
-      <div className="markets-inner">
-        <header className="markets-header">
-          <h1 className="page-title">{t('title', 'Where we ship')}</h1>
-          <p className="markets-lead" role="status" aria-busy={pending}>
-            {current?.country ? notSoldNote(current.country, usRate) ?? (
-              <>
-                <strong>{countryName(current.country)}</strong><br />
-                {dispatch?.text ?? t('no_estimate', 'Not open for orders right now.')}
-              </>
-            ) : pending ? <strong>{countryName(geo!.country!)}</strong> : t('lead', 'Choose your country to see local prices.')}
-          </p>
-        </header>
-        <div className="markets-table-scroll">
-          <table className="markets-table" data-markets-table>
-            <caption className="sr-only">{t('table_caption', 'Markets')}</caption>
-            <thead>
-              <tr>
-                {MARKET_COLUMNS.map(([key, label]) => (
-                  <th key={key} scope="col">{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.market} data-market={row.market} data-current={row.market === current?.market ? 'true' : undefined}>
-                  {MARKET_COLUMNS.map(([key, label], i) =>
-                    i === 0 ? (
-                      <th key={key} scope="row" data-label={label}>
-                        {row[key]}
-                        {row.market === current?.market ? <span className="markets-you">{t('your_market', 'You')}</span> : null}
-                      </th>
-                    ) : (
-                      <td key={key} data-label={label}>{row[key]}</td>
-                    ),
-                  )}
-                </tr>
+      <header className="markets-header">
+        <h1 className="page-title">{t('title', 'Where we ship')}</h1>
+        <p className="markets-lead" role="status" aria-busy={pending}>
+          {current?.country ? notSoldNote(current.country, usRate) ?? (
+            <>
+              <strong>{countryName(current.country)}</strong><br />
+              {dispatch?.text ?? t('no_estimate', 'Not open for orders right now.')}
+            </>
+          ) : pending ? <strong>{countryName(geo!.country!)}</strong> : t('lead', 'Choose your country to see local prices.')}
+        </p>
+      </header>
+      <div className="markets-table-scroll">
+        <table className="markets-table" data-markets-table>
+          <caption className="sr-only">{t('table_caption', 'Markets')}</caption>
+          <thead>
+            <tr>
+              {MARKET_COLUMNS.map(([key, label]) => (
+                <th key={key} scope="col">{label}</th>
               ))}
-            </tbody>
-          </table>
-        </div>
-        <ul className="markets-notes">
-          <li>
-            <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Apply for wholesale pricing')}</Link>
-          </li>
-          {dispatch?.preorder ? (
-            <li>
-              <Link prefetch="intent" to="/preorder">{t('preorder_terms_link', 'Pre-order terms')}</Link>
-            </li>
-          ) : null}
-        </ul>
-        {!pending && !current?.shipping.available ? (
-          <section className="markets-notify" data-markets-notify>
-            <NewsletterSignup
-              variant="compact"
-              className="markets-notify-form"
-              titleId="markets.notify_title"
-              turnstileSiteKey={root?.turnstileSiteKey ?? null}
-            />
-          </section>
-        ) : null}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.market} data-market={row.market} data-current={row.market === current?.market ? 'true' : undefined}>
+                {MARKET_COLUMNS.map(([key, label], i) =>
+                  i === 0 ? (
+                    <th key={key} scope="row" data-label={label}>
+                      {row[key]}
+                      {row.market === current?.market ? <span className="markets-you">{t('your_market', 'You')}</span> : null}
+                    </th>
+                  ) : (
+                    <td key={key} data-label={label}>{row[key]}</td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+      <ul className="markets-notes">
+        <li>
+          <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Apply for wholesale pricing')}</Link>
+        </li>
+        {dispatch?.preorder ? (
+          <li>
+            <Link prefetch="intent" to="/preorder">{t('preorder_terms_link', 'Pre-order terms')}</Link>
+          </li>
+        ) : null}
+      </ul>
+      {!pending && !current?.shipping.available ? (
+        <section className="markets-notify" data-markets-notify>
+          <NewsletterSignup
+            variant="compact"
+            className="markets-notify-form"
+            titleId="markets.notify_title"
+            turnstileSiteKey={root?.turnstileSiteKey ?? null}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }
