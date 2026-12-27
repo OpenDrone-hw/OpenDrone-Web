@@ -12,7 +12,6 @@ import {RouteAnnouncer} from '~/components/RouteAnnouncer';
 import {Txt} from '~/components/Txt';
 import {CartAddedDialog} from '~/components/CartAddedDialog';
 import {LocationNotice} from '~/components/LocationNotice';
-import {ChatFpvMenuEntry} from '~/components/ChatFpvEntry';
 import type {CommerceHandoff} from '~/lib/shop-links';
 import {AvailabilityBar} from '~/components/AvailabilityBanner';
 import {notSoldNote} from '~/components/AddToCartButton';
@@ -121,7 +120,6 @@ function MobileMenuAside({accountUrl}: {accountUrl: string | null}) {
           top bar there to keep the header row inside a 320px viewport.
           LangToggle self-hides on non-legal routes. */}
       <LangToggle className="mobile-menu-lang" />
-      <ChatFpvMenuEntry />
     </Aside>
   );
 }

@@ -16,24 +16,10 @@ async function env(extra: Partial<ComplianceEnv> = {}): Promise<ComplianceEnv> {
   return {
     ACCOUNTS_ENABLED: '0',
     SESSION_SECRET: 'session-secret',
-    ACCOUNT_PAIRWISE_SALT: 'pairwise-salt',
-    CHATFPV_URL: 'https://chatfpv.example',
-    CHATFPV_KEY: 'store-key',
     SHOPIFY_WEBHOOK_SECRET: SECRET,
     SUPPORT_DB: db,
     ...extra,
   };
-}
-
-type Call = {url: string; method: string; body: string};
-
-function chatfpv(status = 200, body: unknown = {ok: true}): {fetcher: typeof fetch; calls: Call[]} {
-  const calls: Call[] = [];
-  const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    calls.push({url: String(input), method: init?.method ?? 'GET', body: String(init?.body ?? '')});
-    return new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
-  }) as typeof fetch;
-  return {fetcher, calls};
 }
 
 /** Records alert posts instead of calling Discord. */
@@ -65,13 +51,14 @@ async function webhook(topic: ComplianceTopic, customerId: number | null, opts: 
   return new Request(`${ORIGIN}/webhooks/shopify/${topic.replace('/', '-').replace('_', '-')}`, {method: 'POST', headers, body});
 }
 
+/** One customer with a session and a sign-in code an older version left behind. */
 async function customer(e: ComplianceEnv, id: number, now = Date.now()): Promise<string> {
   const db = e.SUPPORT_DB!;
   const accountId = await upsertAccount(db, `gid://shopify/Customer/${id}`, now);
   const {sid} = await createSession(db, e, accountId, '', now);
   await db
     .prepare('INSERT INTO oauth_codes (code_hash, client_id, account_id, sid, redirect_uri, code_challenge, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(randomToken(16), 'chatfpv', accountId, sid, 'https://chatfpv.com/auth/callback', 'x', now + 60_000)
+    .bind(randomToken(16), 'old-client', accountId, sid, 'https://client.example/callback', 'x', now + 60_000)
     .run();
   return accountId;
 }
@@ -95,11 +82,9 @@ describe('Shopify compliance webhooks', () => {
     const e = await env({ACCOUNTS_ENABLED: '0'});
     assert.equal(complianceWebhooksActive(e), true);
     const a = await customer(e, 101);
-    const {fetcher, calls} = chatfpv();
-    const res = await handleComplianceWebhook('customers/redact', await webhook('customers/redact', 101), e, {fetcher});
+    const res = await handleComplianceWebhook('customers/redact', await webhook('customers/redact', 101), e);
     assert.equal(res.status, 200);
     assert.deepEqual(await rowCounts(e, a), [0, 0, 0]);
-    assert.equal(calls.length, 1);
   });
 
   it('answer 404 without the secret and 401 on a wrong or missing signature, touching nothing', async () => {
@@ -108,30 +93,23 @@ describe('Shopify compliance webhooks', () => {
     assert.equal((await handleComplianceWebhook('customers/redact', await webhook('customers/redact', 101), off)).status, 404);
     const e = await env();
     const a = await customer(e, 101);
-    const {fetcher, calls} = chatfpv();
-    const wrong = await handleComplianceWebhook('customers/redact', await webhook('customers/redact', 101, {secret: 'wrong'}), e, {fetcher});
+    const wrong = await handleComplianceWebhook('customers/redact', await webhook('customers/redact', 101, {secret: 'wrong'}), e);
     assert.equal(wrong.status, 401);
     const bare = await webhook('customers/redact', 101);
     bare.headers.delete('X-Shopify-Hmac-Sha256');
-    assert.equal((await handleComplianceWebhook('customers/redact', bare, e, {fetcher})).status, 401);
-    assert.equal(calls.length, 0);
+    assert.equal((await handleComplianceWebhook('customers/redact', bare, e)).status, 401);
     assert.deepEqual(await rowCounts(e, a), [1, 1, 1]);
     assert.equal((await requests(e)).length, 0);
   });
 
-  it('redact removes only that customer, erases ChatFPV by pairwise sub and records the request', async () => {
+  it('redact removes only that customer and records the request', async () => {
     const e = await env();
     const target = await customer(e, 101);
     const other = await customer(e, 202);
-    const {fetcher, calls} = chatfpv();
-    const res = await handleComplianceWebhook('customers/redact', await webhook('customers/redact', 101, {hookId: 'abc-1'}), e, {fetcher});
+    const res = await handleComplianceWebhook('customers/redact', await webhook('customers/redact', 101, {hookId: 'abc-1'}), e);
     assert.equal(res.status, 200);
     assert.deepEqual(await rowCounts(e, target), [0, 0, 0]);
     assert.deepEqual(await rowCounts(e, other), [1, 1, 1]);
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, 'https://chatfpv.example/v1/account/erase');
-    assert.match((JSON.parse(calls[0].body) as {sub: string}).sub, /^acct_[0-9a-f]{32}$/);
-    assert.ok(!calls[0].body.includes('Customer'), 'no Shopify id leaves opendrone.be');
     const [row] = await requests(e);
     assert.deepEqual([row.id, row.kind, row.source, row.status], ['wh_abc-1', 'erase', 'customers/redact', 'done']);
   });
@@ -139,58 +117,56 @@ describe('Shopify compliance webhooks', () => {
   it('customers/delete is the same erase, reading the top-level customer id', async () => {
     const e = await env();
     const a = await customer(e, 101);
-    const {fetcher, calls} = chatfpv();
-    const res = await handleComplianceWebhook('customers/delete', await webhook('customers/delete', 101), e, {fetcher});
+    const res = await handleComplianceWebhook('customers/delete', await webhook('customers/delete', 101), e);
     assert.equal(res.status, 200);
     assert.deepEqual(await rowCounts(e, a), [0, 0, 0]);
-    assert.equal(calls.length, 1);
     assert.equal((await requests(e))[0].source, 'customers/delete');
   });
 
-  it('a customer who never signed in costs no ChatFPV call', async () => {
+  it('a customer who never signed in is recorded as done', async () => {
     const e = await env();
-    const {fetcher, calls} = chatfpv();
-    await handleComplianceWebhook('customers/delete', await webhook('customers/delete', 999), e, {fetcher});
-    assert.equal(calls.length, 0);
+    await handleComplianceWebhook('customers/delete', await webhook('customers/delete', 999), e);
     assert.equal((await requests(e))[0].status, 'done');
   });
 
-  it('a failed ChatFPV erase answers 200, queues a retry and alerts once', async () => {
+  it('a request that fails in the queue is kept, retried and alerted once a day', async () => {
     const e = await env({OPS_ALERTS_ENABLED: '1', DISCORD_STAFF_METADATA_CHANNEL_ID: '42'});
-    await customer(e, 101);
+    const a = await customer(e, 101);
+    const db = e.SUPPORT_DB!;
+    await db
+      .prepare("INSERT INTO rights_requests (id, kind, source, shopify_gid, status, received_at) VALUES ('cli_1', 'erase', 'founder', 'gid://shopify/Customer/101', 'pending', 1)")
+      .run();
+    const broken = {...e, SUPPORT_DB: {prepare: (sql: string) => {
+      if (sql.startsWith('SELECT id FROM od_accounts')) throw new Error('D1 is down');
+      return db.prepare(sql);
+    }, batch: (s: D1PreparedStatement[]) => db.batch(s)} as unknown as D1Database};
     const {post, posts} = poster();
-    const res = await handleComplianceWebhook('customers/redact', await webhook('customers/redact', 101), e, {fetcher: chatfpv(500).fetcher, post});
-    assert.equal(res.status, 200);
+    assert.deepEqual((await runRightsQueue(broken, {post})).failed, ['cli_1']);
+    assert.deepEqual((await runRightsQueue(broken, {post})).failed, ['cli_1']);
     const [row] = await requests(e);
-    assert.deepEqual([row.kind, row.status, row.attempts], ['erase', 'pending', 1]);
+    assert.deepEqual([row.status, row.attempts], ['pending', 2]);
     assert.equal(posts.length, 1);
     assert.ok(!posts[0].includes('Customer'), 'alert carries no customer id');
-    // The queue retries until ChatFPV answers, calling it even though the local rows are gone.
-    const {fetcher, calls} = chatfpv();
-    const report = await runRightsQueue(e, {fetcher, post});
-    assert.deepEqual(report.done, [row.id]);
-    assert.equal(calls.length, 1);
-    assert.equal((await requests(e))[0].status, 'done');
+    assert.deepEqual((await runRightsQueue(e, {post})).done, ['cli_1']);
+    assert.deepEqual(await rowCounts(e, a), [0, 0, 0]);
   });
 
   it('data_request is recorded, then the queue stores the export for the CLI', async () => {
     const e = await env({OPS_ALERTS_ENABLED: '1', DISCORD_STAFF_METADATA_CHANNEL_ID: '42'});
     await customer(e, 101);
     await customer(e, 202);
-    const res = await handleComplianceWebhook('customers/data_request', await webhook('customers/data_request', 101), e, {fetcher: chatfpv().fetcher});
+    const res = await handleComplianceWebhook('customers/data_request', await webhook('customers/data_request', 101), e);
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), {received: true}, 'no personal data in the response Shopify discards');
-    const {fetcher, calls} = chatfpv(200, {conversations: [{id: 'c1'}]});
     const {post, posts} = poster();
-    const report = await runRightsQueue(e, {fetcher, post});
+    const report = await runRightsQueue(e, {post});
     assert.equal(report.ready.length, 1);
-    assert.match(calls[0].url, /\/v1\/account\/export\?sub=acct_[0-9a-f]{32}$/);
     const [row] = await requests(e);
     assert.equal(row.status, 'ready');
-    const file = JSON.parse(row.export_json!) as {shopify_customer: string; opendrone: {sessions: unknown[]}; chatfpv: unknown};
+    const file = JSON.parse(row.export_json!) as {shopify_customer: string; opendrone: {account: {created_at: number}; sessions: unknown[]}};
     assert.equal(file.shopify_customer, 'gid://shopify/Customer/101');
     assert.equal(file.opendrone.sessions.length, 1);
-    assert.deepEqual(file.chatfpv, {conversations: [{id: 'c1'}]});
+    assert.equal(typeof file.opendrone.account.created_at, 'number');
     assert.ok(!row.export_json!.includes('Customer/202'));
     assert.equal(posts.length, 1);
     assert.match(posts[0], /1 export\(s\) ready/);

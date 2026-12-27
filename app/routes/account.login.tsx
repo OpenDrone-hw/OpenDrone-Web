@@ -38,7 +38,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
   if (url.searchParams.get('go') === '1') return startLogin(request, env, identityProvider(env, request));
   const returnTo = safeReturnTo(url.searchParams.get('return_to'));
   return data(
-    {continueUrl: `/account/login?go=1&return_to=${encodeURIComponent(returnTo)}`, chatfpv: returnTo.startsWith('/oauth/')},
+    {continueUrl: `/account/login?go=1&return_to=${encodeURIComponent(returnTo)}`},
     {headers: {'Cache-Control': 'no-store'}},
   );
 }
@@ -49,14 +49,11 @@ export default function AccountLoginRoute() {
   if ('appReturnTo' in loaded) {
     return <SignInForm returnTo={loaded.appReturnTo} sent={Boolean(done && 'sent' in done && done.sent)} email={done?.email ?? ''} problem={done?.problem ?? null} />;
   }
-  const {continueUrl, chatfpv} = loaded;
+  const {continueUrl} = loaded;
   return (
     <div className="page-shell sp-page">
       <header className="page-header">
         <h1 className="page-title">Sign in with your OpenDrone account</h1>
-        <p className="page-description">
-          {chatfpv ? 'chatfpv.com asked you to sign in. ' : ''}One account for opendrone.be and chatfpv.com.
-        </p>
       </header>
       <div className="sp-narrow account-login">
         <section className="account-login-cta">
@@ -71,11 +68,7 @@ export default function AccountLoginRoute() {
             <p>
               Shopify, which runs our shop, signs you in with a one-time code sent to your email address. If you have no customer account yet,
               signing in creates a Shopify customer account that holds your email address. We add nothing else to it: no newsletter or marketing
-              consent, and no ChatFPV conversations.
-            </p>
-            <p>
-              chatfpv.com receives a separate account id, never your name, email address or Shopify customer id. While you are signed in, your
-              ChatFPV conversations are kept for 12 months after the last message; you can export or delete them on your account page at any time.
+              consent.
             </p>
             <p>
               Details: <a href="/privacy">privacy policy</a>.

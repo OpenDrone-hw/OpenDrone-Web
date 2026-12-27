@@ -5,8 +5,6 @@ import {legacyAccountResponse} from '~/lib/accounts/legacy';
 import {appAccountsEnabled, clearSession, readAccount} from '~/lib/commerce/app-account';
 import {MyAccount} from '~/components/commerce/account/MyAccount';
 import {shipCountries} from '~/lib/commerce/app-account-manage';
-import {chatFpvConnected} from '~/lib/commerce/app-chatfpv';
-import {HISTORY_NOTICES, type HistoryNotice} from '~/lib/accounts/rights';
 import {clearSessionCookie, hasSessionCookie, readSession} from '~/lib/accounts/sessions';
 import {readCustomerAccount, type AccountOrder, type AccountShopifyData} from '~/lib/accounts/customer-shopify';
 import {formatOrderDate, formatOrderMoney, orderItems, orderStatus} from '~/lib/accounts/order-display';
@@ -32,11 +30,9 @@ import '../styles/routes/account.css';
  * uses (app/lib/shop-links.ts). The newsletter toggle (POST here) reuses
  * subscribeWithShopify/unsubscribeWithShopify (growth/shopify-newsletter.ts).
  * The page is a side nav plus one open panel, picked with ?tab= (plain
- * links, no client state); a ChatFPV or newsletter notice opens its own
- * panel. ChatFPV history export and delete post to /account/chatfpv-history
- * and live in the "Settings and data" panel - ChatFPV is not a primary
- * account feature. Sign out posts to /account/logout. Signed out, it starts sign-in. Flag off: the legacy
- * Shopify redirect.
+ * links, no client state); a newsletter notice opens its own panel. Sign out
+ * posts to /account/logout. Signed out, it starts sign-in. Flag off: the
+ * legacy Shopify redirect.
  *
  * In local dev (import.meta.env.DEV, folded to `false` and dropped by the
  * production build - same rule as app/lib/support/dev-overrides.ts) every
@@ -131,10 +127,8 @@ export async function loader({request, context}: Route.LoaderArgs) {
     const headers = new Headers({'Cache-Control': 'no-store'});
     if (clear) headers.append('Set-Cookie', await clearSession(env));
     if (!account && !down) throw redirect('/account/login?return_to=%2Faccount', {headers});
-    const raw = new URL(request.url).searchParams.get('chatfpv') ?? '';
     const extras = {
       countries: account ? await shipCountries(env) : [],
-      chatfpv: {connected: chatFpvConnected(env), notice: (HISTORY_NOTICES as readonly string[]).includes(raw) ? (raw as HistoryNotice) : null},
       // The owners map card shows only where the map itself is on.
       pilotMap: env.PILOT_MAP_ENABLED?.trim() === '1',
     };
@@ -151,8 +145,6 @@ export async function loader({request, context}: Route.LoaderArgs) {
   const headers = new Headers({'Cache-Control': 'no-store'});
   if (session.refreshCookie) headers.append('Set-Cookie', session.refreshCookie);
   const url = new URL(request.url);
-  const rawChatfpv = url.searchParams.get('chatfpv');
-  const notice = (HISTORY_NOTICES as readonly string[]).includes(rawChatfpv ?? '') ? (rawChatfpv as HistoryNotice) : null;
   const rawNewsletter = url.searchParams.get('newsletter');
   const newsletterNotice = (NEWSLETTER_NOTICES as readonly string[]).includes(rawNewsletter ?? '')
     ? (rawNewsletter as NewsletterNotice)
@@ -165,18 +157,16 @@ export async function loader({request, context}: Route.LoaderArgs) {
   const rawTab = url.searchParams.get('tab') ?? '';
   const tab: AccountTab = (ACCOUNT_TABS as readonly string[]).includes(rawTab)
     ? (rawTab as AccountTab)
-    : notice
-      ? 'data'
-      : newsletterNotice
-        ? 'newsletter'
-        : 'orders';
+    : newsletterNotice
+      ? 'newsletter'
+      : 'orders';
   return data(
-    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), notice, newsletterNotice, shopify, pilot, tab},
+    {ordersUrl, since: new Date(session.createdAt).toISOString().slice(0, 10), newsletterNotice, shopify, pilot, tab},
     {headers},
   );
 }
 
-/** POST /account: the newsletter toggle only (ChatFPV history has its own route). */
+/** POST /account: the newsletter toggle only. */
 export async function action({request, context}: Route.ActionArgs) {
   const {env} = context;
   if (!accountsEnabled(env)) return legacyAccountResponse('', env);
@@ -205,12 +195,6 @@ export async function action({request, context}: Route.ActionArgs) {
   const ok = result === 'subscribed' || result === 'already-subscribed' || result === 'unsubscribed';
   return redirectTo(`/account?newsletter=${ok ? 'ok' : 'unavailable'}`, [], 303);
 }
-
-const NOTICE_TEXT: Record<HistoryNotice, string> = {
-  deleted: 'Your ChatFPV history is deleted.',
-  unavailable: 'ChatFPV did not answer. Nothing changed; try again later.',
-  confirm: 'Tick the box to confirm the delete.',
-};
 
 const NEWSLETTER_NOTICE_TEXT: Record<NewsletterNotice, string> = {
   ok: 'Newsletter preference updated.',
@@ -298,7 +282,7 @@ export default function AccountRoute() {
   const loaded = useLoaderData<typeof loader>();
   if ('appAccount' in loaded) {
     return loaded.appAccount ? (
-      <MyAccount account={loaded.appAccount} countries={loaded.countries} chatfpv={loaded.chatfpv} pilotMap={loaded.pilotMap} />
+      <MyAccount account={loaded.appAccount} countries={loaded.countries} pilotMap={loaded.pilotMap} />
     ) : (
       <div className="page-shell app-shop"><h1 className="app-shop-title">My account</h1><p className="app-shop-note">Your account cannot be reached right now. Try again in a minute.</p></div>
     );
@@ -409,7 +393,7 @@ export default function AccountRoute() {
                   {shopify.newsletter === 'SUBSCRIBED' ? 'Subscribed to Engineering Essentials.' : 'Not subscribed.'}
                 </p>
                 {newsletterNotice ? (
-                  <p className="account-chatfpv-notice" role="status">
+                  <p className="account-notice" role="status">
                     {NEWSLETTER_NOTICE_TEXT[newsletterNotice]}
                   </p>
                 ) : null}
@@ -467,39 +451,11 @@ export default function AccountRoute() {
 
           {tab === 'data' ? (
             <div className="account-hub-block">
-              <div className="account-chatfpv" aria-labelledby="account-chatfpv-title">
-                <h3 id="account-chatfpv-title" className="account-chatfpv-title">
-                  ChatFPV history
-                </h3>
-                <p>Your chatfpv.com conversations made while signed in (same sign-in as here). Export them as JSON, or delete them for good.</p>
-                {notice ? (
-                  <p className="account-chatfpv-notice" role="status">
-                    {NOTICE_TEXT[notice]}
-                  </p>
-                ) : null}
-                <form method="post" action="/account/chatfpv-history" className="account-chatfpv-export">
-                  <input type="hidden" name="intent" value="export" />
-                  <button type="submit" className="od-btn od-btn-secondary">
-                    Export ChatFPV history
-                  </button>
-                </form>
-                <form method="post" action="/account/chatfpv-history" className="account-chatfpv-delete">
-                  <input type="hidden" name="intent" value="delete" />
-                  <label>
-                    <input type="checkbox" name="confirm" value="yes" required /> Delete every ChatFPV conversation of this account
-                  </label>
-                  <button type="submit" className="od-btn od-btn-danger">
-                    Delete ChatFPV history
-                  </button>
-                </form>
-              </div>
-              <div className="account-settings-delete">
-                <h3 className="account-chatfpv-title">Delete your account</h3>
-                <p>To close your OpenDrone account, open a support ticket and we will process it.</p>
-                <Link to="/support?topic=other" className="account-dashboard-card-link">
-                  Contact support ›
-                </Link>
-              </div>
+              <h3 className="account-settings-title">Delete your account</h3>
+              <p>To close your OpenDrone account, open a support ticket and we will process it.</p>
+              <Link to="/support?topic=other" className="account-dashboard-card-link">
+                Contact support ›
+              </Link>
             </div>
           ) : null}
         </section>

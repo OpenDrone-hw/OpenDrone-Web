@@ -6,7 +6,7 @@ import {logout} from '~/lib/accounts/signin';
 import {appAccountsEnabled, logoutRoute} from '~/lib/commerce/app-account';
 import '../styles/routes/account.css';
 
-/** POST /account/logout (same Origin): revoke, tell ChatFPV, end the Shopify session. */
+/** POST /account/logout (same Origin): revoke, end the Shopify session. */
 export function action({request, context}: Route.ActionArgs) {
   const {env} = context;
   if (appAccountsEnabled(env)) return logoutRoute(request, env);

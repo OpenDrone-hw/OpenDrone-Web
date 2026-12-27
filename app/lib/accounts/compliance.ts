@@ -1,13 +1,12 @@
 /**
- * Shopify compliance webhooks and the data subject request queue for shared
+ * Shopify compliance webhooks and the data subject request queue for
  * accounts (LEGAL.md C7). The routes are live whenever
  * `SHOPIFY_WEBHOOK_SECRET` is set, independent of `ACCOUNTS_ENABLED`, so data
  * created while accounts were on can still be erased after a flag-off. They
  * are signed with the client secret of the custom app that holds that
- * secret (docs/accounts.md "Shared accounts").
+ * secret (docs/accounts.md "Accounts").
  *
- *   customers/redact, customers/delete  erase now; a failed ChatFPV erase
- *                                       becomes a pending queue row + alert
+ *   customers/redact, customers/delete  erase now
  *   customers/data_request              recorded; the scheduled job builds
  *                                       the export into D1 for the founder CLI
  *   shop/redact                         recorded, nothing else to delete
@@ -18,11 +17,11 @@
  */
 import {verifyShopifyHmac} from '../shopify-webhook.ts';
 import {opsAlertOnce, purgeOpsAlerts, utcDay, type AlertPoster, type OpsAlertEnv} from '../ops-alerts.ts';
-import {accountHeaders, jsonResponse, notFound} from './config.ts';
+import {accountHeaders, jsonResponse, notFound, type AccountsEnv} from './config.ts';
 import {randomToken} from './crypto.ts';
-import {exportCustomer, redactCustomer, type RightsEnv} from './rights.ts';
+import {exportCustomer, redactCustomer} from './rights.ts';
 
-export type ComplianceEnv = RightsEnv & OpsAlertEnv;
+export type ComplianceEnv = AccountsEnv & OpsAlertEnv & {SHOPIFY_WEBHOOK_SECRET?: string};
 
 export type ComplianceTopic = 'customers/redact' | 'customers/delete' | 'customers/data_request' | 'shop/redact';
 
@@ -76,9 +75,8 @@ export async function handleComplianceWebhook(
   topic: ComplianceTopic,
   request: Request,
   env: ComplianceEnv,
-  opts: {fetcher?: typeof fetch; post?: AlertPoster; now?: number} = {},
+  now = Date.now(),
 ): Promise<Response> {
-  const now = opts.now ?? Date.now();
   const secret = env.SHOPIFY_WEBHOOK_SECRET?.trim();
   if (!secret) return notFound();
   if (request.method !== 'POST') return new Response('Method not allowed', {status: 405, headers: accountHeaders({Allow: 'POST'})});
@@ -114,13 +112,9 @@ export async function handleComplianceWebhook(
     return jsonResponse({received: true});
   }
 
-  const result = await redactCustomer(env, gid, opts.fetcher);
-  const erased = !result.chatfpv || result.chatfpv.ok;
-  await recordRequest(db, {id, kind: 'erase', source: topic, gid, status: erased ? 'done' : 'pending', attempts: 1}, now);
-  console.log(`[accounts] ${topic}`, {id, accounts: result.accounts, chatfpv: result.chatfpv?.status ?? 'not called'});
-  if (!erased) {
-    await opsAlertOnce(env, 'rights-pending', `A ChatFPV erase failed (request ${id}); the scheduled job retries it. ${CLI_HINT}`, now, opts.post);
-  }
+  const {accounts} = await redactCustomer(env, gid);
+  await recordRequest(db, {id, kind: 'erase', source: topic, gid, status: 'done', attempts: 1}, now);
+  console.log(`[accounts] ${topic}`, {id, accounts});
   return jsonResponse({received: true});
 }
 
@@ -129,11 +123,11 @@ type QueueRow = {id: string; kind: RequestKind; shopify_gid: string | null; atte
 export type QueueReport = {done: string[]; ready: string[]; failed: string[]};
 
 /**
- * Scheduled: work up to BATCH pending rows (erase: local rows plus ChatFPV;
+ * Scheduled: work up to BATCH pending rows (erase: delete the local rows;
  * export: build the JSON into `export_json`), then alert once per UTC day
  * while anything waits on a person, and purge old records.
  */
-export async function runRightsQueue(env: ComplianceEnv, opts: {fetcher?: typeof fetch; post?: AlertPoster; now?: number} = {}): Promise<QueueReport> {
+export async function runRightsQueue(env: ComplianceEnv, opts: {post?: AlertPoster; now?: number} = {}): Promise<QueueReport> {
   const now = opts.now ?? Date.now();
   const report: QueueReport = {done: [], ready: [], failed: []};
   const db = env.SUPPORT_DB;
@@ -152,27 +146,25 @@ export async function runRightsQueue(env: ComplianceEnv, opts: {fetcher?: typeof
       report.done.push(row.id);
       continue;
     }
-    if (row.kind === 'erase') {
-      const result = await redactCustomer(env, gid, opts.fetcher, true);
-      if (!result.chatfpv || result.chatfpv.ok) {
-        await db
-          .prepare("UPDATE rights_requests SET status = 'done', attempts = attempts + 1, last_attempt_at = ?, completed_at = ? WHERE id = ?")
-          .bind(now, now, row.id)
-          .run();
-        report.done.push(row.id);
-        continue;
-      }
-    } else if (row.kind === 'export') {
-      const result = await exportCustomer(env, gid, opts.fetcher);
-      if (result.complete) {
-        const file = {request: row.id, shopify_customer: gid, generated_at: new Date(now).toISOString(), ...result.data};
+    try {
+      if (row.kind === 'export') {
+        const file = {request: row.id, shopify_customer: gid, generated_at: new Date(now).toISOString(), ...(await exportCustomer(env, gid))};
         await db
           .prepare("UPDATE rights_requests SET status = 'ready', attempts = attempts + 1, last_attempt_at = ?, export_json = ? WHERE id = ?")
           .bind(now, JSON.stringify(file), row.id)
           .run();
         report.ready.push(row.id);
-        continue;
+      } else {
+        await redactCustomer(env, gid);
+        await db
+          .prepare("UPDATE rights_requests SET status = 'done', attempts = attempts + 1, last_attempt_at = ?, completed_at = ? WHERE id = ?")
+          .bind(now, now, row.id)
+          .run();
+        report.done.push(row.id);
       }
+      continue;
+    } catch (error) {
+      console.error('[accounts] request failed', row.id, error instanceof Error ? error.message : 'error');
     }
     await db.prepare('UPDATE rights_requests SET attempts = attempts + 1, last_attempt_at = ? WHERE id = ?').bind(now, row.id).run();
     report.failed.push(row.id);

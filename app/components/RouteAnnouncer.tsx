@@ -5,7 +5,7 @@ import {useLocation} from 'react-router';
  * Client-side navigation is invisible to assistive tech: the URL and title
  * change but focus stays on the (possibly unmounted) link. After a pathname
  * change this either moves focus to <main> (tabindex -1, so it is not a Tab
- * stop), or, when focus is inside an open dialog (the ChatFPV panel), leaves
+ * stop), or, when focus is inside an open dialog, leaves
  * focus there and announces the new page title in a polite live region: one
  * or the other, never both, so the page is not announced twice. It does
  * nothing on the initial load, and nothing for hash-only or query-only

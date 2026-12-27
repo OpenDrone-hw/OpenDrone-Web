@@ -11,7 +11,6 @@ import {
 } from '~/lib/coming-soon';
 import {fetchStatusFlagsFast} from '~/lib/roadmap-data';
 import {toCards} from '~/lib/catalog';
-import {askEnabled, widgetEnabled} from '~/lib/support/chatfpv';
 import {copyText} from '~/lib/copy';
 import {CAMPAIGN} from '~/lib/catalog-client';
 import {servesRegion} from '~/lib/preorder-campaign';
@@ -242,29 +241,7 @@ ${guides}
 - [Find a ticket](${origin}/support/find) - with the email and the order or ticket number
 - [Discord](https://discord.gg/v3sWmTcx3R) - community help
 - Sales and trade: [trade enquiries](${origin}/wholesale), contact@opendrone.be
-${
-  chatfpvLive
-    ? `
-## ChatFPV (AI assistant)
-
-ChatFPV is Incutec's AI assistant for FPV and OpenDrone hardware questions,
-on two surfaces:
-
-- ${origin}/support ("Ask ChatFPV"): ${
-        copyText('support.ask_privacy_notice') ??
-        "Your question goes to ChatFPV, Incutec's AI assistant. We remove emails, phone numbers, card numbers, IBANs and similar identifiers before sending it, but not your name or order number, so please leave those out yourself. Conversations that do not become a ticket are deleted after 90 days idle."
-      }
-- The widget on product and preorder pages: ${
-        copyText('chrome.chatfpv_widget_privacy_notice') ??
-        "Your question and the product on this page go straight to ChatFPV, Incutec's AI assistant, exactly as you type it: please do not include your name, email, phone or order number. Conversations that do not become a ticket are deleted after 90 days idle."
-      }
-
-ChatFPV never has write access to orders, tickets or the Shopify catalog;
-order, refund, return and warranty questions are always routed to a human
-ticket.
-`
-    : ''
-}`;
+`;
 
   return new Response(body, {
     status: 200,

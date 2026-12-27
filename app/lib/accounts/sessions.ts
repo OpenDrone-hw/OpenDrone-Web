@@ -1,7 +1,7 @@
 /**
  * opendrone.be account sessions (accounts design section 5): cookie
  * `__Host-od_sid` = 32 random bytes, stored as SHA-256 hex, 30 days
- * sliding, revocable. The hash doubles as the `sid` handed to chatfpv.com.
+ * sliding, revocable.
  */
 import {clearCookie, hostCookie, readCookie, type AccountsEnv} from './config.ts';
 import {randomToken, seal, sha256Hex, unseal} from './crypto.ts';
@@ -113,8 +113,8 @@ const IDLE_ACCOUNTS =
  * Retention (accounts design section 7): expired codes and dead sessions go,
  * and an account goes 3 years (1095 days) after its last sign-in unless a
  * session is still live (a sliding session keeps an active user signed in
- * without a new sign-in). ChatFPV deletes its pairwise account on the same
- * 1095-day rule, so no erase call is needed here.
+ * without a new sign-in). Nothing writes `oauth_codes` any more; rows an
+ * older version left there go too.
  */
 export async function purgeExpired(db: D1Database, now = Date.now()): Promise<void> {
   const cutoff = now - ACCOUNT_IDLE_MS;

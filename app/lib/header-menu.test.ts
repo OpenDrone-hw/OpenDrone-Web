@@ -33,9 +33,4 @@ describe('header menu button', () => {
       assert.ok(header.includes(`url: '${l.to}'`), `drawer lacks ${l.to}`);
     }
   });
-
-  it('keeps ChatFPV in the phone drawer', () => {
-    const layout = readFileSync(new URL('../components/PageLayout.tsx', import.meta.url), 'utf8');
-    assert.ok(layout.includes('<ChatFpvMenuEntry />'));
-  });
 });

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {data, Form, Link, redirect, useActionData, useLoaderData, useNavigate, useRouteLoaderData} from 'react-router';
-import {Search, Sparkles, Zap} from 'lucide-react';
+import {Search, Zap} from 'lucide-react';
 import type {Route} from './+types/support';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {copyText} from '~/lib/copy';
@@ -20,8 +20,6 @@ import {
   TurnstileBox,
   useDraft,
 } from '~/components/SupportUi';
-import {AskChatFPV} from '~/components/support/AskChatFPV';
-import {askEnabled} from '~/lib/support/chatfpv';
 import {COMMUNITY_CONSENT_LABEL} from '~/lib/support/community';
 import {communityEnabled} from '~/lib/support/flags';
 import {handleCreate, type CreateResult} from '~/lib/support/handlers';
@@ -39,11 +37,10 @@ import '../styles/routes/support.css';
  * fill in the few fields it needs, the ticket opens in the team's Discord,
  * and the customer lands on the ticket page (support_.t.$ref.tsx). Below
  * it: tickets this browser opened (only when there are any), then three
- * equal tiles - find a lost ticket, the Discord community, and (only while
- * CHATFPV_ASK_ENABLED is "1") an optional "Quick answer: ChatFPV" tile that
- * expands `AskChatFPV` in place. A hard text budget applies outside the
- * form and the ChatFPV answer: no block longer than one line. Words in
- * content/copy/support.json; rules in app/lib/support/tickets.ts.
+ * equal tiles - find a lost ticket, the flasher and the Discord community.
+ * A hard text budget applies outside the form: no block longer than one
+ * line. Words in content/copy/support.json; rules in
+ * app/lib/support/tickets.ts.
  */
 /** Private, never cached, never indexed; keeps loader and action headers. */
 export const headers = supportHeaders;
@@ -65,55 +62,11 @@ const HELP_LINKS: Array<{to: string; key: string}> = [
   {to: '/algemene-voorwaarden', key: 'topic_terms'},
 ];
 
-/**
- * Scrolls an id into view, optionally opening its ancestor `<details>`
- * first (native fragment navigation already does this in evergreen
- * browsers; called explicitly here so the JS-enhanced path is instant and
- * does not depend on it). Used both ways on this page: the "quick answer"
- * hint under the "Product or build" topic opens and scrolls down to the
- * ChatFPV tile, and its own "open a ticket" escalation scrolls back up to
- * the topic picker.
- */
-function scrollToId(id: string, openDetails = false) {
-  if (typeof document === 'undefined') return;
-  const el = document.getElementById(id);
-  if (!el) return;
-  if (openDetails) {
-    const details = el.closest('details');
-    if (details && !details.open) details.open = true;
-  }
-  el.scrollIntoView({behavior: 'smooth', block: 'start'});
-  window.setTimeout(() => {
-    const focusable = el.matches('input,button,a,textarea,select,summary')
-      ? el
-      : el.querySelector<HTMLElement>('input,button,a,textarea,select,summary');
-    focusable?.focus({preventScroll: true});
-  }, 320);
-}
-
-/** Hands the Ask ChatFPV question to the ticket form through its saved draft (SupportUi `useDraft`). */
-function prefillTicket(question: string) {
-  if (!question) return;
-  try {
-    const key = 'od-support-draft:new';
-    const saved = JSON.parse(sessionStorage.getItem(key) ?? '{}') as Record<string, string>;
-    sessionStorage.setItem(key, JSON.stringify({...saved, message: question}));
-  } catch {
-    // Storage blocked: the form opens empty.
-  }
-}
-
 export async function loader({request, context}: Route.LoaderArgs) {
   const env = context.env;
   const company = getCompanyIdentity(env as unknown as Record<string, string | undefined>);
   const ready = supportReady(env);
   const topic = new URL(request.url).searchParams.get('topic');
-  // The optional ChatFPV tile; off unless CHATFPV_ASK_ENABLED is "1".
-  const ask = askEnabled(env);
-  // A product a link named (e.g. "still need help?" from a product page):
-  // opens the ChatFPV tile straight away, with this as its context.
-  const askProductParam = new URL(request.url).searchParams.get('product');
-  const initialProduct = askProductParam && /^[\w .'-]{1,80}$/.test(askProductParam) ? askProductParam : null;
 
   let products: string[] = [];
   try {
@@ -141,14 +94,12 @@ export async function loader({request, context}: Route.LoaderArgs) {
   return data(
     {
       ready,
-      ask,
       notify: notifyEnabled(env),
       // The consent checkbox; null (no box) while SUPPORT_COMMUNITY_ROUTE is off. Wording is a TODO-LEGAL placeholder.
       communityLabel: communityEnabled(env) ? COMMUNITY_CONSENT_LABEL : null,
       products,
       yours,
       initialTopic: TOPICS.includes(topic as TicketTopic) ? (topic as TicketTopic) : null,
-      initialProduct,
       salesEmail: company.email,
       discordInvite: env.DISCORD_SUPPORT_INVITE ?? env.PUBLIC_DISCORD_INVITE ?? DISCORD_INVITE_URL,
     },
@@ -175,9 +126,7 @@ function FieldError({error, field}: {error?: FieldError; field: string}) {
   );
 }
 
-/** `onTryChatFpv` is only passed when the ChatFPV tile exists (`ask`); its one-line
- *  hint under "Product or build" opens that tile and scrolls to it. */
-function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
+function TicketForm() {
   const {products, notify, initialTopic, communityLabel} = useLoaderData<typeof loader>();
   const root = useRouteLoaderData('root') as {turnstileSiteKey?: string | null} | undefined;
   // Without JavaScript the page's action answers; with it, the fetch below.
@@ -295,11 +244,6 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
           ))}
         </div>
         {errors.topic ? <span className="sp-field-error">{t('err_required')}</span> : null}
-        {onTryChatFpv && topic === 'product' ? (
-          <button type="button" className="sp-hint-cta sp-try-ask" onClick={onTryChatFpv}>
-            {t('try_chatfpv_hint')}
-          </button>
-        ) : null}
       </fieldset>
 
       {topic && fields ? (
@@ -456,16 +400,7 @@ export function ErrorBoundary() {
 }
 
 export default function SupportRoute() {
-  const {ready, ask, yours, salesEmail, discordInvite, initialProduct} = useLoaderData<typeof loader>();
-
-  function openAskTile() {
-    scrollToId('sp-ask-tile', true);
-  }
-
-  function escalateToTicket(question: string) {
-    prefillTicket(question);
-    scrollToId('sp-topic');
-  }
+  const {ready, yours, salesEmail, discordInvite} = useLoaderData<typeof loader>();
 
   return (
     <div className="page-shell sp-page">
@@ -480,7 +415,7 @@ export default function SupportRoute() {
       </header>
 
       {ready ? (
-        <TicketForm onTryChatFpv={ask ? openAskTile : undefined} />
+        <TicketForm />
       ) : (
         <p role="status" className="sp-banner">
           {t('unavailable')}
@@ -496,7 +431,7 @@ export default function SupportRoute() {
         </section>
       ) : null}
 
-      <div className={`sp-tiles${ask ? '' : ' sp-tiles-2'}`}>
+      <div className="sp-tiles">
         <Link to="/support/find" className="sp-tile">
           <Search size={18} className="sp-tile-icon" aria-hidden="true" />
           <span className="sp-tile-title">{t('find_cta')}</span>
@@ -518,20 +453,6 @@ export default function SupportRoute() {
           <span className="sp-tile-title">{t('community_title')}</span>
           <span className="sp-tile-line">{t('community_line')}</span>
         </DiscordLink>
-
-        {ask ? (
-          <details className="sp-tile sp-tile-ask" open={Boolean(initialProduct)}>
-            <summary id="sp-ask-tile">
-              <Sparkles size={18} className="sp-tile-icon" aria-hidden="true" />
-              <span className="sp-tile-title">
-                {t('tile_ask_title')} <span className="sp-badge-beta">Beta</span>
-              </span>
-            </summary>
-            <div className="sp-tile-ask-panel">
-              <AskChatFPV product={initialProduct ?? undefined} onEscalate={escalateToTicket} />
-            </div>
-          </details>
-        ) : null}
       </div>
 
       <div className="sp-quicklinks">

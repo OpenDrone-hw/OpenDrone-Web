@@ -1,5 +1,5 @@
 /**
- * Shared accounts configuration (docs/accounts.md "Shared accounts"). Every account
+ * Account sign-in configuration (docs/accounts.md "Accounts"). Every account
  * route answers 404 (or the legacy /account redirect) unless
  * ACCOUNTS_ENABLED is "1".
  */
@@ -10,11 +10,6 @@ export type AccountsEnv = {
   ACCOUNTS_TEST_IDP?: string;
   SESSION_SECRET?: string;
   SESSION_ENC_KEY?: string;
-  ACCOUNT_PAIRWISE_SALT?: string;
-  WIDGET_ASSERTION_KEY?: string;
-  CHATFPV_OAUTH_CLIENT_SECRET?: string;
-  CHATFPV_OAUTH_REDIRECTS?: string;
-  CHATFPV_POST_LOGOUT_REDIRECTS?: string;
   SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID?: string;
   SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_SECRET?: string;
   SHOPIFY_CUSTOMER_ACCOUNT_SHOP_ID?: string;
@@ -22,9 +17,6 @@ export type AccountsEnv = {
   SHOPIFY_CUSTOMER_ACCOUNT_SCOPE?: string;
   SUPPORT_DB?: D1Database;
 };
-
-/** The one OAuth client (no registry: accounts design section 5). */
-export const CHATFPV_CLIENT_ID = 'chatfpv';
 
 export const accountsEnabled = (env: {ACCOUNTS_ENABLED?: string}) => env.ACCOUNTS_ENABLED?.trim() === '1';
 
@@ -45,32 +37,14 @@ export function testIdpHost(host: string): boolean {
 }
 
 /**
- * The test identity provider (and the public /oauth/token it needs for
- * staging E2E) is active only when ACCOUNTS_TEST_IDP is "1" AND the request
- * host is a staging or local host (`testIdpHost`), never opendrone.be, its
- * www host, or the production Worker's workers.dev hosts (accounts contract).
+ * The test identity provider is active only when ACCOUNTS_TEST_IDP is "1" AND
+ * the request host is a staging or local host (`testIdpHost`), never
+ * opendrone.be, its www host, or the production Worker's workers.dev hosts
+ * (accounts contract).
  */
 export function testIdpActive(env: AccountsEnv, requestUrl: string | URL): boolean {
   if (!accountsEnabled(env) || env.ACCOUNTS_TEST_IDP?.trim() !== '1') return false;
   return testIdpHost(new URL(requestUrl).hostname.toLowerCase().replace(/\.$/, ''));
-}
-
-/**
- * A request that arrived over a service binding (Worker to Worker) rather
- * than from the internet. Cloudflare's edge sets CF-Connecting-IP on every
- * internet request and a client cannot remove it; a binding request carries
- * only the headers its caller set.
- */
-export function isBindingRequest(request: Request): boolean {
-  return !request.headers.has('cf-connecting-ip');
-}
-
-/** Comma-separated exact-match allowlist. */
-export function allowlist(raw: string | undefined): string[] {
-  return (raw ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
 }
 
 /**
@@ -89,7 +63,7 @@ export function safeReturnTo(raw: string | null | undefined): string {
   }
 }
 
-/** Response headers for every account and OAuth response: never cached, never framed. */
+/** Response headers for every account response: never cached, never framed. */
 export function accountHeaders(extra: Record<string, string> = {}): Headers {
   const headers = new Headers({
     'Cache-Control': 'no-store',

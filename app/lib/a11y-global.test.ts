@@ -49,7 +49,7 @@ test('route changes move focus to main and announce the title; no-op on first lo
   assert.match(src, /previous\.current === pathname\) return/);
   assert.match(src, /role="status" aria-live="polite"/);
   assert.match(src, /setMessage\(document\.title\)/);
-  // Focus main OR announce, never both; never pull focus out of an open dialog (ChatFPV).
+  // Focus main OR announce, never both; never pull focus out of an open dialog.
   assert.match(src, /closest\('\[role="dialog"\], dialog'\)/);
   assert.match(src, /main\.focus\(\{preventScroll: true\}\);\s+setMessage\(''\);\s+return;/);
   assert.match(read('../components/PageLayout.tsx'), /<RouteAnnouncer \/>/);
