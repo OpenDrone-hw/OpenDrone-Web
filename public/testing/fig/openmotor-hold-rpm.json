@@ -3,10 +3,10 @@
   "title": "Rotor speed per throttle hold",
   "finding": "Rotor speed rises from 4881 rpm at 10 percent to 31283 rpm at 100 percent (16:48 UTC).",
   "product": "openmotor",
-  "tier": "2306",
+  "tier": "2306 / 6S",
   "runId": "drv-04-2026-10-10",
   "domain": "THR",
-  "chip": "One OpenMotor-2306, one 6S pack, cell calibrated to 1726 g",
+  "chip": "One OpenMotor-2306 at 1950 KV, one 6S pack, cell calibrated to 1726 g, propeller not recorded",
   "caveats": [
     {
       "text": "Rotor speed assumes 7 pole pairs."

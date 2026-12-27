@@ -3,10 +3,10 @@
   "title": "Thrust per throttle hold",
   "finding": "Thrust on the 16:48 UTC pack rises from 34 g at 10 percent to 1652 g at 100 percent.",
   "product": "openmotor",
-  "tier": "2306",
+  "tier": "2306 / 6S",
   "runId": "drv-04-2026-10-10",
   "domain": "THR",
-  "chip": "One OpenMotor-2306, one 6S pack, cell calibrated to 1726 g",
+  "chip": "One OpenMotor-2306 at 1950 KV, one 6S pack, cell calibrated to 1726 g, propeller not recorded",
   "caveats": [
     {
       "text": "The 13:25 UTC pack sagged to 19.3 V and read 1496 g at 100 percent, so full-throttle thrust depends on the pack.",

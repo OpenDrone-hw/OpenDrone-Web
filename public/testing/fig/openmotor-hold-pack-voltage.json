@@ -3,10 +3,10 @@
   "title": "Pack voltage per throttle hold",
   "finding": "The 16:48 UTC pack sags from 23.9 V to 21.6 V across the holds; the 13:25 UTC pack reaches 19.3 V at 100 percent.",
   "product": "openmotor",
-  "tier": "2306",
+  "tier": "2306 / 6S",
   "runId": "drv-04-2026-10-10",
   "domain": "PWR",
-  "chip": "One OpenMotor-2306, one 6S pack, cell calibrated to 1726 g",
+  "chip": "One OpenMotor-2306 at 1950 KV, one 6S pack, cell calibrated to 1726 g, propeller not recorded",
   "caveats": [
     {
       "text": "Voltage is the flight controller's battery divider, not checked against a meter."
