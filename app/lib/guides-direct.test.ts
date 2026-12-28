@@ -8,7 +8,7 @@ const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8'
 
 test('guide pages and the firmware page use the dark code chip (no light-on-light code)', () => {
   const css = appCss();
-  assert.match(css, /\.flash-page code,\s*\.guide-page code \{\s*background: color-mix\(in srgb, var\(--color-text\) 10%, var\(--color-bg-card\)\);\s*color: var\(--color-text\);/);
+  assert.match(css, /\.guide-page code \{\s*background: color-mix\(in srgb, var\(--color-text\) 10%, var\(--color-bg-card\)\);\s*color: var\(--color-text\);/);
   for (const route of ['guides.openesc.tsx', 'guides._index.tsx', 'guides.flash.tsx']) {
     assert.match(read(`../routes/${route}`), /<article className="page-shell guide-page">/, route);
   }

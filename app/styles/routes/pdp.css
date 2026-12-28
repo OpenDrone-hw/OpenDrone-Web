@@ -1186,14 +1186,6 @@
 .product-buy-reviews:hover .product-buy-reviews-count {
   color: var(--color-text)
 }
-.review-count-line {
-  margin: 1rem 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.04em;
-  color: var(--color-text-dim);
-  font-variant-numeric: tabular-nums
-}
 .schematic-skeleton {
   min-height: clamp(260px, 30vw, 420px)
 }

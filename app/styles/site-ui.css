@@ -425,60 +425,7 @@
 /* ============================================
    Home: promo line, load bar, stage offset
    ============================================ */
-
-/* One line, no box: "PRE-ORDER · FC + ESC ship Oct 2026 · ...", the whole
-   line a link to /preorder. */
-.home-promo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 0;
-  min-height: 44px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--color-text);
-  text-decoration: none;
-}
-.home-promo-group {
-  display: inline-flex;
-  align-items: center;
-}
-.home-promo-tag + span::before,
-.home-promo-group > span + span::before,
-.home-promo-group + .home-promo-group::before {
-  content: '';
-  margin: 0 9px;
-}
-.home-promo-tag {
-  font-weight: 600;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-}
-.home-promo svg {
-  margin-left: 10px;
-  color: var(--color-gold-text);
-  transition: transform 0.2s ease;
-}
-.home-promo:hover .home-promo-group > span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.home-promo:hover svg {
-  transform: translateX(3px);
-}
 /* Desktop: full width under the header. */
-/* Phone: the first row of the page, the two groups on two lines. */
-.home-promo.is-mobile {
-  flex-direction: column;
-  align-items: flex-start;
-  font-size: 12px;
-}
-.home-promo.is-mobile .home-promo-group + .home-promo-group::before {
-  content: none;
-}
 
 /* While the shop is open the 3D stage starts below the promo line. */
 
@@ -488,25 +435,6 @@
 /* ============================================
    Buttons: small size and the plain link
    ============================================ */
-
-/* A compact button for rows of choices (the build guide): 36px high,
-   Inter 14px, sized to its label. */
-.btn-primary.btn-sm,
-.btn-secondary.btn-sm {
-  width: auto;
-  min-height: 36px;
-  padding: 0 14px;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-  border-radius: var(--r-md);
-  text-decoration: none;
-}
-.btn-secondary.btn-sm {
-  font-weight: 500;
-  background: var(--color-bg-card);
-}
 
 /* The phone flagship line uses the /products two-column grid. */
 /* A small phone: a shorter still so the caption reaches the first screen. */
@@ -596,7 +524,6 @@
     transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   transition-delay: var(--rv-d, 0ms);
 }
-
 
 /* ============================================
    Footer: one sans size for links, company block and language lines
@@ -1297,7 +1224,6 @@ a.hero-build-add { text-decoration: none; }
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
 }
 
-
 /* Phones in portrait, and phones on their side (844px wide, 390px tall). */
 @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
   /* iOS zooms the page on focus below 16px. Class rules set smaller sizes
@@ -1339,8 +1265,6 @@ a.hero-build-add { text-decoration: none; }
   }
 
   /* Preorder disclosure and price steps: 14px floor. */
-  .product-buy .ship-line,
-  .product-buy-stock,
   .product-buy-vat,
   .product-buy-unit,
   .product-buy-terms-link,
@@ -1423,7 +1347,6 @@ a.hero-build-add { text-decoration: none; }
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
 }
-
 
 /* Landscape phones and other short windows: the fixed header and the pinned
    buy bar together cover 40 percent of a 390px screen. Compact header, and
@@ -2550,8 +2473,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   .ho-lanes { grid-template-columns: minmax(0, 1fr); }
   .ho-lanes.is-single { grid-template-columns: minmax(0, 1fr); }
 }
-.ho-lane,
-.ho-pay {
+.ho-lane {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -2730,7 +2652,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   .offer-addon { min-height: 44px; }
   .spec-sheet-pick { min-height: 44px; padding-inline: 12px; }
   .trust-chip-link,
-  .breadcrumb a,
   .product-buy-terms-link { display: inline-flex; align-items: center; min-height: 44px; }
   .product-card-quickadd-btn { min-height: var(--btn-h); }
   .buy-rail.is-pinned .variant-tier.variant-tier,

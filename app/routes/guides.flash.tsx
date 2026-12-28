@@ -19,7 +19,6 @@ import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
 import {BOARD_FIRMWARE} from '~/lib/flasher/firmware-manifest';
 import '../styles/routes/guides.css';
-import '../styles/routes/guides-flash.css';
 
 const t = (key: string) => copyText(`guides.${key}`) ?? '';
 
