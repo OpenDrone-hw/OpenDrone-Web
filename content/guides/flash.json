@@ -20,7 +20,7 @@
       "title": "Back up your settings",
       "text": [
         "Plug in the battery, then USB. Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab, type `diff all`, press Enter and click **Save to File**.",
-        "New board? Connect it the same way and skip the backup."
+        "New board? Connect and open the **CLI** the same way, and skip the backup."
       ],
       "code": "diff all",
       "see": "A text file with your settings in your downloads folder."

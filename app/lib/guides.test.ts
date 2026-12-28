@@ -136,14 +136,18 @@ test('OpenESC: no step flashes, and nobody is told to use a file from elsewhere'
   assert.match(fix(OPENESC_GUIDE, /did not respond/), /Don't flash files from somewhere else/);
 });
 
+/** Every time a line lets USB go in, the battery went in before it. */
+const batteryFirst = (line: string) => {
+  const words = plainText(line);
+  return [...words.matchAll(/(?<!un)plug (?:in )?USB|then USB|USB after that/gi)].every((m) => /(?<!un)plug (?:in )?the battery|battery in\b/i.test(words.slice(0, m.index)));
+};
+
 test('USB never goes in before the battery: without one it can break a board before rev3.4', () => {
   for (const g of GUIDES) {
     assert.match(plainText([g.safety, ...g.steps[0].text].join(' ')), /plug in the battery before USB.*before rev3\.4/, g.path);
-    for (const line of [...g.steps.flatMap((s) => [s.text.join(' '), s.noDrive ?? '']), ...g.trouble.map((t) => t.fix.join(' '))].map(plainText)) {
-      const usb = line.search(/(?:plug in|then|, and) USB\b(?! and the battery)/i);
-      if (usb >= 0) assert.match(line.slice(0, usb), /battery/i, `${g.path}: ${line}`);
-    }
+    for (const line of [...g.steps.flatMap((s) => [s.text.join(' '), s.noDrive ?? '']), ...g.trouble.map((t) => t.fix.join(' '))]) assert.ok(batteryFirst(line), `${g.path}: ${line}`);
   }
+  for (const wrong of ['Plug in USB, open Betaflight.', 'Unplug USB and the battery, wait five seconds and plug USB back in.', 'Hold BOOT, plug in USB, then the battery.', 'Unplug the battery, then plug in USB.']) assert.ok(!batteryFirst(wrong), wrong);
   // The chip looks at BOOT when it gets power, and that is the battery now.
   assert.match(OPENFC_GUIDE.steps[1].noDrive!, /Hold the BOOT button, plug in the battery and let go\. Then plug in USB/);
 });

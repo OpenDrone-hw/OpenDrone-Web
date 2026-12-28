@@ -71,7 +71,7 @@
     {
       "problem": "No panels after Read",
       "fix": [
-        "The ESC had no power. Unplug USB, plug in the battery, then USB, and read again. If that is not it, check the 8-pin cable at both ends."
+        "The ESC had no power. Unplug USB, plug in the battery, then USB, and do steps 3 and 4 again. If that is not it, check the 8-pin cable at both ends."
       ]
     },
     {
