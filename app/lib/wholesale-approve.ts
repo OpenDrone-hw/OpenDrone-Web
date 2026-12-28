@@ -352,10 +352,8 @@ export function welcomeMail(m: {
       'What ships when',
       m.kind === 'us'
         ? 'Everything ships with the batch shown on its product page.'
-        : m.kind === 'non-eu'
-          ? 'We confirm availability per request: before you order, reply with the products and quantities you want.'
-          : 'Flight controllers and ESCs are in stock in Belgium. Everything else ships with the batch shown on its product page.',
-      `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits.${m.kind === 'us' || m.kind === 'non-eu' ? '' : ' Order the flight controllers and ESCs on their own to get them first.'}`,
+        : `Flight controllers and ESCs are in stock in Belgium${m.kind === 'non-eu' ? ' and ship by courier' : ''}. Everything else ships with the batch shown on its product page.`,
+      `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits.${m.kind === 'us' ? '' : ' Order the flight controllers and ESCs on their own to get them first.'}`,
       '',
       'VAT',
       vat[m.kind],
@@ -367,7 +365,7 @@ export function welcomeMail(m: {
         : `For an invoice in your company's name, reply to this email with your order number${m.kind === 'eu-vat' ? '' : ' once the order has shipped'} and we send you the PDF.`,
       ...(m.country === 'GB' ? ['For the invoice and the customs papers, reply with your VAT and EORI number.'] : []),
       '',
-      m.kind === 'non-eu' ? 'Prices are on each product page.' : 'Prices and batches are on each product page.',
+      'Prices and batches are on each product page.',
       '',
       'Questions? Reply to this email.',
       '',

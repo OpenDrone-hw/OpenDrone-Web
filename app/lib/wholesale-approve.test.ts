@@ -381,13 +381,12 @@ describe('welcome mail', () => {
     assert.match(mail('eu-vat', 'HU').text, /You did not give a VAT number, so you pay the VAT of Hungary \(27%\)/);
   });
 
-  it('says what ships when: in-stock boards from stock in the EU, availability per request outside it, one parcel per order, EORI for the UK', () => {
+  it('says what ships when: in-stock boards from stock (by courier outside the EU), one parcel per order, EORI for the UK', () => {
     const be = mail('be', 'BE').text;
     assert.match(be, /are in stock in Belgium\. Everything else ships with the batch/);
     assert.match(be, /One order ships as one parcel/);
     const gb = mail('non-eu', 'GB').text;
-    assert.match(gb, /We confirm availability per request/);
-    assert.doesNotMatch(gb, /in stock|courier|ships with the batch|Prices and batches|on their own to get them first/, 'no stock and no batch is promised');
+    assert.match(gb, /are in stock in Belgium and ship by courier\./);
     assert.match(gb, /One order ships as one parcel/);
     assert.match(gb, /VAT and EORI number/);
     assert.doesNotMatch(mail('non-eu', 'PH').text, /EORI/);
