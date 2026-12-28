@@ -77,8 +77,14 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
   }, [lists, route]);
 
   // The page in the frame decides what is listed, and a file picked from the list decides the page.
+  // A text clicked in the page stays on it, also when its words stand in the file of another page.
   const current = file ?? own[0] ?? 'content/copy/home.json';
+  const clicked = useRef(false);
   useEffect(() => {
+    if (clicked.current) {
+      clicked.current = false;
+      return;
+    }
     const to = lists.all.find((i) => i.file === file)?.route;
     if (to && !(file === 'content/copy/product-chrome.json' && route.startsWith('/products/'))) setRoute(to);
     // Only when another file is opened.
@@ -170,6 +176,7 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
         const marked = el ? marks.current.get(el) : undefined;
         const spots = marked ?? (text && text.length < 300 ? like(words, text, near) : []);
         setPicks({words: text.slice(0, 120), spots});
+        clicked.current = spots.length > 0 && spots[0].file !== latest.current.current;
         open({tab: 'words', ...(spots.length ? spots[0] : {file: latest.current.current})});
       },
       true,
