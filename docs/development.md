@@ -91,11 +91,12 @@ the pull request button, as `/studio` on any dev server does.
 Type, and half a second later the text is in its file and the page beside it shows it. "Make pull
 request" on the first page lists old and new, runs `npm test`, and puts the changed files on a branch and
 in a pull request (`gh`, with the sign-in of this machine). A later change goes into the same one.
+A legal page goes only after a tick that its text is approved, and never as a draft.
 Nothing in the studio merges.
 
 | Tab | Edits | Files |
 |---|---|---|
-| Words | texts of pages, products and guides; rows of a list can be moved, added and taken out | `content/copy/*.json`, `content/products/*.json`, `content/guides/*.json` |
+| Words | texts of pages, products and guides; rows of a list can be moved, added and taken out, not those of the box, which its picture numbers | `content/copy/*.json`, `content/products/*.json`, `content/guides/*.json` |
 | Chapters | product page sections: order, titles, on or off, own chapters | `content/chapters.json` |
 | Data | batches, builds, accessories, registrations, US rate, team, goals, as JSON | `content/*.json` |
 | Legal | legal pages in en, nl, fr | `app/content/legal/**` |

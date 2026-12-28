@@ -90,8 +90,11 @@ export class StudioFiles {
 
   private changed() {
     this.version++;
-    const waiting = Object.entries(this.files).filter(([, f]) => f.text !== f.from);
-    this.storage?.setItem(KEPT, JSON.stringify(Object.fromEntries(waiting.map(([name, {from, text}]) => [name, {from, text}]))));
+    // Before the first load this list is empty, and what the browser kept is not read yet.
+    if (this.loaded) {
+      const waiting = Object.entries(this.files).filter(([, f]) => f.text !== f.from);
+      this.storage?.setItem(KEPT, JSON.stringify(Object.fromEntries(waiting.map(([name, {from, text}]) => [name, {from, text}]))));
+    }
     for (const listener of this.listeners) listener();
   }
 
@@ -191,6 +194,11 @@ export class StudioFiles {
   /** Whether the pull request has something else than the disk: a new change, or one that was taken back. */
   unsent(): boolean {
     return Object.values(this.files).some((f) => f.head !== f.from);
+  }
+
+  /** Files that are as in the shop again, while the pull request still has the change. */
+  takenBack(): string[] {
+    return Object.keys(this.files).filter((name) => this.files[name]!.base === this.files[name]!.from && this.files[name]!.head !== this.files[name]!.from);
   }
 
   /** Every change that is not in the shop, old and new, with whether the pull request has it. */

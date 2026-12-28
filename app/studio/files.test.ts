@@ -65,6 +65,27 @@ describe('the files of the studio', () => {
     assert.deepEqual(again.waiting(), []);
   });
 
+  it('keeps what is typed when the first load fails', async () => {
+    const {disk, server, open} = shop();
+    const store = await open();
+    server.up = false;
+    store.set(HOME, 'a', 'eins');
+    await open();
+    server.up = true;
+    await open();
+    await saved();
+    assert.equal(disk[HOME], TEXT.replace('one', 'eins'));
+  });
+
+  it('knows a change that is taken back is still in the pull request', async () => {
+    const {disk, server, open} = shop();
+    const {files} = await server.state();
+    server.state = async () => ({own: true, shopAdmin: null, files: {...files, [HOME]: {text: TEXT, base: TEXT, head: TEXT.replace('one', 'eins')}}});
+    const store = await open();
+    assert.deepEqual([store.changes(), store.unsent(), store.takenBack()], [[], true, [HOME]]);
+    assert.equal(disk[HOME], TEXT);
+  });
+
   it('keeps what somebody else changed in the same file', async () => {
     const {disk, open} = shop();
     const store = await open();
@@ -117,6 +138,21 @@ describe('one file changed on two sides', () => {
     const lines = (t: string) => t.split('\n');
     assert.equal(lines(merged).filter((l, i) => l !== lines(other)[i]).length, 1);
   });
+  it('asks when the rows stand in another order, and not when only a text in one changed', async () => {
+    const box = [{qty: '4×', item: 'Mounts'}, {qty: '4×', item: 'O-rings'}, {qty: '1×', item: 'Cable'}];
+    const text = (rows: object[], name = 'x') => `${JSON.stringify({name, box: rows}, null, 2)}\n`;
+    const more = [{...box[0], qty: '8×'}, box[1]!, box[2]!];
+    const swapped = [box[1]!, box[0]!, box[2]!];
+    for (const [mine, theirs] of [[more, swapped], [swapped, more]]) {
+      const {text: merged, conflicts} = await mergeFile('content/a.json', text(box), text(mine!), text(theirs!));
+      assert.deepEqual([merged, conflicts.length], [text(theirs!), 1]);
+    }
+    // Only one side touched the list, or another row of it changed: both stay.
+    assert.equal((await mergeFile('content/a.json', text(box), text(swapped), text(box, 'y'))).text, text(swapped, 'y'));
+    const other = [box[0]!, box[1]!, {...box[2], item: 'Cable, 100 mm'}];
+    assert.equal((await mergeFile('content/a.json', text(box), text(more), text(other))).text, text([more[0]!, box[1]!, other[2]!]));
+  });
+
   it('takes rows from both sides, and stops when a file is gone', async () => {
     const base = `${JSON.stringify({a: ['1', '2', '3', '4', '5', '6'], b: 'x'}, null, 2)}\n`;
     const {text, conflicts} = await mergeFile('content/a.json', base, base.replace('"1"', '"0",\n    "1"'), base.replace('"x"', '"y"'));

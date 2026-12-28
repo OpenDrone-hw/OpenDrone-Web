@@ -16,10 +16,24 @@ const run = promisify(execFile);
 export type Conflict = {path: string; theirs: string; mine: string};
 export type Merge = {text: string; conflicts: Conflict[]};
 
+/** How many values two rows have in common, each at its own place. */
+function common(a: unknown, b: unknown): number {
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return a === b ? 1 : 0;
+  return Object.entries(a).reduce((n, [key, value]) => n + common(value, (b as Record<string, unknown>)[key]), 0);
+}
+
+/** Whether row `at` is the row it was: it is more like that one than like any other. */
+function sameRow(before: unknown[], after: unknown[], at: number): boolean {
+  if (JSON.stringify(before[at]) === JSON.stringify(after[at])) return true;
+  const alike = before.map((row) => common(row, after[at]));
+  return alike[at]! > 0 && alike.every((n, i) => i === at || n < alike[at]!);
+}
+
 /**
  * Merge by value when only texts were changed on this side, so two texts on
  * neighbouring lines never clash. Null when a row came or went where one of
- * them stands: then its number says nothing about which row it is.
+ * them stands: then its number says nothing about which row it is. The same
+ * number of rows in another order says nothing either: a person decides.
  */
 function mergeValues(base: string, mine: string, theirs: string): Merge | null {
   const [b, m, t] = [spans(base), spans(mine), spans(theirs)];
@@ -39,6 +53,12 @@ function mergeValues(base: string, mine: string, theirs: string): Merge | null {
     if (!sameRows || !t.has(at)) return null;
     const other = t.get(at)!.value;
     if (other === now) continue;
+    const moved = keys.slice(0, -1).some((key, n) => {
+      const [before, ours, after] = [b, m, t].map((side) => side.get(keys.slice(0, n).join('.'))?.value);
+      if (!Array.isArray(before) || JSON.stringify(before) === JSON.stringify(after)) return false;
+      return [ours, after].some((rows) => !sameRow(before, rows as unknown[], Number(key)));
+    });
+    if (moved) return {text: theirs, conflicts: [{path: '', theirs, mine}]};
     if (other === was) text = setAt(text, at, now);
     else conflicts.push({path: at, theirs: String(other), mine: String(now)});
   }

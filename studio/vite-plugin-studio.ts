@@ -29,10 +29,11 @@ import {loadEnv, type Plugin, type ViteDevServer} from 'vite';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 import {changesIn} from '../app/studio/leaves.ts';
 import {parseBuilds} from '../app/lib/build-recommendations.ts';
+import {isDay} from '../app/lib/geo-availability.ts';
 import type {ProductContent} from '../app/lib/product-content.ts';
 import {salesModel} from '../app/lib/sales-model.ts';
 import {mergeFile} from './merge.ts';
-import {baseOf, changedFiles, isEditable, pullRequest, runTests, send as sendPullRequest, toNewestMain, type PullRequest} from './pull-request.ts';
+import {baseOf, changedFiles, inTurn, isEditable, pullRequest, runTests, send as sendPullRequest, toNewestMain, toSend, type PullRequest} from './pull-request.ts';
 
 /** URL prefix the studio talks to. Underscored so it cannot collide with a route. */
 const API = '/__studio';
@@ -79,51 +80,18 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.end(json);
 }
 
-/**
- * Serialise writes per target path.
- *
- * Rename-over-temp is only atomic against a CRASH. It does nothing about two
- * overlapping writes, and the first version of this file made that worse by
- * deriving the temp name from the target: both writers opened the same temp
- * file with O_TRUNC, the longer one's tail survived past the shorter one's
- * terminator, and the loser's rename hit ENOENT because the winner had already
- * moved the file away. Measured on 200 concurrent double-saves of one file:
- * 151 rounds left syntactically invalid JSON on disk and 198 returned a 500 for
- * a write that had partly landed.
- *
- * That is not theoretical for this studio. Cmd-S twice in quick succession, or
- * a token drag firing saves back to back, is exactly the shape. A corrupt
- * content file breaks the `import.meta.glob` and takes down every page that
- * imports it, and it fails the production build if committed.
- *
- * So: one promise chain per path, and a temp name nothing else can collide
- * with. Note macOS is case-insensitive, so the chain is keyed on the lowercased
- * path - otherwise `copy/A.json` and `copy/a.json` would be two chains writing
- * one file.
- */
-const writeChains = new Map<string, Promise<unknown>>();
-
+/** Whole or not at all: a reader never sees half a file. Two writes at once are kept apart by `inTurn`. */
 async function writeAtomic(abs: string, text: string) {
-  const key = abs.toLowerCase();
-  const prev = writeChains.get(key) ?? Promise.resolve();
-  const next = prev.then(
-    async () => {
-      await fs.mkdir(path.dirname(abs), {recursive: true});
-      const tmp = `${abs}.${process.pid}.${randomUUID()}.tmp`;
-      try {
-        await fs.writeFile(tmp, text, 'utf8');
-        await fs.rename(tmp, abs);
-      } catch (err) {
-        // Never leave a stray temp file behind on a failed write.
-        await fs.rm(tmp, {force: true}).catch(() => {});
-        throw err;
-      }
-    },
-    // A failed predecessor must not poison the queue for later writes.
-    () => undefined,
-  );
-  writeChains.set(key, next.catch(() => undefined));
-  await next;
+  await fs.mkdir(path.dirname(abs), {recursive: true});
+  const tmp = `${abs}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(tmp, text, 'utf8');
+    await fs.rename(tmp, abs);
+  } catch (err) {
+    // Never leave a stray temp file behind on a failed write.
+    await fs.rm(tmp, {force: true}).catch(() => {});
+    throw err;
+  }
 }
 
 /**
@@ -256,9 +224,11 @@ async function listFiles(repoRoot: string): Promise<string[]> {
 }
 
 /** Everything the studio shows: each file as it is on disk, and as it was where it is changed. */
-async function state(repoRoot: string) {
-  const [files, changed] = await Promise.all([listFiles(repoRoot), changedFiles(repoRoot, await baseOf(repoRoot, own))]);
-  const before = new Map(changed.map((f) => [f.file, f]));
+export async function state(repoRoot: string) {
+  const [files, changed, unsent] = await Promise.all([listFiles(repoRoot), baseOf(repoRoot, own).then((base) => changedFiles(repoRoot, base)), changedFiles(repoRoot, 'HEAD')]);
+  const inShop = new Map(changed.map((f) => [f.file, f.base]));
+  // A change that is taken back equals the shop again, and is still in the pull request.
+  const sent = new Map(unsent.map((f) => [f.file, f.head]));
   const store = Object.values(loadEnv('development', repoRoot, ['PUBLIC_STORE_DOMAIN', 'SHOPIFY_STORE_DOMAIN'])).find((v) => v.endsWith('.myshopify.com'));
   return {
     own,
@@ -268,7 +238,7 @@ async function state(repoRoot: string) {
         // The hero settings are in the list only once they are changed: their own panel edits them.
         [...new Set([...files, ...changed.filter((f) => f.disk).map((f) => f.file)])].map(async (file) => {
           const text = await fs.readFile(path.join(repoRoot, file), 'utf8');
-          return [file, {text, base: before.get(file)?.base ?? text, head: before.get(file)?.head ?? text}] as const;
+          return [file, {text, base: inShop.get(file) ?? text, head: sent.get(file) ?? text}] as const;
         }),
       ),
     ),
@@ -282,6 +252,10 @@ async function problemWith(repoRoot: string, file: string, text: string): Promis
   try {
     const data = JSON.parse(text) as unknown;
     if (file === 'content/builds.json') parseBuilds(data);
+    if (file === 'content/copy/site.json') {
+      const {announcement_until: until} = data as {announcement_until?: string};
+      if (until?.trim() && !isDay(until.trim())) return `The last day of the line on top of every page is written like 2027-01-31, not ${until}.`;
+    }
     if (file === 'content/preorders.json' || file.startsWith('content/products/')) {
       const read = async (rel: string) => (rel === file ? data : JSON.parse(await fs.readFile(path.join(repoRoot, rel), 'utf8'))) as unknown;
       const names = (await fs.readdir(path.join(repoRoot, 'content/products'))).filter((name) => name.endsWith('.json') && !name.startsWith('_'));
@@ -332,14 +306,15 @@ async function writeChecked(server: ViteDevServer, host: string, file: string, a
   return null;
 }
 
-async function makePullRequest(repoRoot: string, title: string, draft: boolean) {
+async function makePullRequest(repoRoot: string, title: string, draft: boolean, approved: boolean) {
   Object.assign(job, {step: 'Running the tests', failed: [], error: null, merged: null});
   try {
+    const parcel = await toSend(repoRoot, draft, approved);
     const tests = await runTests(repoRoot);
     job.failed = tests.failed;
     if (!tests.ok && !draft) return;
     job.step = 'Sending it to GitHub';
-    job.pr = await sendPullRequest(repoRoot, title, draft);
+    job.pr = await sendPullRequest(repoRoot, title, draft, parcel);
   } catch (error) {
     const {stderr, message} = error as {stderr?: string; message: string};
     job.error = stderr?.trim() || message;
@@ -370,11 +345,13 @@ async function handle(
       const {file = '', from, to} = await body<{file: string; from: string; to: string}>();
       const abs = await editablePath(repoRoot, file);
       if (!abs || typeof from !== 'string' || typeof to !== 'string') return send(res, 400, {error: 'This file cannot be changed here.'});
-      const disk = await fs.readFile(abs, 'utf8').catch(() => '');
-      const {text, conflicts} = await mergeFile(file, from, to, disk);
-      if (conflicts.length) return send(res, 409, {error: 'Somebody else changed the same text.', disk, conflicts});
-      const problem = (await problemWith(repoRoot, file, text)) ?? (text === disk ? null : await writeChecked(server, host, file, abs, disk, text));
-      return problem ? send(res, 422, {error: problem}) : send(res, 200, {text});
+      return inTurn(async () => {
+        const disk = await fs.readFile(abs, 'utf8').catch(() => '');
+        const {text, conflicts} = await mergeFile(file, from, to, disk);
+        if (conflicts.length) return send(res, 409, {error: 'Somebody else changed the same text.', disk, conflicts});
+        const problem = (await problemWith(repoRoot, file, text)) ?? (text === disk ? null : await writeChecked(server, host, file, abs, disk, text));
+        return problem ? send(res, 422, {error: problem}) : send(res, 200, {text});
+      });
     }
 
     /** The whole settings file of the hero scene, from its own panel (public/models/<design>/_studio.html). */
@@ -382,7 +359,7 @@ async function handle(
       const {file = '', data} = await body<{file: string; data: unknown}>();
       const abs = file.startsWith('public/models/') ? await editablePath(repoRoot, file) : null;
       if (!abs || data === undefined) return send(res, 400, {error: 'bad path'});
-      await writeAtomic(abs, `${JSON.stringify(data, null, 2)}\n`);
+      await inTurn(() => writeAtomic(abs, `${JSON.stringify(data, null, 2)}\n`));
       return send(res, 200, {ok: true, file});
     }
 
@@ -406,9 +383,9 @@ async function handle(
         Object.assign(job, {pr: null, error: null, failed: []});
         return conflicts.length ? send(res, 409, {error: `The shop changed the same texts: ${conflicts.join(', ')}`}) : send(res, 200, job);
       }
-      const {title, draft} = await body<{title: string; draft: boolean}>();
+      const {title, draft, approved} = await body<{title: string; draft: boolean; approved: boolean}>();
       if (!title?.trim()) return send(res, 400, {error: 'It needs a title.'});
-      void makePullRequest(repoRoot, title.trim(), draft === true);
+      void makePullRequest(repoRoot, title.trim(), draft === true, approved === true);
       return send(res, 200, job);
     }
 

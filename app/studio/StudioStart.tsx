@@ -34,6 +34,7 @@ export function StudioStart() {
   const [job, setJob] = useState<Job | null>(null);
   const [title, setTitle] = useState<string | null>(null);
   const [moved, setMoved] = useState<string | null>(null);
+  const [approved, setApproved] = useState('');
   const changes = store.changes();
   const waiting = store.waiting();
 
@@ -42,7 +43,13 @@ export function StudioStart() {
     const head = file.endsWith('.json') ? (JSON.parse(store.files[file]!.from) as {$title?: string; name?: string}) : null;
     return head?.$title ?? head?.name ?? (text ? file.replace(/^content\/|^app\/content\/|^public\/models\/|\.(json|md)$/g, '') : file);
   };
-  const names = [...new Set(changes.map((c) => nameOf(c.file)))];
+  // Taken back here, but still in the pull request.
+  const takenBack = store.takenBack();
+  const names = [...new Set((changes.length ? changes.map((c) => c.file) : takenBack).map(nameOf))];
+  // A yes counts for the legal texts as they are now: another letter asks again.
+  const legal = changes.filter((c) => c.file.startsWith('app/content/legal/'));
+  const legalText = JSON.stringify(legal.map((c) => [c.file, c.to]));
+  const legalYes = !legal.length || approved === legalText;
   const suggested = `Studio: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}`;
 
   const ask = useCallback(async (path: string, body?: unknown) => {
@@ -67,7 +74,7 @@ export function StudioStart() {
   const inPr = pr?.state === 'OPEN';
   const make = (draft: boolean) => {
     setMoved(null);
-    void ask('/pull-request', {title: title ?? suggested, draft});
+    void ask('/pull-request', {title: title ?? suggested, draft, approved: legal.length > 0 && legalYes});
   };
 
   const lines = (c: FileChange): Array<[string, string]> => {
@@ -179,10 +186,17 @@ export function StudioStart() {
                 {pr.state === 'MERGED' ? ' is merged, but the shop changed the same texts since. Undo yours to go on.' : pr.state === 'CLOSED' ? ' is closed and not in the shop.' : `${pr.draft ? ', a draft' : ''}: not in the shop yet. ${CHECKS[pr.checks]} Merge it on GitHub to put it live.`}
               </p>
             ) : null}
+            {inPr && takenBack.length ? <p>Taken back here, but still in #{pr.number}: {takenBack.map(nameOf).join(', ')}</p> : null}
+            {legal.length ? (
+              <label className="studio-legal">
+                <input type="checkbox" checked={legalYes} onChange={(e) => setApproved(e.target.checked ? legalText : '')} disabled={busy} />
+                The legal text is approved as it is here. Everybody can read it on GitHub as soon as it is sent.
+              </label>
+            ) : null}
             {store.unsent() || (changes.length && !inPr) ? (
               <div className="studio-send">
                 <input value={title ?? suggested} onChange={(e) => setTitle(e.target.value)} aria-label="Title of the pull request" disabled={busy} />
-                <button type="button" className="is-primary" disabled={busy || waiting.length > 0} onClick={() => make(false)}>
+                <button type="button" className="is-primary" disabled={busy || waiting.length > 0 || !legalYes} onClick={() => make(false)}>
                   {busy ? `${job!.step}…` : inPr ? `Add to #${pr.number}` : 'Make pull request'}
                 </button>
               </div>
@@ -215,7 +229,7 @@ export function StudioStart() {
                 <li key={f}>{f}</li>
               ))}
             </ul>
-            {pr ? null : (
+            {pr || legal.length ? null : (
               <button type="button" onClick={() => make(true)}>
                 Send it as a draft, for somebody to repair
               </button>

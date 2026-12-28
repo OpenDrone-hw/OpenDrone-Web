@@ -273,6 +273,7 @@ export const STUDIO_CSS = `
 .studio-changes td:first-child { width: 170px; }
 .studio-changes td:last-child { width: 50px; padding-right: 0; }
 .studio-changes td:nth-child(2) { color: #7d7d86; }
+.studio-legal { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0; }
 .studio-send { display: flex; gap: 8px; margin: 12px 0; }
 .studio-send input {
   flex: 1;

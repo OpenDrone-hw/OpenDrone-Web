@@ -39,6 +39,19 @@ const lines = (text: string) => text.split('\n').filter(Boolean);
 const versionAt = (root: string, commit: string, file: string) => git(root, 'show', `${commit}:${file}`).catch(() => '');
 const onDisk = (root: string, file: string) => readFile(path.join(root, file), 'utf8').catch(() => '');
 
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * One thing at a time in this folder. A save reads a file, merges and writes
+ * it, and Git moves all of them: nothing of the one lands in the middle of the
+ * other. Never call it from inside itself.
+ */
+export function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = queue.then(work);
+  queue = turn.catch(() => undefined);
+  return turn;
+}
+
 export type ChangedFile = {file: string; base: string; head: string; disk: string};
 
 /** The commit the changes count from: where this branch left main, or the last commit outside the studio's own worktree. */
@@ -90,6 +103,10 @@ export async function pullRequest(root: string): Promise<PullRequest | null> {
  */
 export async function toNewestMain(root: string, merged: boolean): Promise<{conflicts: string[]}> {
   await git(root, 'fetch', '-q', 'origin', 'main');
+  return inTurn(() => moveToMain(root, merged));
+}
+
+async function moveToMain(root: string, merged: boolean): Promise<{conflicts: string[]}> {
   const other = lines(await git(root, 'diff', '--name-only', 'HEAD')).filter((file) => !isEditable(file));
   if (other.length) throw new Error(`Files that are not the studio's are changed here: ${other.join(', ')}`);
   const files = await changedFiles(root, merged ? 'HEAD' : await baseOf(root, true));
@@ -146,8 +163,17 @@ export async function runTests(root: string): Promise<Tests> {
   }
 }
 
-/** Branch, commit, push and pull request; a second time it adds to the one that is open. */
-export async function send(root: string, title: string, draft: boolean, now = new Date()): Promise<PullRequest> {
+const isLegal = ({file}: ChangedFile) => file.startsWith('app/content/legal/');
+
+/** What goes to GitHub: the pull request it goes into, every file that differs from the shop, and what is not sent yet. */
+export type Parcel = {pr: PullRequest | null; files: ChangedFile[]; fresh: ChangedFile[]};
+
+/**
+ * Look up what goes to GitHub, before the tests run on it. A finished pull
+ * request is left behind first. The repository is public, so a legal page goes
+ * only with a person's word that its text is approved, and never as a draft.
+ */
+export async function toSend(root: string, draft: boolean, approved: boolean): Promise<Parcel> {
   let pr = await pullRequest(root);
   if (pr && pr.state !== 'OPEN') {
     const {conflicts} = await toNewestMain(root, pr.state === 'MERGED');
@@ -158,15 +184,28 @@ export async function send(root: string, title: string, draft: boolean, now = ne
   // Against the last commit, not main: a change that is taken back has to go out of the pull request too.
   const fresh = await changedFiles(root, 'HEAD');
   if (!files.length && !fresh.length) throw new Error('Nothing is changed.');
-  if (!(await branchOf(root))) {
-    const stamp = now.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
-    await git(root, 'switch', '-q', '-c', `studio-${stamp}`);
-  }
-  if (fresh.length) {
-    await git(root, 'add', '--', ...fresh.map((f) => f.file));
-    await git(root, 'commit', '-q', '-m', title);
-  }
-  const branch = await branchOf(root);
+  const legal = files.filter(isLegal).map((f) => f.file).join(', ');
+  if (legal && (draft || pr?.draft)) throw new Error(`A legal page never goes to GitHub as a draft, everybody can read it there. Undo it first: ${legal}`);
+  if (legal && !approved) throw new Error(`Everybody can read this on GitHub at once. Say first that the text is approved: ${legal}`);
+  return {pr, files, fresh};
+}
+
+/** Branch, commit, push and pull request; a second time it adds to the one that is open. */
+export async function send(root: string, title: string, draft: boolean, {pr, files, fresh}: Parcel, now = new Date()): Promise<PullRequest> {
+  const branch = await inTurn(async () => {
+    if (JSON.stringify(await changedFiles(root, 'HEAD')) !== JSON.stringify(fresh)) throw new Error('A text changed while the tests ran, so nothing was sent. Send it again.');
+    if (!(await branchOf(root))) {
+      const stamp = now.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+      await git(root, 'switch', '-q', '-c', `studio-${stamp}`);
+    }
+    if (fresh.length) {
+      const names = fresh.map((f) => f.file);
+      await git(root, 'add', '--', ...names);
+      // Only these, whatever else is staged in this folder.
+      await git(root, 'commit', '-q', '-m', title, '--', ...names);
+    }
+    return branchOf(root);
+  });
   await git(root, 'push', '-q', '-u', 'origin', `HEAD:refs/heads/${branch}`);
   const body = `${changeTable(files)}\n\nMade in the studio.`;
   if (pr) await gh(root, 'pr', 'edit', String(pr.number), '--title', title, '--body', body);
