@@ -22,7 +22,7 @@
  * controls which chapters exist, their order, whether each is on, and its
  * title. It does not control how a chapter draws itself. The one exception is
  * `prose`, a genuinely generic type the maintainer can add as many of as they like, whose
- * whole content comes from the copy store.
+ * whole content is its `title` and `text` here.
  */
 
 /**
@@ -67,6 +67,8 @@ export type ChapterEntry = {
    * to restate them.
    */
   title?: string;
+  /** The words of a `prose` chapter; a blank line starts a new paragraph. */
+  text?: string;
 };
 
 export type ChapterConfig = {
@@ -80,21 +82,20 @@ export type ChapterConfig = {
  * The order shipped today, kept as code so a missing or unreadable config file
  * degrades to the designed page rather than to a blank one.
  *
- * Order is the argument the page makes: what this part even is, then what the
- * board is published as, then what it is made of, then what it measures, then
- * what ships, then who built it. Changing it in the studio changes the
- * argument, which is the point, but this is the version that was designed.
+ * Order is the argument the page makes: what this part even is, then the
+ * buying facts (specs, what is in the box), then what the board is published
+ * as, what it is made of, what it measures, then who built it.
  */
 export const DEFAULT_CHAPTERS: ChapterEntry[] = [
   // First on purpose: a first-time builder gets oriented before the page
   // starts arguing licenses and layer stacks. Professionals scroll past.
   {id: 'what-is-this', type: 'whatIsThis'},
+  {id: 'specs', type: 'specs'},
+  {id: 'in-the-box', type: 'inTheBox'},
   {id: 'open-source', type: 'openSource'},
   {id: 'teardown', type: 'teardown'},
-  {id: 'specs', type: 'specs'},
   // Measured bench data, only on products that have some.
   {id: 'testing', type: 'testing'},
-  {id: 'in-the-box', type: 'inTheBox'},
   {id: 'firmware', type: 'firmware'},
   {id: 'contributors', type: 'contributors'},
   {id: 'reviews', type: 'reviews'},

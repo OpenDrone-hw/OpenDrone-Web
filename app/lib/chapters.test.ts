@@ -36,17 +36,17 @@ describe('DEFAULT_CHAPTERS', () => {
   });
 
   it('is the order the page was designed in', () => {
-    // Guards the argument the page makes: what this even is, then published,
-    // then made of, then measures, then ships, then who built it.
+    // Guards the argument the page makes: what this even is, then the buying
+    // facts, then published, made of, measures, then who built it.
     assert.deepEqual(
       DEFAULT_CHAPTERS.map((c) => c.type),
       [
         'whatIsThis',
+        'specs',
+        'inTheBox',
         'openSource',
         'teardown',
-        'specs',
         'testing',
-        'inTheBox',
         'firmware',
         'contributors',
         'reviews',
@@ -141,9 +141,7 @@ describe('chaptersFor', () => {
 });
 
 describe('testing chapter', () => {
-  it('sits right after specs and is dropped when the product has no data', () => {
-    const types = DEFAULT_CHAPTERS.map((c) => c.type);
-    assert.equal(types.indexOf('testing'), types.indexOf('specs') + 1);
+  it('is dropped when the product has no data', () => {
     const out = resolveChapters(null, (t) => t !== 'testing');
     assert.ok(!out.some((c) => c.type === 'testing'));
     assert.deepEqual(

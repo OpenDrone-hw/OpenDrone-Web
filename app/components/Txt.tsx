@@ -11,7 +11,7 @@ import {isPlain, parseRich} from '~/lib/rich-text';
  * client-side and matches the rest of the site; external ones get the usual
  * `noreferrer` treatment.
  */
-function Rich({value}: {value: string}) {
+export function Rich({value}: {value: string}) {
   if (isPlain(value)) return <>{value}</>;
   return (
     <>

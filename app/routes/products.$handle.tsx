@@ -42,7 +42,7 @@ import {boardRevision} from '~/lib/board-revision';
 import revisionsJson from '../../content/revisions.json';
 import {buyState, buyStateWords} from '~/lib/buy-state';
 import {buyUrl, commerceHandoff} from '~/lib/shop-links';
-import {Txt} from '~/components/Txt';
+import {Rich, Txt} from '~/components/Txt';
 import {ConceptPlate} from '~/components/ConceptPlate';
 import {ProductDiscordRow} from '~/components/Discord';
 import {Price} from '~/components/Price';
@@ -437,22 +437,6 @@ function DownloadLinks({
       ))}
     </ul>
   );
-}
-
-/**
- * The chapters with the buying facts first: after the beginner chapter,
- * Specs and In the box come before the open-source cards, the teardown and
- * the rest. Numbers follow the new order.
- */
-function buyingOrder<T extends {type: string; number: string}>(chapters: T[]): T[] {
-  const facts = (c: T) => c.type === 'specs' || c.type === 'inTheBox';
-  const intro = chapters.filter((c) => c.type === 'whatIsThis');
-  const ordered = [
-    ...intro,
-    ...chapters.filter(facts),
-    ...chapters.filter((c) => !facts(c) && c.type !== 'whatIsThis'),
-  ];
-  return ordered.map((c, i) => ({...c, number: String(i + 1).padStart(2, '0')}));
 }
 
 /** DOM ids of the spec and box chapters. */
@@ -2157,10 +2141,6 @@ function ProductPage() {
     </div>
   );
 
-  /** Copy id behind a free-text chapter: one pair of strings per chapter id. */
-  const proseKey = (id: string | undefined, part: 'title' | 'body') =>
-    `products.${product.handle}.${id ?? ''}_${part}`;
-
   /**
    * Does a chapter of this type have anything to show on THIS product?
    *
@@ -2217,10 +2197,9 @@ function ProductPage() {
       // Parts that belong to a build in content/builds.json, once buyable.
       case 'build':
         return builds.length > 0 && !soon;
-      // A free-text chapter exists once it has words. Keyed by the chapter's
-      // id, so several of them on one page stay distinct.
+      // A free-text chapter exists once it has words.
       case 'prose':
-        return copy(proseKey(entry.id, 'body')) !== undefined;
+        return Boolean(entry.text?.trim());
       default:
         return false;
     }
@@ -2276,7 +2255,7 @@ function ProductPage() {
   const chapterNodes: Partial<
     Record<
       ChapterType,
-      (n: string, title?: string, id?: string) => React.ReactNode
+      (n: string, title?: string, text?: string) => React.ReactNode
     >
   > = {
     /**
@@ -3198,24 +3177,14 @@ function ProductPage() {
         </Chapter>
       );
     },
-    /**
-     * The generic type. Everything it says comes from the copy store, so the maintainer
-     * can add as many as he likes without a code change.
-     */
-    prose: (n, title, id) => {
-      const titleId = proseKey(id, 'title');
-      // A missing title must leave no heading at all. `<Txt>` renders nothing
-      // for an absent key, but the element is still truthy, so Chapter would
-      // draw an empty <h2>.
-      const heading =
-        title ??
-        (copy(titleId) === undefined ? null : <Txt id={titleId} as="span" />);
-      return (
-        <Chapter number={n} label="Free text" title={heading} noMedia>
-          <Txt id={proseKey(id, 'body')} as="p" className="chapter-body" />
-        </Chapter>
-      );
-    },
+    /** The generic type: its title and words stand in `content/chapters.json`. */
+    prose: (n, title, text = '') => (
+      <Chapter number={n} label="Free text" title={title} noMedia>
+        {text.trim().split(/\n\s*\n/).map((paragraph) => (
+          <p key={paragraph} className="chapter-body"><Rich value={paragraph} /></p>
+        ))}
+      </Chapter>
+    ),
   };
 
   return (
@@ -3362,9 +3331,9 @@ function ProductPage() {
       </section>
 
       {/* === Chapters, in the order `content/chapters.json` puts them === */}
-      {buyingOrder(resolveChapters(product.handle, present)).map((c) => (
+      {resolveChapters(product.handle, present).map((c) => (
         <Fragment key={c.id}>
-          {chapterNodes[c.type]?.(c.number, c.title, c.id)}
+          {chapterNodes[c.type]?.(c.number, c.title, c.text)}
         </Fragment>
       ))}
 
