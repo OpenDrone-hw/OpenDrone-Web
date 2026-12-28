@@ -1709,7 +1709,7 @@ a.hero-build-add { text-decoration: none; }
     height: 100dvh;
   }
   .owners-zoom {
-    top: calc(var(--header-height) + var(--sp-2));
+    top: calc(var(--test-banner-h, 0px) + var(--avail-bar-h, 0px) + var(--header-height) + var(--sp-2));
   }
   .owners-card {
     top: auto;
