@@ -2525,11 +2525,6 @@ button.reset {
   color: var(--color-gold-text);
 }
 
-/* De-boxed: an order is a hairline list row, its fields flowing inline and
-   wrapping, not a heavy card per order. */
-
-/* De-boxed: each fact is a hairline-separated row, not a tile. */
-
 /* The only value an axis has for the chosen earlier option: a label, not a
    choice. */
 .product-options-item--fixed,
@@ -6429,15 +6424,6 @@ a.what-chain-chip:hover {
 }
 
 /* ============================================
-   polish/account: the /early-bird order list and the /account/login CTA.
-   /account itself is .account-hub-* at the end of this file.
-   ============================================ */
-
-/* ============================================
-   Account welcome / onboarding (account.welcome)
-   ============================================ */
-
-/* ============================================
    Legal pages + language toggle
    ============================================ */
 
@@ -6545,10 +6531,6 @@ a.what-chain-chip:hover {
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
-
-/* ============================================
-   Cookie settings table
-   ============================================ */
 
 /* Error boundary */
 .route-error {
@@ -7387,7 +7369,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 /* =========================================================
    /contact: Apr 2026 layout pass: widget + side-stack on
    wide viewports, single column on narrow. Caps page-frame
-   so dead zones disappear on ultrawide. Re-uses --od-* tokens.
+   so dead zones disappear on ultrawide.
    ========================================================= */
 
 /* Fallback invite card (only shown when guildId is missing): uncap
@@ -7400,7 +7382,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    /releases archive · /releases/<handle> · /newsletter/unsubscribed
    <LatestReleaseStrip /> homepage cell. Email template inline-CSS lives
    in app/lib/newsletter/render.ts. rn- prefix scopes everything cleanly.
-   Tokens: existing --od-* aliases; only fonts on the page (no Caveat).
    ========================================================= */
 
 /* /releases archive ----------------------------------------------- */
