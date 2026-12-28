@@ -64,7 +64,6 @@
   "community_builds_body": "Every hardware pull request gets its own thread, and the git feed posts each merge and release.",
   "community_test_title": "Help test",
   "community_test_body": "Report what you find on new firmware and early boards, and propose the next change in #proposals.",
-  "build_discount_included": "{percent}% build discount",
   "choice_status_in_stock": "In stock in {{stock_from}}",
   "choice_preorder_short": "Pre-order",
   "choice_buy_now_short": "Buy now",

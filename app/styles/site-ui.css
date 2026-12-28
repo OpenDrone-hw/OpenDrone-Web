@@ -2681,13 +2681,21 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   .catalog-toolbar .catalog-sort select { font-size: 16px; }
 }
 
-/* Home hero (laptop): the wordmark and the build card sit on the content
-   rail's edges, the same left and right edges as the sections below. */
+/* Home hero (laptop): the wordmark, the part caption and the build card keep
+   between the header bar's edges. The bar is as wide as its contents, about
+   1004px, narrower than the content rail. */
 @media (min-width: 1024px) {
-  .homepage .hero-wordmark { --mark-left: calc((100vw - min(100vw - 2 * var(--rail-gutter), var(--rail-max))) / 2); }
+  .homepage { --hero-max: 1004px; --hero-rail: min(var(--rail-width), var(--hero-max)); }
+  .homepage .hero-wordmark { --mark-left: calc((100vw - min(100vw - 2 * var(--rail-gutter), var(--hero-max))) / 2); }
   /* The GitHub mark follows the wordmark: its own rule still assumed the old 2.5rem start. */
-  .homepage .hero-github { left: calc((100% - var(--rail-width)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem); }
-  .homepage .hero-buy--guide { right: calc((100% - var(--rail-width)) / 2); }
+  .homepage .hero-github { left: calc((100% - var(--hero-rail)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem); }
+  .homepage .hero-buy--guide { right: calc((100% - var(--hero-rail)) / 2); }
+  /* From the header bar's left edge, clear of the size switch in the middle. */
+  .homepage:has(.hero-build-guide) .hp-copy {
+    left: calc((100% - var(--hero-rail)) / 2);
+    right: auto;
+    width: min(360px, calc(var(--hero-rail) / 2 - 166px));
+  }
 }
 
 /* Cart: the Ship to field and the code field are the site's field. */

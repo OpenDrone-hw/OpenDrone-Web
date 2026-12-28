@@ -167,8 +167,8 @@ export function ReviewItems({reviews, products}: {reviews: readonly Review[]; pr
 }
 
 /**
- * How reviews get here, beside every list of them: EU consumer law makes whether and how reviews are
- * checked material information. The short line is always visible, the rest opens.
+ * How reviews get here, on /reviews, which every product's list links to: EU consumer law makes whether
+ * and how reviews are checked material information. The short line is always visible, the rest opens.
  */
 export function ReviewPolicy() {
   return (

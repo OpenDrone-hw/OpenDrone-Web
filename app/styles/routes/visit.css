@@ -105,10 +105,6 @@
 .visit-game-close:focus-visible {
   opacity: 1
 }
-.visit-scan-meta {
-  font-size: 0.85rem;
-  color: var(--color-text-muted)
-}
 /* One hours card per width: inline under the intro below the shell's
    two-column breakpoint (1120px), the sticky side card above it. */
 .visit-card--aside {

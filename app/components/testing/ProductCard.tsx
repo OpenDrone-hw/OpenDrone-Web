@@ -1,11 +1,10 @@
 import type {ProductCard as CardData} from '~/lib/testing/data.server';
 import {fitShort, markLines} from '~/lib/testing/geometry';
 import {assignStyles} from '~/lib/testing/palette';
-import {caveatFlagged, caveatText} from '~/lib/testing/types';
 import {StaticFigure} from './StaticFigure';
 import '~/styles/routes/testing.css';
 
-/** Put the calculation beside the finding, including the time window for holds. */
+/** On /testing only. Put the calculation beside the finding, including the time window for holds. */
 export function Finding({card}: {card: CardData}) {
   const {fig, summary} = card;
   return (
@@ -16,7 +15,6 @@ export function Finding({card}: {card: CardData}) {
         {card.holdNote ?? fig.reduction?.replace('; the band is', '. Bars show')}
         {card.thinned && ' The plot keeps the low and high readings in each interval.'}
       </p>
-      {card.gaps?.length ? <p>More tests to come.</p> : null}
     </div>
   );
 }
@@ -31,15 +29,12 @@ export function Plot({fig}: {fig: CardData['fig']}) {
   );
 }
 
+/** The chart and its key only: finding, setup, method and limits are in the report the link opens. */
 export function ProductCard({card}: {card: CardData}) {
   const {id, summary, fig} = card;
-  const flagged = fig.caveats.find(caveatFlagged);
-  const caveat = fig.cardCaveat ?? (flagged && caveatText(flagged));
   return (
     <aside className="testing-card" aria-label={summary.title}>
       <Plot fig={fig} />
-      <Finding card={card} />
-      {caveat && <p className="testing-card-note">{caveat}</p>}
       <a className="text-link testing-card-link" href={`/testing?figure=${id}`}>See setup and recordings</a>
     </aside>
   );

@@ -91,7 +91,6 @@ import {buildSeoMeta, buildProductJsonLd,
 import {
   ReviewAggregateLine,
   ReviewItems,
-  ReviewPolicy,
   toReviewAggregate,
 } from '~/components/ProductReviews';
 import {useNoHover, useIsMobile} from '~/lib/use-media-query';
@@ -2752,11 +2751,6 @@ function ProductPage() {
           }
         >
           {teardownPinList}
-          {!frameViewer && activeBoardArt ? (
-            <p className="teardown-render-note">
-              {say('product-chrome.teardown_render_note', 'Render from the design files. Silkscreen may differ.')}
-            </p>
-          ) : null}
           {!frameViewer && activeBoardArt?.inspectUrl ? (
             <a
               className="text-link teardown-inspect"
@@ -3149,23 +3143,6 @@ function ProductPage() {
           titleId="product-chrome.ch_reviews_title"
           noMedia
         >
-          {/* The aggregate is catalog data, so the framing sentence marks its
-              slots with `{average}`, `{count}` and `{ratings}` and stays one
-              editable string. */}
-          <p className="chapter-body" {...editAttrs('product-chrome.reviews_intro')}>
-            {(copyText('product-chrome.reviews_intro') ?? '')
-              .replace('{average}', reviewAggregate.value.toFixed(1))
-              .replace('{count}', String(reviewAggregate.count))
-              .replace(
-                '{ratings}',
-                copyText(
-                  reviewAggregate.count === 1
-                    ? 'product-chrome.reviews_rating_one'
-                    : 'product-chrome.reviews_rating_many',
-                ) ?? '',
-              )}
-          </p>
-          <ReviewPolicy />
           <ReviewItems reviews={reviews} />
           <p className="review-more">
             <Link prefetch="intent" to="/reviews">{say('product-chrome.reviews_all_link', 'All reviews')}</Link>

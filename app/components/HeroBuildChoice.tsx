@@ -17,15 +17,13 @@ import {BUILD_ROLES, buildModes, buildPartName, buildPartOff, buildTotal, heroBu
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {lineLimit} from '~/lib/line-limit';
 import {shopifyImageUrl} from '~/lib/shopify-image';
-import {BUILD_DISCOUNT_OFF, completeBuild} from '~/lib/build-discount';
-import {stepAt, stepPrice} from '~/lib/price-steps';
+import {stepPrice} from '~/lib/price-steps';
 
 /**
  * One build block per drone size, with the two ways to order it:
  * "Buy now" is the FC and ESC stack from stock, "Pre-order" the full build.
  * The rows are the chosen mode's parts at the chosen mode's prices, so the
- * button total is their sum, and one line under the button says what it
- * ships with. Where the stack is not in stock for this buyer (outside the EU,
+ * button total is their sum. Where the stack is not in stock for this buyer (outside the EU,
  * batch 1 sold) there is no choice to make and the block is the pre-order
  * build alone.
  *
@@ -77,20 +75,9 @@ export function HeroBuildChoice({
   const qty = Math.min(quantity, maxQuantity);
   const say = (key: string, fallback: string, vars: Record<string, string | number> = {}) => copyFill(`home.${key}`, fallback, vars);
 
-  // One short status line, for pre-order only: the stock lane's "in stock"
-  // is already the site banner.
-  const shipLine = !selection.available
-    ? null
-    : ordinary
-      ? say('choice_status_in_stock', 'In stock in {{stock_from}}')
-      : mode === 'preorder'
-        ? say('build_ship_target', 'Ships with {{preorder_batch}}')
-        : null;
-  // From the first quantity step on the price is the step's, not the build discount's.
-  const buildOff = buildDiscount && completeBuild(selection.parts) && !selection.parts.some((part) => stepAt(part.steps ?? [], part.quantity * qty));
-  const statusLine = shipLine && buildOff
-    ? `${shipLine} · ${say('build_discount_included', '{percent}% build discount', {percent: Math.round(BUILD_DISCOUNT_OFF * 100)})}`
-    : shipLine;
+  // In-stock parts say so. A pre-order build says nothing here: the button names
+  // it, the struck price shows the discount, and the cart gives the ship line.
+  const statusLine = selection.available && ordinary ? say('choice_status_in_stock', 'In stock in {{stock_from}}') : null;
 
   const options: Array<{mode: BuildMode; title: string}> = [
     {mode: 'preorder', title: say('choice_preorder_short', 'Pre-order')},
@@ -262,11 +249,7 @@ export function HeroBuildChoice({
           </div>
         )}
         {refusal && mode === 'buy_now' ? <p className="hero-build-ship cart-line-error" role="alert">{refusal}</p> : null}
-        {/* Always rendered, so the block keeps one height in both modes and
-            nothing moves when the buyer switches. */}
-        {!selection.notify ? (
-          <p className="hero-build-ship hero-build-status" role="status">{statusLine}</p>
-        ) : null}
+        {!selection.notify && statusLine ? <p className="hero-build-ship hero-build-status" role="status">{statusLine}</p> : null}
       </div>
     </section>
   );

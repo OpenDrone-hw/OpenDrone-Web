@@ -289,7 +289,6 @@ function LabLauncher() {
           <Txt id="visit.scan_meta" as="p" className="visit-launch-meta" />
         </div>
       </div>
-      <Txt id="visit.scan_note" as="p" className="visit-scan-meta" />
 
       <div
         ref={overlayRef}
