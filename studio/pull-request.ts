@@ -139,8 +139,8 @@ export async function runTests(root: string): Promise<Tests> {
       .slice(1)
       .map((block) => {
         const name = /✖ (.+?) \([\d.]+ms\)/.exec(block)?.[1] ?? 'A test';
-        const why = /Error[^:]*: (.+)/.exec(block)?.[1];
-        return why ? `${name}: ${why}` : name;
+        const why = /Error[^:]*: ([\s\S]+?)\n\s+at /.exec(block)?.[1]?.replace('+ actual - expected', '').replace(/\s+/g, ' ').trim();
+        return why ? `${name}: ${why.slice(0, 240)}` : name;
       });
     return {ok: false, failed: failed.length ? failed : [message.split('\n')[0]!]};
   }
@@ -155,13 +155,17 @@ export async function send(root: string, title: string, draft: boolean, now = ne
     pr = null;
   }
   const files = await changedFiles(root, await baseOf(root, true));
-  if (!files.length) throw new Error('Nothing is changed.');
+  // Against the last commit, not main: a change that is taken back has to go out of the pull request too.
+  const fresh = await changedFiles(root, 'HEAD');
+  if (!files.length && !fresh.length) throw new Error('Nothing is changed.');
   if (!(await branchOf(root))) {
     const stamp = now.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
     await git(root, 'switch', '-q', '-c', `studio-${stamp}`);
   }
-  await git(root, 'add', '--', ...files.map((f) => f.file));
-  if (lines(await git(root, 'diff', '--cached', '--name-only')).length) await git(root, 'commit', '-q', '-m', title);
+  if (fresh.length) {
+    await git(root, 'add', '--', ...fresh.map((f) => f.file));
+    await git(root, 'commit', '-q', '-m', title);
+  }
   const branch = await branchOf(root);
   await git(root, 'push', '-q', '-u', 'origin', `HEAD:refs/heads/${branch}`);
   const body = `${changeTable(files)}\n\nMade in the studio.`;

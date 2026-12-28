@@ -8,7 +8,7 @@ import {inWords, leafLabel} from './leaves';
  */
 
 type PullRequest = {number: number; url: string; state: 'OPEN' | 'MERGED' | 'CLOSED'; draft: boolean; checks: 'none' | 'running' | 'red' | 'green'};
-type Job = {step: string | null; failed: string[]; error: string | null; pr: PullRequest | null};
+type Job = {step: string | null; failed: string[]; error: string | null; pr: PullRequest | null; merged: PullRequest | null};
 
 const HERE: Array<{what: string; where: string; to: Place}> = [
   {what: 'Texts of every page, product and guide', where: 'Words', to: {tab: 'words', file: 'content/copy/home.json'}},
@@ -19,6 +19,14 @@ const HERE: Array<{what: string; where: string; to: Place}> = [
   {what: 'Colours and sizes', where: 'Design', to: {tab: 'design'}},
   {what: 'Light and camera of the 3D drone', where: 'Hero', to: {tab: 'hero'}},
 ];
+/** Where a change is made. */
+function placeOf({file, path}: FileChange): Place {
+  if (file.endsWith('.md')) return {tab: 'legal', file};
+  if (/^content\/\w+\//.test(file)) return {tab: 'words', file, path};
+  if (file === 'content/chapters.json') return {tab: 'chapters'};
+  if (file.startsWith('public/models/')) return {tab: 'hero'};
+  return file === 'content/theme.json' ? {tab: 'design'} : {tab: 'data', file: file.replace(/^content\/|\.json$/g, '')};
+}
 const CHECKS = {none: '', running: 'GitHub is checking it.', red: 'A check on GitHub failed.', green: 'All checks passed.'};
 
 export function StudioStart() {
@@ -28,12 +36,11 @@ export function StudioStart() {
   const [moved, setMoved] = useState<string | null>(null);
   const changes = store.changes();
   const waiting = store.waiting();
-  const unsent = changes.filter((c) => !c.sent);
 
   const nameOf = (file: string) => {
     const text = store.files[file]?.text ?? '';
     const head = file.endsWith('.json') ? (JSON.parse(store.files[file]!.from) as {$title?: string; name?: string}) : null;
-    return head?.$title ?? head?.name ?? (text ? file.replace(/^content\/|^app\/content\/|\.(json|md)$/g, '') : file);
+    return head?.$title ?? head?.name ?? (text ? file.replace(/^content\/|^app\/content\/|^public\/models\/|\.(json|md)$/g, '') : file);
   };
   const names = [...new Set(changes.map((c) => nameOf(c.file)))];
   const suggested = `Studio: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' and more' : ''}`;
@@ -41,7 +48,7 @@ export function StudioStart() {
   const ask = useCallback(async (path: string, body?: unknown) => {
     const {status, body: answer} = await call<Job>(path, body);
     if (status === 200) setJob(answer);
-    else setJob((j) => ({step: null, failed: [], pr: j?.pr ?? null, error: answer.error ?? `${status}`}));
+    else setJob((j) => ({step: null, failed: [], pr: j?.pr ?? null, merged: null, error: answer.error ?? `${status}`}));
     return status === 200;
   }, []);
   const busy = Boolean(job?.step);
@@ -93,7 +100,7 @@ export function StudioStart() {
               </tr>
             ))}
             {[
-              ['Names, prices, photos, stock of a product', '/products'],
+              ['Prices, photos and stock', '/products'],
               ['News posts', '/content/articles'],
               ['Discounts and price steps', '/discounts'],
             ].map(([what, at]) => (
@@ -129,7 +136,9 @@ export function StudioStart() {
               {changes.map((c) => (
                 <tr key={`${c.file} ${c.path}`}>
                   <td>
-                    {nameOf(c.file)}
+                    <button type="button" onClick={() => open(placeOf(c))}>
+                      {nameOf(c.file)}
+                    </button>
                     <small>
                       {c.file.endsWith('.json') ? leafLabel(c.path, store.files[c.file]!.from) : null}
                       {c.sent && inPr ? ` · in #${pr.number}` : ''}
@@ -154,15 +163,23 @@ export function StudioStart() {
           <p className="studio-hint">This folder belongs to other work, so changes only go in its files. For a pull request: npm run studio.</p>
         ) : (
           <>
+            {job?.merged ? (
+              <p>
+                <a href={job.merged.url} target="_blank" rel="noreferrer">
+                  Pull request #{job.merged.number}
+                </a>{' '}
+                is merged and live a few minutes later. This is the newest shop.
+              </p>
+            ) : null}
             {pr ? (
               <p>
                 <a href={pr.url} target="_blank" rel="noreferrer">
                   Pull request #{pr.number}
                 </a>
-                {pr.state === 'MERGED' ? ': merged. It is live a few minutes later.' : pr.state === 'CLOSED' ? ': closed, not in the shop.' : `${pr.draft ? ', a draft' : ''}: not in the shop yet. ${CHECKS[pr.checks]} Merge it on GitHub to put it live.`}
+                {pr.state === 'MERGED' ? ' is merged, but the shop changed the same texts since. Undo yours to go on.' : pr.state === 'CLOSED' ? ' is closed and not in the shop.' : `${pr.draft ? ', a draft' : ''}: not in the shop yet. ${CHECKS[pr.checks]} Merge it on GitHub to put it live.`}
               </p>
             ) : null}
-            {unsent.length || (changes.length && !inPr) ? (
+            {store.unsent() || (changes.length && !inPr) ? (
               <div className="studio-send">
                 <input value={title ?? suggested} onChange={(e) => setTitle(e.target.value)} aria-label="Title of the pull request" disabled={busy} />
                 <button type="button" className="is-primary" disabled={busy || waiting.length > 0} onClick={() => make(false)}>

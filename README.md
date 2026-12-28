@@ -92,9 +92,9 @@ npm run build              # when routes, the server entry or the Vite config ch
 ## Edit content
 
 Copy, product chapters, preorders, theme tokens, goals and votes live as JSON
-and Markdown in `content/` and `app/content/`. `npm run dev`, then open
-`/studio`: a local editor over those files (click a string, type, save; `git
-diff` is the changelog). It never reaches production. Catalog data (names,
+and Markdown in `content/` and `app/content/`. `npm run studio` opens a local
+editor over those files (click a text, type, make a pull request). It never
+reaches production. Catalog data (names,
 prices, variants) is edited in Shopify, board art comes from KiCad and the hero
 model from Onshape. Details: [docs/development.md](docs/development.md#the-studio).
 

@@ -932,9 +932,7 @@ export type SpecSheetRow = {
   label: string;
   /** One value per column; null where that column has no value. */
   values: Array<string | null>;
-  /** The data value behind each shown value. */
-  raw: Array<string | null>;
-  /** Where each raw value lives in the product JSON (`specs.3`,
+  /** Where each value lives in the product JSON (`specs.3`,
    *  `variants.20×20.specsExtra.0`), for studio edit tags. */
   paths: Array<string | null>;
 };
@@ -1054,7 +1052,7 @@ export function specSheet(
       const paths = raw.map((value, i) =>
         value === null ? null : specPath(content, columns[i], key, second),
       );
-      return {key, label, values, raw, paths};
+      return {key, label, values, paths};
     })
     .filter((row) => row.values.some((v) => v !== null));
   // Stable sort: equal ranks keep data order.

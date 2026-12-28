@@ -40,13 +40,13 @@ const SINGLETON = (Object.keys(LABELS) as ChapterType[]).filter((t) => t !== 'pr
 
 /** Why a chapter might show nothing even when it is switched on. */
 const CAVEATS: Partial<Record<ChapterType, string>> = {
-  whatIsThis: 'Needs a whatIsThis block in the product file.',
-  contributors: 'Fills itself from GitHub. Nothing to write here.',
-  reviews: 'Appears only once the catalog carries published ratings for a product.',
-  teardown: 'Needs board art or a frame viewer for this product.',
-  firmware: 'Hidden on bundles and on products not yet for sale.',
-  testing: 'Only on products with a featured figure in public/testing/index.json.',
-  build: 'Only on parts listed in content/builds.json, and not while the product is coming soon.',
+  whatIsThis: 'Not on accessories.',
+  contributors: 'From GitHub.',
+  reviews: 'From Shopify, once a product has one.',
+  teardown: 'Only on boards.',
+  firmware: 'Only on products with firmware.',
+  testing: 'Only where there are published test results.',
+  build: 'Only on parts of the two builds.',
 };
 
 /** A fresh id that cannot collide with one already in the list. */
@@ -190,8 +190,7 @@ export function StudioChapters() {
                     onChange={(ev) => rename(i, ev.target.value)}
                   />
                   <span className="studio-chapter-type">
-                    {LABELS[e.type]}
-                    {CAVEATS[e.type] ? ` · ${CAVEATS[e.type]}` : ''}
+                    {[e.title ? LABELS[e.type] : null, CAVEATS[e.type]].filter(Boolean).join(' · ')}
                   </span>
                   {e.type === 'prose' ? (
                     <textarea value={e.text ?? ''} onChange={(ev) => say(i, ev.target.value)} placeholder="Its words. An empty line starts a new paragraph." aria-label="Words of this chapter" />

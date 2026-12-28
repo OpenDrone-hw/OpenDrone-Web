@@ -221,7 +221,7 @@ function EditorialNext({slug}: {slug: string}) {
         fallback="Next in the series"
       />
       <span className="editorial-next-title">{next.title}</span>
-      <span className="editorial-next-hook">{next.hook}</span>
+      <Txt id={next.hook} className="editorial-next-hook" />
       <span className="editorial-next-min">{next.minutes} min read →</span>
     </Link>
   );

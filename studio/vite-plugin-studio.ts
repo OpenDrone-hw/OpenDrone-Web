@@ -27,6 +27,7 @@ import {randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {loadEnv, type Plugin, type ViteDevServer} from 'vite';
 import type {IncomingMessage, ServerResponse} from 'node:http';
+import {changesIn} from '../app/studio/leaves.ts';
 import {parseBuilds} from '../app/lib/build-recommendations.ts';
 import type {ProductContent} from '../app/lib/product-content.ts';
 import {salesModel} from '../app/lib/sales-model.ts';
@@ -166,6 +167,29 @@ export function studioPlugin(): Plugin {
     configResolved(config) {
       repoRoot = config.root;
     },
+    /**
+     * A content file that the frame around every page reads (the cart drawer,
+     * the header) cannot be replaced in a running page: its React contexts
+     * would be new ones without a provider, and the page falls over. Such a
+     * page loads again (app/entry.client.tsx); a page's own texts are replaced
+     * in place, without its 3D scene starting over.
+     */
+    hotUpdate: {
+      // After the other plugins, so nothing they add is still replaced in place.
+      order: 'post',
+      handler({file}) {
+        if (this.environment.name !== 'client' || !isEditable(path.relative(repoRoot, file).split(path.sep).join('/'))) return undefined;
+        const readers = new Set(this.environment.moduleGraph.getModulesByFile(file));
+        for (const mod of readers) {
+          if (mod.file === path.resolve(repoRoot, 'app/root.tsx')) {
+            this.environment.hot.send({type: 'custom', event: 'studio:reload-page'});
+            return [];
+          }
+          for (const importer of mod.importers) readers.add(importer);
+        }
+        return undefined;
+      },
+    },
     configureServer: {
       // `pre` puts this ahead of the Cloudflare plugin's workerd proxy, and the
       // plugin is also listed before `cloudflare()` in the plugins array: Vite
@@ -234,8 +258,8 @@ export function studioPlugin(): Plugin {
 }
 
 /** What the studio is doing for a pull request, for the page that asks every second. */
-type Job = {step: string | null; failed: string[]; error: string | null; pr: PullRequest | null};
-const job: Job = {step: null, failed: [], error: null, pr: null};
+type Job = {step: string | null; failed: string[]; error: string | null; pr: PullRequest | null; merged: PullRequest | null};
+const job: Job = {step: null, failed: [], error: null, pr: null, merged: null};
 
 /** `npm run studio` sets this: a worktree of its own, where a branch and a pull request may be made. */
 const own = process.env.STUDIO === '1';
@@ -264,7 +288,8 @@ async function state(repoRoot: string) {
     shopAdmin: store ? `https://admin.shopify.com/store/${store.replace('.myshopify.com', '')}` : null,
     files: Object.fromEntries(
       await Promise.all(
-        files.map(async (file) => {
+        // The hero settings are in the list only once they are changed: their own panel edits them.
+        [...new Set([...files, ...changed.filter((f) => f.disk).map((f) => f.file)])].map(async (file) => {
           const text = await fs.readFile(path.join(repoRoot, file), 'utf8');
           return [file, {text, base: before.get(file)?.base ?? text, head: before.get(file)?.head ?? text}] as const;
         }),
@@ -288,27 +313,38 @@ async function problemWith(repoRoot: string, file: string, text: string): Promis
     }
     return null;
   } catch (error) {
-    return (error as Error).message.replace(/^sales model: /, '');
+    return (error as Error).message.replace(/^sales model: (?:content\/preorders\.json: )?(?:preorders: )?/, '');
   }
 }
 
-/** A page that shows the file, or null for plain texts, which cannot break one. */
-function pageOf(file: string): string | null {
+/** A page that shows the file, or null when only words changed in it: those cannot break one. */
+function pageOf(file: string, before: string, text: string): string | null {
   const [, folder, name] = /^content\/(?:(\w+)\/)?([\w-]+)\.json$/.exec(file) ?? [];
-  if (!name || folder === 'copy') return null;
+  if (!name) return null;
+  if (folder && before && changesIn(JSON.parse(before), JSON.parse(text)).every((c) => typeof c.from === 'string' && typeof c.to === 'string')) return null;
+  if (folder === 'copy') return (JSON.parse(text) as {$route?: string}).$route ?? '/';
   if (folder) return `/${folder}/${name.startsWith('_') ? '' : name}`;
   return name === 'chapters' ? '/products/openfc-lite' : '/';
 }
 
 /** Write, then open a page that uses the file. A page that breaks puts the old text back. */
 async function writeChecked(server: ViteDevServer, host: string, file: string, abs: string, before: string, text: string): Promise<string | null> {
+  const page = pageOf(file, before, text);
   const write = async (value: string) => {
+    // The page below has to read the new file: wait until Vite has seen it too.
+    const noticed = new Promise<void>((done) => {
+      const look = (_event: string, changed: string) => void (path.resolve(changed) === abs && finish());
+      const timer = setTimeout(() => finish(), 1500);
+      const finish = () => {
+        clearTimeout(timer);
+        server.watcher.off('all', look);
+        setTimeout(done, 100);
+      };
+      server.watcher.on('all', look);
+    });
     await writeAtomic(abs, value);
-    // Vite's watcher sees the write too; telling it at once makes the page below read the new file.
-    server.watcher.emit('change', abs);
-    await new Promise((done) => setTimeout(done, 250));
+    if (page) await noticed;
   };
-  const page = pageOf(file);
   const opens = async () => !page || (await fetch(`http://${host}${page}`, {headers: {accept: 'text/html'}}).then((r) => r.status < 500, () => true));
   await write(text);
   if (await opens()) return null;
@@ -320,7 +356,7 @@ async function writeChecked(server: ViteDevServer, host: string, file: string, a
 }
 
 async function makePullRequest(repoRoot: string, title: string, draft: boolean) {
-  Object.assign(job, {step: 'Running the tests', failed: [], error: null});
+  Object.assign(job, {step: 'Running the tests', failed: [], error: null, merged: null});
   try {
     const tests = await runTests(repoRoot);
     job.failed = tests.failed;
@@ -374,7 +410,14 @@ async function handle(
     }
 
     if (route === 'GET /pull-request') {
-      if (own && !job.step) job.pr = await pullRequest(repoRoot);
+      if (own && !job.step) {
+        job.pr = await pullRequest(repoRoot);
+        // It is in the shop: go on from there, with what was typed since.
+        if (job.pr?.state === 'MERGED') {
+          const {conflicts} = await toNewestMain(repoRoot, true);
+          if (!conflicts.length) Object.assign(job, {merged: job.pr, pr: null});
+        }
+      }
       return send(res, 200, job);
     }
 
@@ -383,7 +426,7 @@ async function handle(
       if (job.step) return send(res, 409, {error: 'One is being made already.'});
       if (route === 'POST /newest') {
         const {conflicts} = await toNewestMain(repoRoot, job.pr?.state === 'MERGED');
-        job.pr = null;
+        Object.assign(job, {pr: null, error: null, failed: []});
         return conflicts.length ? send(res, 409, {error: `The shop changed the same texts: ${conflicts.join(', ')}`}) : send(res, 200, job);
       }
       const {title, draft} = await body<{title: string; draft: boolean}>();

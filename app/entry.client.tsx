@@ -19,3 +19,9 @@ if (!window.location.origin.includes('webcache.googleusercontent.com')) {
     );
   });
 }
+
+// Dev only: a content file changed that this page cannot take in place (studio/vite-plugin-studio.ts).
+// The studio itself keeps what is being typed and never reloads.
+if (import.meta.hot && !window.location.pathname.startsWith('/studio')) {
+  import.meta.hot.on('studio:reload-page', () => window.location.reload());
+}

@@ -8,6 +8,7 @@ Commands, layout, the studio and the test shop. Start with the [README](../READM
 | Command | Does |
 |---|---|
 | `npm run dev` | dev server (server.ts in workerd) with the studio at `/studio` |
+| `npm run studio` | the studio in its own worktree, on the newest main, with its pull request button ([below](#the-studio)) |
 | `npm run typecheck` | `react-router typegen` then `tsc --noEmit` |
 | `npm run lint` | ESLint over the repository |
 | `npm test` | `node --test` over `app/**/*.test.ts`, no test framework |
@@ -26,7 +27,7 @@ Commands, layout, the studio and the test shop. Start with the [README](../READM
 | `npm run sync:timeline` | append releases, new repos and status flips to the timeline ledger |
 | `npm run sync:contributors` | refresh `content/contributors.json` from GitHub |
 | `npm run studio:coverage` | which files still have copy baked into code |
-| `npm run studio:keys` | fails when code uses a copy id missing from `content/copy/` |
+| `npm run studio:keys` | fails when code uses a copy id missing from `content/copy/`, or a text there is used nowhere (`npm test` runs it) |
 | `npm run sync:testing` / `sync:testing:check` | export the published bench figures into `public/testing/`, or diff |
 | `npm run tokens:check` | fails when `app/styles/opendrone-tokens.css` no longer matches the hash on its first line |
 | `npm run studio:tokens` | regenerate the studio's token catalogue from `@theme` |
@@ -60,12 +61,12 @@ app/
   lib/                     catalog, campaign, cart, i18n, SEO, product content, growth
   studio/                  the studio's editor panels
   styles/app.css           the single CSS file (Tailwind v4)
-content/                   editable copy, product chapters, preorders, posts, theme tokens, goals, votes
+content/                   editable copy, guides, product chapters, preorders, theme tokens, goals, votes
 public/                    models (GLB), board art, schematics, logos, lab-visit/ (the /visit walkthrough)
 scripts/                   board art export, hero build, sync, audit and order scripts
 server.ts                  Worker entry: fetch, and the five-minute scheduled jobs
 migrations/                D1 schema of the support ticket store
-studio/                    the dev-only Vite plugin (the studio's write endpoint)
+studio/                    the studio's server side: Vite plugin, merge, pull request
 test/fixtures/catalog.json the catalog contract the mapper tests read
 docs/                      deep dives (README lists them)
 ```
@@ -82,30 +83,38 @@ in `.dev.vars` and run `npm run dev`.
 
 ## The studio
 
-`npm run dev`, open `/studio`: a local mirror of the site where everything
-editable is outlined. Click a string, type, save. No database, no publish
-step; `git diff` is the changelog.
+`npm run studio` opens http://localhost:3112/studio: the site with an editor beside it. It runs in a
+worktree of its own (`~/.opendrone-studio`, or `STUDIO_DIR`), which each start puts on the newest main;
+what is not in the shop yet is kept. `npm run studio -- --here` opens it on the current checkout, without
+the pull request button, as `/studio` on any dev server does.
+
+Type, and half a second later the text is in its file and the page beside it shows it. "Make pull
+request" on the first page lists old and new, runs `npm test`, and puts the changed files on a branch and
+in a pull request (`gh`, with the sign-in of this machine). A later change goes into the same one.
+Nothing in the studio merges.
 
 | Tab | Edits | Files |
 |---|---|---|
-| Words | page and product copy | `content/copy/*.json`, `content/products/*.json` |
-| Chapters | product page sections: order, titles, on or off | `chapters.json` in `content/`, read by `app/lib/chapters.ts` (created on first save) |
+| Words | texts of pages, products and guides; rows of a list can be moved, added and taken out | `content/copy/*.json`, `content/products/*.json`, `content/guides/*.json` |
+| Chapters | product page sections: order, titles, on or off, own chapters | `content/chapters.json` |
+| Data | batches, builds, accessories, registrations, US rate, team, goals, as JSON | `content/*.json` |
+| Legal | legal pages in en, nl, fr | `app/content/legal/**` |
 | Design | design tokens | `content/theme.json` |
-| Media | browse images and where each is used | read-only, `public/` |
-| Docs | legal pages in en, nl, fr | `app/content/legal/**` |
-| Data | batches, targets, price steps, dates, builds, accessories, team, registrations, as validated JSON | `content/*.json` |
+| Pictures | which images there are and where each is used | read-only, `public/` |
 | Hero | the 3D scene: lighting, timeline, camera, materials | `public/models/<design>/studio.json` |
-| Goals | goal meters and vote tallies | `content/goals.json`, `content/votes.json` |
 
-The studio cannot reach production: the write endpoint is a Vite plugin with
-`apply: 'serve'`, `app/routes.ts` excludes the route from the build, and a
-build-stage plugin deletes the studio HTML from the output.
+- A change of somebody else in the same file is kept; the same text changed twice is shown to choose
+  from (`studio/merge.ts`).
+- JSON that does not parse, a batch the sales model refuses (`app/lib/sales-model.ts`) or a file a page
+  cannot open with is not written; the editor says why and keeps the text.
+- The studio cannot reach production: its server is a Vite plugin with `apply: 'serve'`, `app/routes.ts`
+  excludes the route from the build, and a build-stage plugin deletes the hero tool from the output.
 
-Editable copy: create `content/copy/<page>.json` with `$route` and `$title`,
+New page copy: create `content/copy/<page>.json` with `$route` and `$title`,
 render strings with `<Txt id="<page>.<key>" />` (`app/components/Txt.tsx`) or
-`copyText(id)` for attributes. Inline markup is `[label](/path)`, `*emphasis*`
-and `**strong**` only. Catalog data is edited in Shopify, board art comes from
-KiCad and the hero model from Onshape.
+`copyText(id)` for attributes. The studio finds a text on the page by its words, so it needs no mark.
+Inline markup is `[label](/path)`, `*emphasis*` and `**strong**` only. Catalog data is edited in Shopify,
+board specs in the README of the board, board art comes from KiCad and the hero model from Onshape.
 
 ## Theming and i18n
 

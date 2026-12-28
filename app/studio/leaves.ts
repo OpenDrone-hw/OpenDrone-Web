@@ -159,8 +159,9 @@ export function rowsOf(text: string, path: string): Array<{list: string; index: 
 export function leafLabel(path: string, text: string): string {
   const keys = path.split('.');
   const row = spans(text).get(keys.slice(0, -1).join('.'))?.value;
-  const named = keys.at(-1) === '1' && Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' && Number.isInteger(Number(keys.at(-2)));
-  const words = (named ? keys.slice(0, -2) : keys).filter((k) => k !== 'variants');
+  const pair = Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' && Number.isInteger(Number(keys.at(-2)));
+  const named = pair && keys.at(-1) === '1';
+  const words = (named ? keys.slice(0, -2) : pair ? keys.slice(0, -1) : keys).filter((k) => k !== 'variants' && k !== 'bySecond');
   const label = words.map((k, i) => (/^\d+$/.test(k) && i > 0 ? `${Number(k) + 1}` : k.replaceAll('_', ' '))).join(', ').replace(/, (\d+)(?=,|$)/g, ' $1');
-  return named ? `${label}: ${row[0] as string}` : label;
+  return named ? `${label}: ${row[0] as string}` : pair ? `${label}, its name` : label;
 }

@@ -121,7 +121,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
         </section>
       </div>
       <p className="ho-line is-muted ho-pay-line">
-        {[say('pay_full', 'Pay in full when you order.'), priceLine ? priceLine.replace(/\.?$/, '.') : null].filter(Boolean).join(' ')}{' '}
+        <span>{say('pay_full', 'Pay in full when you order.')}</span> {priceLine ? <span>{priceLine.replace(/\.?$/, '.')} </span> : null}
         <Link to="/en/algemene-voorwaarden#art-7bis" className="text-link">{say('pay_terms', 'Pre-order terms')}</Link>
       </p>
     </div>

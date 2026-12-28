@@ -69,5 +69,6 @@
   "auto_release_prerelease_title": "{repo} {tag} pre-release",
   "auto_repo_title": "{repo}: repository opened",
   "auto_status_title": "{repo} moved to {status}",
-  "auto_status_from_detail": "From {from}, per the status-* topic on the repo."
+  "auto_status_from_detail": "From {from}, per the status-* topic on the repo.",
+  "series_hook": "Everything that has actually shipped, dated."
 }

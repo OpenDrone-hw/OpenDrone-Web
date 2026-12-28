@@ -29,7 +29,6 @@ export function StudioData({file}: {file?: string}) {
     .filter((n): n is string => Boolean(n) && !ELSEWHERE.includes(n!));
   const current = file && names.includes(file) ? file : names.includes('preorders') ? 'preorders' : names[0]!;
   const path = `content/${current}.json`;
-  const {text, problem} = store.files[path]!;
 
   return (
     <div className="studio-grid is-pair">
@@ -45,8 +44,8 @@ export function StudioData({file}: {file?: string}) {
         </ul>
       </aside>
       <div className="studio-write">
-        <p className={problem ? 'studio-problem' : 'studio-token-note'}>{problem ?? ABOUT[current]?.what ?? path}</p>
-        <textarea className="studio-doc" value={text} onChange={(e) => store.edit(path, e.target.value)} spellCheck={false} aria-label={path} />
+        <p className="studio-token-note">{ABOUT[current]?.what ?? path}</p>
+        <textarea className="studio-doc" value={store.files[path]!.text} wrap="off" onChange={(e) => store.edit(path, e.target.value)} spellCheck={false} aria-label={path} />
       </div>
       <Preview route={ABOUT[current]?.page ?? '/'} frame={frame} />
     </div>

@@ -10,11 +10,13 @@ import {wordsIn, type Leaf} from './leaves.ts';
 export type Spot = {file: string; path: string};
 export type Index = {exact: Map<string, Spot[]>; patterns: Array<{re: RegExp; spot: Spot}>; all: Array<Leaf & {file: string; plain: string}>};
 
-/** Words as they read on the page: no markup, one space at a time. */
+/** Words as they read on the page: no markup, one space at a time, "26.9 × 26.9" as "26.9x26.9". */
 export function plain(text: string): string {
   return text
     .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
     .replace(/\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`/g, '$1$2$3')
+    .replace(/[–—]/g, '-')
+    .replace(/\s*×\s*/g, 'x')
     .replace(/\s+/g, ' ')
     .trim();
 }

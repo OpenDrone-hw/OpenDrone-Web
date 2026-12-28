@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {inWords, leafLabel, rowsOf, spans, wordsIn} from './leaves';
-import {buildIndex, find, like, type Spot} from './match';
+import {buildIndex, find, like, plain, type Index, type Spot} from './match';
 import {PREVIEW_CSS} from './studio-css';
 import {Preview} from './Preview';
 import {useStudio} from './files';
@@ -10,8 +10,13 @@ import {useStudio} from './files';
  * text in the page opens it, a text picked from the list is shown in the page.
  */
 
-type Head = {$route?: string; $title?: string};
-const headOf = (text: string) => JSON.parse(text) as Head;
+const nameOf = (file: string) => file.replace(/^.*\/|\.json$/g, '');
+/** The page a file is for and what to call it; no page for texts that stand on many. */
+function pageOf(file: string, text: string): {file: string; title: string; route: string | null} {
+  const {$route, $title, name} = JSON.parse(text) as {$route?: string; $title?: string; name?: string};
+  const product = file.includes('/products/');
+  return {file, title: $title ?? (product && name ? name : nameOf(file)), route: $route ?? (product ? `/products/${nameOf(file)}` : null)};
+}
 
 /** What to know about a text before changing it. */
 const NOTES: Record<string, string> = {
@@ -22,11 +27,28 @@ const NOTES: Record<string, string> = {
 /** Products whose spec rows `npm run sync:specs` copies from the README of the board. */
 const FROM_README = /^content\/products\/(openesc|openfc-lite|openrx)\.json (variants\.[^.]+\.)?specs\./;
 
+/** The longest text in an element that says something before or after it: "You see: the drive is gone". */
+function part(el: HTMLElement, index: Index, near: string[]): {el: HTMLElement; spots: Spot[]; length: number} | null {
+  const nodes = [...el.childNodes];
+  if (nodes.length < 2 || nodes.length > 12) return null;
+  let best: ReturnType<typeof part> = null;
+  for (let from = 0; from < nodes.length; from++) {
+    for (let to = from + 1; to <= nodes.length; to++) {
+      const run = nodes.slice(from, to);
+      const text = run.map((n) => n.textContent).join('');
+      if (!run.some((n) => n.nodeType === Node.TEXT_NODE && n.nodeValue?.trim()) || text.length <= (best?.length ?? 3)) continue;
+      const spots = find(index, text, near);
+      if (spots.length) best = {el, spots, length: text.length};
+    }
+  }
+  return best;
+}
+
 export function StudioWords({file, path}: {file?: string; path?: string}) {
   const {store, open} = useStudio();
   const {files} = store;
   const frame = useRef<HTMLIFrameElement>(null);
-  const [route, setRoute] = useState('/');
+  const [route, setRoute] = useState(() => (file && files[file] ? pageOf(file, files[file].text).route : null) ?? '/');
   const [query, setQuery] = useState('');
   const [browse, setBrowse] = useState(false);
   const [seen, setSeen] = useState<Spot[]>([]);
@@ -35,12 +57,7 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
   /** The files with a page, by the way they are listed. */
   const lists = useMemo(() => {
     const names = Object.keys(files).filter((f) => /^content\/(copy|products|guides)\//.test(f) && !f.includes('/_'));
-    const item = (f: string) => {
-      const {$route, $title} = headOf(files[f]!.text);
-      const name = f.replace(/^.*\/|\.json$/g, '');
-      return {file: f, title: $title ?? (f.includes('/products/') ? (JSON.parse(files[f]!.text) as {name?: string}).name ?? name : name), route: $route ?? (f.includes('/products/') ? `/products/${name}` : null)};
-    };
-    const all = names.map(item);
+    const all = names.map((f) => pageOf(f, files[f]!.text));
     const shared = (i: (typeof all)[number]) => !i.route || i.file.endsWith('/product-chrome.json');
     return {
       all,
@@ -97,9 +114,12 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
       let best: {el: HTMLElement; spots: Spot[]; length: number} | null = null;
       for (let el: HTMLElement | null = parent, up = 0; el && el !== doc.body && up < 4; el = el.parentElement, up++) {
         const text = el.textContent ?? '';
-        if (text.length > 2000 || (best && text.length === best.length)) continue;
+        // A box around several texts has no words of its own.
+        const says = el === parent || [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.nodeValue?.trim());
+        if (!says || text.length > 2000) continue;
         const spots = find(words, text, near);
         if (spots.length) best = {el, spots, length: text.length};
+        else if (!best) best = part(el, words, near);
       }
       if (best) mark(best.el, best.spots);
     }
@@ -124,10 +144,12 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
   }, []);
 
   const observer = useRef<MutationObserver | null>(null);
+  const wired = useRef<Document | null>(null);
   const wire = useCallback(() => {
     const page = frame.current?.contentWindow;
     const doc = frame.current?.contentDocument;
-    if (!page || !doc?.body) return;
+    if (!page || !doc?.body || doc.URL === 'about:blank' || wired.current === doc) return;
+    wired.current = doc;
     // The highlight rules have to live in the page itself: a style of the
     // studio does not reach into the frame.
     const style = doc.createElement('style');
@@ -147,8 +169,8 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
         const text = ((el ?? target).textContent ?? '').trim();
         const marked = el ? marks.current.get(el) : undefined;
         const spots = marked ?? (text && text.length < 300 ? like(words, text, near) : []);
-        setPicks(marked?.length === 1 ? null : {words: text.slice(0, 120), spots});
-        if (spots[0]) open({tab: 'words', ...spots[0]});
+        setPicks({words: text.slice(0, 120), spots});
+        open({tab: 'words', ...(spots.length ? spots[0] : {file: latest.current.current})});
       },
       true,
     );
@@ -164,15 +186,30 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
       scan();
     };
     observer.current?.disconnect();
+    // The hero changes its page all the time: look at most four times a second.
     observer.current = new MutationObserver(() => {
-      clearTimeout(soon);
-      soon = setTimeout(look, 120);
+      soon ??= setTimeout(() => {
+        soon = undefined;
+        look();
+      }, 250);
     });
     observer.current.observe(doc.body, {childList: true, subtree: true, characterData: true});
     look();
     show();
   }, [open, scan, show]);
-  useEffect(() => () => observer.current?.disconnect(), []);
+  useEffect(() => {
+    // A page can be read long before its last picture is in, and only then is it loaded.
+    let ready = 0;
+    const timer = setInterval(() => {
+      const doc = frame.current?.contentDocument;
+      if (!doc || doc === wired.current || doc.readyState === 'loading') ready = 0;
+      else if (++ready > 2) wire();
+    }, 200);
+    return () => {
+      clearInterval(timer);
+      observer.current?.disconnect();
+    };
+  }, [wire]);
 
   // Another page or other words: what can be clicked changes with it.
   useEffect(() => {
@@ -230,21 +267,18 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
           </>
         ) : (
           <>
-            {lists.groups.map((group) => (
-              <details key={group.title} open={group.items.some((i) => i.file === current) || group.title === 'Pages'}>
-                <summary>{group.title}</summary>
-                <ul className="studio-pages">
+            <select className="studio-select" value={current} onChange={(e) => open({tab: 'words', file: e.target.value})} aria-label="Page">
+              {lists.groups.map((group) => (
+                <optgroup key={group.title} label={group.title}>
                   {group.items.map((i) => (
-                    <li key={i.file}>
-                      <button type="button" className={i.file === current ? 'is-on' : undefined} onClick={() => open({tab: 'words', file: i.file})}>
-                        {i.title}
-                      </button>
-                    </li>
+                    <option key={i.file} value={i.file}>
+                      {i.title}
+                    </option>
                   ))}
-                </ul>
-              </details>
-            ))}
-            <h2>{titleOf(current)}, on the page now</h2>
+                </optgroup>
+              ))}
+            </select>
+            <h2>On the page now</h2>
             <ul className="studio-keys">{here.on.map((l) => row({...l, file: current}, leafLabel(l.path, files[current]!.text)))}</ul>
             {here.off.length ? (
               <details>
@@ -270,7 +304,7 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
       <aside className="studio-inspector">
         {picks && !picks.spots.length ? (
           <p className="studio-empty">
-            &ldquo;{picks.words}&rdquo; is not in a text file. Names, prices and photos of products are in Shopify.
+            &ldquo;{picks.words}&rdquo; is not one of the texts here. Products, news and reviews come from Shopify, releases and test results from GitHub.
           </p>
         ) : null}
         {picks && picks.spots.length > 1 ? (
@@ -279,16 +313,18 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
             <ul className="studio-keys">{picks.spots.map((s) => row({...s, value: inWords(spans(files[s.file]!.text).get(s.path)?.value)}, `${titleOf(s.file)}: ${leafLabel(s.path, files[s.file]!.text)}`))}</ul>
           </>
         ) : null}
-        {path !== undefined && files[current] ? <Text key={`${current} ${path}`} file={current} path={path} title={titleOf(current)} /> : picks ? null : <p className="studio-empty">Click a text in the page.</p>}
+        {path !== undefined && files[current] ? <Text key={`${current} ${path}`} file={current} path={path} title={titleOf(current)} shown={picks?.words} /> : picks ? null : <p className="studio-empty">Click a text in the page.</p>}
       </aside>
     </div>
   );
 }
 
-function Text({file, path, title}: {file: string; path: string; title: string}) {
+function Text({file, path, title, shown}: {file: string; path: string; title: string; shown?: string}) {
   const {store, open} = useStudio();
   const {text, base} = store.files[file]!;
   const value = spans(text).get(path)?.value;
+  // Said once, when it is opened: a spec the page writes shorter.
+  const [shorter] = useState(shown !== undefined && path.includes('specs') && typeof value === 'string' && plain(shown) !== plain(value));
   if (typeof value !== 'string') return <p className="studio-empty">This text is gone.</p>;
   const was = base ? spans(base).get(path)?.value : undefined;
   const note = NOTES[`${file} ${path}`] ?? (/\{\w+\}/.test(value) ? 'The shop fills in what stands in { }: leave that as it is.' : null);
@@ -310,6 +346,7 @@ function Text({file, path, title}: {file: string; path: string; title: string}) 
       <h2>{title}</h2>
       <p className="studio-hint">{leafLabel(path, text)}</p>
       <textarea value={value} onChange={(e) => store.set(file, path, e.target.value)} spellCheck aria-label={path} />
+      {shorter ? <p className="studio-hint">The page shows it as &ldquo;{shown}&rdquo;.</p> : null}
       {note ? <p className="studio-hint">{note}</p> : null}
       {repo ? (
         <p className="studio-hint">

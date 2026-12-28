@@ -2876,18 +2876,14 @@ function ProductPage() {
               <tbody>
                 {sheet.rows.map((row) => (
                   <tr key={row.key}>
-                    <th scope="row">{row.label}</th>
+                    <th scope="row" {...(specsEditable ? prodEdit(`${row.paths.find(Boolean)}.0`) : {})}>{row.label}</th>
                     {row.values.map((value, i) => {
                       const col = sheet.columns[i];
                       return (
                         <td
                           key={col || i}
                           className={multi && col === activeTier ? 'is-active' : undefined}
-                          // The studio edits the mirrored value, so a tersed
-                          // cell is shown but not editable in place.
-                          {...(specsEditable && value && row.raw[i] === value && row.paths[i]
-                            ? prodEdit(`${row.paths[i]}.1`)
-                            : {})}
+                          {...(specsEditable && row.paths[i] ? prodEdit(`${row.paths[i]}.1`) : {})}
                         >
                           {value ?? ''}
                         </td>

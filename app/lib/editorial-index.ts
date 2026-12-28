@@ -16,7 +16,7 @@ export type EditorialEntry = {
   /** Route path without the leading slash. */
   slug: string;
   title: string;
-  /** Why this one is worth a reader's time. One line, shown in the rail. */
+  /** Copy id of why this one is worth a reader's time. One line, shown on the page before it. */
   hook: string;
   minutes: number;
 };
@@ -25,37 +25,37 @@ export const EDITORIAL_SERIES: EditorialEntry[] = [
   {
     slug: 'open-source',
     title: 'Open Source',
-    hook: 'Who designs the boards, who sells them, and why those are two different jobs.',
+    hook: 'open-source.series_hook',
     minutes: 4,
   },
   {
     slug: 'production',
     title: 'Production',
-    hook: 'Where the boards are made today, and what we intend to make ourselves.',
+    hook: 'production.series_hook',
     minutes: 3,
   },
   {
     slug: 'visit',
     title: 'Visit us',
-    hook: 'The makerspace we work from, in 3D and in person.',
+    hook: 'visit.series_hook',
     minutes: 2,
   },
   {
     slug: 'roadmap',
     title: 'Roadmap',
-    hook: 'Every product\'s status, the community vote, and where the money goes.',
+    hook: 'roadmap.series_hook',
     minutes: 3,
   },
   {
     slug: 'timeline',
     title: 'Timeline',
-    hook: 'Everything that has actually shipped, dated.',
+    hook: 'timeline.series_hook',
     minutes: 2,
   },
   {
     slug: 'firmware-partners',
     title: 'Firmware partners',
-    hook: 'The projects our boards run on, and how to support them.',
+    hook: 'firmware-partners.series_hook',
     minutes: 1,
   },
 ];

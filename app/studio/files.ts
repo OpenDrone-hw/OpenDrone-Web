@@ -188,6 +188,11 @@ export class StudioFiles {
     return Object.keys(this.files).filter((name) => this.files[name]!.text !== this.files[name]!.from);
   }
 
+  /** Whether the pull request has something else than the disk: a new change, or one that was taken back. */
+  unsent(): boolean {
+    return Object.values(this.files).some((f) => f.head !== f.from);
+  }
+
   /** Every change that is not in the shop, old and new, with whether the pull request has it. */
   changes(): FileChange[] {
     return Object.entries(this.files).flatMap(([file, {base, head, from}]) => {

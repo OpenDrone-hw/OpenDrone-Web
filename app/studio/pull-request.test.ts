@@ -81,6 +81,13 @@ describe('the pull request of the studio', () => {
     assert.equal(pr().title, 'Two new words');
     assert.match(pr().body, /eins[\s\S]*zwei/);
     assert.equal(git(remote!, 'branch', '--list').split('\n').length, 2);
+    // Taken back: it goes out of the pull request as well.
+    write(work!, HOME, read(HOME).replace('zwei', 'two'));
+    await send(work!, 'One new word', false);
+    assert.doesNotMatch(pr().body, /zwei/);
+    assert.match(git(remote!, 'show', `${pr().head}:${HOME}`), /"two"/);
+    write(work!, HOME, read(HOME).replace('two', 'zwei'));
+    await send(work!, 'Two new words', false);
   });
 
   it('starts again from the shop once it is merged, with what came after it', async () => {

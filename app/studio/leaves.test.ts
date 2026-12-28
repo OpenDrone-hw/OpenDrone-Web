@@ -70,6 +70,7 @@ describe('rows and names', () => {
   });
   it('names a text so a person knows which one it is', () => {
     assert.equal(leafLabel('specs.0.1', PRODUCT), 'specs: Continuous');
+    assert.equal(leafLabel('specs.0.0', PRODUCT), 'specs 1, its name');
     assert.equal(leafLabel('steps.1.title', PRODUCT), 'steps 2, title');
     assert.equal(leafLabel('lead', PRODUCT), 'lead');
   });

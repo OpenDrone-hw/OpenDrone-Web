@@ -131,7 +131,7 @@ describe('a text of the page and its file', () => {
   const files = {
     [HOME]: file({lead: 'Read *more* on the [shop page](/shop).', left: '{count} left in {{batch}}', same: 'Shop'}),
     'content/copy/chrome.json': file({same: 'Shop'}),
-    'content/products/openfc-lite.json': file({specs: [['Input', '3-6S* LiPo (9.0-25.2 V)']]}),
+    'content/products/openfc-lite.json': file({specs: [['Input', '3–6S* LiPo (9.0–25.2 V)'], ['Size', '26.9 × 26.9 mm']]}),
   };
   const index = buildIndex(files);
   it('is found by its words, through markup and filled-in numbers', () => {
@@ -144,6 +144,8 @@ describe('a text of the page and its file', () => {
     assert.equal(find(index, 'Shop', [])[0]!.file, 'content/copy/chrome.json');
   });
   it('is found when the page shows it shorter', () => {
-    assert.deepEqual(like(index, '3-6S*', ['content/products/openfc-lite.json']), [{file: 'content/products/openfc-lite.json', path: 'specs.0.1'}]);
+    const file = 'content/products/openfc-lite.json';
+    assert.deepEqual(like(index, '3-6S*', [file]), [{file, path: 'specs.0.1'}]);
+    assert.deepEqual(find(index, '26.9x26.9 mm', [file]), [{file, path: 'specs.1.1'}]);
   });
 });

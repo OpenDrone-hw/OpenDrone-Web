@@ -46,5 +46,6 @@
   "s8_body": [
     "This store is a public repository too: [OpenDrone-hw/OpenDrone-Web](https://github.com/OpenDrone-hw/OpenDrone-Web).",
     ""
-  ]
+  ],
+  "series_hook": "Who designs the boards, who sells them, and why those are two different jobs."
 }

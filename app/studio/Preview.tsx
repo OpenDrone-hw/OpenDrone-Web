@@ -33,13 +33,14 @@ export function Preview({
 
   const go = (to: string) => {
     const page = frame.current?.contentWindow;
-    if (page && page.location.pathname + page.location.search !== to) page.location.assign(to);
+    // Before its first page is in, the frame opens the address it was made with.
+    if (page && page.location.href !== 'about:blank' && page.location.pathname + page.location.search !== to) page.location.assign(to);
   };
   // The frame keeps its own address once it is open: a link followed in it must
   // not be undone by the next render.
   useEffect(() => {
     setAddress(route);
-    if (frame.current?.contentDocument?.readyState === 'complete') go(route);
+    go(route);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route]);
 

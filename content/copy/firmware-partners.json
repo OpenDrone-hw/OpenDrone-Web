@@ -27,5 +27,6 @@
     "Money is one half; patches are the other. These are our changes that upstream actually merged: every link goes to the real PR."
   ],
   "cta_primary": "Read why our designs are Open Source →",
-  "cta_secondary": "All products →"
+  "cta_secondary": "All products →",
+  "series_hook": "The projects our boards run on, and how to support them."
 }
