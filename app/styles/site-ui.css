@@ -2755,6 +2755,11 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   background: var(--color-bg);
 }
 .homepage-layout .site-header { background: none; padding-bottom: 0; }
+/* While the buy bar is pinned under it, the band runs on to below the bar:
+   the page scrolls away under both, never half behind the bar. */
+@media (min-width: 960px) {
+  body:has(.buy-rail.is-pinned:not(.is-suppressed)) .site-header { padding-bottom: 57px; }
+}
 
 /* "Goes with it" closes the product page as a chapter: chapter heading, a
    chapter's rhythm above the cards. */
