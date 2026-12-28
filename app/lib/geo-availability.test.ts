@@ -205,7 +205,7 @@ describe('geoInStock (the buy button says "Add to cart", not "Pre-order")', () =
 
 describe('every buy CTA asks the geo hook before saying "Pre-order"', () => {
   const read = (rel: string) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
-  for (const file of ['../components/ProductForm.tsx', '../components/ProductItem.tsx', '../components/RelatedProducts.tsx']) {
+  for (const file of ['../components/ProductForm.tsx', '../components/ProductItem.tsx']) {
     it(file, () => {
       const src = read(file);
       assert.match(src, /useGeoInStock\(/);

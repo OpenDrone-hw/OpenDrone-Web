@@ -41,7 +41,6 @@ import {BuyStatus} from '~/components/BuyStatus';
 import {boardRevision} from '~/lib/board-revision';
 import revisionsJson from '../../content/revisions.json';
 import {buyState, buyStateWords} from '~/lib/buy-state';
-import {BUILD_DISCOUNT_OFF} from '~/lib/build-discount';
 import {buyUrl, commerceHandoff} from '~/lib/shop-links';
 import {Txt} from '~/components/Txt';
 import {ConceptPlate} from '~/components/ConceptPlate';
@@ -58,7 +57,7 @@ import {BuildWithThis} from '~/components/BuildWithThis';
 import {CartPlacementProvider, notSoldNote} from '~/components/AddToCartButton';
 import {parseBuilds} from '~/lib/build-recommendations';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
-import {boardExpressLines, buildAddonUrl, buildForPart, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
+import {boardExpressLines, buildAddonUrl, buildForPart, buildTotal, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import buildsJson from '../../content/builds.json';
 import {FirmwareSupport} from '~/components/FirmwareSupport';
@@ -1969,6 +1968,9 @@ function ProductPage() {
   const totalLabel = stackOn ? say('product-chrome.offer_stack_total', 'Stack total') : say('product-chrome.build_total', 'Total');
   const total = parts && stepTotal(priceSteps, parts.map((part) => ({...part, price: part.price ?? 0, quantity: part.quantity * buyQuantity})));
   const totalSlot = !later && ((addonShown && partnerEver) || (!setOf && (steps.length > 0 || buyQuantity > 1)));
+  // What a whole build takes off, as the build card counts it.
+  const wholeBuild = rootData?.buildDiscount && build ? buildTotal(build.parts, 1, true) : null;
+  const buildSaving = wholeBuild ? Math.round((wholeBuild.was - wholeBuild.now) * 100) / 100 : 0;
   const termsLink = later
     ? null
     : state.kind === 'preorder'
@@ -2110,7 +2112,7 @@ function ProductPage() {
           ) : null}
           {(later && state.reason === 'soon') || notDirect === 'shops' ? (
             <Link prefetch="intent" to="/wholesale" className="text-link is-quiet">
-              {say('product-chrome.buy_soon_wholesale_link', 'Request a wholesale quote')}
+              {say('product-chrome.buy_soon_wholesale_link', 'Wholesale')}
             </Link>
           ) : null}
           {status === 'idea' && content.repoUrl ? (
@@ -2120,8 +2122,8 @@ function ProductPage() {
           ) : null}
           {!later && build ? (
             <Link prefetch="intent" to={fullBuildHref(build.size, build.motorSku)} className="text-link is-quiet" data-full-build-link>
-              {rootData?.buildDiscount
-                ? say('product-chrome.full_build_link_discount', 'Full {size}-inch build, {percent}% off', {size: build.size, percent: Math.round(BUILD_DISCOUNT_OFF * 100)})
+              {buildSaving > 0
+                ? say('product-chrome.full_build_link_discount', 'Full {size}-inch build, {amount} off', {size: build.size, amount: formatPrice(buildSaving, currency)})
                 : say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
             </Link>
           ) : null}

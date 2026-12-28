@@ -55,7 +55,7 @@ export const DOC_REGISTRY: DocEntry[] = [
   },
   {
     sku: 'openrx-lite-ufl',
-    name: 'OpenRX Lite U.FL ELRS receiver',
+    name: 'OpenRX Lite-UFL ELRS receiver',
     status: 'in-preparation',
     legislation: ['Radio Equipment Directive 2014/53/EU', 'RoHS Directive 2011/65/EU'],
   },

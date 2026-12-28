@@ -40,8 +40,8 @@ type Notice = Ineligible | 'mail-invalid' | 'not-yours' | 'unavailable' | 'close
 const NOTICE_TEXT: Record<Notice, string> = {
   'not-paid': 'This order is not paid yet. Claim once the payment is through.',
   cancelled: 'This order is cancelled.',
-  'not-preorder': 'This order has no preorder item. The Early Bird role is for preorder buyers.',
-  'too-late': 'This order was placed after the preorder run closed.',
+  'not-preorder': 'This order has no pre-order item. The Early Bird role is for pre-order buyers.',
+  'too-late': 'This order was placed after the pre-order run closed.',
   'mail-invalid': 'This claim link does not match an order. Sign in with the email you ordered with and claim here.',
   'not-yours': 'That order is not on this account.',
   unavailable: 'We could not check the order just now. Try again in a minute.',
@@ -51,7 +51,7 @@ const NOTICE_TEXT: Record<Notice, string> = {
 export const meta: Route.MetaFunction = () =>
   buildSeoMeta({
     title: 'Early Bird on Discord',
-    description: 'Every paid OpenDrone preorder unlocks the Early Bird role and the private #early-birds channel on the OpenDrone Discord.',
+    description: 'Every paid OpenDrone pre-order unlocks the Early Bird role and the private #early-birds channel on the OpenDrone Discord.',
     canonical: `${SITE_ORIGIN}/early-bird`,
     // A signed-in claim page: nothing to show in search.
     robots: 'noindex',
@@ -187,7 +187,7 @@ export default function EarlyBirdRoute({actionData}: Route.ComponentProps) {
       <header className="page-header">
         <h1 className="page-title">Early Bird on Discord</h1>
         <p className="page-description">
-          Every paid OpenDrone preorder placed by {closeDate(endsOn)} unlocks the Early Bird role and the private #early-birds channel on
+          Every paid OpenDrone pre-order placed by {closeDate(endsOn)} unlocks the Early Bird role and the private #early-birds channel on
           the OpenDrone Discord. One Discord account per order.
         </p>
       </header>
@@ -207,14 +207,14 @@ export default function EarlyBirdRoute({actionData}: Route.ComponentProps) {
             <p className="account-dashboard-card-lede">We can&rsquo;t show your orders right now. Try again in a minute, or use the link in your order confirmation email.</p>
           ) : appOrders.length === 0 ? (
             <p className="account-dashboard-card-lede">
-              No paid order on this account placed before the preorder run closed. Ordered with another email? Sign out and sign in with that one, or
+              No paid order on this account placed before the pre-order run closed. Ordered with another email? Sign out and sign in with that one, or
               use the link in your order confirmation email.
             </p>
           ) : (
             <>
               {appOrders.some((o) => o.state === 'unchecked') ? (
                 <p className="account-dashboard-card-lede">
-                  Orders without a Claim button: open the &ldquo;Claim on Discord&rdquo; link in the payment confirmation email of the preorder.
+                  Orders without a Claim button: open the &ldquo;Claim on Discord&rdquo; link in the payment confirmation email of the pre-order.
                 </p>
               ) : null}
               <ul className="account-orders-list">
@@ -244,7 +244,7 @@ export default function EarlyBirdRoute({actionData}: Route.ComponentProps) {
             <p className="account-dashboard-card-lede">We can&rsquo;t show your orders right now. Try again in a minute, or use the link in your order confirmation email.</p>
           ) : eligible.length === 0 ? (
             <p className="account-dashboard-card-lede">
-              No qualifying preorder on this account. Ordered with another email? Sign out and sign in with that one, or use the link in your order
+              No qualifying pre-order on this account. Ordered with another email? Sign out and sign in with that one, or use the link in your order
               confirmation email.
             </p>
           ) : (

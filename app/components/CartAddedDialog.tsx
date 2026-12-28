@@ -489,7 +489,7 @@ export function CartAddedDialog() {
           ) : notDirect === 'shops' ? (
             <p className="cart-added-parcel" role="note">
               {t('checkout_shops', 'Consumer checkout is not available for this destination.', {country: countryName(visitor ?? '')})}{' '}
-              <Link to="/wholesale">{t('checkout_shops_trade', 'EU or US retailer enquiries')}</Link>
+              <Link to="/wholesale">{t('checkout_shops_trade', 'Wholesale')}</Link>
               {', '}
               <Link to="/newsletter">{t('checkout_shops_notify', 'Get launch news')}</Link>
             </p>

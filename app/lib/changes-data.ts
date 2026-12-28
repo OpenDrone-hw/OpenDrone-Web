@@ -25,7 +25,7 @@ export const CHANGE_REPOS = [
   {repo: 'OpenRX-Mono', name: 'OpenRX Mono', part: 'openrx', sku: 'OPENRX-MONO'},
   {repo: 'OpenRX-Gemini', name: 'OpenRX Gemini', part: 'openrx', sku: 'OPENRX-GEMINI'},
   {repo: 'OpenRX-Lite', name: 'OpenRX Lite', part: 'openrx', sku: 'OPENRX-LITE'},
-  {repo: 'OpenRX-Lite-UFL', name: 'OpenRX Lite U.FL', part: 'openrx', sku: 'OPENRX-LITE-UFL'},
+  {repo: 'OpenRX-Lite-UFL', name: 'OpenRX Lite-UFL', part: 'openrx', sku: 'OPENRX-LITE-UFL'},
 ] as const;
 
 /** `planned`: the issue is open. `fixed`: closed, its revision is not on sale yet. `released`: closed, and it is. */

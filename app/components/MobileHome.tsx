@@ -276,7 +276,7 @@ function FeaturedGrid({items: all}: {items: CollectionItemFragment[]}) {
   if (items.length === 0) return null;
   return (
     <section className="home-mobile-featured">
-      <Txt id="home.m_featured_label" as="p" className="section-label" />
+      <Txt id="home.what" as="p" className="home-what" />
       <EarlyBirdNote show={anyEarlyPrice(items)} className="home-mobile-early-note" />
       <div className="home-mobile-grid">
         {items.map((product) => (

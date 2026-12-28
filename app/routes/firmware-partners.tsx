@@ -152,7 +152,7 @@ export default function FirmwarePartnersRoute() {
         <Link prefetch="viewport" to="/open-source" className="btn-primary">
           <Txt id="firmware-partners.cta_primary" />
         </Link>
-        <Link prefetch="viewport" to="/collections/all" className="btn-secondary">
+        <Link prefetch="viewport" to="/products" className="btn-secondary">
           <Txt id="firmware-partners.cta_secondary" />
         </Link>
       </section>

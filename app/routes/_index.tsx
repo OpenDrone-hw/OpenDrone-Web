@@ -738,6 +738,7 @@ function DesktopHome({
 
         </div>
       </div>
+      <Txt id="home.what" as="p" className="home-what" />
       <CommunitySection counts={discord} />
     </div>
   );

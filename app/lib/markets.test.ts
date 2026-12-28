@@ -96,7 +96,7 @@ describe('/markets: wired into the site', () => {
     const copy = JSON.parse(read('../../content/copy/markets.json')) as Record<string, string>;
     assert.equal(copy.title, 'Where we ship');
     // States only what stays true: shops can apply, the link goes to /wholesale. No stock or ship claim.
-    assert.equal(copy.wholesale_link, 'Apply for wholesale pricing');
+    assert.equal(copy.wholesale_link, 'Wholesale');
     assert.equal(copy.notify_title, 'Not shipping to your country yet? Get notified.');
     for (const v of Object.values(copy)) assert.doesNotMatch(v, /—/, 'no em dashes');
   });

@@ -9,7 +9,7 @@ test('the 5-inch scene names the OpenESC-30x30 rating: 60 A per motor', () => {
   const studio = read('../../public/models/od5/studio.json');
   assert.match(studio, /"note": "4in1, AM32, 60A per motor"/);
   const esc = read('../../content/products/openesc.json');
-  assert.match(esc, /"subtitle": "4in1, AM32, 60A, 2-8S, 30x30"/, 'source of the figure');
+  assert.match(esc, /"subtitle": "4-in-1 ESC for four motors, AM32, 60A, 2-8S"/, 'source of the figure');
   assert.match(read('../../public/models/od3/studio.json'), /"note": "4in1, AM32, 40A"/, '3-inch (20x20) unchanged');
 });
 

@@ -90,7 +90,7 @@ export default function MarketsRoute() {
       </div>
       <ul className="markets-notes">
         <li>
-          <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Apply for wholesale pricing')}</Link>
+          <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Wholesale')}</Link>
         </li>
         {dispatch?.preorder ? (
           <li>

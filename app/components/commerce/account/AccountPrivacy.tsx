@@ -30,7 +30,7 @@ export function PreferencesSection({account}: {account: Account}) {
       </f.Form>
       <div className="co-card">
         <h3 className="acct-card-title">Discord Early Bird role</h3>
-        <p className="co-quiet">A paid preorder unlocks the Early Bird role and #early-birds on the OpenDrone Discord.</p>
+        <p className="co-quiet">A paid pre-order unlocks the Early Bird role and #early-birds on the OpenDrone Discord.</p>
         <div><Link to="/early-bird" className="acct-btn acct-btn-link">Claim on Discord</Link></div>
       </div>
     </div>

@@ -841,7 +841,7 @@ function PopulatedCart({
               {usRate != null
                 ? t('checkout_shops_us', 'Consumer checkout is not available for this destination.')
                 : t('checkout_shops', 'Consumer checkout is not available for this destination.', {country: countryName(country ?? '')})}{' '}
-              <Link to="/wholesale">{t('checkout_shops_trade', 'EU or US retailer enquiries')}</Link>
+              <Link to="/wholesale">{t('checkout_shops_trade', 'Wholesale')}</Link>
               {', '}
               <Link to="/newsletter">{t('checkout_shops_notify', 'Get launch news')}</Link>
             </p>

@@ -74,7 +74,7 @@
   "build_added": "Added",
   "build_retry": "Try again",
   "checkout_shops": "Consumer checkout is not available for this destination.",
-  "checkout_shops_trade": "Apply for wholesale access",
+  "checkout_shops_trade": "Wholesale",
   "checkout_shops_notify": "Get launch news",
   "checkout_closed": "Orders are not open for {country}.",
   "us_price_note": "Duties included",

@@ -20,6 +20,7 @@ import {
   shippingQuote,
   notSoldDirect,
   offersPickup,
+  orderTotal,
   queryCountryCookie,
   soldThroughShops,
 } from './shipping-rates.ts';
@@ -287,5 +288,18 @@ describe('offersPickup', () => {
     assert.equal(offersPickup('NL'), false);
     assert.equal(offersPickup('US'), false);
     assert.equal(offersPickup(null), false);
+  });
+});
+
+describe('orderTotal', () => {
+  const eur = {amount: '204.70', currencyCode: 'EUR'};
+  it('adds the flat rate in the EU and the US', () => {
+    assert.equal(orderTotal(eur, shippingQuote('BE', ALL_OPEN)), 213.2);
+    assert.equal(orderTotal({amount: '283.50', currencyCode: 'USD'}, shippingQuote('US', ALL_OPEN, 9.95)), 293.45);
+  });
+  it('gives no total while the rate is unknown or in another currency', () => {
+    assert.equal(orderTotal(eur, shippingQuote('CH', ALL_OPEN)), null);
+    assert.equal(orderTotal(eur, shippingQuote('US', ALL_OPEN, 9.95)), null);
+    assert.equal(orderTotal(eur, null), null);
   });
 });

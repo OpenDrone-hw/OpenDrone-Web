@@ -106,7 +106,7 @@ export function HeroBuildChoice({
     >
       <div className="hero-build-heading">
         <h2>
-          {build.size}″ <Txt id="home.choice_title" fallback="build" />
+          {build.size}-inch <Txt id="home.build_title" />
         </h2>
         {/* "Parts, not a ready-to-fly drone" and what else a pilot needs. */}
         <HeroBuildHelp build={build} canInspect={Boolean(onInspect)} />
@@ -150,7 +150,9 @@ export function HeroBuildChoice({
               </span>
               <span className="hero-build-name">
                 <strong>
-                  {part.quantity > 1 ? `${part.quantity}× ` : ''}
+                  {part.quantity > 1
+                    ? part.role === 'props' ? `${say('build_sets', '{count} sets', {count: part.quantity})} ` : `${part.quantity}× `
+                    : ''}
                   {buildPartName(part.title)}
                 </strong>
               </span>

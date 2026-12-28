@@ -12,6 +12,7 @@ import {
   selectVariant,
   setVariantOption,
   toCard,
+  withQuantity,
   thirdPartyBrand,
   toCards,
   toProduct,
@@ -65,6 +66,13 @@ describe('lookups', () => {
     assert.ok(families.includes('ELRS Receiver') || families.includes(''));
     const total = groups.reduce((n, g) => n + g.products.length, 0);
     assert.equal(total, FIXTURE.products.length);
+  });
+});
+
+describe('withQuantity', () => {
+  it('sets the pieces of a one-SKU link and leaves a bundle link alone', () => {
+    assert.equal(withQuantity('/api/shopify/cart?sku=OPENMOTOR-2306&qty=1&next=cart', 4), '/api/shopify/cart?sku=OPENMOTOR-2306&qty=4&next=cart');
+    assert.equal(withQuantity('/api/shopify/cart?lines=A%3A1%2CB%3A1', 4), '/api/shopify/cart?lines=A%3A1%2CB%3A1');
   });
 });
 

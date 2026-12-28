@@ -431,7 +431,7 @@ export default function AccountRoute() {
 
           {tab === 'discord' ? (
             <div className="account-hub-block">
-              <p className="account-dashboard-card-lede">A paid preorder unlocks the Early Bird role and #early-birds on the OpenDrone Discord.</p>
+              <p className="account-dashboard-card-lede">A paid pre-order unlocks the Early Bird role and #early-birds on the OpenDrone Discord.</p>
               <Link to="/early-bird" className="account-hub-btn">
                 Claim on Discord
               </Link>

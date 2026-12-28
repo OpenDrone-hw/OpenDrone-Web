@@ -8,9 +8,9 @@
   "filter_heading": "Categories",
   "filter_all": "All",
   "filter_on_sale": "On sale",
-  "category_flight_controller": "FCs",
+  "category_flight_controller": "Flight controllers",
   "category_esc": "ESCs",
-  "category_receiver": "RXs",
+  "category_receiver": "Receivers",
   "category_motors": "Motors",
   "category_frame": "Frames",
   "category_bundle": "Bundles",
@@ -27,7 +27,7 @@
   "sort_name_desc": "Name: Z–A",
   "empty_filters_title": "Nothing matches those filters",
   "empty_filters_body": "Try another category or clear the filters.",
-  "empty_filters_cta": "Show all",
+  "empty_filters_cta": "All products",
   "empty_catalog_title": "Catalog is being stocked",
   "empty_catalog_body": "Products are not yet listed. Follow along on GitHub for hardware progress.",
   "empty_catalog_secondary": "GitHub",
@@ -56,5 +56,5 @@
   "build_filter": "Build size",
   "shipping_filter": "Availability",
   "trade_note": "Ordering for a shop?",
-  "trade_link": "Request a wholesale quote"
+  "trade_link": "Wholesale"
 }

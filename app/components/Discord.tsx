@@ -110,7 +110,6 @@ export function CommunitySection({
     <section className="home-community" aria-labelledby="home-community-title">
       <div className="home-community-inner">
         <div className="home-community-head">
-          <Txt id="home.community_label" as="p" className="section-label" />
           <h2
             id="home-community-title"
             className="home-community-title"
