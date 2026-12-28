@@ -627,6 +627,7 @@
   "build_bring_tools": "A soldering iron, solder and the skill to use them: the motors and the battery lead are soldered to the ESC pads",
   "build_bring_setup": "A computer with the free Betaflight Configurator to set up the flight controller over USB",
   "buy_not_shipping": "Not shipping to {country} yet",
+  "buy_not_shipping_plain": "Not shipping here yet",
   "choose_country_lead": "In the EU?",
   "choose_country_link": "Choose your country to buy in stock",
   "express_sold_out": "Not enough left in stock just now. Nothing was charged. Try fewer, or pre-order.",
