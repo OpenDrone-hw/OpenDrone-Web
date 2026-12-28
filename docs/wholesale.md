@@ -4,7 +4,7 @@ How shops order. Staff only; the page copy is `content/copy/wholesale.json`. Sho
 
 | Shop | How it orders | What it pays | By hand |
 |---|---|---|---|
-| Belgium | in the shop | the list price, 21% VAT inside | nothing |
+| Belgium | in the shop | the list price, VAT inside | nothing |
 | Other EU country | in the shop | the list price. A VAT number at checkout takes off the VAT line, not the price | nothing |
 | Other EU country, without VAT | with the form | the International price, no VAT; the shop accounts for VAT locally | draft order |
 | Outside the EU, pre-order | in the shop | the International price, without EU VAT; duties and import VAT on delivery. US: the US price in USD, duties included | nothing |
@@ -30,7 +30,7 @@ The hold pass (`planPreorderHolds` in `app/lib/preorder-fulfilment.ts`, run by t
 |---|---|---|
 | EU, in-stock boards only | `eu-stock` and `batch:<SKU>:1`, not held | label it in the bpost plugin like any order |
 | Anything with a March item, any country | `preorder` and batch tags, held | `scripts/release-batch.mjs` when the batch lands (`docs/selling.md` "Fulfil a batch") |
-| Outside the EU, draft order | `preorder`, `international-review` and batch tags, held | release the hold by hand in Shopify admin. Ship it by courier with an export declaration (decision 2026-11-11: needed above EUR 1,000 as proof the sale is VAT-free); import charges are the retailer's |
+| Outside the EU, draft order | `preorder`, `international-review` and batch tags, held | release the hold by hand in Shopify admin. Ship it as `handbook/ship-orders.md` in the workspace says; import charges are the retailer's |
 | United Kingdom | also `uk-vat-review`, held | `release-batch.mjs` never releases it (it lists the order as waiting for `uk-vat-review`): keep the gross payment, currency and payment date for the accountant, then release the hold by hand in Shopify admin and ship as the row above |
 
 Customs papers and the export declaration describe each product by its function (controller board, motor driver board), never as drone parts (workspace `AGENTS.md`).
@@ -41,10 +41,10 @@ The company app makes the sales invoice of a paid order with an amount, for reta
 
 | Buyer | VAT on the invoice | Invoice |
 |---|---|---|
-| Belgium | 21% | with a Belgian VAT number: none yet, it waits until Peppol is switched on. A company without one: it can wait for that number |
-| Other EU, VIES valid | 0%, reverse charge text, both VAT numbers | when the order ships; PDF on request |
+| Belgium | Belgian VAT | with a Belgian VAT number: none yet, it waits until Peppol is switched on. A company without one: it can wait for that number |
+| Other EU, VIES valid | none, reverse charge text, both VAT numbers | when the order ships; PDF on request |
 | Other EU, consumer or no valid VAT number | the VAT the order carried | after payment; PDF on request |
-| Outside the EU | 0%, export text | when the order ships; PDF on request |
+| Outside the EU | none, export text | when the order ships; PDF on request |
 
 An order whose VAT does not fit one of these rows waits for a person in the app, for example an EU order without VAT and without a valid VAT number. The lines come from the order after discounts, so the invoice total equals what the buyer paid.
 
