@@ -48,7 +48,7 @@ export type CatalogReader = {
   forBuyer: () => Promise<Catalog>;
   /** The catalog for one region, whatever this request's destination is:
    *  the cart country switch prices a cart for the country just picked. */
-  forRegion: (region: Region, country?: string, exportStock?: boolean) => Promise<Catalog>;
+  forRegion: (region: Region, country?: string) => Promise<Catalog>;
   /** The region `forBuyer` serves. */
   region: Region;
 };
@@ -74,7 +74,6 @@ async function withCampaign(
   env: Env,
   catalog: Catalog,
   region: Region,
-  dealer = false,
   waitUntil?: (p: Promise<unknown>) => void,
   timing?: Timings,
   countsMaxAgeMs?: number,
@@ -92,7 +91,7 @@ async function withCampaign(
       return null;
     },
   );
-  return applyCampaign(catalog, CAMPAIGN, units, new Date(), region, dealer);
+  return applyCampaign(catalog, CAMPAIGN, units, new Date(), region);
 }
 
 
@@ -104,21 +103,14 @@ export async function warmPaidCounts(env: Env, waitUntil: (p: Promise<unknown>) 
   );
 }
 
-/**
- * `dealer`: the session carries an applied wholesale code (`DEALER_SESSION_KEY`).
- * Outside the EU (and outside the US, which has its own partner) such a buyer
- * is offered batch 1 stock too; the express checkout checks the code again.
- */
 export function createCatalogClient({
   env,
   request,
-  dealer = false,
   waitUntil,
   timing,
 }: {
   env: Env;
   request?: Request;
-  dealer?: boolean;
   waitUntil?: (p: Promise<unknown>) => void;
   timing?: Timings;
 }): CatalogClient {
@@ -144,21 +136,20 @@ export function createCatalogClient({
   };
   // Pages may show paid counts up to PAGE_COUNTS_MAX_MS old, refreshed behind the response; live, fresh and
   // recent use the one-minute counts.
-  const cached = catalogReader(env, request, dealer, memo, waitUntil, timing, PAGE_COUNTS_MAX_MS);
-  const live = catalogReader(env, request, dealer, memo, waitUntil, timing);
+  const cached = catalogReader(env, request, memo, waitUntil, timing, PAGE_COUNTS_MAX_MS);
+  const live = catalogReader(env, request, memo, waitUntil, timing);
   const read = (market = 'default') =>
     market === 'default' ? fetchShopifyCatalog(env) : fetchShopifyCatalog(env, fetch, market);
   // A fresh read is kept in the memo too, so the cart loader right after a
   // Ship to switch can reuse it (`recent`).
-  const fresh = catalogReader(env, request, dealer, (market = 'default') => readAndRemember(market, () => read(market)));
-  const recent = catalogReader(env, request, dealer, (market = 'default') => recentCatalog(market, REPLAN_REUSE_MS, () => read(market)));
+  const fresh = catalogReader(env, request, (market = 'default') => readAndRemember(market, () => read(market)));
+  const recent = catalogReader(env, request, (market = 'default') => recentCatalog(market, REPLAN_REUSE_MS, () => read(market)));
   return {...cached, fresh, recent, live};
 }
 
 function catalogReader(
   env: Env,
   request: Request | undefined,
-  dealer: boolean,
   load: (market?: string) => Promise<Catalog>,
   waitUntil?: (p: Promise<unknown>) => void,
   timing?: Timings,
@@ -166,11 +157,8 @@ function catalogReader(
 ): CatalogReader {
   const region = buyerRegion(request, env);
   const country = request ? shipCountryForRequest(request) ?? undefined : undefined;
-  const get = async () => withCampaign(env, await load('default'), 'EU', false, waitUntil, timing, countsMaxAgeMs);
-  // A wholesale buyer (`dealer`) outside the EU and the US buys from Belgian
-  // stock too, on every surface that plans for a region: the cart page, the
-  // add, the Ship to switch and checkout, not only the express Buy now.
-  const forRegion = async (target: Region, destination = country, exportStock = dealer && isInternationalRegion(target)): Promise<Catalog> => {
+  const get = async () => withCampaign(env, await load('default'), 'EU', waitUntil, timing, countsMaxAgeMs);
+  const forRegion = async (target: Region, destination = country): Promise<Catalog> => {
     if (target === 'EU') return get();
     if (isInternationalRegion(target) && !destination) throw new Error('catalog: international destination missing');
     const [catalog, market] = await Promise.all([
@@ -183,17 +171,15 @@ function catalogReader(
         return null;
       }),
     ]);
-    const campaign = await withCampaign(env, catalog, target, exportStock && target !== 'US', waitUntil, timing, countsMaxAgeMs);
+    const campaign = await withCampaign(env, catalog, target, waitUntil, timing, countsMaxAgeMs);
     return target === 'US' ? withMarketPrices(campaign, market, CAMPAIGN) : withInternationalPrices(campaign, market);
   };
   // The Buy now lane only where the visitor's region has it (region.ts
   // `lanes.buyNow`): an EU country, never an unknown one. Without a request
   // (sitemap, feeds) the catalog is the EU one, unchanged.
   const buyNowLane = request ? resolveRegion(request, usSalesRate(env) != null).lanes.buyNow : true;
-  // A wholesale buyer outside the EU and the US keeps the Buy now lane.
-  const dealerLane = dealer && isInternationalRegion(region);
   return {get, region, forRegion, forBuyer: async () => {
-    const catalog = await forRegion(region, country, dealerLane);
-    return buyNowLane || dealerLane ? catalog : withoutBuyNow(catalog);
+    const catalog = await forRegion(region);
+    return buyNowLane ? catalog : withoutBuyNow(catalog);
   }};
 }

@@ -106,19 +106,16 @@ export function isBuildCode(code: string, buildCode: string | null | undefined):
 
 /**
  * The cart's codes with the build code added or removed, or null when they
- * are already right. A cart with a retailer's code never takes it: the
- * wholesale price is the better one and the two do not combine.
+ * are already right.
  */
 export function buildDiscountCodes(
   current: ReadonlyArray<{code: string}> | undefined,
   buildCode: string | null | undefined,
   whole: boolean,
-  hasWholesale: boolean,
 ): string[] | null {
   if (!buildCode) return null;
   const codes = (current ?? []).map((c) => c.code);
   const has = codes.some((c) => same(c, buildCode));
-  const want = whole && !hasWholesale;
-  if (has === want) return null;
-  return want ? [...codes, buildCode] : codes.filter((c) => !same(c, buildCode));
+  if (has === whole) return null;
+  return whole ? [...codes, buildCode] : codes.filter((c) => !same(c, buildCode));
 }

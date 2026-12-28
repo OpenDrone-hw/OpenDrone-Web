@@ -300,7 +300,7 @@ describe('Shopify hosted checkout handoff', () => {
 });
 
 describe('discount code warnings', () => {
-  it('a dealer code slot that matches no line is not a cart failure; a line warning still is', async () => {
+  it('a discount code that matches no line is not a cart failure; a line warning still is', async () => {
     const cartWith = (warnings: Array<{code: string; message: string}>) => async () => response({
       cartLinesAdd: {
         cart: {id: 'gid://shopify/Cart/test?key=secret', checkoutUrl: 'https://checkout.opendrone.be/checkouts/cn/abc', totalQuantity: 0, cost: {subtotalAmount: {amount: '0.0', currencyCode: 'EUR'}, totalAmount: {amount: '0.0', currencyCode: 'EUR'}}, lines: {pageInfo: {hasNextPage: false}, nodes: []}},
@@ -311,7 +311,7 @@ describe('discount code warnings', () => {
     const id = 'gid://shopify/Cart/test?key=secret';
     await addCartLines(ENV, id, lines, cartWith([
       {code: 'DISCOUNT_NOT_FOUND', message: 'Enter a valid discount code'},
-      {code: 'DISCOUNT_NO_ENTITLED_LINE_ITEMS', message: 'The WS25-X-G3 discount code is not valid for the items in your cart'},
+      {code: 'DISCOUNT_NO_ENTITLED_LINE_ITEMS', message: 'The SUMMER10 discount code is not valid for the items in your cart'},
     ]) as typeof fetch);
     await assert.rejects(addCartLines(ENV, id, lines, cartWith([{code: 'MERCHANDISE_NOT_ENOUGH_STOCK', message: 'Quantity adjusted'}]) as typeof fetch), /cartLinesAdd failed/);
   });

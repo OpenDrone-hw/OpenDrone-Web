@@ -2123,9 +2123,6 @@ function ProductPage() {
       {notDirect === 'shops' && rootData?.geo?.region === 'us' ? (
         <p className="product-buy-ship" role="note">{geoShipText('us', rootData.geo.locale)}</p>
       ) : null}
-      {!later && offerChoice && (rootData as {wholesaleExport?: boolean} | undefined)?.wholesaleExport ? (
-        <p className="product-buy-ship">{say('product-chrome.offer_status_buy_now_wholesale', 'In stock in {{stock_from}}, wholesale order, ships by courier, import charges on delivery')}</p>
-      ) : null}
       {!later && preorder && !isBundle && showAvailability && campaign ? (
         <Availability campaign={campaign} region={usBuyer ? 'US' : internationalBuyer ? 'INT' : 'EU'} countShown={Boolean(stepBar)} />
       ) : null}

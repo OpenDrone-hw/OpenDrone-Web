@@ -1569,30 +1569,24 @@ describe('international cart destination handoffs', () => {
   });
 });
 
-describe('Shopify cart action: wholesale code', () => {
-  it('sends a wholesale code with its price-group companions, any other code as typed, clears on empty', async () => {
+describe('Shopify cart action: discount code', () => {
+  it('sends the code as typed, clears on empty', async () => {
     const sent: string[][] = [];
-    const dealer: Array<string | null> = [];
     const deps: ShopifyCartDependencies = {
       fetchCatalog: async () => CATALOG,
       getCartId: () => 'cart-a',
       setDiscountCodes: async (_id, codes) => { sent.push(codes); return codes.map((code) => ({code, applicable: true})); },
-      setDealer: (code) => { dealer.push(code); },
       ...MUST_NOT,
     };
-    const ok = await handleShopifyCartAction(request({intent: 'discount', code: ' ws25-fpv24 '}), ENABLED_ENV, deps);
-    assert.equal(ok.headers.get('Location'), '/cart');
-    assert.deepEqual(sent[0], ['WS25-FPV24', 'WS25-FPV24-G2', 'WS25-FPV24-G3', 'WS25-FPV24-G4']);
-    const promo = await handleShopifyCartAction(request({intent: 'discount', code: 'summer10'}), ENABLED_ENV, deps);
+    const promo = await handleShopifyCartAction(request({intent: 'discount', code: ' summer10 '}), ENABLED_ENV, deps);
     assert.equal(promo.headers.get('Location'), '/cart');
-    assert.deepEqual(sent[1], ['SUMMER10']);
-    assert.deepEqual(dealer, ['WS25-FPV24', null], 'only a wholesale code makes the session a retailer\'s');
+    assert.deepEqual(sent[0], ['SUMMER10']);
     const bad = await handleShopifyCartAction(request({intent: 'discount', code: 'NO!CODE'}), ENABLED_ENV, deps);
     assert.equal(bad.headers.get('Location'), '/cart?check=code');
-    assert.equal(sent.length, 2);
+    assert.equal(sent.length, 1);
     const cleared = await handleShopifyCartAction(request({intent: 'discount', code: ''}), ENABLED_ENV, deps);
     assert.equal(cleared.headers.get('Location'), '/cart');
-    assert.deepEqual(sent[2], []);
+    assert.deepEqual(sent[1], []);
   });
   it('takes a code Shopify does not apply out again, with a notice', async () => {
     const sent: string[][] = [];
@@ -1605,23 +1599,18 @@ describe('Shopify cart action: wholesale code', () => {
   });
   it('returns to the cart with a notice when Shopify fails or does not take the code', async () => {
     const base = {fetchCatalog: async () => CATALOG, getCartId: () => 'cart-a', ...MUST_NOT};
-    const failed = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
+    const failed = await handleShopifyCartAction(request({intent: 'discount', code: 'SUMMER10'}), ENABLED_ENV, {
       ...base, setDiscountCodes: async () => { throw new Error('shopify: cartDiscountCodesUpdate failed'); },
     });
     assert.equal(failed.headers.get('Location'), '/cart?check=code-failed');
-    const refused = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
+    const refused = await handleShopifyCartAction(request({intent: 'discount', code: 'SUMMER10'}), ENABLED_ENV, {
       ...base, setDiscountCodes: async (_id, codes) => codes.map((code) => ({code, applicable: false})),
     });
     assert.equal(refused.headers.get('Location'), '/cart?check=code-not-applied');
-    const taken = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
-      ...base, setDiscountCodes: async (_id, codes) => codes.map((code, i) => ({code, applicable: i === 0})),
+    const taken = await handleShopifyCartAction(request({intent: 'discount', code: 'SUMMER10'}), ENABLED_ENV, {
+      ...base, setDiscountCodes: async (_id, codes) => codes.map((code) => ({code, applicable: true})),
     });
     assert.equal(taken.headers.get('Location'), '/cart');
-    // A cart of in-stock boards only sits in one companion's price group.
-    const companion = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
-      ...base, setDiscountCodes: async (_id, codes) => codes.map((code, i) => ({code, applicable: i === 1})),
-    });
-    assert.equal(companion.headers.get('Location'), '/cart');
   });
   it('declares every discount code list non-null, as the Storefront schema requires', async () => {
     const {CART_DISCOUNT_CODES_UPDATE_MUTATION} = await import('./shopify-storefront.ts');

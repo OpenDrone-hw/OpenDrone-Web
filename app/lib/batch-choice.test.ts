@@ -21,7 +21,6 @@ import {
   handleShopifyCartAction as actualCartAction,
   lineAttributes,
   rederiveLines,
-  WHOLESALE_EXPORT_SHIPPING,
   splitPlan,
   type ShopifyCartDependencies,
 } from './shopify-cart-action.ts';
@@ -798,91 +797,24 @@ describe('decisions 2026-11-11: where stock ships, and who buys it outside the E
     assert.equal(Object.values(cartLineInfo(motor, ordinary()))[0].euOnly, false);
   });
 
-  describe('wholesale: the applied code goes on the Buy now checkout; outside the EU Buy now only with one', () => {
-    const EXPRESS_CHECKOUT = 'https://checkout.opendrone.be/checkouts/cn/export';
-    const buy = (country: string, codes: Array<{code: string; applicable: boolean}> | undefined) => {
-      const made: CartLineInput[][] = [];
-      const applied: Array<[string, string[]]> = [];
-      const catalogs: Array<[string | undefined, boolean | undefined]> = [];
-      const response = run({intent: EXPRESS_INTENT, return: '/products/openfc-lite', sku: FC, qty: '2', country}, {
-        usRate: 9.95,
-        getCartId: () => 'cart-a',
-        getCart: async () => ({...cart([preorderLine()]), discountCodes: codes}),
-        setDiscountCodes: async (id, list) => { applied.push([id, list]); return list.map((code) => ({code, applicable: true})); },
-        fetchCatalog: async (region, _country, exportStock) => {
-          catalogs.push([region, exportStock]);
-          return applyCampaign(map(true), CONFIG, {}, NOW, region ?? 'EU', Boolean(exportStock));
-        },
-        createCart: async (lines) => {
-          made.push(lines);
-          return {...cart(lines.map((l, i) => line(10 + i, {merchandiseId: l.merchandiseId, quantity: l.quantity}))), id: 'cart-export', checkoutUrl: EXPRESS_CHECKOUT};
-        },
-      });
-      return {response, made, applied, catalogs};
-    };
-
-    it('a consumer outside the EU is refused, with or without a code that does not apply', async () => {
-      for (const codes of [undefined, [], [{code: 'WS25-FPV24', applicable: false}], [{code: 'SUMMER10', applicable: true}]]) {
-        for (const country of ['GB', 'CH', 'CA']) {
-          const {response, made} = buy(country, codes);
-          assert.match((await response).headers.get('Location') ?? '', /buy=eu-only$/, `${country} ${JSON.stringify(codes)}`);
-          assert.deepEqual(made, []);
-        }
+  describe('Buy now is for EU addresses only', () => {
+    it('elsewhere it is refused, also with a discount code in the cart', async () => {
+      for (const country of ['GB', 'CH', 'CA', 'US']) {
+        const made: CartLineInput[][] = [];
+        const response = await run({intent: EXPRESS_INTENT, return: '/products/openfc-lite', sku: FC, qty: '2', country}, {
+          usRate: 9.95,
+          getCartId: () => 'cart-a',
+          getCart: async () => ({...cart([preorderLine()]), discountCodes: [{code: 'SUMMER10', applicable: true}]}),
+          createCart: async (lines) => { made.push(lines); return cart([]); },
+        });
+        assert.match(response.headers.get('Location') ?? '', /buy=eu-only$/, country);
+        assert.deepEqual(made, []);
       }
     });
 
-    it('a retailer outside the EU with an applied wholesale code buys from stock, the codes go on the express cart', async () => {
-      for (const country of ['GB', 'CH', 'CA', 'AU']) {
-        const {response, made, applied, catalogs} = buy(country, [{code: 'WS25-FPV24', applicable: true}, {code: 'WS25-FPV24-G2', applicable: true}]);
-        assert.equal((await response).headers.get('Location'), EXPRESS_CHECKOUT, country);
-        assert.deepEqual(made[0].map((l) => [l.merchandiseId, l.quantity]), [[CHOICE_IDS[FC].buyNow, 2]], country);
-        assert.deepEqual(applied, [['cart-export', ['WS25-FPV24', 'WS25-FPV24-G2', 'WS25-FPV24-G3', 'WS25-FPV24-G4']]], country);
-        assert.equal(catalogs[0][1], true, 'the catalog read keeps the stock offer for the export');
-      }
-    });
-
-    it('a retailer in the EU with an applied wholesale code gets the codes on the Buy now checkout too', async () => {
-      for (const country of ['BE', 'NL']) {
-        const {response, made, applied, catalogs} = buy(country, [{code: 'WS25-FPV24', applicable: true}]);
-        assert.equal((await response).headers.get('Location'), EXPRESS_CHECKOUT, country);
-        assert.deepEqual(made[0].map((l) => [l.merchandiseId, l.quantity]), [[CHOICE_IDS[FC].buyNow, 2]], country);
-        assert.deepEqual(applied, [['cart-export', ['WS25-FPV24', 'WS25-FPV24-G2', 'WS25-FPV24-G3', 'WS25-FPV24-G4']]], country);
-        assert.equal(catalogs[0][1], false, 'an EU catalog read is the ordinary one');
-      }
-    });
-
-    it('an EU consumer buys now without any code', async () => {
-      for (const codes of [undefined, [{code: 'SUMMER10', applicable: true}], [{code: 'WS25-FPV24', applicable: false}]]) {
-        const {response, made, applied} = buy('NL', codes);
-        assert.equal((await response).headers.get('Location'), EXPRESS_CHECKOUT, JSON.stringify(codes));
-        assert.equal(made.length, 1);
-        assert.deepEqual(applied, []);
-      }
-    });
-
-    it('the US is left out (its stock goes through the US partner)', async () => {
-      const {response, made} = buy('US', [{code: 'WS25-FPV24', applicable: true}]);
-      assert.match((await response).headers.get('Location') ?? '', /buy=eu-only$/);
-      assert.deepEqual(made, []);
-    });
-
-    it('the catalog offers Buy now outside the EU only to a dealer', () => {
-      assert.equal(bySku(applyCampaign(map(true), CONFIG, {}, NOW, 'NEAR'), FC)!.variant.offer, 'preorder');
-      const dealer = bySku(applyCampaign(map(true), CONFIG, {}, NOW, 'NEAR', true), FC)!.variant;
-      assert.equal(dealer.offer, 'buy_now');
-      assert.equal(dealer.merchandise_id, CHOICE_IDS[FC].buyNow);
-      assert.ok(dealer.preorder_offer, 'the pre-order stays beside it');
-    });
-
-    it('a dealer in the International market keeps its in-stock boards in the cart; a consumer gets the pre-order', () => {
-      const intlDealer = applyCampaign(map(true), CONFIG, {}, NOW, 'INT', true);
-      assert.deepEqual(settleOffers(cart([buyNowLine(1, 2)]), intlDealer), {moves: [], to: null});
-      assert.deepEqual(settleOffers(cart([preorderLine(2, 2)]), intlDealer), {
-        moves: [{id: preorderLine(2).id, quantity: 2, merchandiseId: CHOICE_IDS[FC].buyNow}],
-        to: 'buy_now',
-      });
-      const intlConsumer = applyCampaign(map(true), CONFIG, {}, NOW, 'INT');
-      assert.deepEqual(settleOffers(cart([buyNowLine(1, 2)]), intlConsumer), {
+    it('the catalog offers the pre-order, and a Buy now board in the cart becomes one', () => {
+      for (const region of ['NEAR', 'INT', 'US'] as const) assert.equal(bySku(applyCampaign(map(true), CONFIG, {}, NOW, region), FC)!.variant.offer, 'preorder', region);
+      assert.deepEqual(settleOffers(cart([buyNowLine(1, 2)]), applyCampaign(map(true), CONFIG, {}, NOW, 'INT')), {
         moves: [{id: buyNowLine(1).id, quantity: 2, merchandiseId: CHOICE_IDS[FC].preorder}],
         to: 'preorder',
       });
@@ -914,30 +846,6 @@ describe('decisions 2026-11-11: where stock ships, and who buys it outside the E
       assert.equal(res.status, 200);
       assert.equal(order[0], `update ${CHOICE_IDS[FC].preorder}`);
       assert.equal(order[1], 'country GB');
-    });
-
-    it('every surface that plans for a region gives a dealer the export stock (source guard)', () => {
-      const client = fs.readFileSync(new URL('./catalog-client.ts', import.meta.url), 'utf8');
-      assert.match(client, /exportStock = dealer && isInternationalRegion\(target\)/);
-    });
-
-    it('a dealer export line reads as a courier shipment at checkout; the batch promise stays hidden', () => {
-      const board = bySku(applyCampaign(map(true), CONFIG, {}, NOW, 'NEAR', true), FC)!.variant;
-      const attrs = lineAttributes(board, 'NEAR')!;
-      const get = (key: string) => attrs.find((a) => a.key === key)?.value;
-      assert.equal(get('Shipping'), WHOLESALE_EXPORT_SHIPPING);
-      assert.equal(get('Preorder'), undefined, 'no pre-order wording on an in-stock export');
-      assert.equal(get('_ship_promise'), board.ship_promise);
-      assert.equal(get('_ship_region'), 'NEAR');
-      assert.equal(get('_batch'), `${FC}:1`);
-    });
-
-    it('applying a code remembers the dealer in the session; clearing forgets it', async () => {
-      const seen: Array<string | null> = [];
-      const deps = {setDealer: (code: string | null) => { seen.push(code); }, setDiscountCodes: async (_id: string, list: string[]) => list.map((code) => ({code, applicable: true}))};
-      await run({intent: 'discount', code: 'ws25-fpv24'}, deps);
-      await run({intent: 'discount', code: ''}, deps);
-      assert.deepEqual(seen, ['WS25-FPV24', null]);
     });
   });
 

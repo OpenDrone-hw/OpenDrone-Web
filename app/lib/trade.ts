@@ -1,13 +1,14 @@
-/** Wholesale applications are mailed to the company inbox through Resend.
- * Shopify Companies (B2B) is not available on the store's plan. No ordering
- * access, pricing or customer record is created by this module. */
+/** Order requests from /wholesale are mailed to the company inbox through
+ * Resend: a company order without VAT, or boards from stock outside the EU. A
+ * person makes the draft order (docs/wholesale.md); this module writes nothing
+ * to Shopify. */
 import {sha256Hex} from './accounts/crypto.ts';
 import {getCompanyIdentity} from './company.ts';
 import {titleWithoutBatch} from './catalog.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
-import {approveUrl, normaliseVat, signApproval} from './wholesale-approve-token.ts';
+import {EU_COUNTRY_CODES} from './eu-countries.ts';
 
-/** Any country may apply; staff decide per application. ISO 3166-1 alpha-2
+/** Any country may ask; a person decides per request. ISO 3166-1 alpha-2
  *  plus Kosovo (XK), named in English and sorted by name. */
 export type TradeCountry = {code: string; name: string};
 
@@ -41,8 +42,7 @@ export function tradeCountry(code: string): TradeCountry | undefined {
 }
 
 
-/** One orderable SKU on the form: the live catalog's OpenDrone variants, the
- *  SKUs the wholesale codes cover (`sku:OPEN*`, `scripts/wholesale_lib.py`).
+/** One orderable SKU on the form: the live catalog's OpenDrone variants.
  *  The form posts `qty_<sku>`. Motors count per motor. */
 export type TradeProduct = {sku: string; product: string; variant: string};
 export type TradeProductGroup = {product: string; items: TradeProduct[]};
@@ -83,14 +83,6 @@ export function tradeProductName(item: TradeProduct): string {
   return item.variant ? `${item.product} ${item.variant}` : item.product;
 }
 
-export const SHOP_TYPES = ['online', 'physical', 'both', 'distributor'] as const;
-export const ORDER_RHYTHMS = ['once', 'monthly', 'quarterly', 'unsure'] as const;
-const SHOP_TYPE_LABEL: Record<(typeof SHOP_TYPES)[number], string> = {
-  online: 'Online shop', physical: 'Physical shop', both: 'Online and physical shop', distributor: 'Distributor',
-};
-const RHYTHM_LABEL: Record<(typeof ORDER_RHYTHMS)[number], string> = {
-  once: 'One order to start', monthly: 'Monthly', quarterly: 'Quarterly', unsure: 'Not sure yet',
-};
 const MAX_QTY = 100000;
 
 export type TradeApplication = {
@@ -98,15 +90,12 @@ export type TradeApplication = {
   contactName: string;
   email: string;
   country: TradeCountry;
-  website: string;
   note: string;
   taxId: string;
-  shopType: (typeof SHOP_TYPES)[number];
-  rhythm: (typeof ORDER_RHYTHMS)[number] | '';
-  /** Estimated units per order, only for SKUs with a quantity above zero. */
+  /** Units, only for SKUs with a quantity above zero. */
   quantities: Array<{sku: string; name: string; qty: number}>;
 };
-export type TradeField = 'company' | 'contactName' | 'email' | 'country' | 'website' | 'note' | 'taxId' | 'shopType' | 'quantities' | 'rhythm';
+export type TradeField = 'company' | 'contactName' | 'email' | 'country' | 'note' | 'taxId' | 'quantities';
 export type TradeValidation =
   | {ok: true; application: TradeApplication}
   | {ok: false; errors: Partial<Record<TradeField, string>>};
@@ -125,22 +114,10 @@ export function validateTradeApplication(form: Pick<FormData, 'get'>, products: 
   const country = tradeCountry(read('country').toUpperCase());
   if (!country) errors.country = 'Choose a country from the list.';
   if (note.length > 2000) errors.note = 'Keep your message under 2,000 characters.';
-  let website = read('site');
-  if (website) {
-    if (!/^https?:\/\//i.test(website)) website = `https://${website}`;
-    try {
-      const url = new URL(website);
-      if (!/^https?:$/.test(url.protocol) || !url.hostname.includes('.') || url.username || url.password || website.length > 300) throw new Error('invalid');
-      website = url.toString();
-    } catch { errors.website = 'Enter your shop website, or leave it empty.'; }
-  }
   const taxId = read('taxId').toUpperCase();
   if (taxId && !/^[A-Z0-9][A-Z0-9 .\-/]{1,29}$/.test(taxId)) errors.taxId = 'Enter a VAT or tax ID with letters and numbers only, or leave it empty.';
-  const shopType = SHOP_TYPES.find((type) => type === read('shopType'));
-  if (!shopType) errors.shopType = 'Choose what kind of business you are.';
-  const rhythmValue = read('rhythm');
-  const rhythm = rhythmValue ? ORDER_RHYTHMS.find((value) => value === rhythmValue) : '';
-  if (rhythm === undefined) errors.rhythm = 'Choose how often you expect to order.';
+  // An order in the EU goes without VAT only on a VAT number.
+  else if (!taxId && country && country.code !== 'BE' && EU_COUNTRY_CODES.includes(country.code)) errors.taxId = 'Enter your VAT number. Without one, order in the shop.';
   const quantities: TradeApplication['quantities'] = [];
   for (const item of products.flatMap((group) => group.items)) {
     const raw = read(`qty_${item.sku}`);
@@ -149,8 +126,8 @@ export function validateTradeApplication(form: Pick<FormData, 'get'>, products: 
     if (Number(raw) > 0) quantities.push({sku: item.sku, name: tradeProductName(item), qty: Number(raw)});
   }
   if (!errors.quantities && !quantities.length) errors.quantities = 'Enter a quantity for at least one product.';
-  if (Object.keys(errors).length || !country || !shopType || rhythm === undefined) return {ok: false, errors};
-  return {ok: true, application: {company, contactName, email, country, website, note, taxId, shopType, rhythm, quantities}};
+  if (Object.keys(errors).length || !country) return {ok: false, errors};
+  return {ok: true, application: {company, contactName, email, country, note, taxId, quantities}};
 }
 
 export type TradeEnv = {
@@ -158,8 +135,6 @@ export type TradeEnv = {
   RESEND_API_KEY?: string;
   SUPPORT_FROM_EMAIL?: string;
   PUBLIC_COMPANY_EMAIL?: string;
-  /** Signs the "Review and approve" link (wholesale-approve-token.ts); without it the mail has the command only. */
-  WHOLESALE_APPROVE_SECRET?: string;
 };
 export function tradeConfigured(env: TradeEnv): boolean {
   return env.TRADE_MAIL_ENABLED === '1' && Boolean(env.RESEND_API_KEY);
@@ -167,90 +142,58 @@ export function tradeConfigured(env: TradeEnv): boolean {
 
 export type ApplicationResult = {ok: true} | {ok: false; reason: 'not_configured' | 'unavailable'};
 
-/** Single-quoted for a POSIX shell: the applicant's text can never break out. */
-function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`;
-}
+const GUIDE = 'https://github.com/OpenDrone-hw/OpenDrone-Web/blob/main/docs/wholesale.md';
 
-/** The staff command that onboards this applicant (`docs/wholesale.md`). */
-export function onboardCommand(application: TradeApplication): string {
-  const parts = ['python3 scripts/wholesale-onboard.py', '--email', shellQuote(application.email), '--country', application.country.code];
-  const vat = normaliseVat(application.taxId);
-  if (vat) parts.push('--vat', shellQuote(vat));
-  parts.push('--company', shellQuote(application.company));
-  return parts.join(' ');
-}
-
-/** The signed staff link for this applicant, or null without WHOLESALE_APPROVE_SECRET. */
-export async function approveLink(env: TradeEnv, application: TradeApplication, origin: string, now = new Date()): Promise<string | null> {
-  const token = await signApproval(env.WHOLESALE_APPROVE_SECRET, {
-    email: application.email, country: application.country.code, vat: application.taxId,
-    company: application.company, contact: application.contactName,
-  }, now);
-  return token ? approveUrl(origin, token) : null;
-}
-
-export function applicationMail(application: TradeApplication, approve: string | null = null): {subject: string; text: string} {
+export function applicationMail(application: TradeApplication): {subject: string; text: string} {
   return {
-    subject: `Wholesale application: ${application.company} (${application.country.code}, ${application.quantities.reduce((sum, {qty}) => sum + qty, 0)} units)`,
+    subject: `Order request: ${application.company} (${application.country.code}, ${application.quantities.reduce((sum, {qty}) => sum + qty, 0)} units)`,
     text: [
-      'Wholesale application from https://opendrone.be/wholesale',
+      'Order request from https://opendrone.be/wholesale',
       'Contact details are applicant-supplied and unverified. Reply to answer the applicant.',
       '',
       `Company: ${application.company}`,
       `Contact: ${application.contactName}`,
       `Email: ${application.email}`,
       `Country: ${application.country.name} (${application.country.code})`,
-      `Business: ${SHOP_TYPE_LABEL[application.shopType]}`,
       application.taxId ? `VAT / tax ID: ${application.taxId}` : 'VAT / tax ID: not given',
-      application.website ? `Shop website: ${application.website}` : '',
       '',
-      'Estimated quantity per order:',
+      'Order:',
       ...application.quantities.map(({sku, name, qty}) => `  ${qty} x ${name} (${sku})`),
-      application.rhythm ? `Order rhythm: ${RHYTHM_LABEL[application.rhythm]}` : '',
       application.note ? `\nMessage:\n${application.note}` : '',
       '',
-      approve ? `Review and approve (staff only, link valid 30 days, opening it writes nothing):\n  ${approve}\n` : '',
-      approve ? 'Fallback by hand (dry run first, then add --apply):' : 'Onboard after approval (dry run first, then add --apply):',
-      `  ${onboardCommand(application)}`,
+      `How to make the draft order: ${GUIDE}`,
     ].filter(Boolean).join('\n'),
   };
 }
 
-/** Mails one application to the company inbox, reply-to the applicant. The
- * idempotency key is the application as typed, so a retry of the same
- * application within 24 hours is a no-op at Resend and an unknown result can
- * be retried by the applicant; a changed application is a new mail. The
- * approve link is left out of the key: its expiry differs on every submit, and
- * Resend answers 409 when one key carries another body, which for the same
- * application means it was already sent. */
+/** Mails one request to the company inbox, reply-to the applicant. The
+ * idempotency key is the request as typed, so a retry of the same request
+ * within 24 hours is a no-op at Resend; a changed request is a new mail. */
 export async function submitTradeApplication(
   env: TradeEnv,
   application: TradeApplication,
   fetcher: typeof fetch = fetch,
-  origin = 'https://opendrone.be',
 ): Promise<ApplicationResult> {
   if (!tradeConfigured(env)) return {ok: false, reason: 'not_configured'};
-  const typed = applicationMail(application);
-  const key = `wholesale-${await sha256Hex(JSON.stringify([application.email.toLowerCase(), typed.subject, typed.text]))}`;
-  const mail = applicationMail(application, await approveLink(env, application, origin));
+  const mail = applicationMail(application);
+  const key = `wholesale-${await sha256Hex(JSON.stringify([application.email.toLowerCase(), mail.subject, mail.text]))}`;
   const sent = await sendTradeMail(env, {
-    to: [companyInbox(env)], replyTo: application.email, subject: mail.subject, text: mail.text, key, repeatIsSent: true,
+    to: [companyInbox(env)], replyTo: application.email, subject: mail.subject, text: mail.text, key,
   }, fetcher);
   if (!sent) console.warn('[wholesale] application mail not sent');
   return sent ? {ok: true} : {ok: false, reason: 'unavailable'};
 }
 
-export function companyInbox(env: TradeEnv): string {
+function companyInbox(env: TradeEnv): string {
   return getCompanyIdentity(env as Record<string, string | undefined>).email;
 }
 
 /** One plain-text mail through Resend from the wholesale sender. The
  *  idempotency key makes a retry within 24 hours a no-op at Resend. True when
  *  Resend accepted it. */
-export async function sendTradeMail(
+async function sendTradeMail(
   env: TradeEnv,
-  mail: {to: string[]; replyTo: string; bcc?: string[]; subject: string; text: string; key: string; repeatIsSent?: boolean},
+  mail: {to: string[]; replyTo: string; subject: string; text: string; key: string},
   fetcher: typeof fetch = fetch,
 ): Promise<boolean> {
   try {
@@ -265,13 +208,13 @@ export async function sendTradeMail(
         from: `OpenDrone wholesale <${env.SUPPORT_FROM_EMAIL || 'support@opendrone.be'}>`,
         to: mail.to,
         reply_to: mail.replyTo,
-        ...(mail.bcc?.length ? {bcc: mail.bcc} : {}),
         subject: mail.subject,
         text: mail.text,
       }),
       signal: AbortSignal.timeout(8000),
     });
-    return res.ok || (Boolean(mail.repeatIsSent) && res.status === 409);
+    // 409: this exact mail was already sent.
+    return res.ok || res.status === 409;
   } catch {
     return false;
   }

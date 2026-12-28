@@ -26,7 +26,6 @@ import {CAMPAIGN} from '~/lib/catalog-client';
 import {toRootCards} from '~/lib/catalog';
 import {buyerCountry, geoCountryForRequest, isIsoCountry} from '~/lib/shipping-rates';
 import {resolveRegion} from '~/lib/region';
-import {DEALER_SESSION_KEY} from '~/lib/wholesale-codes';
 import {isInternationalRegion} from '~/lib/preorder-campaign';
 import {usSalesRate} from '~/lib/us-sales';
 import {commerceHandoff, customerAccountUrl, SHOPIFY_CART_PATH} from '~/lib/shop-links';
@@ -274,9 +273,6 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
     // The build discount is on while its hidden Shopify code is set (app/lib/build-discount.ts).
     buildDiscount: Boolean(context.env.BUILD_DISCOUNT_CODE),
     ordinaryShop: batchChoiceOn(context.env) && catalog !== null && catalog.products.length > 0 && !catalogHasPreorders(catalog),
-    // A retailer (applied wholesale code in the session) outside the EU and
-    // the US: offered batch 1 stock by courier (founder 2026-11-11).
-    wholesaleExport: Boolean(context.session.get(DEALER_SESSION_KEY)) && isInternationalRegion(context.catalog.region),
     testBanner: context.env.TEST_BANNER?.trim() || null,
     // The app prices the cart and takes the destination at its own cart page: no Ship to select in the drawer.
     appCommerce: appMode,

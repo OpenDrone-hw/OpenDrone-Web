@@ -10,7 +10,7 @@ import {checkRateLimit, clientIp} from '~/lib/rate-limit';
 import {verifyTurnstile} from '~/lib/turnstile';
 import {useTurnstile} from '~/lib/use-turnstile';
 import {sameOrigin} from '~/lib/accounts/config';
-import {ORDER_RHYTHMS, SHOP_TYPES, TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
+import {TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
 
 const t = (key: string) => copyText(`wholesale.${key}`) ?? '';
 export const meta: Route.MetaFunction = () => buildSeoMeta({title: t('meta_title'), description: t('meta_description'), canonical: `${SITE_ORIGIN}/wholesale`});
@@ -53,7 +53,7 @@ export async function action({request, context}: Route.ActionArgs) {
   if (!human.ok) return data<TradeResult>({ok: false, failure: 'turnstile_failed'}, {status: 400});
   // Local development never mails the company inbox.
   if (import.meta.env.DEV) return data<TradeResult>({ok: false, failure: 'not_configured'}, {status: 503});
-  const result = await submitTradeApplication(context.env, valid.application, fetch, new URL(request.url).origin);
+  const result = await submitTradeApplication(context.env, valid.application);
   if (!result.ok) return data<TradeResult>({ok: false, failure: result.reason}, {status: 503});
   return data<TradeResult>({ok: true});
 }
@@ -120,27 +120,13 @@ function ApplicationForm() {
           </select>
           <FieldError id="country-error" message={errors.country} />
         </label>
-        <label className={label}>{t('site')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('optional')}</span>
-          <input name="site" maxLength={300} inputMode="url" autoComplete="url" placeholder="yourshop.com" className={field} aria-invalid={!!errors.website} aria-describedby={errors.website ? 'site-error' : undefined} />
-          <FieldError id="site-error" message={errors.website} />
-        </label>
-      </div>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <label className={label}>{t('shop_type')}
-          <select name="shopType" required defaultValue="" className={field} aria-invalid={!!errors.shopType} aria-describedby={errors.shopType ? 'shop-type-error' : undefined}>
-            <option value="" disabled>{t('shop_type_choose')}</option>
-            {SHOP_TYPES.map(type => <option key={type} value={type}>{t(`shop_type_${type}`)}</option>)}
-          </select>
-          <FieldError id="shop-type-error" message={errors.shopType} />
-        </label>
         <label className={label}>{t('tax_id')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('optional')}</span>
           <input name="taxId" maxLength={30} autoComplete="off" placeholder={t('tax_id_placeholder')} className={field} aria-invalid={!!errors.taxId} aria-describedby={errors.taxId ? 'tax-id-error' : undefined} />
           <FieldError id="tax-id-error" message={errors.taxId} />
         </label>
       </div>
-      <div role="group" aria-labelledby="quantities-label" aria-describedby={errors.quantities ? 'quantities-error' : 'quantities-hint'} className="min-w-0">
+      <div role="group" aria-labelledby="quantities-label" aria-describedby={errors.quantities ? 'quantities-error' : undefined} className="min-w-0">
         <span id="quantities-label" className={label}>{t('quantities')}</span>
-        <span id="quantities-hint" className="mt-1 block font-sans text-[12px] text-[var(--color-text-muted)]">{t('quantities_hint')}</span>
         <div className="mt-3 grid gap-4">
           {products.map(group => (
             <fieldset key={group.product} className="m-0 min-w-0 border-0 p-0">
@@ -157,13 +143,6 @@ function ApplicationForm() {
         </div>
         <FieldError id="quantities-error" message={errors.quantities} />
       </div>
-      <label className={label}>{t('rhythm')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('optional')}</span>
-        <select name="rhythm" defaultValue="" className={field} aria-invalid={!!errors.rhythm} aria-describedby={errors.rhythm ? 'rhythm-error' : undefined}>
-          <option value="">{t('rhythm_choose')}</option>
-          {ORDER_RHYTHMS.map(rhythm => <option key={rhythm} value={rhythm}>{t(`rhythm_${rhythm}`)}</option>)}
-        </select>
-        <FieldError id="rhythm-error" message={errors.rhythm} />
-      </label>
       <details open={!!errors.note} className="group">
         <summary className="flex w-fit cursor-pointer list-none items-center gap-2 text-[13px] text-[var(--color-text-muted)] [&::-webkit-details-marker]:hidden">{t('note_toggle')} <ChevronDown size={14} className="group-open:rotate-180" aria-hidden="true" /></summary>
         <label className={`${label} mt-3`}>{t('note')}
@@ -194,12 +173,13 @@ export default function WholesaleRoute() {
           </header>
           <section aria-labelledby="how-title">
             <h2 id="how-title" className="m-0 text-base font-medium">{t('how_title')}</h2>
-            <ol className="mt-3 grid list-decimal gap-2 pl-5 text-[14px] leading-relaxed text-[var(--color-text-muted)]">
-              {['how_1', 'how_2', 'how_3', 'how_4', 'how_5'].map(key => <li key={key}>{t(key)}</li>)}
-            </ol>
+            <ul className="mt-3 grid list-disc gap-2 pl-5 text-[14px] leading-relaxed text-[var(--color-text-muted)]">
+              {['how_1', 'how_2', 'how_3', 'how_4', 'how_5', 'how_6'].map(key => <li key={key}>{t(key)}</li>)}
+            </ul>
           </section>
         </div>
         <div>
+          <h2 className="mb-5 mt-0 text-base font-medium">{t('form_title')}</h2>
           <ApplicationForm />
           <p className="wholesale-contact text-[var(--color-text-muted)]">{t('contact_lead')} <a href={`mailto:${email}`} className="text-[var(--color-text)] underline underline-offset-4">{email}</a></p>
         </div>

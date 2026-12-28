@@ -115,33 +115,23 @@ repos and `status-*` flips across the public OpenDrone-hw repositories.
 
 **Support.** See [support.md](support.md).
 
-**Trade.** `/wholesale` accepts short retailer and distributor applications
-from any country (ISO 3166-1 plus Kosovo); staff decide per application. The
-server mails each application (company, contact, country, business type,
-estimated quantity per order for each product line, and optional VAT or tax ID,
-order rhythm, website and message) through Resend from `SUPPORT_FROM_EMAIL` to the
-company inbox (`PUBLIC_COMPANY_EMAIL`), with reply-to set to the applicant.
-Shopify Companies is not used: B2B is not available on the store's Shopify
-plan. No customer or company record is created, nothing is mailed to the
-applicant, and no pricing, tax exemption, order or delivery commitment is made
-by an application.
+**Trade.** Shops order in the normal shop at the shop's prices. The form on
+`/wholesale` takes the two orders the shop cannot: a company in another EU
+country without VAT, and boards from stock outside the EU. The server mails it
+(company, contact, country, VAT or tax ID, quantity per product, message)
+through Resend from `SUPPORT_FROM_EMAIL` to the company inbox
+(`PUBLIC_COMPANY_EMAIL`), with reply-to set to the applicant; a person makes the
+draft order in Shopify (`docs/wholesale.md`). No customer, order or price is
+written, and nothing is mailed to the applicant.
 
-An approved retailer orders in the normal shop at the shop's prices; there are
-no personal price codes. The cart's "Discount code" field (`intent=discount` in
+The cart's "Discount code" field (`intent=discount` in
 `app/lib/shopify-cart-action.ts`) always shows and takes any Shopify code; one
 Shopify does not apply is taken out again with a notice. Each line shows its
 price before the code struck through, and the register an Items and a Discount
-row above the subtotal. Approving a retailer (`/wholesale/approve`, or
-`scripts/wholesale-onboard.py` by hand) checks VIES and sets the customer, the
-tag `wholesale` and the EU reverse charge exemption, only for a valid VIES
-number outside BE. The storefront passes no buyer identity to checkout (the
-sign-in drops Shopify's access token on purpose), so the retailer signs in at
-Shopify checkout with the approved email for the exemption to apply. Procedure,
-VAT per country, batch caps, refunds and the test order: `docs/wholesale.md`.
-Public consumer checkout retains its existing behavior.
+row above the subtotal.
 
 The switch is `TRADE_MAIL_ENABLED=1` with `RESEND_API_KEY` set; without both
-the page shows the contact address instead of the form. A repeat application
+the page shows the contact address instead of the form. A repeat request
 within 24 hours reuses its Resend idempotency key and is not mailed twice. A
 Resend error or timeout reports failure to the applicant. Same-origin checks,
 Turnstile and rate limits protect submissions. Local development never sends.

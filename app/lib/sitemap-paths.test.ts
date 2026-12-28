@@ -70,7 +70,6 @@ const EXCLUDED: Record<string, 'noindex' | 'robots' | 'redirect'> = {
   '/support/find': 'robots',
   '/support/resume': 'robots',
   '/support/t/:ref': 'robots',
-  '/wholesale/approve': 'noindex',
 };
 
 const ROBOTS_DISALLOWED = ['/account', '/api/', '/support', '/hero-preview'];
