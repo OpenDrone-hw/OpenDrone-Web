@@ -1,0 +1,149 @@
+import {describe, it} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {mergeFile} from '../../studio/merge.ts';
+import {StudioFiles, type Server} from './files.ts';
+import {buildIndex, find, like} from './match.ts';
+
+const HOME = 'content/copy/home.json';
+const LEGAL = 'app/content/legal/en/privacy.md';
+const TEXT = '{\n  "a": "one",\n  "b": "two",\n  "c": "three"\n}\n';
+
+/** A disk and a browser of its own, with the merge the real server uses. */
+function shop() {
+  const disk: Record<string, string> = {[HOME]: TEXT, [LEGAL]: 'one\n\ntwo\n\nthree\n', 'content/team.json': '["x"]\n'};
+  const kept: Record<string, string> = {};
+  const server: Server & {up: boolean; refuse?: string} = {
+    up: true,
+    state: async () => {
+      if (!server.up) throw new Error('down');
+      return {own: true, shopAdmin: null, files: Object.fromEntries(Object.entries(disk).map(([f, text]) => [f, {text, base: f === HOME ? TEXT : text, head: text}]))};
+    },
+    save: async (file, from, to) => {
+      if (!server.up) throw new Error('down');
+      if (server.refuse) return {status: 422, body: {error: server.refuse}};
+      const {text, conflicts} = await mergeFile(file, from, to, disk[file]!);
+      if (conflicts.length) return {status: 409, body: {error: 'both', disk: disk[file], conflicts}};
+      disk[file] = text;
+      return {status: 200, body: {text}};
+    },
+  };
+  const open = async () => {
+    const store = new StudioFiles(server, {getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v)}, 1);
+    await store.load();
+    return store;
+  };
+  return {disk, server, open};
+}
+const saved = () => new Promise((done) => setTimeout(done, 60));
+
+describe('the files of the studio', () => {
+  it('writes a changed text without a click and lists it with the old one', async () => {
+    const {disk, open} = shop();
+    const store = await open();
+    store.set(HOME, 'b', 'zwei');
+    await saved();
+    assert.equal(disk[HOME], TEXT.replace('two', 'zwei'));
+    assert.deepEqual(store.waiting(), []);
+    assert.deepEqual(store.changes().map(({file, path, from, to}) => [file, path, from, to]), [[HOME, 'b', 'two', 'zwei']]);
+    store.undo(store.changes()[0]!);
+    await saved();
+    assert.equal(disk[HOME], TEXT);
+  });
+
+  it('keeps what is typed while the server is off, over a reload too', async () => {
+    const {disk, server, open} = shop();
+    const store = await open();
+    server.up = false;
+    store.set(HOME, 'a', 'eins');
+    await saved();
+    assert.equal(store.offline, true);
+    server.up = true;
+    const again = await open();
+    await saved();
+    assert.equal(disk[HOME], TEXT.replace('one', 'eins'));
+    assert.deepEqual(again.waiting(), []);
+  });
+
+  it('keeps what somebody else changed in the same file', async () => {
+    const {disk, open} = shop();
+    const store = await open();
+    disk[HOME] = TEXT.replace('one', 'theirs');
+    disk[LEGAL] = 'theirs\n\ntwo\n\nthree\n';
+    store.set(HOME, 'b', 'mine');
+    store.edit(LEGAL, 'one\n\ntwo\n\nmine\n');
+    await saved();
+    assert.equal(disk[HOME], TEXT.replace('one', 'theirs').replace('two', 'mine'));
+    assert.equal(disk[LEGAL], 'theirs\n\ntwo\n\nmine\n');
+  });
+
+  it('waits for a person when both changed the same text', async () => {
+    for (const mine of [true, false]) {
+      const {disk, open} = shop();
+      const store = await open();
+      disk[HOME] = TEXT.replace('two', 'theirs').replace('three', 'theirs too');
+      store.set(HOME, 'b', 'mine');
+      await saved();
+      assert.match(disk[HOME]!, /"b": "theirs"/);
+      assert.deepEqual(store.files[HOME]!.conflicts, [{path: 'b', theirs: 'theirs', mine: 'mine'}]);
+      store.settle(HOME, mine);
+      await saved();
+      assert.equal(disk[HOME], TEXT.replace('two', mine ? 'mine' : 'theirs').replace('three', 'theirs too'));
+    }
+  });
+
+  it('keeps a refused or half-typed text in the editor and says why', async () => {
+    const {disk, server, open} = shop();
+    const store = await open();
+    store.edit('content/team.json', '["x"');
+    await saved();
+    assert.equal(disk['content/team.json'], '["x"]\n');
+    assert.match(store.files['content/team.json']!.problem ?? '', /not valid JSON/);
+    server.refuse = 'has a batch without positive units';
+    store.edit('content/team.json', '["y"]\n');
+    await saved();
+    assert.equal(store.files['content/team.json']!.problem, server.refuse);
+    assert.deepEqual(store.waiting(), ['content/team.json']);
+  });
+});
+
+describe('one file changed on two sides', () => {
+  it('changes one line of a file for one number', async () => {
+    const text = fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8');
+    const other = text.replace('"endsOn": "', '"endsOn":  "');
+    const mine = text.replace(/"units": \d+/, '"units": 1');
+    assert.notEqual(mine, text);
+    const {text: merged} = await mergeFile('content/preorders.json', text, mine, other);
+    const lines = (t: string) => t.split('\n');
+    assert.equal(lines(merged).filter((l, i) => l !== lines(other)[i]).length, 1);
+  });
+  it('takes rows from both sides, and stops when a file is gone', async () => {
+    const base = `${JSON.stringify({a: ['1', '2', '3', '4', '5', '6'], b: 'x'}, null, 2)}\n`;
+    const {text, conflicts} = await mergeFile('content/a.json', base, base.replace('"1"', '"0",\n    "1"'), base.replace('"x"', '"y"'));
+    assert.deepEqual(conflicts, []);
+    assert.deepEqual(JSON.parse(text), {a: ['0', '1', '2', '3', '4', '5', '6'], b: 'y'});
+    assert.equal((await mergeFile('content/a.json', base, base.replace('"x"', '"z"'), '')).conflicts.length, 1);
+  });
+});
+
+describe('a text of the page and its file', () => {
+  const file = (o: object) => ({from: JSON.stringify(o), text: JSON.stringify(o)});
+  const files = {
+    [HOME]: file({lead: 'Read *more* on the [shop page](/shop).', left: '{count} left in {{batch}}', same: 'Shop'}),
+    'content/copy/chrome.json': file({same: 'Shop'}),
+    'content/products/openfc-lite.json': file({specs: [['Input', '3-6S* LiPo (9.0-25.2 V)']]}),
+  };
+  const index = buildIndex(files);
+  it('is found by its words, through markup and filled-in numbers', () => {
+    assert.deepEqual(find(index, 'Read more on the  shop page.', []), [{file: HOME, path: 'lead'}]);
+    assert.deepEqual(find(index, '12 left in batch 2', []), [{file: HOME, path: 'left'}]);
+    assert.deepEqual(find(index, 'Not in a file', []), []);
+  });
+  it('is looked for in the file of the page first', () => {
+    assert.equal(find(index, 'Shop', [HOME])[0]!.file, HOME);
+    assert.equal(find(index, 'Shop', [])[0]!.file, 'content/copy/chrome.json');
+  });
+  it('is found when the page shows it shorter', () => {
+    assert.deepEqual(like(index, '3-6S*', ['content/products/openfc-lite.json']), [{file: 'content/products/openfc-lite.json', path: 'specs.0.1'}]);
+  });
+});

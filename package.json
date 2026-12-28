@@ -42,6 +42,7 @@
     "emails:hash": "node --experimental-strip-types scripts/emails/hash.mjs",
     "gen:components": "node scripts/export-board-art.mjs --all --components-only",
     "gen:schematics": "node scripts/export-schematics.mjs --all",
+    "studio": "node --experimental-strip-types scripts/studio.mjs",
     "studio:tokens": "node scripts/studio-tokens.mjs",
     "studio:coverage": "node scripts/studio-coverage.mjs",
     "studio:keys": "node scripts/studio-keys.mjs",

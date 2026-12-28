@@ -1,0 +1,179 @@
+/**
+ * The Git side of the studio: what changed, and the pull request it becomes.
+ *
+ * `npm run studio` (scripts/studio.mjs) gives the studio a worktree of its own.
+ * It stands on the newest main until there is something to send. Then the
+ * changed content files go on a branch, to GitHub, into a pull request, after
+ * the tests. Nothing here merges: a person does that on GitHub.
+ */
+import {execFile} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {promisify} from 'node:util';
+import {changesIn, inWords} from '../app/studio/leaves.ts';
+import {mergeFile} from './merge.ts';
+
+const exec = promisify(execFile);
+const MAIN = 'origin/main';
+
+/** The files the studio may change: content, the legal pages and the settings of the hero scene. */
+const EDITABLE = [
+  /^content\/(?:[A-Za-z0-9_-]+\/)?[A-Za-z0-9_-]+\.json$/,
+  /^app\/content\/legal\/(?:en|nl|fr)\/[A-Za-z0-9_-]+\.md$/,
+  /^public\/models\/[A-Za-z0-9_-]+\/studio\.json$/,
+];
+export const isEditable = (file: string) => EDITABLE.some((re) => re.test(file));
+
+export async function git(root: string, ...args: string[]): Promise<string> {
+  const {stdout} = await exec('git', ['-C', root, ...args], {maxBuffer: 50_000_000});
+  return stdout;
+}
+
+async function gh(root: string, ...args: string[]): Promise<string> {
+  const {stdout} = await exec('gh', args, {cwd: root, maxBuffer: 20_000_000});
+  return stdout.trim();
+}
+
+const lines = (text: string) => text.split('\n').filter(Boolean);
+const versionAt = (root: string, commit: string, file: string) => git(root, 'show', `${commit}:${file}`).catch(() => '');
+const onDisk = (root: string, file: string) => readFile(path.join(root, file), 'utf8').catch(() => '');
+
+export type ChangedFile = {file: string; base: string; head: string; disk: string};
+
+/** The commit the changes count from: where this branch left main, or the last commit outside the studio's own worktree. */
+export async function baseOf(root: string, own: boolean): Promise<string> {
+  return own ? (await git(root, 'merge-base', 'HEAD', MAIN)).trim() : 'HEAD';
+}
+
+/** Every editable file that differs from `base`, with the version there, in the last commit and on disk. */
+export async function changedFiles(root: string, base: string): Promise<ChangedFile[]> {
+  const [tracked, added] = await Promise.all([git(root, 'diff', '--name-only', base), git(root, 'ls-files', '--others', '--exclude-standard', 'content')]);
+  const files = [...new Set([...lines(tracked), ...lines(added)])].filter(isEditable).sort();
+  return Promise.all(
+    files.map(async (file) => ({file, base: await versionAt(root, base, file), head: await versionAt(root, 'HEAD', file), disk: await onDisk(root, file)})),
+  );
+}
+
+export type PullRequest = {
+  number: number;
+  url: string;
+  state: 'OPEN' | 'MERGED' | 'CLOSED';
+  draft: boolean;
+  checks: 'none' | 'running' | 'red' | 'green';
+};
+
+const branchOf = async (root: string) => (await git(root, 'branch', '--show-current')).trim();
+
+/** The pull request of the branch the studio is on; null while it has none. */
+export async function pullRequest(root: string): Promise<PullRequest | null> {
+  const branch = await branchOf(root);
+  if (!branch) return null;
+  const answer = await gh(root, 'pr', 'view', branch, '--json', 'number,url,state,isDraft,statusCheckRollup').catch(() => '');
+  if (!answer) return null;
+  const pr = JSON.parse(answer) as {number: number; url: string; state: PullRequest['state']; isDraft: boolean; statusCheckRollup: Array<{conclusion?: string; state?: string}> | null};
+  const results = (pr.statusCheckRollup ?? []).map((c) => c.conclusion || c.state || '');
+  const checks = !results.length
+    ? 'none'
+    : results.some((r) => /FAIL|ERROR|CANCEL|TIMED/.test(r))
+      ? 'red'
+      : results.every((r) => /SUCCESS|NEUTRAL|SKIPPED/.test(r))
+        ? 'green'
+        : 'running';
+  return {number: pr.number, url: pr.url, state: pr.state, draft: pr.isDraft, checks};
+}
+
+/**
+ * Put the studio on the newest main and keep what is not on it yet. Nothing
+ * moves when main changed the same text: the files stay as they are and the
+ * answer names them.
+ */
+export async function toNewestMain(root: string, merged: boolean): Promise<{conflicts: string[]}> {
+  await git(root, 'fetch', '-q', 'origin', 'main');
+  const other = lines(await git(root, 'diff', '--name-only', 'HEAD')).filter((file) => !isEditable(file));
+  if (other.length) throw new Error(`Files that are not the studio's are changed here: ${other.join(', ')}`);
+  const files = await changedFiles(root, merged ? 'HEAD' : await baseOf(root, true));
+  const kept = await Promise.all(
+    files.map(async ({file, base, disk}) => ({file, ...(await mergeFile(file, base, disk, await versionAt(root, MAIN, file)))})),
+  );
+  const conflicts = kept.filter((k) => k.conflicts.length).map((k) => k.file);
+  if (conflicts.length) return {conflicts};
+  await git(root, 'switch', '-q', '--discard-changes', '--detach', MAIN);
+  for (const {file, text} of kept) {
+    if (text === (await versionAt(root, MAIN, file))) continue;
+    await mkdir(path.dirname(path.join(root, file)), {recursive: true});
+    await writeFile(path.join(root, file), text);
+  }
+  return {conflicts: []};
+}
+
+/** The name of a file for a person: its `$title`, or the file's own name. */
+export function nameOf(file: string, text: string): string {
+  const title = file.endsWith('.json') ? (JSON.parse(text || '{}') as {$title?: string}).$title : undefined;
+  return title ?? path.basename(file).replace(/\.(json|md)$/, '');
+}
+
+/** Old and new of every change, as the table of the pull request. */
+export function changeTable(files: ChangedFile[]): string {
+  const cell = (value: unknown) => inWords(value).replace(/\s+/g, ' ').replace(/\|/g, '\\|') || ' ';
+  const rows = files.flatMap(({file, base, disk}) =>
+    file.endsWith('.json') && base && disk
+      ? changesIn(JSON.parse(base), JSON.parse(disk)).map((c) => `| ${nameOf(file, disk)}, ${c.path.replace(/\|/g, '\\|')} | ${cell(c.from)} | ${cell(c.to)} |`)
+      : [`| ${file} | | ${base ? 'see the file' : 'new'} |`],
+  );
+  return ['| Where | Before | After |', '| --- | --- | --- |', ...rows].join('\n');
+}
+
+export type Tests = {ok: boolean; failed: string[]};
+
+/** The repository's own tests; the names of the ones that fail, with what they say. */
+export async function runTests(root: string): Promise<Tests> {
+  try {
+    await exec('npm', ['test', '--silent'], {cwd: root, maxBuffer: 100_000_000});
+    return {ok: true, failed: []};
+  } catch (error) {
+    const {stdout = '', message} = error as {stdout?: string; message: string};
+    const report = stdout.split('failing tests:')[1] ?? '';
+    const failed = report
+      .split(/\n(?=test at )/)
+      .slice(1)
+      .map((block) => {
+        const name = /✖ (.+?) \([\d.]+ms\)/.exec(block)?.[1] ?? 'A test';
+        const why = /Error[^:]*: (.+)/.exec(block)?.[1];
+        return why ? `${name}: ${why}` : name;
+      });
+    return {ok: false, failed: failed.length ? failed : [message.split('\n')[0]!]};
+  }
+}
+
+/** Branch, commit, push and pull request; a second time it adds to the one that is open. */
+export async function send(root: string, title: string, draft: boolean, now = new Date()): Promise<PullRequest> {
+  let pr = await pullRequest(root);
+  if (pr && pr.state !== 'OPEN') {
+    const {conflicts} = await toNewestMain(root, pr.state === 'MERGED');
+    if (conflicts.length) throw new Error(`The shop changed the same texts in the meantime: ${conflicts.join(', ')}`);
+    pr = null;
+  }
+  const files = await changedFiles(root, await baseOf(root, true));
+  if (!files.length) throw new Error('Nothing is changed.');
+  if (!(await branchOf(root))) {
+    const stamp = now.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
+    await git(root, 'switch', '-q', '-c', `studio-${stamp}`);
+  }
+  await git(root, 'add', '--', ...files.map((f) => f.file));
+  if (lines(await git(root, 'diff', '--cached', '--name-only')).length) await git(root, 'commit', '-q', '-m', title);
+  const branch = await branchOf(root);
+  await git(root, 'push', '-q', '-u', 'origin', `HEAD:refs/heads/${branch}`);
+  const body = `${changeTable(files)}\n\nMade in the studio.`;
+  if (pr) await gh(root, 'pr', 'edit', String(pr.number), '--title', title, '--body', body);
+  else await gh(root, 'pr', 'create', '--base', 'main', '--head', branch, '--title', title, '--body', body, ...(draft ? ['--draft'] : []));
+  const made = await pullRequest(root);
+  if (!made) throw new Error('GitHub did not answer about the pull request. The branch is there.');
+  return made;
+}
+
+/** Whether `npm ci` has to run: nothing is installed yet, or the versions changed. */
+export async function needsInstall(root: string): Promise<boolean> {
+  const installed = path.join(root, 'node_modules/.studio-lock');
+  return !existsSync(installed) || (await onDisk(root, 'package-lock.json')) !== (await readFile(installed, 'utf8'));
+}

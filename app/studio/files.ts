@@ -1,0 +1,216 @@
+/**
+ * Every file of the studio in one place, for all its tabs.
+ *
+ * A change is written half a second after the last key, so the preview beside
+ * it is always the real page. Until it is on disk it also stands in this
+ * browser: another tab, a reload or a stopped server loses nothing. What
+ * somebody else changed in the same file stays (studio/merge.ts); the same text
+ * changed twice waits for a person.
+ */
+import {createContext, useContext, useSyncExternalStore} from 'react';
+import {changesIn, setAt, type Change} from './leaves.ts';
+
+export type Conflict = {path: string; theirs: string; mine: string};
+export type StudioFile = {
+  /** The text this browser last saw on disk: what `text` was made from. */
+  from: string;
+  /** The text as it is in the editor now. */
+  text: string;
+  /** As it is in the shop, and as it is in the pull request. */
+  base: string;
+  head: string;
+  /** Why it is not on disk. */
+  problem?: string;
+  conflicts?: Conflict[];
+  disk?: string;
+};
+export type FileChange = Change & {file: string; sent: boolean};
+
+type Answer = {status: number; body: {text?: string; error?: string; disk?: string; conflicts?: Conflict[]}};
+type StateAnswer = {own: boolean; shopAdmin: string | null; files: Record<string, {text: string; base: string; head: string}>};
+export type Server = {
+  state(): Promise<StateAnswer>;
+  save(file: string, from: string, to: string): Promise<Answer>;
+};
+
+export async function call<T>(path: string, body?: unknown): Promise<{status: number; body: T & {error?: string}}> {
+  const res = await fetch(`/__studio${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: body === undefined ? undefined : {'content-type': 'application/json'},
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return {status: res.status, body: (await res.json()) as T & {error?: string}};
+}
+
+const HTTP: Server = {
+  state: async () => (await call<StateAnswer>('/state')).body,
+  save: (file, from, to) => call('/save', {file, from, to}),
+};
+
+/** Half-typed JSON waits in the editor: it can be on no page. */
+function notJson(name: string, text: string): string | undefined {
+  if (!name.endsWith('.json')) return undefined;
+  try {
+    JSON.parse(text);
+    return undefined;
+  } catch (error) {
+    return `This is not valid JSON: ${(error as Error).message}`;
+  }
+}
+
+const KEPT = 'opendrone-studio';
+type Storage = {getItem(key: string): string | null; setItem(key: string, value: string): void};
+
+export class StudioFiles {
+  files: Record<string, StudioFile> = {};
+  own = false;
+  shopAdmin: string | null = null;
+  loaded = false;
+  offline = false;
+  private version = 0;
+  private listeners = new Set<() => void>();
+  private timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private saving = new Set<string>();
+
+  private server: Server;
+  private storage: Storage | null;
+  private delay: number;
+
+  constructor(server: Server = HTTP, storage: Storage | null = typeof localStorage === 'undefined' ? null : localStorage, delay = 500) {
+    this.server = server;
+    this.storage = storage;
+    this.delay = delay;
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  };
+  snapshot = () => this.version;
+
+  private changed() {
+    this.version++;
+    const waiting = Object.entries(this.files).filter(([, f]) => f.text !== f.from);
+    this.storage?.setItem(KEPT, JSON.stringify(Object.fromEntries(waiting.map(([name, {from, text}]) => [name, {from, text}]))));
+    for (const listener of this.listeners) listener();
+  }
+
+  /** Read every file again. Texts that are not on disk yet stay in the editor. */
+  async load() {
+    try {
+      const {files, own, shopAdmin} = await this.server.state();
+      const kept = this.loaded ? {} : (JSON.parse(this.storage?.getItem(KEPT) || '{}') as Record<string, {from: string; text: string}>);
+      this.files = Object.fromEntries(
+        Object.entries(files).map(([name, {text, base, head}]) => {
+          const mine = kept[name] ?? this.files[name];
+          const waits = mine && mine.text !== mine.from;
+          return [name, waits ? {...mine, base, head} : {from: text, text, base, head}];
+        }),
+      );
+      Object.assign(this, {own, shopAdmin, loaded: true, offline: false});
+      this.changed();
+      for (const name of Object.keys(kept)) if (this.files[name]) this.saveSoon(name, 0);
+    } catch {
+      this.offline = true;
+      this.changed();
+    }
+  }
+
+  edit(name: string, text: string) {
+    const file = this.files[name];
+    if (!file || file.text === text) return;
+    this.files = {...this.files, [name]: {...file, text, problem: notJson(name, text)}};
+    this.changed();
+    this.saveSoon(name, this.delay);
+  }
+
+  /** Change one value of a JSON file. */
+  set(name: string, path: string, value: unknown) {
+    const file = this.files[name];
+    if (file) this.edit(name, setAt(file.text, path, value));
+  }
+
+  /** Both sides changed the same text: go on with mine, or with what is on disk. */
+  settle(name: string, mine: boolean) {
+    const file = this.files[name];
+    if (!file?.conflicts || file.disk === undefined) return;
+    let {text} = file;
+    if (mine && !file.conflicts.some((c) => c.path === '')) {
+      const from = JSON.parse(file.from) as unknown;
+      text = changesIn(from, JSON.parse(file.text)).reduce((t, c) => setAt(t, c.path, c.to), file.disk);
+    }
+    this.files = {...this.files, [name]: {...file, from: file.disk, text: mine ? text : file.disk, problem: undefined, conflicts: undefined, disk: undefined}};
+    this.changed();
+    this.saveSoon(name, 0);
+  }
+
+  private saveSoon(name: string, delay: number) {
+    clearTimeout(this.timers.get(name));
+    this.timers.set(name, setTimeout(() => void this.save(name), delay));
+  }
+
+  private async save(name: string) {
+    const file = this.files[name];
+    if (!file || file.text === file.from || file.conflicts) return;
+    const problem = notJson(name, file.text);
+    if (problem) {
+      if (problem === file.problem) return;
+      this.files = {...this.files, [name]: {...file, problem}};
+      return this.changed();
+    }
+    if (this.saving.has(name)) return this.saveSoon(name, this.delay);
+    this.saving.add(name);
+    const sent = file.text;
+    try {
+      const {status, body} = await this.server.save(name, file.from, sent);
+      const now = this.files[name]!;
+      let next: StudioFile;
+      if (status === 200) {
+        // Typed on while it was saved: the rest goes with the next one.
+        const same = now.text === sent;
+        next = {...now, from: same ? body.text! : sent, text: same ? body.text! : now.text, problem: undefined};
+      } else next = {...now, problem: body.error, conflicts: body.conflicts, disk: body.disk};
+      this.offline = false;
+      this.files = {...this.files, [name]: next};
+      this.changed();
+      if (status === 200 && next.text !== next.from) this.saveSoon(name, this.delay);
+    } catch {
+      this.offline = true;
+      this.changed();
+      this.saveSoon(name, 3000);
+    } finally {
+      this.saving.delete(name);
+    }
+  }
+
+  /** What stands only in the editor. */
+  waiting(): string[] {
+    return Object.keys(this.files).filter((name) => this.files[name]!.text !== this.files[name]!.from);
+  }
+
+  /** Every change that is not in the shop, old and new, with whether the pull request has it. */
+  changes(): FileChange[] {
+    return Object.entries(this.files).flatMap(([file, {base, head, from}]) => {
+      if (base === from) return [];
+      if (!file.endsWith('.json') || !base) return [{file, path: '', from: base, to: from, sent: head === from}];
+      const inPr = new Set(changesIn(JSON.parse(base), JSON.parse(head || '{}')).map((c) => JSON.stringify([c.path, c.to])));
+      return changesIn(JSON.parse(base), JSON.parse(from)).map((c) => ({...c, file, sent: inPr.has(JSON.stringify([c.path, c.to]))}));
+    });
+  }
+
+  undo({file, path, from}: FileChange) {
+    if (path && file.endsWith('.json')) this.set(file, path, from);
+    else this.edit(file, this.files[file]!.base);
+  }
+}
+
+export type Place = {tab: string; file?: string; path?: string};
+export const StudioContext = createContext<{store: StudioFiles; open: (place: Place) => void} | null>(null);
+
+/** The files, drawn again on every change. */
+export function useStudio() {
+  const studio = useContext(StudioContext);
+  if (!studio) throw new Error('outside the studio');
+  useSyncExternalStore(studio.store.subscribe, studio.store.snapshot, studio.store.snapshot);
+  return studio;
+}

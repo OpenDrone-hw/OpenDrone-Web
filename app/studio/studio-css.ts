@@ -94,8 +94,10 @@ export const STUDIO_CSS = `
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr) 320px;
 }
-/* A document editor has no inspector column. */
-.studio-grid.is-two { grid-template-columns: 260px minmax(0, 1fr); }
+/* A document beside its page. */
+.studio-grid.is-pair { grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1fr); }
+.studio-write { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid #1e1e25; }
+.studio-write .studio-token-note, .studio-write .studio-problem { margin: 12px; }
 
 .studio-rail, .studio-inspector {
   overflow-y: auto;
@@ -127,26 +129,31 @@ export const STUDIO_CSS = `
 }
 .studio-keys .studio-key {
   display: block;
-  font-family: ui-monospace, Menlo, monospace;
   font-size: 11px;
-  color: #9a9aa4;
+  color: #7d7d86;
 }
 .studio-keys button.is-on .studio-key { color: #ffb700; }
-.studio-keys .studio-peek,
-.studio-pages .studio-peek {
-  display: block;
-  font-size: 11px;
-  color: #63636c;
-  white-space: nowrap;
+.studio-keys .studio-peek {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12px;
+  color: #d8d8dc;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-/* An unsaved key is marked in the list, not just in the editor, so you can see
-   at a glance what is about to be written. */
-.studio-keys button.is-dirty .studio-key::after {
-  content: " ●";
-  color: #ffb700;
+.studio-rail details { margin-bottom: 6px; }
+.studio-rail summary { cursor: pointer; color: #9a9aa4; padding: 4px 0; }
+.studio-search {
+  width: 100%;
+  background: #0b0b0e;
+  border: 1px solid #2b2b33;
+  border-radius: 6px;
+  color: #e8e8ea;
+  padding: 6px 10px;
+  margin-bottom: 12px;
+  font: inherit;
 }
+.studio-search:focus { outline: none; border-color: #ffb700; }
 
 /* ---- preview ---- */
 .studio-stage { display: flex; flex-direction: column; min-width: 0; background: #17171b; }
@@ -176,7 +183,10 @@ export const STUDIO_CSS = `
   padding: 5px 14px;
   border-radius: 6px;
 }
-.studio-stage iframe { flex: 1; width: 100%; border: 0; background: #0d0d10; }
+.studio-urlbar .studio-scope { flex: 0 0 auto; }
+.studio-urlbar .studio-scope button { flex: 0 0 auto; padding: 5px 10px; }
+.studio-frame { flex: 1; min-height: 0; overflow: hidden; background: #17171b; }
+.studio-frame iframe { display: block; border: 0; background: #0d0d10; transform-origin: 0 0; }
 
 /* ---- inspector ---- */
 .studio-inspector textarea {
@@ -193,13 +203,18 @@ export const STUDIO_CSS = `
 }
 .studio-inspector textarea:focus { outline: none; border-color: #ffb700; }
 .studio-inspector h2 {
-  font-family: ui-monospace, Menlo, monospace;
   text-transform: none;
   letter-spacing: 0;
-  font-size: 12px;
-  color: #ffb700;
+  font-size: 13px;
+  color: #e8e8ea;
 }
-.studio-hint { color: #63636c; font-size: 11px; margin: 0 0 10px; }
+.studio-hint { color: #7d7d86; font-size: 12px; margin: 0 0 10px; }
+.studio-hint a, .studio-start a { color: #ffb700; }
+.studio-was { color: #9a9aa4; margin: 0; white-space: pre-wrap; }
+.studio-rows { display: flex; align-items: center; gap: 4px; margin-top: 10px; color: #7d7d86; font-size: 12px; }
+.studio-rows span { flex: 1; }
+.studio-rows button { background: #1a1a20; border: 1px solid #2b2b33; color: #d8d8dc; border-radius: 5px; width: 26px; padding: 2px 0; }
+.studio-rows button:disabled { opacity: 0.35; cursor: default; }
 .studio-empty { color: #63636c; font-size: 12px; line-height: 1.6; }
 .studio-empty code {
   font-family: ui-monospace, Menlo, monospace;
@@ -208,6 +223,62 @@ export const STUDIO_CSS = `
   padding: 1px 4px;
   border-radius: 3px;
 }
+/* ---- something a person has to look at ---- */
+.studio-problem {
+  margin: 10px 14px;
+  padding: 10px 12px;
+  background: #2a1512;
+  border-left: 3px solid #ff6a4d;
+  border-radius: 0 6px 6px 0;
+  color: #f3d6cf;
+}
+.studio-problem p, .studio-problem ul, .studio-problem dl { margin: 0 0 8px; }
+.studio-problem dt { color: #c9988c; font-size: 11px; }
+.studio-problem dd { margin: 0 0 6px; }
+.studio-problem button, .studio-token-note button {
+  background: none;
+  border: 1px solid #6a3d33;
+  border-radius: 6px;
+  color: inherit;
+  padding: 3px 10px;
+  margin-right: 6px;
+}
+.studio-token-note button { border-color: #2b2b33; padding: 0 6px; margin: 0; }
+
+/* ---- start ---- */
+.studio-start {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 32px;
+  display: grid;
+  grid-template-columns: minmax(300px, 440px) minmax(0, 1fr);
+  gap: 48px;
+  align-content: start;
+}
+.studio-start h1 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+.studio-start table { width: 100%; border-collapse: collapse; }
+.studio-start td, .studio-start th { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid #1e1e25; }
+.studio-start th { color: #7d7d86; font-weight: 400; font-size: 12px; }
+.studio-start td small { display: block; color: #7d7d86; }
+.studio-start td button { background: none; border: 0; padding: 0; color: #ffb700; }
+.studio-start td button:hover, .studio-start a:hover { text-decoration: underline; }
+.studio-changes { margin-bottom: 18px; }
+.studio-changes td { white-space: pre-wrap; overflow-wrap: anywhere; }
+.studio-changes td:nth-child(2) { color: #7d7d86; }
+.studio-send { display: flex; gap: 8px; margin: 12px 0; }
+.studio-send input {
+  flex: 1;
+  background: #0b0b0e;
+  border: 1px solid #2b2b33;
+  color: #e8e8ea;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font: inherit;
+}
+.studio-send button { background: #ffb700; border: 0; border-radius: 6px; color: #0b0b0e; font-weight: 600; padding: 7px 16px; }
+.studio-send button:disabled { opacity: 0.5; cursor: default; }
+
 .studio-undo {
   margin-top: 8px;
   background: none;
@@ -222,7 +293,7 @@ export const STUDIO_CSS = `
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 360px minmax(0, 1fr);
 }
 .studio-token-list {
   overflow-y: auto;
@@ -277,7 +348,6 @@ export const STUDIO_CSS = `
   line-height: 1;
 }
 .studio-token-reset:hover { color: #ffb700; }
-.studio-tokens iframe { width: 100%; height: 100%; border: 0; background: #0d0d10; }
 .studio-token-note {
   color: #63636c;
   font-size: 11px;
@@ -308,18 +378,6 @@ export const STUDIO_CSS = `
   scrollbar-color: #2b2b33 transparent;
 }
 .studio-doc:focus { outline: none; }
-.studio-new-doc { display: flex; gap: 6px; margin: 6px 8px 14px; }
-.studio-new-doc input {
-  flex: 1; min-width: 0; background: #0b0b0e; color: #d8d8dc;
-  border: 1px solid #2b2b33; border-radius: 5px; padding: 5px 8px;
-  font: 12px ui-monospace, Menlo, monospace;
-}
-.studio-new-doc button {
-  background: #1a1a20; color: #d8d8dc; border: 1px solid #2b2b33;
-  border-radius: 5px; padding: 5px 10px; font-size: 12px; cursor: pointer;
-}
-.studio-new-doc button:disabled { opacity: 0.4; cursor: default; }
-
 /* ---- media tab ---- */
 .studio-media {
   flex: 1;
@@ -461,9 +519,9 @@ export const STUDIO_CSS = `
 .studio-chapters { list-style: none; margin: 0; padding: 0; }
 .studio-chapter {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
-  align-items: center;
+  align-items: start;
   padding: 7px 6px;
   border: 1px solid transparent;
   border-radius: 7px;
@@ -474,13 +532,6 @@ export const STUDIO_CSS = `
    while you are deciding where to drop it. */
 .studio-chapter.is-dragging { opacity: 0.4; border-style: dashed; border-color: #ffb700; }
 .studio-chapter.is-off { opacity: 0.45; }
-.studio-chapter-num {
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 11px;
-  color: #ffb700;
-  text-align: right;
-}
-.studio-chapter.is-off .studio-chapter-num { color: #55555e; }
 .studio-chapter-main { min-width: 0; }
 .studio-chapter-main input {
   width: 100%;
@@ -491,6 +542,17 @@ export const STUDIO_CSS = `
   font: inherit;
   font-size: 12px;
   padding: 1px 0;
+}
+.studio-chapter-main textarea {
+  width: 100%;
+  min-height: 90px;
+  margin-top: 6px;
+  background: #0b0b0e;
+  border: 1px solid #2b2b33;
+  border-radius: 6px;
+  color: #e8e8ea;
+  padding: 7px 9px;
+  font: inherit;
 }
 .studio-chapter-main input:hover { border-bottom-color: #2b2b33; }
 .studio-chapter-main input:focus { outline: none; border-bottom-color: #ffb700; }
@@ -526,32 +588,6 @@ export const STUDIO_CSS = `
 }
 .studio-add button:hover { color: #ffb700; border-color: #ffb700; border-style: solid; }
 
-/* Goals tab: labelled form fields in the inspector. */
-.studio-goal-field {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 12px;
-  color: #9a9aa4;
-  font-size: 11px;
-}
-.studio-goal-field input,
-.studio-goal-field select,
-.studio-goal-field textarea {
-  width: 100%;
-  background: #101014;
-  border: 1px solid #26262e;
-  border-radius: 6px;
-  color: #e6e6ea;
-  font: inherit;
-  font-size: 12px;
-  padding: 6px 8px;
-}
-.studio-goal-field textarea { min-height: 110px; resize: vertical; }
-.studio-goal-field input:focus,
-.studio-goal-field select:focus,
-.studio-goal-field textarea:focus { outline: none; border-color: #ffb700; }
-.studio-goal-field input[type='range'] { padding: 0; accent-color: #ffb700; }
-
 `;
 
 /**
@@ -563,7 +599,8 @@ export const STUDIO_CSS = `
  * highlights survive the hot reload after a save.
  */
 export const PREVIEW_CSS = `
-.studio-preview [data-edit] { cursor: text; }
+.studio-preview .studio-editable { cursor: text; }
+.studio-preview .studio-picked, .studio-preview .studio-picked:hover { outline: 2px solid #ffb700; background-color: rgba(255, 183, 0, 0.16); }
 .studio-preview .studio-editable {
   outline: 1px dashed rgba(255, 183, 0, 0.35);
   outline-offset: 2px;

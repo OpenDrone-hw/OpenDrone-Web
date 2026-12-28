@@ -22,8 +22,15 @@
  * controls which chapters exist, their order, whether each is on, and its
  * title. It does not control how a chapter draws itself. The one exception is
  * `prose`, a genuinely generic type the maintainer can add as many of as they like, whose
- * whole content is its `title` and `text` here.
+ * whole content is its `title` and `text`.
+ *
+ * The list is `content/chapters.json`, edited in the studio. Its order is the
+ * argument a page makes: what this part even is, then the buying facts (specs,
+ * what is in the box), then what the board is published as, what it is made of,
+ * what it measures, then who built it.
  */
+
+import config from '../../content/chapters.json' with {type: 'json'};
 
 /**
  * The chapter kinds the product route knows how to draw.
@@ -79,78 +86,29 @@ export type ChapterConfig = {
 };
 
 /**
- * The order shipped today, kept as code so a missing or unreadable config file
- * degrades to the designed page rather than to a blank one.
- *
- * Order is the argument the page makes: what this part even is, then the
- * buying facts (specs, what is in the box), then what the board is published
- * as, what it is made of, what it measures, then who built it.
+ * What is wrong with a chapter file, or null. The studio asks this before it
+ * writes one and a test asks it of the committed file, so a page never has to
+ * guess what a broken list meant.
  */
-export const DEFAULT_CHAPTERS: ChapterEntry[] = [
-  // First on purpose: a first-time builder gets oriented before the page
-  // starts arguing licenses and layer stacks. Professionals scroll past.
-  {id: 'what-is-this', type: 'whatIsThis'},
-  {id: 'specs', type: 'specs'},
-  {id: 'in-the-box', type: 'inTheBox'},
-  {id: 'open-source', type: 'openSource'},
-  {id: 'teardown', type: 'teardown'},
-  // Measured bench data, only on products that have some.
-  {id: 'testing', type: 'testing'},
-  {id: 'firmware', type: 'firmware'},
-  {id: 'contributors', type: 'contributors'},
-  {id: 'reviews', type: 'reviews'},
-  // Last: the whole quad this part goes into, and what a first build
-  // still needs that we do not sell.
-  {id: 'build', type: 'build'},
-];
-
-/**
- * `import.meta.glob` only exists inside Vite's transform. Guarding on
- * `import.meta.env` lets this module also be imported by the node:test suites,
- * which run the TypeScript directly with no bundler: there, the guard is falsy,
- * the glob is never evaluated, and the built-in default order is used. Vite
- * still rewrites the call itself, so the real build is unaffected.
- *
- * Without this the whole module throws on import under `node --test`, which is
- * how the numbering rules below would have gone untested.
- */
-const FILES = import.meta.env
-  ? import.meta.glob<{default: ChapterConfig}>('/content/chapters.json', {
-      eager: true,
-    })
-  : {};
-
-const CONFIG: ChapterConfig = Object.values(FILES)[0]?.default ?? {
-  default: DEFAULT_CHAPTERS,
-};
-
-/**
- * Reject anything malformed rather than rendering a broken page. A hand-edited
- * or half-written config should fall back to the designed order, not take the
- * product pages down: these files are committed, so a bad one would deploy.
- */
-function valid(list: unknown): list is ChapterEntry[] {
-  if (!Array.isArray(list) || list.length === 0) return false;
-  const seen = new Set<string>();
-  for (const e of list) {
-    if (!e || typeof e !== 'object') return false;
-    const {id, type} = e as ChapterEntry;
-    if (typeof id !== 'string' || !id) return false;
-    if (!CHAPTER_TYPES.includes(type)) return false;
-    // Duplicate ids would make the studio's drag-and-drop move the wrong row
-    // and React's keys collide.
-    if (seen.has(id)) return false;
-    seen.add(id);
+export function chapterProblem(config: ChapterConfig): string | null {
+  for (const [name, list] of Object.entries({default: config.default, ...config.products})) {
+    if (!Array.isArray(list) || list.length === 0) return `"${name}" has no chapters`;
+    const seen = new Set<string>();
+    for (const e of list) {
+      if (!CHAPTER_TYPES.includes(e?.type)) return `"${name}": ${e?.type} is not a kind of chapter`;
+      // Two rows with one id would make drag and drop move the wrong one.
+      if (!e.id || seen.has(e.id)) return `"${name}": every chapter needs an id of its own (${e.id})`;
+      seen.add(e.id);
+    }
   }
-  return true;
+  return null;
 }
+
+const CONFIG = config as ChapterConfig;
 
 /** The chapter list for a product, before presence rules are applied. */
 export function chaptersFor(handle: string | null | undefined): ChapterEntry[] {
-  const override = handle ? CONFIG.products?.[handle] : undefined;
-  if (valid(override)) return override;
-  if (valid(CONFIG.default)) return CONFIG.default;
-  return DEFAULT_CHAPTERS;
+  return (handle ? CONFIG.products?.[handle] : undefined) ?? CONFIG.default;
 }
 
 /**

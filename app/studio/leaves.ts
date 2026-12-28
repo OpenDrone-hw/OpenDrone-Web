@@ -1,114 +1,166 @@
 /**
- * Flatten any content file into a flat list of editable leaves.
+ * A content file as text the studio can change in place.
  *
  * Page copy is mostly `key: "string"`. Product content is not: a spec is a pair
- * inside an array, an in-the-box row is `{qty, item}`, the hero is an object of
- * four differently styled lines, and variants nest another whole record per
- * option. A textarea per top-level key cannot edit any of that.
+ * inside an array, an in-the-box row is `{qty, item}`, and variants nest another
+ * whole record per option. Rather than a bespoke editor per shape, the file is
+ * walked to its values and each is addressed by path: `specs.3.1`,
+ * `inTheBox.2.item`, `variants.20×20.specs.0.1`.
  *
- * Rather than write a bespoke editor per shape, and then a seventh one the day
- * a new field appears, the file is walked to its string leaves and each is
- * addressed by path: `hero.line1`, `specs.3.1`, `inTheBox.2.item`,
- * `variants.20×20.specs.0.1`. One input per leaf, one writer, every shape.
+ * A change replaces the characters of that one value and leaves every other
+ * character of the file alone, so a pull request shows the lines that changed
+ * and nothing else, whatever way the file is laid out.
  *
- * Only strings are editable. Numbers and booleans are configuration rather than
- * copy (`discountPct`, `propHanded`), and letting them be retyped as text in a
- * box labelled "words" is how a page ends up with `"discountPct": "ten"`.
+ * Used by the studio in the browser and by its Vite plugin (studio/).
  */
 
-export type Leaf = {
-  /** Dotted path from the file root. Also the React key and the `data-edit` id. */
-  path: string;
-  value: string;
-  /** Depth, so the inspector can indent rather than show a wall of paths. */
-  depth: number;
-};
+type Span = {start: number; end: number; value: unknown; depth: number};
 
-/** Keys starting with `$` are configuration, not copy. */
-const isMeta = (k: string) => k.startsWith('$');
+/** The last texts looked at: a list of 500 rows asks for the same file 500 times. */
+const recent = new Map<string, ReadonlyMap<string, Span>>();
 
-export function flattenLeaves(input: unknown, prefix = '', depth = 0): Leaf[] {
-  const out: Leaf[] = [];
-
-  if (typeof input === 'string') {
-    out.push({path: prefix, value: input, depth});
-    return out;
-  }
-
-  if (Array.isArray(input)) {
-    input.forEach((v, i) => {
-      out.push(...flattenLeaves(v, prefix ? `${prefix}.${i}` : String(i), depth + 1));
-    });
-    return out;
-  }
-
-  if (input && typeof input === 'object') {
-    for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
-      if (!prefix && isMeta(k)) continue;
-      out.push(...flattenLeaves(v, prefix ? `${prefix}.${k}` : k, depth + 1));
+/** Where every value of a JSON text stands, by path; the root is `''`. Throws on invalid JSON. */
+export function spans(text: string): ReadonlyMap<string, Span> {
+  const known = recent.get(text);
+  if (known) return known;
+  JSON.parse(text);
+  const out = new Map<string, Span>();
+  let i = 0;
+  const space = () => {
+    while (/\s/.test(text[i] ?? '')) i++;
+  };
+  const string = () => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+    i++;
+    return JSON.parse(text.slice(start, i)) as string;
+  };
+  const walk = (path: string, depth: number): unknown => {
+    space();
+    const start = i;
+    const at = (key: string | number) => (path ? `${path}.${key}` : String(key));
+    let value: unknown;
+    if (text[i] === '{' || text[i] === '[') {
+      const list = text[i] === '[';
+      const items: unknown[] = [];
+      const record: Record<string, unknown> = {};
+      i++;
+      space();
+      while (text[i] !== '}' && text[i] !== ']') {
+        if (list) items.push(walk(at(items.length), depth + 1));
+        else {
+          const key = string();
+          space();
+          i++; // the colon
+          record[key] = walk(at(key), depth + 1);
+        }
+        space();
+        if (text[i] === ',') i++;
+        space();
+      }
+      i++;
+      value = list ? items : record;
+    } else if (text[i] === '"') value = string();
+    else {
+      while (i < text.length && !/[\s,\]}]/.test(text[i]!)) i++;
+      value = JSON.parse(text.slice(start, i));
     }
-    return out;
-  }
+    out.set(path, {start, end: i, value, depth});
+    return value;
+  };
+  walk('', 0);
+  recent.set(text, out);
+  if (recent.size > 100) recent.delete(recent.keys().next().value!);
+  return out;
+}
 
-  // Numbers, booleans, null: real data, but not text. Skipped on purpose.
+/** The text with the value at `path` replaced. The path must exist: a typo never adds a field. */
+export function setAt(text: string, path: string, value: unknown): string {
+  const span = spans(text).get(path);
+  if (!span) throw new Error(`nothing at ${path}`);
+  const json = JSON.stringify(value, null, 2).replace(/\n/g, `\n${'  '.repeat(span.depth)}`);
+  return text.slice(0, span.start) + json + text.slice(span.end);
+}
+
+export type Leaf = {path: string; value: string};
+
+/** Keys that hold an address, a file, a code or a name the code looks for: not words. */
+const NOT_WORDS = new Set([
+  'fileNumber', 'family', 'skus', 'status', 'statusNote', 'chain', 'logo', 'id', 'credits', 'ref', 'refs', 'box',
+  'boxGroups', 'kind', 'oshwaUid', 'aliases', 'keywords', 'v', 'src', 'href', 'optionAxis', 'secondAxis',
+  'secondOrder', 'placeholders', 'handle', 'matchOption', 'padsAnchor', 'revision', 'size', 'repoUrl', 'projectUrl',
+]);
+
+/** Every text a person would edit, in file order. Numbers, addresses and part references stay out. */
+export function wordsIn(text: string): Leaf[] {
+  const out: Leaf[] = [];
+  for (const [path, {value}] of spans(text)) {
+    if (typeof value !== 'string') continue;
+    const keys = path.split('.');
+    if (keys.some((k) => k.startsWith('$') || NOT_WORDS.has(k))) continue;
+    if (/^(https?:\/\/|\/|#)\S*$/.test(value)) continue;
+    out.push({path, value});
+  }
+  return out;
+}
+
+export type Change = {path: string; from: unknown; to: unknown};
+
+/** What differs between two versions of a value, as few entries as say it. */
+export function changesIn(from: unknown, to: unknown, path = ''): Change[] {
+  if (JSON.stringify(from) === JSON.stringify(to)) return [];
+  const both = (test: (v: unknown) => boolean) => test(from) && test(to);
+  const at = (key: string | number) => (path ? `${path}.${key}` : String(key));
+  if (both(Array.isArray)) {
+    const a = from as unknown[];
+    const b = to as unknown[];
+    const sorted = (v: unknown[]) => v.map((x) => JSON.stringify(x)).sort().join();
+    // A row added, removed or moved is one change of the list.
+    if (a.length !== b.length || sorted(a) === sorted(b)) return [{path, from, to}];
+    return a.flatMap((v, i) => changesIn(v, b[i], at(i)));
+  }
+  if (both((v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v))) {
+    const a = from as Record<string, unknown>;
+    const b = to as Record<string, unknown>;
+    if (Object.keys(a).sort().join() !== Object.keys(b).sort().join()) return [{path, from, to}];
+    return Object.keys(a).flatMap((k) => changesIn(a[k], b[k], at(k)));
+  }
+  return [{path, from, to}];
+}
+
+/** A value on one line for a list of changes: the words in it, without the JSON around them. */
+export function inWords(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map(inWords).join(' · ');
+  if (value && typeof value === 'object') return Object.values(value).map(inWords).filter(Boolean).join(' ');
+  return value === undefined ? '' : String(value);
+}
+
+/** The lists a value is a row of, inside out: `steps.2.text.0` is row 0 of `steps.2.text` and row 2 of `steps`. */
+export function rowsOf(text: string, path: string): Array<{list: string; index: number; length: number}> {
+  const all = spans(text);
+  const keys = path.split('.');
+  const out: Array<{list: string; index: number; length: number}> = [];
+  for (let n = keys.length - 1; n >= 0; n--) {
+    const list = keys.slice(0, n).join('.');
+    const value = all.get(list)?.value;
+    if (!Array.isArray(value)) continue;
+    // A spec is a pair [name, value]: the row is the pair, not its half.
+    const pair = value.length === 2 && value.every((v) => typeof v === 'string' || v === null) && Array.isArray(all.get(keys.slice(0, n - 1).join('.'))?.value);
+    if (!pair) out.push({list, index: Number(keys[n]), length: value.length});
+  }
   return out;
 }
 
 /**
- * Write one leaf back, without mutating the original.
- *
- * Structure is never created or destroyed here: the path must already exist, so
- * an edit can only ever change a string in place. That is deliberate. The words
- * editor should not be able to invent a spec row or delete a variant as a side
- * effect of a typo in a path, and array indices stay meaningful because nothing
- * shifts.
+ * A short name for a text: `hero_line1` is "hero line1", `steps.2.title` is
+ * "steps 3, title", and a spec value has the name of its row.
  */
-export function setLeaf<T>(root: T, path: string, value: string): T {
-  const parts = path.split('.');
-
-  const walk = (node: unknown, i: number): unknown => {
-    const key = parts[i];
-    const last = i === parts.length - 1;
-
-    if (Array.isArray(node)) {
-      const idx = Number(key);
-      if (!Number.isInteger(idx) || idx < 0 || idx >= node.length) return node;
-      const copy = [...node];
-      copy[idx] = last ? value : walk(node[idx], i + 1);
-      return copy;
-    }
-
-    if (node && typeof node === 'object') {
-      const obj = node as Record<string, unknown>;
-      if (!(key in obj)) return node;
-      return {...obj, [key]: last ? value : walk(obj[key], i + 1)};
-    }
-
-    return node;
-  };
-
-  return walk(root, 0) as T;
-}
-
-/**
- * A short label for a leaf: the last one or two path segments, with numeric
- * indices folded into the segment before them.
- *
- * `specs.3.1` reads as nothing on its own; `specs 3 · 1` is not much better.
- * The inspector shows the full path too, so this only has to be scannable in a
- * list, not unambiguous.
- */
-export function leafLabel(path: string): string {
-  const parts = path.split('.');
-  const tail = parts.slice(-2);
-  if (tail.length < 2) return parts.join('.');
-  // Order matters: `specs.3.1` has a numeric segment in BOTH positions, and it
-  // is the leading one that tells you we are inside an array, so it is tested
-  // first. Checking the trailing index first labelled it `3[1]`, which drops
-  // the only word in the path.
-  if (/^\d+$/.test(tail[0])) {
-    return `${parts.at(-3) ?? ''} ${tail[0]}·${tail[1]}`.trim();
-  }
-  if (/^\d+$/.test(tail[1])) return `${tail[0]}[${tail[1]}]`;
-  return tail.join('.');
+export function leafLabel(path: string, text: string): string {
+  const keys = path.split('.');
+  const row = spans(text).get(keys.slice(0, -1).join('.'))?.value;
+  const named = keys.at(-1) === '1' && Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' && Number.isInteger(Number(keys.at(-2)));
+  const words = (named ? keys.slice(0, -2) : keys).filter((k) => k !== 'variants');
+  const label = words.map((k, i) => (/^\d+$/.test(k) && i > 0 ? `${Number(k) + 1}` : k.replaceAll('_', ' '))).join(', ').replace(/, (\d+)(?=,|$)/g, ' $1');
+  return named ? `${label}: ${row[0] as string}` : label;
 }

@@ -1,5 +1,6 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
-import type {RefObject} from 'react';
+import {useCallback, useEffect, useMemo, useRef} from 'react';
+import {useStudio} from './files';
+import {Preview} from './Preview';
 import catalogue from './token-catalogue.json';
 
 /**
@@ -47,51 +48,20 @@ const GROUPS: Array<{key: string; label: string; note?: string}> = [
   {key: 'other', label: 'Other'},
 ];
 
-const THEME_FILE = 'theme.json';
+const THEME_FILE = 'content/theme.json';
 
 /** Only a plain 6-digit hex can drive a colour input. rgba() and var() cannot. */
 const isHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v.trim());
 
-async function api<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/__studio${path}`, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: body === undefined ? undefined : {'content-type': 'application/json'},
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json = (await res.json()) as T & {error?: string};
-  if (!res.ok) throw new Error(json.error ?? `${res.status}`);
-  return json;
-}
-
-export function StudioTokens({
-  frame,
-  route,
-  setStatus,
-}: {
-  frame: RefObject<HTMLIFrameElement | null>;
-  route: string;
-  setStatus: (s: string) => void;
-}) {
-  const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [saved, setSaved] = useState<Record<string, string>>({});
-
-  // Load what is already committed, so the panel opens showing the real state
-  // of the site rather than the stylesheet defaults.
-  useEffect(() => {
-    api<{data: Record<string, string>}>('/read', {file: THEME_FILE})
-      .then((r) => {
-        setOverrides(r.data ?? {});
-        setSaved(r.data ?? {});
-      })
-      .catch(() => {
-        // No theme.json yet is the normal starting state, not an error.
-        setOverrides({});
-        setSaved({});
-      });
-  }, []);
+export function StudioTokens() {
+  const {store} = useStudio();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const text = store.files[THEME_FILE]!.text;
+  const overrides = useMemo(() => JSON.parse(text) as Record<string, string>, [text]);
+  const put = (next: Record<string, string>) => store.edit(THEME_FILE, `${JSON.stringify(next, null, 2)}\n`);
 
   /**
-   * Push the current overrides into the preview without saving.
+   * Show the current overrides in the preview at once, before they are on disk.
    *
    * A single `<style>` element owned by the studio, replaced wholesale on every
    * change. Appended last and scoped to `:root`, so it wins on order against
@@ -119,49 +89,22 @@ export function StudioTokens({
     paint();
   }, [paint]);
 
-  const set = (name: string, value: string) =>
-    setOverrides((o) => ({...o, [name]: value}));
-
-  const reset = (name: string) =>
-    setOverrides((o) => {
-      const {[name]: _drop, ...rest} = o;
-      return rest;
-    });
-
-  const dirty = useMemo(
-    () => JSON.stringify(overrides) !== JSON.stringify(saved),
-    [overrides, saved],
-  );
-
-  const save = async () => {
-    try {
-      await api('/write', {file: THEME_FILE, data: overrides});
-      setSaved(overrides);
-      setStatus(
-        Object.keys(overrides).length
-          ? `Saved ${Object.keys(overrides).length} token overrides to content/theme.json`
-          : 'Cleared all token overrides',
-      );
-    } catch (e) {
-      setStatus(`Save failed: ${(e as Error).message}`);
-    }
+  const set = (name: string, value: string) => put({...overrides, [name]: value});
+  const reset = (name: string) => {
+    const {[name]: _drop, ...rest} = overrides;
+    put(rest);
   };
 
   return (
     <div className="studio-tokens">
       <div className="studio-token-list">
         <p className="studio-token-note">
-          Changes preview instantly. Save writes <code>content/theme.json</code>,
-          which the site reads on top of the stylesheet. Deleting that file puts
-          everything back.
+          A changed value stands on top of the stylesheet. The arrow puts the old one back.
         </p>
 
         <div className="studio-actions" style={{marginBottom: 14}}>
-          <button type="button" onClick={() => setOverrides({})} disabled={!Object.keys(overrides).length}>
+          <button type="button" onClick={() => put({})} disabled={!Object.keys(overrides).length}>
             Reset all
-          </button>
-          <button type="button" className="is-primary" onClick={() => void save()} disabled={!dirty}>
-            {dirty ? 'Save theme' : 'Saved'}
           </button>
         </div>
 
@@ -218,15 +161,7 @@ export function StudioTokens({
         })}
       </div>
 
-      <iframe
-        title="Theme preview"
-        src={route}
-        onLoad={paint}
-        ref={(el) => {
-          // Share the ref with the parent so `paint` can reach this document.
-          if (frame) (frame as {current: HTMLIFrameElement | null}).current = el;
-        }}
-      />
+      <Preview route="/" frame={frame} onLoad={paint} />
     </div>
   );
 }
