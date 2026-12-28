@@ -1547,7 +1547,7 @@ html.anim-paused .board-sheet.is-active {
 
 .site-header-categories a {
   font-family: var(--font-sans);
-  font-size: var(--fs-sm);
+  font-size: 0.8125rem; /* sets the width of the header bar */
   letter-spacing: 0;
   text-transform: none;
   color: var(--color-gold-text);
