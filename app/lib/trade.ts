@@ -6,15 +6,19 @@ import {getCompanyIdentity} from './company.ts';
 import {titleWithoutBatch} from './catalog.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
 import {EU_COUNTRY_CODES} from './eu-countries.ts';
-import {SHOP_TERMS} from './sales-model.ts';
+import {BE_VAT} from './non-eu-prices.js';
 import {BLOCKED_COUNTRIES} from './shipping-rates.ts';
 
 const cents = (amount: number) => Math.round(amount * 100 + 1e-6) / 100;
 
-/** The price of one piece for a shop, in whole cents: without VAT, or with it for a Belgian shop's order. */
-export function shopPrice(retail: number, withVat = false): number {
-  const price = retail * (1 - SHOP_TERMS.off / 100);
-  return cents(withVat ? price : price / (1 + SHOP_TERMS.vat / 100));
+/** The discount of a shop and the VAT in one percentage off the price with VAT. Shopify keeps two decimals of it. */
+export function priceListPercent(off: number): number {
+  return Math.round(10_000 - (100 * (100 - off)) / (1 + BE_VAT)) / 100;
+}
+
+/** One piece for a shop without VAT, to the cent what Shopify's price list makes of it. */
+export function shopPrice(price: number, off: number): number {
+  return cents(price * (1 - priceListPercent(off) / 100));
 }
 
 export function euro(amount: number): string {
@@ -57,17 +61,18 @@ export function tradeCountry(code: string): TradeCountry | undefined {
 }
 
 
-/** One orderable SKU on the form: the live catalog's OpenDrone variants.
- *  The form posts `qty_<sku>`. Motors count per motor. */
-export type TradeProduct = {sku: string; product: string; variant: string; retail: number};
+/** One orderable SKU on the form: the live catalog's OpenDrone variants, at
+ *  the shop's `price` without VAT. The form posts `qty_<sku>`. Motors count
+ *  per motor. */
+export type TradeProduct = {sku: string; product: string; variant: string; price: number};
 export type TradeProductGroup = {product: string; items: TradeProduct[]};
 
 const WHOLESALE_SKU = /^OPEN[A-Z0-9-]*$/;
 
-/** The SKUs a retailer can ask for, grouped per product in catalog order. One
+/** The SKUs a retailer can ask for at `off` percent off, grouped per product in catalog order. One
  *  entry per SKU: the Buy now and Pre-order lanes of a board share it. A
  *  version not in production (`paused` in content) is not offered. */
-export function tradeProducts(catalog: {products: ReadonlyArray<{handle?: string; title: string; variants: ReadonlyArray<{sku: string; title: string; price: number; compare_price?: number | null}>}>}): TradeProductGroup[] {
+export function tradeProducts(catalog: {products: ReadonlyArray<{handle?: string; title: string; variants: ReadonlyArray<{sku: string; title: string; price: number}>}>}, off: number): TradeProductGroup[] {
   const seen = new Set<string>();
   const groups: TradeProductGroup[] = [];
   for (const product of catalog.products) {
@@ -78,7 +83,7 @@ export function tradeProducts(catalog: {products: ReadonlyArray<{handle?: string
       if (product.handle && pausedTitle(product.handle, titleWithoutBatch(variant.title ?? ''))) continue;
       seen.add(sku);
       const title = variant.title && variant.title !== 'Default Title' ? titleWithoutBatch(variant.title) : '';
-      items.push({sku, product: product.title, variant: title, retail: variant.compare_price ?? variant.price});
+      items.push({sku, product: product.title, variant: title, price: shopPrice(variant.price, off)});
     }
     if (items.length) groups.push({product: product.title, items});
   }
@@ -108,19 +113,19 @@ export type TradeApplication = {
   note: string;
   taxId: string;
   /** Units, only for SKUs with a quantity above zero. */
-  quantities: Array<{sku: string; name: string; qty: number; retail: number}>;
+  quantities: Array<{sku: string; name: string; qty: number; price: number}>;
 };
 export type TradeField = 'company' | 'contactName' | 'email' | 'country' | 'note' | 'taxId' | 'quantities';
 export type TradeValidation =
   | {ok: true; application: TradeApplication}
   | {ok: false; errors: Partial<Record<TradeField, string>>};
 
-/** What the list costs a shop. */
-export function orderTotal(lines: TradeApplication['quantities'], withVat = false): number {
-  return cents(lines.reduce((sum, {qty, retail}) => sum + qty * shopPrice(retail, withVat), 0));
+/** What the list costs a shop, without VAT. */
+export function orderTotal(lines: TradeApplication['quantities']): number {
+  return cents(lines.reduce((sum, {qty, price}) => sum + qty * price, 0));
 }
 
-export function validateTradeApplication(form: Pick<FormData, 'get'>, products: readonly TradeProductGroup[]): TradeValidation {
+export function validateTradeApplication(form: Pick<FormData, 'get'>, products: readonly TradeProductGroup[], minimum: number): TradeValidation {
   const errors: Partial<Record<TradeField, string>> = {};
   const read = (name: string) => typeof form.get(name) === 'string' ? String(form.get(name)).trim() : '';
   const company = read('company');
@@ -142,11 +147,11 @@ export function validateTradeApplication(form: Pick<FormData, 'get'>, products: 
     const raw = read(`qty_${item.sku}`);
     if (!raw) continue;
     if (!/^\d+$/.test(raw) || Number(raw) > MAX_QTY) { errors.quantities = 'Enter whole numbers for quantities.'; continue; }
-    if (Number(raw) > 0) quantities.push({sku: item.sku, name: tradeProductName(item), qty: Number(raw), retail: item.retail});
+    if (Number(raw) > 0) quantities.push({sku: item.sku, name: tradeProductName(item), qty: Number(raw), price: item.price});
   }
   const total = orderTotal(quantities);
   if (!errors.quantities && !quantities.length) errors.quantities = 'Enter a quantity for at least one product.';
-  else if (!errors.quantities && total < SHOP_TERMS.minimum) errors.quantities = `This is ${euro(total)} without VAT. An order for a shop starts at €${SHOP_TERMS.minimum}.`;
+  else if (!errors.quantities && total < minimum) errors.quantities = `This is ${euro(total)} without VAT. An order for a shop starts at €${minimum}.`;
   if (Object.keys(errors).length || !country) return {ok: false, errors};
   return {ok: true, application: {company, contactName, email, country, note, taxId, quantities}};
 }
@@ -163,9 +168,8 @@ export function tradeConfigured(env: TradeEnv): boolean {
 
 export type ApplicationResult = {ok: true} | {ok: false; reason: 'not_configured' | 'unavailable'};
 
-/** The prices are the ones to type in the draft order: with VAT for a Belgian shop, without it for any other. */
+/** The prices are the ones Shopify gives the draft order of a company. */
 export function applicationMail(application: TradeApplication): {subject: string; text: string} {
-  const withVat = application.country.code === 'BE';
   return {
     subject: `Shop order: ${application.company} (${application.country.code}, ${euro(orderTotal(application.quantities))} without VAT)`,
     text: [
@@ -178,9 +182,9 @@ export function applicationMail(application: TradeApplication): {subject: string
       `Country: ${application.country.name} (${application.country.code})`,
       application.taxId ? `VAT / tax ID: ${application.taxId}` : 'VAT / tax ID: not given',
       '',
-      `Price per piece ${withVat ? 'with' : 'without'} VAT, ${SHOP_TERMS.off}% off:`,
-      ...application.quantities.map(({sku, name, qty, retail}) => `  ${qty} x ${name} (${sku}) at ${euro(shopPrice(retail, withVat))}`),
-      `Total ${withVat ? 'with' : 'without'} VAT, before shipping: ${euro(orderTotal(application.quantities, withVat))}`,
+      'Price per piece without VAT:',
+      ...application.quantities.map(({sku, name, qty, price}) => `  ${qty} x ${name} (${sku}) at ${euro(price)}`),
+      `Total without VAT and shipping: ${euro(orderTotal(application.quantities))}`,
       application.note ? `\nMessage:\n${application.note}` : '',
       '',
       'How to make the order: handbook, ship-orders.md, "An order for a shop".',

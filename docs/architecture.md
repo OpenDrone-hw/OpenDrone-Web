@@ -115,13 +115,13 @@ repos and `status-*` flips across the public OpenDrone-hw repositories.
 
 **Support.** See [support.md](support.md).
 
-**Trade.** Shops order with the form on `/wholesale`, at their own discount
-(`SHOP_TERMS` in `app/lib/sales-model.ts`). The server mails the list (company,
+**Trade.** Shops order with the form on `/wholesale`, at the discount
+typed in Shopify (`app/lib/shop-terms.ts`). The server mails the list (company,
 contact, country, VAT or tax ID, quantity and shop price per product, message)
 through Resend from `SUPPORT_FROM_EMAIL` to the company inbox
 (`PUBLIC_COMPANY_EMAIL`), with reply-to set to the applicant; a person makes the
-draft order in Shopify (`docs/wholesale.md`). No customer, order or price is
-written, and nothing is mailed to the applicant.
+draft order in Shopify (`docs/wholesale.md`). The form writes nothing to
+Shopify, and nothing is mailed to the applicant.
 
 The cart's "Discount code" field (`intent=discount` in
 `app/lib/shopify-cart-action.ts`) always shows and takes any Shopify code; one

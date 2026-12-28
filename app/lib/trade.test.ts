@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {SHOP_TERMS} from './sales-model.ts';
-import {TRADE_COUNTRIES, euro, orderTotal, shopPrice, tradeProducts, validateTradeApplication, submitTradeApplication, applicationMail, type TradeApplication} from './trade.ts';
+import {TRADE_COUNTRIES, euro, orderTotal, priceListPercent, shopPrice, tradeProducts, validateTradeApplication as validate, submitTradeApplication, type TradeApplication} from './trade.ts';
 
 const CATALOG = {products: [
-  {title: 'OpenFC Lite', variants: [{sku: 'OPENFC-LITE-3030', title: '30×30 / Buy now', price: 39}, {sku: 'OPENFC-LITE-3030', title: '30×30 / Pre-order', price: 39}, {sku: 'OPENFC-LITE-2020', title: '20×20', price: 26, compare_price: 29}]},
+  {title: 'OpenFC Lite', variants: [{sku: 'OPENFC-LITE-3030', title: '30×30 / Buy now', price: 39}, {sku: 'OPENFC-LITE-3030', title: '30×30 / Pre-order', price: 39}, {sku: 'OPENFC-LITE-2020', title: '20×20', price: 29}]},
   {title: 'OpenESC', variants: [{sku: 'OPENESC-3030', title: '30×30', price: 59}]},
   {title: 'OpenFrame', variants: [{sku: 'OPENFRAME-5', title: 'Default Title', price: 49}]},
   {title: 'HQProp 5x4.3', variants: [{sku: 'HQ-5043', title: 'Default Title', price: 2.9}]},
 ]};
-const PRODUCTS = tradeProducts(CATALOG);
+/** Made-up terms; the real ones are typed in Shopify. */
+const OFF = 40;
+const MINIMUM = 300;
+const PRODUCTS = tradeProducts(CATALOG, OFF);
+const validateTradeApplication = (posted: FormData, products: typeof PRODUCTS) => validate(posted, products, MINIMUM);
 
 const ENV = {TRADE_MAIL_ENABLED: '1', RESEND_API_KEY: 'test-key'};
 const fields: Record<string, string> = {company: 'Test shop', contactName: 'Test Buyer', email: 'buyer@example.com', country: 'NL', note: 'Interested in frames.', taxId: 'nl 1234.567.89b01', 'qty_OPENFC-LITE-3030': '20', 'qty_OPENESC-3030': '10', 'qty_OPENFC-LITE-2020': '', 'qty_OPENFRAME-5': '0'};
@@ -29,7 +32,7 @@ describe('order request validation', () => {
   it('keeps only products with a quantity, in catalogue order', () => {
     const result = validateTradeApplication(form(), PRODUCTS);
     assert.ok(result.ok);
-    assert.deepEqual(result.application.quantities, [{sku: 'OPENFC-LITE-3030', name: 'OpenFC Lite 30×30', qty: 20, retail: 39}, {sku: 'OPENESC-3030', name: 'OpenESC 30×30', qty: 10, retail: 59}]);
+    assert.deepEqual(result.application.quantities, [{sku: 'OPENFC-LITE-3030', name: 'OpenFC Lite 30×30', qty: 20, price: shopPrice(39, OFF)}, {sku: 'OPENESC-3030', name: 'OpenESC 30×30', qty: 10, price: shopPrice(59, OFF)}]);
     assert.equal(result.application.taxId, 'NL 1234.567.89B01');
   });
   it('lists each OpenDrone SKU once, grouped per product, without third-party products', () => {
@@ -38,19 +41,17 @@ describe('order request validation', () => {
     ]);
     assert.equal(PRODUCTS[2].items[0].variant, '');
   });
-  it('takes the discount off the retail price, in whole cents, without VAT or with it', () => {
-    const net = (retail: number) => Math.round(retail / (1 + SHOP_TERMS.vat / 100) * (1 - SHOP_TERMS.off / 100) * 100) / 100;
-    for (const retail of [19, 21, 24, 27, 29, 39, 49, 59]) {
-      assert.equal(shopPrice(retail), net(retail), String(retail));
-      assert.equal(shopPrice(retail, true), Math.round(retail * (100 - SHOP_TERMS.off)) / 100, String(retail));
-    }
-    assert.equal(PRODUCTS[0].items[1].retail, 29, 'the retail price, not a lower pre-order price');
+  it('takes the discount and the VAT off in one percentage of two decimals, as Shopify does', () => {
+    assert.equal(priceListPercent(40), 50.41);
+    assert.equal(priceListPercent(12.5), 27.69);
+    // Read back from a Shopify price list at 50.41%.
+    for (const [price, net] of [[1, 0.5], [2.5, 1.24], [27, 13.39], [29, 14.38], [39, 19.34], [49, 24.3], [59, 29.26]]) assert.equal(shopPrice(price, 40), net);
   });
   it('refuses a list under the smallest order and says what it comes to', () => {
     const one = validateTradeApplication(form({...fields, 'qty_OPENFC-LITE-3030': '1', 'qty_OPENESC-3030': ''}), PRODUCTS);
     assert.ok(!one.ok);
-    assert.ok(one.errors.quantities?.includes(euro(shopPrice(39))) && one.errors.quantities.includes(String(SHOP_TERMS.minimum)));
-    const enough = Math.ceil(SHOP_TERMS.minimum / shopPrice(39));
+    assert.ok(one.errors.quantities?.includes(euro(shopPrice(39, OFF))) && one.errors.quantities.includes(`€${MINIMUM}`));
+    const enough = Math.ceil(MINIMUM / shopPrice(39, OFF));
     const at = (qty: number) => validateTradeApplication(form({...fields, 'qty_OPENFC-LITE-3030': String(qty), 'qty_OPENESC-3030': ''}), PRODUCTS).ok;
     assert.deepEqual([at(enough - 1), at(enough)], [false, true]);
   });
@@ -106,9 +107,7 @@ describe('order request mail', () => {
     assert.equal(body.reply_to, 'buyer@example.com');
     const lines = application().quantities;
     assert.equal(body.subject, `Shop order: Test shop (NL, ${euro(orderTotal(lines))} without VAT)`);
-    for (const part of ['Test Buyer', 'buyer@example.com', 'Netherlands (NL)', 'Interested in frames.', 'VAT / tax ID: NL 1234.567.89B01', `20 x OpenFC Lite 30×30 (OPENFC-LITE-3030) at ${euro(shopPrice(39))}`, `10 x OpenESC 30×30 (OPENESC-3030) at ${euro(shopPrice(59))}`, `Total without VAT, before shipping: ${euro(orderTotal(lines))}`, 'ship-orders.md']) assert.ok(body.text.includes(part), part);
-    const be = applicationMail({...application(), country: {code: 'BE', name: 'Belgium'}});
-    assert.ok(be.text.includes(`at ${euro(shopPrice(39, true))}`) && be.text.includes('with VAT'), be.text);
+    for (const part of ['Test Buyer', 'buyer@example.com', 'Netherlands (NL)', 'Interested in frames.', 'VAT / tax ID: NL 1234.567.89B01', `20 x OpenFC Lite 30×30 (OPENFC-LITE-3030) at ${euro(shopPrice(39, OFF))}`, `10 x OpenESC 30×30 (OPENESC-3030) at ${euro(shopPrice(59, OFF))}`, `Total without VAT and shipping: ${euro(orderTotal(lines))}`, 'ship-orders.md']) assert.ok(body.text.includes(part), part);
   });
   it('uses one idempotency key for a repeated application and a new one for a changed application', async () => {
     const {calls, api} = recorder();

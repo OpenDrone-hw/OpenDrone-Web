@@ -1,8 +1,8 @@
 # Wholesale
 
-How shops order. The terms (discount, smallest order) are `SHOP_TERMS` in `app/lib/sales-model.ts`; the page, the form and the mail read them there. The page copy is `content/copy/wholesale.json`. The form mails the list to the company inbox with the price per piece for that shop. A person makes the draft order in Shopify and sends it: workspace `handbook/ship-orders.md`, "An order for a shop".
+How shops order. The discount and the smallest order are typed in Shopify, under Settings, General, Metafields. `app/lib/shop-terms.ts` reads them for the page, the form and its mail; the page copy is `content/copy/wholesale.json`. The form mails the list to the company inbox with the shop's price per piece. A person makes the draft order in Shopify for that shop's company and sends it: workspace `handbook/ship-orders.md`, "An order for a shop".
 
-The price is typed per product, not left to Shopify: a tax-exempt customer "will still be charged the full listed product price" ([Shopify help, Tax overrides and exemptions](https://help.shopify.com/en/manual/taxes/tax-overrides)), and a percentage off the order gives parts of a cent per piece, which the invoice then does not add up to.
+A draft order for a company takes its prices from the price list of the Shopify market "Shops", without VAT. Shopify adds the VAT from the address and the tax setting of the company. The Worker sets that price list to the discount typed in Shopify, so nobody changes it by hand. While that market is not active the page shows no price and asks to mail us. Automatic discounts stay off in the draft: at checkout the quantity discount would come on top.
 
 ## Ship a retailer order
 

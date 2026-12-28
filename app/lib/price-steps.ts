@@ -4,9 +4,9 @@
  * products from a minimum quantity on. Shopify applies it in the cart and at
  * checkout; the page only shows it. No product, quantity or percentage is
  * written here: a step made, changed or switched off in Shopify shows on the
- * page within FRESH_SECONDS.
+ * page within ten minutes (shopify-copy.ts).
  */
-import {adminGraphql, type AdminEnv} from './preorder-fulfilment.ts';
+import {shopifyCopy} from './shopify-copy.ts';
 
 /** `off` in percent. `skus` null: every version of the product. */
 export type PriceStep = {from: number; off: number; skus: string[] | null};
@@ -102,43 +102,19 @@ export function stepTotal(
   return {now: cents(true), was: cents(false)};
 }
 
-const CACHE_KEY = 'https://price-steps.invalid/v1';
-const FRESH_SECONDS = 600;
 /** The oldest copy shown while Shopify does not answer. */
 const STALE_SECONDS = 3600;
-type Copy = {at: number; steps: PriceSteps};
-let memo: Copy | null = null;
+const copy = shopifyCopy(
+  'price-steps',
+  PRICE_STEPS_QUERY,
+  (data: {discountNodes: {nodes: DiscountNode[]}}) => stepsFromDiscounts(data.discountNodes.nodes),
+  STALE_SECONDS,
+);
 
 /** Test hook. */
-export function resetPriceStepsMemo(): void {
-  memo = null;
-}
+export const resetPriceStepsMemo = copy.reset;
 
 /** The steps of every product. Never throws: with no answer and no recent copy there are none, and a page shows no table. */
-export async function loadPriceSteps(
-  env: Partial<AdminEnv>,
-  cache: Cache | null = (globalThis as {caches?: {default?: Cache}}).caches?.default ?? null,
-  fetcher: typeof fetch = fetch,
-  now = Date.now(),
-): Promise<PriceSteps> {
-  const age = (copy: Copy | null) => (copy ? now - copy.at : Infinity);
-  if (memo && age(memo) < FRESH_SECONDS * 1000) return memo.steps;
-  const key = new Request(CACHE_KEY);
-  const hit = cache ? ((await cache.match(key).then((r) => r?.json()).catch(() => null)) as Copy | null) : null;
-  if (age(hit) < age(memo)) memo = hit;
-  if (memo && age(memo) < FRESH_SECONDS * 1000) return memo.steps;
-  if (!env.SHOPIFY_STORE_DOMAIN?.trim() || !env.SHOPIFY_ADMIN_API_TOKEN?.trim()) return {};
-  try {
-    const data = await adminGraphql<{discountNodes: {nodes: DiscountNode[]}}>(env as AdminEnv, PRICE_STEPS_QUERY, {}, fetcher);
-    memo = {at: now, steps: stepsFromDiscounts(data.discountNodes.nodes)};
-    if (cache) {
-      await cache
-        .put(key, new Response(JSON.stringify(memo), {headers: {'content-type': 'application/json', 'cache-control': `max-age=${STALE_SECONDS}`}}))
-        .catch(() => {});
-    }
-    return memo.steps;
-  } catch (error) {
-    console.error('[price-steps]', error instanceof Error ? error.message : 'error');
-    return memo && age(memo) < STALE_SECONDS * 1000 ? memo.steps : {};
-  }
+export async function loadPriceSteps(...args: Parameters<typeof copy.load>): Promise<PriceSteps> {
+  return (await copy.load(...args)) ?? {};
 }

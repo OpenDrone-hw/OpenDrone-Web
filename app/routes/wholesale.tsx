@@ -10,28 +10,32 @@ import {checkRateLimit, clientIp} from '~/lib/rate-limit';
 import {verifyTurnstile} from '~/lib/turnstile';
 import {useTurnstile} from '~/lib/use-turnstile';
 import {sameOrigin} from '~/lib/accounts/config';
-import {euro, shopPrice, TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
+import type {AdminEnv} from '~/lib/preorder-fulfilment';
+import {loadShopTerms, type ShopTerms} from '~/lib/shop-terms';
+import {euro, TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
 
 const t = (key: string) => copyText(`wholesale.${key}`) ?? '';
 export const meta: Route.MetaFunction = () => buildSeoMeta({title: t('meta_title'), description: t('meta_description'), canonical: `${SITE_ORIGIN}/wholesale`});
 
 // Form results contain personal details; never let an edge cache retain them.
 export const headers: Route.HeadersFunction = () => ({'Cache-Control': 'private, no-store'});
-/** The form lists the live catalog's SKUs; the action validates against the
- *  same list, so only real products reach the application mail. */
-async function loadTradeProducts(context: Route.LoaderArgs['context']): Promise<TradeProductGroup[]> {
+/** The shop's terms from Shopify and the live catalog's SKUs at its price; the
+ *  action validates against the same list, so only real products reach the
+ *  application mail. Without the terms there is no price and no form. */
+async function loadOffer(context: Route.LoaderArgs['context']): Promise<{terms: ShopTerms | null; products: TradeProductGroup[]}> {
+  const terms = await loadShopTerms(context.env as unknown as Partial<AdminEnv>);
   try {
     // The EU catalog, whatever the visitor's country: the shop price comes off the euro retail price.
-    return tradeProducts(await context.catalog.get());
+    return {terms, products: terms ? tradeProducts(await context.catalog.get(), terms.off) : []};
   } catch {
     console.warn('[wholesale] catalog unavailable');
-    return [];
+    return {terms, products: []};
   }
 }
 
 export async function loader({context}: Route.LoaderArgs) {
-  const products = await loadTradeProducts(context);
-  return {email: getCompanyIdentity(context.env as unknown as Record<string, string | undefined>).email, ready: tradeConfigured(context.env) && products.length > 0, products};
+  const {terms, products} = await loadOffer(context);
+  return {terms, email: getCompanyIdentity(context.env as unknown as Record<string, string | undefined>).email, ready: tradeConfigured(context.env) && products.length > 0, products};
 }
 
 type TradeResult = {
@@ -46,9 +50,9 @@ export async function action({request, context}: Route.ActionArgs) {
   if (String(form.get('website') || '')) return data<TradeResult>({ok: false, failure: 'rejected'}, {status: 400});
   const ip = clientIp(request);
   if (!checkRateLimit(`trade:${ip}`, 5, 60 * 60 * 1000).allowed) return data<TradeResult>({ok: false, failure: 'rate_limited'}, {status: 429});
-  const products = await loadTradeProducts(context);
-  if (!products.length) return data<TradeResult>({ok: false, failure: 'unavailable'}, {status: 503});
-  const valid = validateTradeApplication(form, products);
+  const {terms, products} = await loadOffer(context);
+  if (!terms || !products.length) return data<TradeResult>({ok: false, failure: 'unavailable'}, {status: 503});
+  const valid = validateTradeApplication(form, products, terms.minimum);
   if (!valid.ok) return data<TradeResult>({ok: false, errors: valid.errors}, {status: 400});
   const human = await verifyTurnstile(context.env, String(form.get('cf-turnstile-response') ?? ''), ip);
   if (!human.ok) return data<TradeResult>({ok: false, failure: 'turnstile_failed'}, {status: 400});
@@ -93,6 +97,8 @@ function ApplicationForm() {
     </div>
   );
 
+  if (!products.length) return <p className="m-0 text-sm text-[var(--color-text-muted)]">{t('offline')} <a href={`mailto:${email}`} className="underline">{email}</a>.</p>;
+
   return (
     <Form ref={formRef} method="post" className="grid gap-5" onFocus={() => setInteracted(true)}>
       {result?.failure ? <p role="alert" className="m-0 text-sm text-[var(--od-pcb-copper)]">{t(result.failure)} <a href={`mailto:${email}`} className="underline">{email}</a></p> : null}
@@ -134,7 +140,7 @@ function ApplicationForm() {
               <legend className="mb-1 p-0 font-sans text-[13px] font-medium text-[var(--color-text)]">{group.product}</legend>
               <div className="grid grid-cols-2 gap-3">
                 {group.items.map(item => (
-                  <label key={item.sku} className={label}>{item.variant || group.product} <span className="text-[var(--color-text)]">{euro(shopPrice(item.retail))}</span>
+                  <label key={item.sku} className={label}>{item.variant || group.product} <span className="text-[var(--color-text)]">{euro(item.price)}</span>
                     <input name={`qty_${item.sku}`} type="number" min={0} max={100000} step={1} inputMode="numeric" placeholder="0" className={field} aria-invalid={!!errors.quantities} />
                   </label>
                 ))}
@@ -162,7 +168,7 @@ function ApplicationForm() {
 }
 
 export default function WholesaleRoute() {
-  const {email} = useLoaderData<typeof loader>();
+  const {email, terms} = useLoaderData<typeof loader>();
   return (
     <div className="page-shell wholesale-page">
       {/* Wide screens: how it works on the left edge, the form up to the right edge. */}
@@ -170,7 +176,7 @@ export default function WholesaleRoute() {
         <div>
           <header className="mb-8 sm:mb-10">
             <h1 className="page-title">{t('title')}</h1>
-            <p className="wholesale-lead max-w-md text-[var(--color-text-muted)]">{t('lead')}</p>
+            {terms ? <p className="wholesale-lead max-w-md text-[var(--color-text-muted)]">{t('lead').replace('{off}', String(terms.off)).replace('{minimum}', String(terms.minimum))}</p> : null}
           </header>
           <section aria-labelledby="how-title">
             <h2 id="how-title" className="m-0 text-base font-medium">{t('how_title')}</h2>

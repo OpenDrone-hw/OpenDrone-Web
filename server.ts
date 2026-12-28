@@ -17,6 +17,7 @@ import {refreshOwnerMap} from '~/lib/owner-map-data';
 import {handleVisit, purgeVisits} from '~/lib/growth/visit-server';
 import {purgeOldPins} from '~/lib/pilot-map-data';
 import {parseCampaignConfig} from '~/lib/preorder-campaign';
+import {followShopTerms} from '~/lib/shop-terms';
 import {countryLinkRedirect, queryCountryCookie} from '~/lib/shipping-rates';
 import {preorderHoldsEnabled, reconcilePreorders} from '~/lib/preorder-ops';
 import {withStorefrontBuyerIp} from '~/lib/shopify-storefront';
@@ -230,6 +231,8 @@ export default {
    *   a delivery Shopify never made and any paid preorder order not yet held
    *   and tagged. Price steps only while SHOPIFY_PRICE_TIER_WRITE_ENABLED is
    *   '1'; holds always, except on staging (app/lib/preorder-ops.ts).
+   * - Shop prices (app/lib/shop-terms.ts): the price list of companies
+   *   follows the shop discount typed in Shopify.
    * - Support mail (app/lib/support/mail.ts, SUPPORT_MAIL_INTAKE_ENABLED):
    *   customer mail from Gmail gets a ChatFPV reply saved as a Gmail draft
    *   for a person to edit and send. The Worker never sends it.
@@ -274,6 +277,16 @@ export default {
             console.error('preorder reconcile failed', error);
           }
         })(),
+      );
+    }
+    if (env.SHOPIFY_ADMIN_API_TOKEN) {
+      executionContext.waitUntil(
+        followShopTerms(env).then(
+          (percent) => {
+            if (percent !== null) console.log('shop price list written', percent);
+          },
+          (error) => console.error('shop price list failed', error instanceof Error ? error.message : 'error'),
+        ),
       );
     }
     if (env.SUPPORT_DB && (accountsEnabled(env) || complianceWebhooksActive(env))) {
