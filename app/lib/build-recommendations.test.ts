@@ -11,6 +11,8 @@ import {
   parseBuilds,
   resolveBuildSuggestions,
 } from './build-recommendations.ts';
+import {COMPAT_PARTS} from './cart-compat-data.ts';
+import {findConflicts} from './cart-compat.ts';
 import type {ProductCardFragment, ProductVariantFragment} from './product-shapes.ts';
 
 const BUILDS = parseBuilds(
@@ -51,7 +53,23 @@ describe('cartSuggestionSpecs', () => {
   it('offers the board that bolts to the one in the cart, whatever the frame or motors', () => {
     assert.deepEqual(offered('OPENFC-LITE-2020', 'OPENFRAME-5'), ['OPENESC-2020', 'OPENMOTOR-2306', 'OPENRX-MONO', 'ACC-PROP-5-HQ-5X43X3-V2S']);
     assert.deepEqual(offered('OPENMOTOR-2306', 'OPENESC-2020').slice(0, 2), ['OPENFC-LITE-2020', 'OPENFRAME-5']);
-    assert.deepEqual(offered('OPENFC-LITE-3030', 'OPENFRAME-3').slice(0, 2), ['OPENESC-3030', 'OPENMOTOR-1604-4S']);
+    assert.deepEqual(offered('OPENESC-3030', 'OPENMOTOR-2306').slice(0, 2), ['OPENFC-LITE-3030', 'OPENFRAME-5']);
+  });
+
+  it('offers no board or frame that does not fit: the 3F takes no 30x30 stack', () => {
+    assert.deepEqual(offered('OPENFC-LITE-3030', 'OPENFRAME-3'), ['OPENMOTOR-1604-4S', 'OPENRX-LITE-UFL', 'ACC-PROP-3-HQ-T3X3X3']);
+    assert.deepEqual(offered('OPENESC-3030', 'OPENMOTOR-1604'), ['OPENFC-LITE-3030', 'OPENRX-LITE-UFL', 'ACC-PROP-3-HQ-T3X3X3']);
+  });
+
+  it('never makes the cart warn about a part it offered', () => {
+    const skus = Object.keys(COMPAT_PARTS);
+    for (const a of skus) {
+      for (const b of skus) {
+        const parts = offered(a, b);
+        const warned = findConflicts([a, b, ...parts], 'BE').filter((c) => parts.includes(c.a) || parts.includes(c.b));
+        assert.deepEqual(warned, [], `${a} + ${b} offers ${parts.join(', ')}`);
+      }
+    }
   });
 
   it('completes one build from either half', () => {
@@ -153,6 +171,12 @@ describe('extraSuggestionSpecs', () => {
   it('offers the spares of the size in the cart only', () => {
     assert.deepEqual(skus(['OPENFRAME-3']), ['ACC-STRAP-15X200', 'ACC-PROP-3-HQ-T3X2X3-DUR', 'ACC-FRM-ARM-3']);
     assert.deepEqual(skus(['OPENESC-3030']), ['ACC-STRAP-20X220']);
+  });
+
+  it('follows the frame or motors, not the board, when the two are of another size', () => {
+    assert.deepEqual(skus(['OPENFC-LITE-3030', 'OPENFRAME-3']), ['ACC-STRAP-15X200', 'ACC-PROP-3-HQ-T3X2X3-DUR', 'ACC-FRM-ARM-3']);
+    assert.deepEqual(skus(['OPENESC-3030', 'OPENMOTOR-1604']), ['ACC-STRAP-15X200', 'ACC-PROP-3-HQ-T3X2X3-DUR']);
+    assert.deepEqual(skus(['OPENFC-LITE-2020', 'OPENMOTOR-2306']), ['ACC-STRAP-20X220', 'ACC-PROP-5-HQ-5X43X3-V2S']);
   });
 
   it('offers the spare antenna that matches the receiver', () => {
