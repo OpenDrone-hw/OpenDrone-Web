@@ -2914,6 +2914,9 @@ function ProductPage() {
               editBase={plugsEditBase}
               edit={prodEdit}
               title={say('product-chrome.connectors_title', 'Plugs and pin order')}
+              note={statusRevision && activeVariant?.plugsNote?.revision === statusRevision
+                ? {text: activeVariant.plugsNote.text, path: `variants.${activeTier}.plugsNote.text`}
+                : null}
             />
           ) : null}
           {/* Questions go to the community, well away from the buy box. */}

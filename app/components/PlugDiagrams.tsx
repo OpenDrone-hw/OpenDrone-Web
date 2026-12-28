@@ -143,12 +143,15 @@ export function PlugDiagrams({
   editBase,
   edit,
   title,
+  note = null,
 }: {
   plugs: Plug[];
   /** JSON path of `plugs` in the product file, for studio edit tags. */
   editBase: string;
   edit: EditFn;
   title: string;
+  /** What differs on the board for sale, with its own path in the product file. */
+  note?: {text: string; path: string} | null;
 }) {
   const used = new Set(plugs.flatMap((p) => (p.pins ?? []).map((pin) => pin.kind)));
   if (plugs.some((p) => p.kind === 'rail')) used.add('power');
@@ -171,6 +174,7 @@ export function PlugDiagrams({
           <PlugCard key={`${plug.name}-${i}`} plug={plug} base={`${editBase}.${i}`} edit={edit} />
         ))}
       </ul>
+      {note ? <p className="specs-note" {...edit(note.path)}>{note.text}</p> : null}
     </div>
   );
 }

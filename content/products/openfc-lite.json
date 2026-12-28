@@ -749,6 +749,10 @@
           ]
         }
       ],
+      "plugsNote": {
+        "revision": "rev3.3",
+        "text": "Drawn for rev3.4. On rev3.3, with a DJI air unit and a receiver: remove the SBUS wire from the DJI cable."
+      },
       "inTheBoxImage": {
         "src": "/boxes/openfc-lite/20x20.png",
         "width": 1600,
@@ -828,6 +832,10 @@
           "30.5 × 30.5 mm stack frames, such as OpenFrame 5F"
         ]
       ],
+      "plugsNote": {
+        "revision": "rev3.3",
+        "text": "Drawn for rev3.4. On rev3.3 the GPS plug has 6 pins: 4.5V, GND, RX, TX, SDA, SCL. The video plug looks the same but carries 10V, which breaks a GPS. The serial plug gives 5V, from the battery only. With a DJI air unit and a receiver: remove the SBUS wire from the DJI cable."
+      },
       "inTheBox": [
         {
           "qty": "4×",

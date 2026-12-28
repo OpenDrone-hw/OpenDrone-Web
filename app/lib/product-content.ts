@@ -341,6 +341,9 @@ export type VariantContent = {
   /** Per-tier plugs. They replace the product's `plugs` while this tier
    *  is picked. */
   plugs?: Plug[];
+  /** What differs from the drawn plugs on another board revision, shown under
+   *  them while that revision is the one for sale. */
+  plugsNote?: {revision: string; text: string};
 };
 
 export type ProductContent = {
@@ -1300,6 +1303,8 @@ export type AccessorySpecs = {
   placeholders?: string[];
   /** Other names per option value, as `VariantContent.aliases`. */
   aliases?: Record<string, string[]>;
+  /** Words the search finds it by, as `ProductContent.keywords`. */
+  keywords?: string[];
   /** The page's meta description when Shopify's text is under 70
    *  characters, too short for a search result. */
   metaDescription?: string;
