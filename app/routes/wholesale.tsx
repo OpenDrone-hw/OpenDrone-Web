@@ -180,7 +180,7 @@ export default function WholesaleRoute() {
           <section aria-labelledby="how-title">
             <h2 id="how-title" className="m-0 text-base font-medium">{t('how_title')}</h2>
             <ul className="mt-3 grid list-disc gap-2 pl-5 text-[14px] leading-relaxed text-[var(--color-text-muted)]">
-              {['how_1', 'how_2', 'how_3', 'how_4', 'how_5'].map(key => <li key={key}>{t(key)}</li>)}
+              {['how_1', 'how_2', 'how_3', 'how_4'].map(key => <li key={key}>{t(key)}</li>)}
             </ul>
           </section>
         </div>
