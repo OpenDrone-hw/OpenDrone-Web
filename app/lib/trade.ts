@@ -7,8 +7,10 @@ import {getCompanyIdentity} from './company.ts';
 import {titleWithoutBatch} from './catalog.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
 import {EU_COUNTRY_CODES} from './eu-countries.ts';
+import {BLOCKED_COUNTRIES} from './shipping-rates.ts';
 
-/** Any country may ask; a person decides per request. ISO 3166-1 alpha-2
+/** Every country but the blocked ones, and Belgium and the US, which order in
+ *  the shop only. A person decides per request. ISO 3166-1 alpha-2
  *  plus Kosovo (XK), named in English and sorted by name. */
 export type TradeCountry = {code: string; name: string};
 
@@ -34,6 +36,7 @@ const COUNTRY_CODES = [
 const REGION_NAMES = new Intl.DisplayNames('en', {type: 'region'});
 
 export const TRADE_COUNTRIES: readonly TradeCountry[] = COUNTRY_CODES
+  .filter((code) => code !== 'BE' && code !== 'US' && !BLOCKED_COUNTRIES.has(code))
   .map((code) => ({code, name: REGION_NAMES.of(code) ?? code}))
   .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
@@ -115,9 +118,9 @@ export function validateTradeApplication(form: Pick<FormData, 'get'>, products: 
   if (!country) errors.country = 'Choose a country from the list.';
   if (note.length > 2000) errors.note = 'Keep your message under 2,000 characters.';
   const taxId = read('taxId').toUpperCase();
-  if (taxId && !/^[A-Z0-9][A-Z0-9 .\-/]{1,29}$/.test(taxId)) errors.taxId = 'Enter a VAT or tax ID with letters and numbers only, or leave it empty.';
+  if (taxId && !/^[A-Z0-9][A-Z0-9 .\-/]{1,29}$/.test(taxId)) errors.taxId = 'Enter a VAT or tax ID with letters and numbers only.';
   // An order in the EU goes without VAT only on a VAT number.
-  else if (!taxId && country && country.code !== 'BE' && EU_COUNTRY_CODES.includes(country.code)) errors.taxId = 'Enter your VAT number. Without one, order in the shop.';
+  else if (!taxId && country && EU_COUNTRY_CODES.includes(country.code)) errors.taxId = 'Enter your VAT number. Without one, order in the shop.';
   const quantities: TradeApplication['quantities'] = [];
   for (const item of products.flatMap((group) => group.items)) {
     const raw = read(`qty_${item.sku}`);

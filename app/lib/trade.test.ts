@@ -11,12 +11,13 @@ const CATALOG = {products: [
 const PRODUCTS = tradeProducts(CATALOG);
 
 const ENV = {TRADE_MAIL_ENABLED: '1', RESEND_API_KEY: 'test-key'};
-const fields: Record<string, string> = {company: 'Test shop', contactName: 'Test Buyer', email: 'buyer@example.com', country: 'BE', note: 'Interested in frames.', taxId: 'be 0123.456.789', 'qty_OPENFC-LITE-3030': '20', 'qty_OPENESC-3030': '10', 'qty_OPENFC-LITE-2020': '', 'qty_OPENFRAME-5': '0'};
+const fields: Record<string, string> = {company: 'Test shop', contactName: 'Test Buyer', email: 'buyer@example.com', country: 'NL', note: 'Interested in frames.', taxId: 'nl 1234.567.89b01', 'qty_OPENFC-LITE-3030': '20', 'qty_OPENESC-3030': '10', 'qty_OPENFC-LITE-2020': '', 'qty_OPENFRAME-5': '0'};
 function form(values = fields) { const f = new FormData(); for (const [key, value] of Object.entries(values)) f.set(key, value); return f; }
 function application(): TradeApplication { const result = validateTradeApplication(form(), PRODUCTS); if (!result.ok) throw new Error('Invalid fixture'); return result.application; }
 
 describe('order request validation', () => {
-  it('accepts any country, including outside the EU and United States', () => {
+  it('takes a shop outside the EU; Belgium, the US and blocked countries are not on the form', () => {
+    for (const country of ['BE', 'US', 'RU', 'IR']) assert.equal(validateTradeApplication(form({...fields, country}), PRODUCTS).ok, false, country);
     for (const country of ['GB', 'CH', 'PH', 'CA', 'XK', 'ph']) assert.equal(validateTradeApplication(form({...fields, country}), PRODUCTS).ok, true, country);
   });
   it('needs a quantity above zero for at least one product', () => {
@@ -28,7 +29,7 @@ describe('order request validation', () => {
     const result = validateTradeApplication(form(), PRODUCTS);
     assert.ok(result.ok);
     assert.deepEqual(result.application.quantities, [{sku: 'OPENFC-LITE-3030', name: 'OpenFC Lite 30×30', qty: 20}, {sku: 'OPENESC-3030', name: 'OpenESC 30×30', qty: 10}]);
-    assert.equal(result.application.taxId, 'BE 0123.456.789');
+    assert.equal(result.application.taxId, 'NL 1234.567.89B01');
   });
   it('lists each OpenDrone SKU once, grouped per product, without third-party products', () => {
     assert.deepEqual(PRODUCTS.map((g) => [g.product, g.items.map((i) => i.sku)]), [
@@ -42,13 +43,13 @@ describe('order request validation', () => {
   });
   it('lists every country once, named and sorted', () => {
     assert.equal(new Set(TRADE_COUNTRIES.map((c) => c.code)).size, TRADE_COUNTRIES.length);
-    assert.ok(TRADE_COUNTRIES.length >= 249);
+    assert.ok(TRADE_COUNTRIES.length >= 240);
     assert.equal(TRADE_COUNTRIES.find((c) => c.code === 'CH')?.name, 'Switzerland');
     const names = TRADE_COUNTRIES.map((c) => c.name);
     assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en')));
   });
-  it('asks a VAT number of an EU shop outside Belgium only', () => {
-    for (const country of ['BE', 'CH', 'GB', 'PH']) assert.equal(validateTradeApplication(form({...fields, country, note: '', taxId: ''}), PRODUCTS).ok, true, country);
+  it('asks a VAT number of an EU shop only', () => {
+    for (const country of ['CH', 'GB', 'PH']) assert.equal(validateTradeApplication(form({...fields, country, note: '', taxId: ''}), PRODUCTS).ok, true, country);
     for (const country of ['DE', 'NL']) {
       const result = validateTradeApplication(form({...fields, country, taxId: ''}), PRODUCTS);
       assert.ok(!result.ok && result.errors.taxId, country);
@@ -86,8 +87,8 @@ describe('order request mail', () => {
     assert.equal(url, 'https://api.resend.com/emails');
     assert.deepEqual(body.to, ['contact@opendrone.be']);
     assert.equal(body.reply_to, 'buyer@example.com');
-    assert.equal(body.subject, 'Order request: Test shop (BE, 30 units)');
-    for (const part of ['Test Buyer', 'buyer@example.com', 'Belgium (BE)', 'Interested in frames.', 'VAT / tax ID: BE 0123.456.789', '20 x OpenFC Lite 30×30 (OPENFC-LITE-3030)', '10 x OpenESC 30×30 (OPENESC-3030)', 'docs/wholesale.md']) assert.match(body.text, new RegExp(part.replace(/[.()]/g, '\\$&')));
+    assert.equal(body.subject, 'Order request: Test shop (NL, 30 units)');
+    for (const part of ['Test Buyer', 'buyer@example.com', 'Netherlands (NL)', 'Interested in frames.', 'VAT / tax ID: NL 1234.567.89B01', '20 x OpenFC Lite 30×30 (OPENFC-LITE-3030)', '10 x OpenESC 30×30 (OPENESC-3030)', 'docs/wholesale.md']) assert.match(body.text, new RegExp(part.replace(/[.()]/g, '\\$&')));
   });
   it('uses one idempotency key for a repeated application and a new one for a changed application', async () => {
     const {calls, api} = recorder();

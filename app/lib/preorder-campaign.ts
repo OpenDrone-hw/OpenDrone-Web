@@ -51,6 +51,7 @@ export function internationalRegion(country: string | null | undefined): Region 
  *  `_batch` "SKU:N", `_ship_region` (absent: EU), the promise in `Preorder` or `_ship_promise`. */
 export type RecordedLine = {
   sku?: string | null;
+  variantTitle?: string | null;
   attributes?: ReadonlyArray<{key: string; value?: string | null}> | null;
 };
 
@@ -66,8 +67,12 @@ const attr = (line: RecordedLine, key: string) => line.attributes?.find((a) => a
  * New non-EU carts never record a paid batch (`paidRegions` ["EU"]), and an
  * EU line shipped abroad records no non-EU region, so neither is kept.
  * Read from the order itself, so it does not depend on when a deploy happens.
+ *
+ * A board's `Buy now` variant is stock as well: outside the EU only an order made by hand
+ * holds one (a draft order, docs/wholesale.md), and it carries no attributes.
  */
 export function grandfatheredPaidLine(config: Pick<CampaignConfig, 'skus' | 'soldUnder'>, line: RecordedLine): boolean {
+  if ((line.variantTitle ?? '').split(' / ').some((part) => part.trim() === 'Buy now')) return true;
   const recorded = attr(line, '_ship_region');
   if (recorded !== 'INT' && recorded !== 'NEAR') return false;
   const batch = attr(line, '_batch');

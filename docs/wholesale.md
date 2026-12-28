@@ -20,6 +20,7 @@ Shopify keeps a tax-inclusive price unchanged for a tax-exempt customer: the cus
 4. Add shipping: the rate of the country, or the courier's price.
 5. Tag the order `wholesale`: `scripts/preorder-notify.mjs` then does not mail it when a product changes.
 6. Compare the price per piece with the shop set to Ship to Switzerland, same quantities: it is the same. Then a person sends it, and the shop pays with the link in the mail.
+7. EU shop: the invoice waits in the company app until a person confirms the VAT number there.
 
 ## Ship a retailer order
 
@@ -29,7 +30,7 @@ The hold pass (`planPreorderHolds` in `app/lib/preorder-fulfilment.ts`, run by t
 |---|---|---|
 | EU, in-stock boards only | `eu-stock` and `batch:<SKU>:1`, not held | label it in the bpost plugin like any order |
 | Anything with a March item, any country | `preorder` and batch tags, held | `scripts/release-batch.mjs` when the batch lands (`docs/selling.md` "Fulfil a batch") |
-| Outside the EU, draft order | `preorder`, `international-review` and batch tags, held. Boards from stock get `batch:<SKU>:2` too | release the hold by hand in Shopify admin. Ship it by courier with an export declaration (decision 2026-11-11: needed above EUR 1,000 as proof the sale is VAT-free); import charges are the retailer's |
+| Outside the EU, draft order | `preorder`, `international-review` and batch tags, held | release the hold by hand in Shopify admin. Ship it by courier with an export declaration (decision 2026-11-11: needed above EUR 1,000 as proof the sale is VAT-free); import charges are the retailer's |
 | United Kingdom | also `uk-vat-review`, held | `release-batch.mjs` never releases it (it lists the order as waiting for `uk-vat-review`): keep the gross payment, currency and payment date for the accountant, then release the hold by hand in Shopify admin and ship as the row above |
 
 Customs papers and the export declaration describe each product by its function (controller board, motor driver board), never as drone parts (workspace `AGENTS.md`).

@@ -196,14 +196,16 @@ describe('paid units: each variant counts as what it sold', () => {
       node('2026-11-20T09:00:00Z', '20×20 / Pre-order', 2),
       node('2026-11-21T09:00:00Z', '20×20 / Buy now', 4),
       node('2026-11-21T10:00:00Z', '20×20 / Pre-order', 5),
+      // A hand-made order from stock outside the EU (docs/wholesale.md).
+      {...node('2026-11-22T09:00:00Z', '20×20 / Buy now', 1), shippingAddress: {countryCodeV2: 'CH'}},
     ]}}}))) as unknown as typeof fetch;
     const runs = await fetchPaidUnitRuns(
       {SHOPIFY_STORE_DOMAIN: 'open-drone-test.myshopify.com', SHOPIFY_ADMIN_API_TOKEN: 'test-token'} as Env,
       CONFIG.countFrom, new Set([FC]), fetcher, CONFIG,
     );
     // 3 + 2 (sold as stock before the choice) + 4 buy now take batch 1; 5 are March units.
-    assert.deepEqual(runs[FC], [{region: 'EU', units: 9}, {region: 'EU', units: 5, march: true}]);
-    assert.equal(bySku(applyCampaign(map(true), CONFIG, runs, NOW), FC)!.variant.campaign?.paidLeft, 211);
+    assert.deepEqual(runs[FC], [{region: 'EU', units: 9}, {region: 'EU', units: 5, march: true}, {region: 'EU', units: 1}]);
+    assert.equal(bySku(applyCampaign(map(true), CONFIG, runs, NOW), FC)!.variant.campaign?.paidLeft, 210);
   });
 
   const order = (id: number, createdAt: string, lines: Array<[string, string, number]>, attributes: Array<{key: string; value: string}> = []): PreorderOrder => ({

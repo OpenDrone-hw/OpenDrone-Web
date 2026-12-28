@@ -120,7 +120,7 @@ function ApplicationForm() {
           </select>
           <FieldError id="country-error" message={errors.country} />
         </label>
-        <label className={label}>{t('tax_id')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('optional')}</span>
+        <label className={label}>{t('tax_id')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('tax_id_eu')}</span>
           <input name="taxId" maxLength={30} autoComplete="off" placeholder={t('tax_id_placeholder')} className={field} aria-invalid={!!errors.taxId} aria-describedby={errors.taxId ? 'tax-id-error' : undefined} />
           <FieldError id="tax-id-error" message={errors.taxId} />
         </label>
