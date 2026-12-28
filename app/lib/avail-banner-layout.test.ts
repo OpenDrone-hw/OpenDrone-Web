@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {announcementOn, availabilityBannerHiddenOn, geoBarText} from './geo-availability.ts';
+import {announcementOn, availabilityBannerHiddenOn, geoBarText, isDay} from './geo-availability.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
@@ -50,6 +50,10 @@ test('an announcement takes the bar until its last day, and shows again to who d
   assert.deepEqual(announcementOn('2026-12-28', 'Closed until 4 January', '/newsletter', '2026-12-28'), {text: 'Closed until 4 January', link: '/newsletter'});
   assert.equal(announcementOn('2026-12-29', 'Closed until 4 January', '/newsletter', '2026-12-28'), null);
   assert.deepEqual(announcementOn('2026-12-28', 'Closed until 4 January'), {text: 'Closed until 4 January', link: null});
+  // A last day nobody can compare never shows a line that would not end.
+  for (const until of ['31 Jan 2027', '2027-02-31']) assert.equal(announcementOn('2026-12-28', 'Closed', '', until), null, until);
+  const {announcement_until: until} = JSON.parse(read('../../content/copy/site.json')) as {announcement_until: string};
+  assert.ok(!until || isDay(until), 'content/copy/site.json: announcement_until is written like 2027-01-31');
   assert.match(read('../components/AvailabilityBanner.tsx'), /const remembered = announcement\?\.text \?\? '1';/);
   assert.match(read('../root.tsx'), /GEO_BANNER_DISMISSED_KEY\)\}\)===\$\{dismissedBar\}/);
 });

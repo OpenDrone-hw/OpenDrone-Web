@@ -52,6 +52,12 @@ describe('wordsIn', () => {
   });
 });
 
+describe('the line on top of every page', () => {
+  it('keeps its link in the list, filled in or not', () => {
+    for (const link of ['', '/newsletter', 'https://example.com']) assert.ok(wordsIn(JSON.stringify({announcement_link: link})).length, link);
+  });
+});
+
 describe('changesIn', () => {
   const change = (path: string, value: unknown) => changesIn(JSON.parse(PRODUCT), JSON.parse(setAt(PRODUCT, path, value)));
   it('names one text that changed', () => {

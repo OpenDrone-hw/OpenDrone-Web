@@ -288,13 +288,20 @@ export const GEO_BANNER_DISMISSED_KEY = 'od-availability-bar-v2';
 
 export type Announcement = {text: string; link: string | null};
 
+/** A day that exists, written like 2027-01-31. */
+export function isDay(text: string): boolean {
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === text;
+}
+
 /**
  * One line of the shop's own in the bar (content/copy/site.json `announcement`),
  * in place of the availability line up to and including its last day. Null while
- * it is empty or that day has passed.
+ * it is empty, that day has passed or is not written as a day.
  */
 export function announcementOn(today: string, text = '', link = '', until = ''): Announcement | null {
-  if (!text.trim() || (until.trim() && today > until.trim())) return null;
+  const last = until.trim();
+  if (!text.trim() || (last && (!isDay(last) || today > last))) return null;
   return {text: text.trim(), link: link.trim() || null};
 }
 

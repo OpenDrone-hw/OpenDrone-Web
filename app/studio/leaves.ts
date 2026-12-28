@@ -91,14 +91,17 @@ const NOT_WORDS = new Set([
   'secondOrder', 'placeholders', 'handle', 'matchOption', 'padsAnchor', 'revision', 'size', 'repoUrl', 'projectUrl',
 ]);
 
-/** Every text a person would edit, in file order. Numbers, addresses and part references stay out. */
+/** Addresses a person types: these stay in the list. */
+const ADDRESSES = new Set(['announcement_link']);
+
+/** Every text a person would edit, in file order. Numbers, other addresses and part references stay out. */
 export function wordsIn(text: string): Leaf[] {
   const out: Leaf[] = [];
   for (const [path, {value}] of spans(text)) {
     if (typeof value !== 'string') continue;
     const keys = path.split('.');
     if (keys.some((k) => k.startsWith('$') || NOT_WORDS.has(k))) continue;
-    if (/^(https?:\/\/|\/|#)\S*$/.test(value)) continue;
+    if (/^(https?:\/\/|\/|#)\S*$/.test(value) && !ADDRESSES.has(path)) continue;
     out.push({path, value});
   }
   return out;
