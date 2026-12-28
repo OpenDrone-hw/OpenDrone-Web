@@ -251,7 +251,7 @@ export async function fetchPaidUnitRuns(
         }
         // A non-EU line sold batch 1 before it became EU only keeps it (`grandfatheredPaidLine`).
         const unitRegion = config
-          ? lineAllocationRegion(region, grandfatheredPaidLine(config, {sku, attributes: line.customAttributes}))
+          ? lineAllocationRegion(region, grandfatheredPaidLine(config, {sku, variantTitle: line.variantTitle, attributes: line.customAttributes}))
           : region;
         const runs = (units[sku] ??= []);
         const last = runs[runs.length - 1];

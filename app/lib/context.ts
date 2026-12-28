@@ -1,6 +1,5 @@
 import {AppSession} from '~/lib/session';
 import {createCatalogClient, type CatalogClient} from '~/lib/catalog-client';
-import {DEALER_SESSION_KEY} from '~/lib/wholesale-codes';
 import {createTimings, type Timings} from '~/lib/server-timing';
 
 /**
@@ -52,7 +51,7 @@ export async function createAppLoadContext(
     session,
     cache,
     waitUntil,
-    catalog: createCatalogClient({env, request, dealer: Boolean(session.get(DEALER_SESSION_KEY)), waitUntil, timing}),
+    catalog: createCatalogClient({env, request, waitUntil, timing}),
     timing,
     cf: (request as Request & {cf?: unknown}).cf,
   };

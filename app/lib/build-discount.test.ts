@@ -52,14 +52,13 @@ test('the cart hint names what the nearest build still misses', () => {
 
 test('the code is added for a whole build and taken out otherwise; never beside a retailer code; others kept', () => {
   const code = 'BUILD-X7Q';
-  assert.deepEqual(buildDiscountCodes([], code, true, false), [code]);
-  assert.deepEqual(buildDiscountCodes([{code: 'WELCOME5'}], code, true, false), ['WELCOME5', code]);
-  assert.equal(buildDiscountCodes([{code: 'build-x7q'}], code, true, false), null);
-  assert.deepEqual(buildDiscountCodes([{code: 'WELCOME5'}, {code}], code, false, false), ['WELCOME5']);
-  assert.deepEqual(buildDiscountCodes([{code: 'WS25-SHOP'}, {code}], code, true, true), ['WS25-SHOP']);
-  assert.equal(buildDiscountCodes([], code, false, false), null);
+  assert.deepEqual(buildDiscountCodes([], code, true), [code]);
+  assert.deepEqual(buildDiscountCodes([{code: 'WELCOME5'}], code, true), ['WELCOME5', code]);
+  assert.equal(buildDiscountCodes([{code: 'build-x7q'}], code, true), null);
+  assert.deepEqual(buildDiscountCodes([{code: 'WELCOME5'}, {code}], code, false), ['WELCOME5']);
+  assert.equal(buildDiscountCodes([], code, false), null);
   // No secret: no build discount, the cart's codes are never touched.
-  assert.equal(buildDiscountCodes([{code: 'WELCOME5'}], undefined, true, false), null);
+  assert.equal(buildDiscountCodes([{code: 'WELCOME5'}], undefined, true), null);
   assert.ok(isBuildCode('build-x7q', code));
   assert.ok(!isBuildCode('WELCOME5', code));
 });

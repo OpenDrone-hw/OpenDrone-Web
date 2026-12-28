@@ -776,8 +776,8 @@ function payloadCart(
   operation: string,
   expectedId?: string,
 ): ShopifyCart {
-  // A discount code warning (a dealer's unused price-group slot, a code no
-  // line is entitled to) says nothing about the lines: the cart shows the
+  // A discount code warning (a code no line is
+  // entitled to) says nothing about the lines: the cart shows the
   // code's own state. Any other warning means Shopify changed a line.
   const lineWarnings = payload.warnings.filter((w) => !w.code?.startsWith('DISCOUNT_'));
   if (payload.userErrors.length || lineWarnings.length || !payload.cart) {

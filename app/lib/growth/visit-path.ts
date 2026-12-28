@@ -14,7 +14,7 @@ const PAGES = new Set(
   /account /account/addresses /account/callback /account/chatfpv-history /account/invoices /account/login /account/logout /account/orders
   /account/preferences /account/privacy /account/profile /account/reorder /account/verify
   /open-source /production /visit /owners /owners/discord /owners/discord/callback /roadmap /timeline /testing /firmware-partners /early-bird /contribute /contributing
-  /newsletter /newsletter/confirm /newsletter/unsubscribe /wholesale /wholesale/approve /markets /changes /reviews /contact /incutec
+  /newsletter /newsletter/confirm /newsletter/unsubscribe /wholesale /markets /changes /reviews /contact /incutec
   /blog /blogs /releases /policies /doc /guides /flash
   /shop /shop/cart /shop/order /shop/news`.split(/\s+/),
 );
@@ -23,7 +23,7 @@ const PAGES = new Set(
 const LEGAL = /^(?:\/(?:en|nl|fr))?\/(?:algemene-voorwaarden|privacy|cookies|herroepingsrecht|shipping|warranty|recycling|security|end-use|legal|cookie-settings|terms|flash)$/;
 
 /** Everything after these is a reference. */
-const PRIVATE = /^\/(?:support\/(?:t|resume|find)|account\/[a-z-]+|account|cart|discount|newsletter\/(?:confirm|unsubscribe)|shop\/(?:order|invoice|cart)|wholesale\/approve)(?=\/)/;
+const PRIVATE = /^\/(?:support\/(?:t|resume|find)|account\/[a-z-]+|account|cart|discount|newsletter\/(?:confirm|unsubscribe)|shop\/(?:order|invoice|cart))(?=\/)/;
 
 /** Public pages named by a handle. */
 const LISTS = /^\/(?:products|blog|blogs|newsletter|releases|guides|doc|policies|pages|collections|shop|shop\/news|v)(?:\/[a-z0-9][a-z0-9._-]{0,79}){1,2}$/;

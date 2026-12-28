@@ -66,7 +66,7 @@ import {cartReplannedFor, planCartPage} from '~/lib/cart-replan';
 import {paysEuVat} from '~/lib/visitor-country';
 import {sendOrderFieldsWith} from '~/lib/growth/order-fields';
 import {trackCheckoutClick} from '~/lib/growth/checkout-beacon';
-import {cartDiscountCode} from '~/lib/wholesale-codes';
+import {cartDiscountCode} from '~/lib/discount-codes';
 import {Notice} from '~/components/Notice';
 import type {RootLoader} from '~/root';
 import {

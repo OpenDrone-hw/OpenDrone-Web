@@ -10,27 +10,32 @@ import {checkRateLimit, clientIp} from '~/lib/rate-limit';
 import {verifyTurnstile} from '~/lib/turnstile';
 import {useTurnstile} from '~/lib/use-turnstile';
 import {sameOrigin} from '~/lib/accounts/config';
-import {ORDER_RHYTHMS, SHOP_TYPES, TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
+import type {AdminEnv} from '~/lib/preorder-fulfilment';
+import {loadShopTerms, type ShopTerms} from '~/lib/shop-terms';
+import {euro, TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
 
 const t = (key: string) => copyText(`wholesale.${key}`) ?? '';
 export const meta: Route.MetaFunction = () => buildSeoMeta({title: t('meta_title'), description: t('meta_description'), canonical: `${SITE_ORIGIN}/wholesale`});
 
 // Form results contain personal details; never let an edge cache retain them.
 export const headers: Route.HeadersFunction = () => ({'Cache-Control': 'private, no-store'});
-/** The form lists the live catalog's SKUs; the action validates against the
- *  same list, so only real products reach the application mail. */
-async function loadTradeProducts(context: Route.LoaderArgs['context']): Promise<TradeProductGroup[]> {
+/** The shop's terms from Shopify and the live catalog's SKUs at its price; the
+ *  action validates against the same list, so only real products reach the
+ *  application mail. Without the terms there is no price and no form. */
+async function loadOffer(context: Route.LoaderArgs['context']): Promise<{terms: ShopTerms | null; products: TradeProductGroup[]}> {
+  const terms = await loadShopTerms(context.env as unknown as Partial<AdminEnv>);
   try {
-    return tradeProducts(await context.catalog.forBuyer());
+    // The EU catalog, whatever the visitor's country: the shop price comes off the euro retail price.
+    return {terms, products: terms ? tradeProducts(await context.catalog.get(), terms.off) : []};
   } catch {
     console.warn('[wholesale] catalog unavailable');
-    return [];
+    return {terms, products: []};
   }
 }
 
 export async function loader({context}: Route.LoaderArgs) {
-  const products = await loadTradeProducts(context);
-  return {email: getCompanyIdentity(context.env as unknown as Record<string, string | undefined>).email, ready: tradeConfigured(context.env) && products.length > 0, products};
+  const {terms, products} = await loadOffer(context);
+  return {terms, email: getCompanyIdentity(context.env as unknown as Record<string, string | undefined>).email, ready: tradeConfigured(context.env) && products.length > 0, products};
 }
 
 type TradeResult = {
@@ -45,15 +50,15 @@ export async function action({request, context}: Route.ActionArgs) {
   if (String(form.get('website') || '')) return data<TradeResult>({ok: false, failure: 'rejected'}, {status: 400});
   const ip = clientIp(request);
   if (!checkRateLimit(`trade:${ip}`, 5, 60 * 60 * 1000).allowed) return data<TradeResult>({ok: false, failure: 'rate_limited'}, {status: 429});
-  const products = await loadTradeProducts(context);
-  if (!products.length) return data<TradeResult>({ok: false, failure: 'unavailable'}, {status: 503});
-  const valid = validateTradeApplication(form, products);
+  const {terms, products} = await loadOffer(context);
+  if (!terms || !products.length) return data<TradeResult>({ok: false, failure: 'unavailable'}, {status: 503});
+  const valid = validateTradeApplication(form, products, terms.minimum);
   if (!valid.ok) return data<TradeResult>({ok: false, errors: valid.errors}, {status: 400});
   const human = await verifyTurnstile(context.env, String(form.get('cf-turnstile-response') ?? ''), ip);
   if (!human.ok) return data<TradeResult>({ok: false, failure: 'turnstile_failed'}, {status: 400});
   // Local development never mails the company inbox.
   if (import.meta.env.DEV) return data<TradeResult>({ok: false, failure: 'not_configured'}, {status: 503});
-  const result = await submitTradeApplication(context.env, valid.application, fetch, new URL(request.url).origin);
+  const result = await submitTradeApplication(context.env, valid.application);
   if (!result.ok) return data<TradeResult>({ok: false, failure: result.reason}, {status: 503});
   return data<TradeResult>({ok: true});
 }
@@ -92,6 +97,8 @@ function ApplicationForm() {
     </div>
   );
 
+  if (!products.length) return <p className="m-0 text-sm text-[var(--color-text-muted)]">{t('offline')} <a href={`mailto:${email}`} className="underline">{email}</a>.</p>;
+
   return (
     <Form ref={formRef} method="post" className="grid gap-5" onFocus={() => setInteracted(true)}>
       {result?.failure ? <p role="alert" className="m-0 text-sm text-[var(--color-error)]">{t(result.failure)} <a href={`mailto:${email}`} className="underline">{email}</a></p> : null}
@@ -120,34 +127,20 @@ function ApplicationForm() {
           </select>
           <FieldError id="country-error" message={errors.country} />
         </label>
-        <label className={label}>{t('site')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('optional')}</span>
-          <input name="site" maxLength={300} inputMode="url" autoComplete="url" placeholder="yourshop.com" className={field} aria-invalid={!!errors.website} aria-describedby={errors.website ? 'site-error' : undefined} />
-          <FieldError id="site-error" message={errors.website} />
-        </label>
-      </div>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <label className={label}>{t('shop_type')}
-          <select name="shopType" required defaultValue="" className={field} aria-invalid={!!errors.shopType} aria-describedby={errors.shopType ? 'shop-type-error' : undefined}>
-            <option value="" disabled>{t('shop_type_choose')}</option>
-            {SHOP_TYPES.map(type => <option key={type} value={type}>{t(`shop_type_${type}`)}</option>)}
-          </select>
-          <FieldError id="shop-type-error" message={errors.shopType} />
-        </label>
-        <label className={label}>{t('tax_id')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('optional')}</span>
+        <label className={label}>{t('tax_id')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('tax_id_eu')}</span>
           <input name="taxId" maxLength={30} autoComplete="off" placeholder={t('tax_id_placeholder')} className={field} aria-invalid={!!errors.taxId} aria-describedby={errors.taxId ? 'tax-id-error' : undefined} />
           <FieldError id="tax-id-error" message={errors.taxId} />
         </label>
       </div>
-      <div role="group" aria-labelledby="quantities-label" aria-describedby={errors.quantities ? 'quantities-error' : 'quantities-hint'} className="min-w-0">
+      <div role="group" aria-labelledby="quantities-label" aria-describedby={errors.quantities ? 'quantities-error' : undefined} className="min-w-0">
         <span id="quantities-label" className={label}>{t('quantities')}</span>
-        <span id="quantities-hint" className="mt-1 block font-sans text-[12px] text-[var(--color-text-muted)]">{t('quantities_hint')}</span>
         <div className="mt-3 grid gap-4">
           {products.map(group => (
             <fieldset key={group.product} className="m-0 min-w-0 border-0 p-0">
               <legend className="mb-1 p-0 font-sans text-[13px] font-medium text-[var(--color-text)]">{group.product}</legend>
               <div className="grid grid-cols-2 gap-3">
                 {group.items.map(item => (
-                  <label key={item.sku} className={label}>{item.variant || group.product}
+                  <label key={item.sku} className={label}>{item.variant || group.product} <span className="text-[var(--color-text)]">{euro(item.price)}</span>
                     <input name={`qty_${item.sku}`} type="number" min={0} max={100000} step={1} inputMode="numeric" placeholder="0" className={field} aria-invalid={!!errors.quantities} />
                   </label>
                 ))}
@@ -157,13 +150,6 @@ function ApplicationForm() {
         </div>
         <FieldError id="quantities-error" message={errors.quantities} />
       </div>
-      <label className={label}>{t('rhythm')} <span className="text-[11px] text-[var(--color-text-dim)]">{t('optional')}</span>
-        <select name="rhythm" defaultValue="" className={field} aria-invalid={!!errors.rhythm} aria-describedby={errors.rhythm ? 'rhythm-error' : undefined}>
-          <option value="">{t('rhythm_choose')}</option>
-          {ORDER_RHYTHMS.map(rhythm => <option key={rhythm} value={rhythm}>{t(`rhythm_${rhythm}`)}</option>)}
-        </select>
-        <FieldError id="rhythm-error" message={errors.rhythm} />
-      </label>
       <details open={!!errors.note} className="group">
         <summary className="flex w-fit cursor-pointer list-none items-center gap-2 text-[13px] text-[var(--color-text-muted)] [&::-webkit-details-marker]:hidden">{t('note_toggle')} <ChevronDown size={14} className="group-open:rotate-180" aria-hidden="true" /></summary>
         <label className={`${label} mt-3`}>{t('note')}
@@ -181,9 +167,7 @@ function ApplicationForm() {
 }
 
 export default function WholesaleRoute() {
-  const {email} = useLoaderData<typeof loader>();
-  // Buy now or pre-order on: the cart's code field shows only through this link.
-  const codeLink = Boolean((useRouteLoaderData('root') as {batchChoice?: boolean} | undefined)?.batchChoice);
+  const {email, terms} = useLoaderData<typeof loader>();
   return (
     <div className="page-shell wholesale-page">
       {/* Wide screens: how it works on the left edge, the form up to the right edge. */}
@@ -191,26 +175,19 @@ export default function WholesaleRoute() {
         <div>
           <header className="mb-8 sm:mb-10">
             <h1 className="page-title">{t('title')}</h1>
-            <p className="wholesale-lead max-w-md text-[var(--color-text-muted)]">{t('lead')}</p>
+            {terms ? <p className="wholesale-lead max-w-md text-[var(--color-text-muted)]">{t('lead').replace('{off}', String(terms.off)).replace('{minimum}', String(terms.minimum))}</p> : null}
           </header>
           <section aria-labelledby="how-title">
             <h2 id="how-title" className="m-0 text-base font-medium">{t('how_title')}</h2>
-            <ol className="mt-3 grid list-decimal gap-2 pl-5 text-[14px] leading-relaxed text-[var(--color-text-muted)]">
-              {['how_1', 'how_2', 'how_3', 'how_4', 'how_5', 'how_6'].map(key => <li key={key}>{t(key)}</li>)}
-            </ol>
+            <ul className="mt-3 grid list-disc gap-2 pl-5 text-[14px] leading-relaxed text-[var(--color-text-muted)]">
+              {['how_1', 'how_2', 'how_3', 'how_4', 'how_5'].map(key => <li key={key}>{t(key)}</li>)}
+            </ul>
           </section>
         </div>
         <div>
+          <h2 className="mb-5 mt-0 text-base font-medium">{t('form_title')}</h2>
           <ApplicationForm />
           <p className="wholesale-contact text-[var(--color-text-muted)]">{t('contact_lead')} <a href={`mailto:${email}`} className="text-[var(--color-text)] underline underline-offset-4">{email}</a></p>
-          {/* The cart's discount code field takes the retailer's code. */}
-          {codeLink ? (
-            <p className="wholesale-code-link mt-4 text-[13px] text-[var(--color-text-muted)]">
-              <Link to="/cart" className="underline underline-offset-4" data-wholesale-code-link>
-                {copyText('wholesale.code_link') ?? 'Have a wholesale code?'}
-              </Link>
-            </p>
-          ) : null}
         </div>
       </div>
     </div>
