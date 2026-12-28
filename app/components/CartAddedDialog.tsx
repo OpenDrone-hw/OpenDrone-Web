@@ -20,10 +20,10 @@ import {LineShipChip, heldBy, parcelDelay} from './ParcelChip';
 import {paysEuVat} from '~/lib/visitor-country';
 import {cartQuoteCountry, countryName, notSoldDirect, offersPickup, shippingQuote} from '~/lib/shipping-rates';
 import {
-  buildSuggestionSpecs,
+  cartBuild,
+  cartSuggestionSpecs,
   extraSuggestionSpecs,
   parseBuilds,
-  resolveBuild,
   resolveBuildSuggestions,
   type BuildSuggestion,
 } from '~/lib/build-recommendations';
@@ -197,11 +197,11 @@ export function CartAddedDialog() {
   // the drawer opened, so a part added from here stays listed as "Added".
   const openedWith = detail.summary.lines;
   const statuses = rootData?.productStatuses ?? {};
-  const buildId = resolveBuild(BUILDS, detail.skus[0], openedWith.map((l) => l.sku));
+  const buildId = cartBuild(BUILDS, openedWith.map((l) => l.sku));
   const buildLabel = BUILDS.builds.find((b) => b.id === buildId)?.label ?? null;
   const parts = resolveBuildSuggestions(
     rootData?.familyProducts ?? [],
-    buildSuggestionSpecs(BUILDS, buildId, openedWith),
+    cartSuggestionSpecs(BUILDS, openedWith),
     (handle) => isPurchasableStatus(statuses[handle]),
   );
   // The rest of the quad, offered closed; props count as an add-on.

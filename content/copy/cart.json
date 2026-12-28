@@ -92,9 +92,5 @@
   "bundle_add_one": "Add {name}",
   "register_build_discount": "Build discount ({percent}%)",
   "build_discount_hint": "Add {parts} for {percent}% off the build.",
-  "build_part_fc": "the flight controller",
-  "build_part_esc": "the ESC",
-  "build_part_frame": "the frame",
-  "build_part_motors": "4 motors",
   "build_part_and": "and"
 }

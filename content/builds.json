@@ -142,14 +142,12 @@
         "OPENESC-3030",
         "OPENMOTOR-2306",
         "OPENMOTOR-2306-4S",
-        "OPENRX-LITE-UFL",
         "OPENRX-MONO"
       ],
       "perQuad": [
         "OPENFRAME-5",
         "OPENFC-LITE-3030",
         "OPENESC-3030",
-        "OPENRX-LITE-UFL",
         "OPENRX-MONO"
       ]
     },

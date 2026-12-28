@@ -79,19 +79,25 @@ export function completeBuild(
   return null;
 }
 
-/** The roles of the nearest build the cart still misses, for the cart's hint;
+/** A part to add: the version the cart already holds some of, else the build's own, and how many more. */
+export type MissingPart = {sku: string; quantity: number};
+
+/** The parts of the nearest build the cart still misses, for the cart's hint;
  *  null when the cart holds none of a build's parts, or a whole build. */
 export function missingForBuild(
   lines: ReadonlyArray<{sku: string | null; quantity: number}>,
   config: Config = CONFIG,
-): {id: string; missing: BuildNeed[]} | null {
+): {id: string; missing: MissingPart[]} | null {
   const units = new Map<string, number>();
   for (const line of lines) {
     if (line.sku) units.set(line.sku, (units.get(line.sku) ?? 0) + line.quantity);
   }
-  let best: {id: string; missing: BuildNeed[]; have: number} | null = null;
+  let best: {id: string; missing: MissingPart[]; have: number} | null = null;
   for (const {id, needs} of discountNeeds(config)) {
-    const missing = needs.filter((need) => need.skus.reduce((sum, sku) => sum + (units.get(sku) ?? 0), 0) < need.quantity);
+    const missing = needs.flatMap((need) => {
+      const quantity = need.quantity - need.skus.reduce((sum, sku) => sum + (units.get(sku) ?? 0), 0);
+      return quantity > 0 ? [{sku: need.skus.find((sku) => units.has(sku)) ?? need.skus[0], quantity}] : [];
+    });
     const have = needs.length - missing.length;
     if (!missing.length) return null;
     if (have > 0 && (!best || have > best.have)) best = {id, missing, have};

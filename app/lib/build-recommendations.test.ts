@@ -4,9 +4,11 @@ import {describe, it} from 'node:test';
 import {
   buildOf,
   buildSuggestionSpecs,
+  cartBuild,
+  cartSuggestionSpecs,
   extraSuggestionSpecs,
+  fitsBuild,
   parseBuilds,
-  resolveBuild,
   resolveBuildSuggestions,
 } from './build-recommendations.ts';
 import type {ProductCardFragment, ProductVariantFragment} from './product-shapes.ts';
@@ -26,10 +28,40 @@ describe('build of a SKU', () => {
     assert.equal(buildOf(BUILDS, 'OPENRX-MONO'), null);
   });
 
-  it('falls back to a sized part in the cart for a size-neutral add', () => {
-    assert.equal(resolveBuild(BUILDS, 'OPENRX-MONO', ['OPENRX-MONO', 'OPENESC-3030']), '5-inch');
-    assert.equal(resolveBuild(BUILDS, 'OPENRX-MONO', ['OPENRX-MONO']), null);
-    assert.equal(resolveBuild(BUILDS, 'OPENESC-2020', ['OPENFRAME-5']), '3-inch');
+  it('reads the build of a cart from its sized parts, none when they are of two sizes', () => {
+    assert.equal(cartBuild(BUILDS, ['OPENRX-MONO', 'OPENESC-3030']), '5-inch');
+    assert.equal(cartBuild(BUILDS, ['OPENRX-MONO', null]), null);
+    assert.equal(cartBuild(BUILDS, ['OPENESC-2020', 'OPENFRAME-5']), null);
+  });
+});
+
+describe('fitsBuild', () => {
+  it('gives propellers and straps their size, and nothing that goes with both', () => {
+    const fits = (sku: string) => fitsBuild(BUILDS, sku);
+    assert.deepEqual(['ACC-PROP-5-HQ-J37', 'ACC-STRAP-20X220', 'OPENESC-3030'].map(fits), ['5-inch', '5-inch', '5-inch']);
+    assert.deepEqual(['ACC-PROP-3-HQ-T3X2X3-DUR', 'ACC-STRAP-15X200', 'OPENMOTOR-1604-4S'].map(fits), ['3-inch', '3-inch', '3-inch']);
+    assert.deepEqual(['OPENRX-LITE-UFL', 'ACC-ANT-T', 'ACC-CAP-470UF-50V'].map(fits), [null, null, null]);
+  });
+});
+
+describe('cartSuggestionSpecs', () => {
+  const offered = (...skus: string[]) =>
+    cartSuggestionSpecs(BUILDS, skus.map((sku) => ({sku, handle: ''}))).map((p) => p.sku);
+
+  it('offers the board that bolts to the one in the cart, whatever the frame or motors', () => {
+    assert.deepEqual(offered('OPENFC-LITE-2020', 'OPENFRAME-5'), ['OPENESC-2020', 'OPENMOTOR-2306', 'OPENRX-MONO', 'ACC-PROP-5-HQ-5X43X3-V2S']);
+    assert.deepEqual(offered('OPENMOTOR-2306', 'OPENESC-2020').slice(0, 2), ['OPENFC-LITE-2020', 'OPENFRAME-5']);
+    assert.deepEqual(offered('OPENFC-LITE-3030', 'OPENFRAME-3').slice(0, 2), ['OPENESC-3030', 'OPENMOTOR-1604-4S']);
+  });
+
+  it('completes one build from either half', () => {
+    assert.deepEqual(offered('OPENFRAME-3').slice(0, 3), ['OPENFC-LITE-2020', 'OPENESC-2020', 'OPENMOTOR-1604-4S']);
+    assert.deepEqual(offered('OPENESC-3030').slice(0, 3), ['OPENFC-LITE-3030', 'OPENFRAME-5', 'OPENMOTOR-2306']);
+  });
+
+  it('offers no board to a cart with boards of two sizes', () => {
+    assert.deepEqual(offered('OPENFC-LITE-2020', 'OPENFC-LITE-3030'), []);
+    assert.equal(offered('OPENFC-LITE-2020', 'OPENFC-LITE-3030', 'OPENFRAME-5').some((sku) => sku.startsWith('OPENESC')), false);
   });
 });
 
@@ -124,7 +156,7 @@ describe('extraSuggestionSpecs', () => {
   });
 
   it('offers the spare antenna that matches the receiver', () => {
-    assert.deepEqual(skus(['OPENRX-LITE-UFL']), ['ACC-STRAP-20X220', 'ACC-ANT-T']);
+    assert.deepEqual(skus(['OPENRX-LITE-UFL']), ['ACC-ANT-T']);
     assert.deepEqual(skus(['OPENRX-MONO']), ['ACC-STRAP-20X220', 'ACC-ANT-DUAL-T']);
   });
 

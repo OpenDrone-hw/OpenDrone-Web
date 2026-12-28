@@ -6,10 +6,10 @@ import {copyText} from '~/lib/copy';
 import {isPurchasableStatus, variantDisplayName} from '~/lib/product-content';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {
-  buildSuggestionSpecs,
+  cartBuild,
+  cartSuggestionSpecs,
   extraSuggestionSpecs,
   parseBuilds,
-  resolveBuild,
   resolveBuildSuggestions,
   type BuildSuggestion,
 } from '~/lib/build-recommendations';
@@ -42,9 +42,9 @@ export function SummarySuggestions({skus}: {skus: string[]}) {
   const statuses = root?.productStatuses ?? {};
   const sellable = (handle: string) => isPurchasableStatus(statuses[handle]);
   const lines = skus.map((sku) => ({sku, handle: ''}));
-  const buildId = resolveBuild(BUILDS, null, skus);
+  const buildId = cartBuild(BUILDS, skus);
   const buildLabel = BUILDS.builds.find((b) => b.id === buildId)?.label ?? null;
-  const parts = resolveBuildSuggestions(products, buildSuggestionSpecs(BUILDS, buildId, lines), sellable);
+  const parts = resolveBuildSuggestions(products, cartSuggestionSpecs(BUILDS, lines), sellable);
   const build = parts.filter((p) => !isAccessory(p));
   const extras = [
     ...parts.filter(isAccessory),

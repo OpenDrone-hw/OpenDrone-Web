@@ -43,7 +43,9 @@ test('no build: a part missing, three motors, or parts of two sizes', () => {
 test('the cart hint names what the nearest build still misses', () => {
   const near = missingForBuild(core3.slice(0, 2));
   assert.equal(near?.id, '3-inch');
-  assert.deepEqual(near?.missing.map((m) => m.role), ['frame', 'motors']);
+  assert.deepEqual(near?.missing, [{sku: 'OPENFRAME-3', quantity: 1}, {sku: 'OPENMOTOR-1604-4S', quantity: 4}]);
+  // Two of the four motors in the cart: two more of the same.
+  assert.deepEqual(missingForBuild([...core3.slice(0, 3), {sku: 'OPENMOTOR-1604', quantity: 2}])?.missing, [{sku: 'OPENMOTOR-1604', quantity: 2}]);
   assert.equal(missingForBuild(core3), null);
   assert.equal(missingForBuild([{sku: 'OPENRX-MONO', quantity: 1}]), null);
 });

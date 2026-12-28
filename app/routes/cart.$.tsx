@@ -6,7 +6,8 @@ import {compatForLines, compatLocale} from '~/lib/cart-compat';
 import {readLocaleCookie} from '~/lib/i18n';
 import {CompatAlert} from '~/components/commerce/CompatAlert';
 import {batchChoiceOn, fetchPaymentMethods, getCart, removeCartLines, updateCartDiscountCodes, updateCartLines, type ShopifyCart, type ShopifyCartLine} from '~/lib/shopify-storefront';
-import {BUILD_DISCOUNT_OFF, isBuildCode, missingForBuild} from '~/lib/build-discount';
+import {BUILD_DISCOUNT_OFF, isBuildCode, missingForBuild, type MissingPart} from '~/lib/build-discount';
+import type {RootCard} from '~/lib/product-shapes';
 import {
   CART_CHECK,
   DATES_SEEN_FIELD,
@@ -34,10 +35,10 @@ import {permalinkLines} from '~/lib/commerce/cart-permalink';
 import {APP_CART_PATH} from '~/lib/commerce/app-catalog';
 import {EarlyBirdNote, useAnyEarlySku} from '~/components/EarlyPriceCue';
 import {
-  buildSuggestionSpecs,
+  cartBuild,
+  cartSuggestionSpecs,
   extraSuggestionSpecs,
   parseBuilds,
-  resolveBuild,
   resolveBuildSuggestions,
   type BuildSuggestion,
 } from '~/lib/build-recommendations';
@@ -226,8 +227,10 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
   const buildApplied = Boolean(cart?.discountCodes?.some((c) => c.applicable && isBuildCode(c.code, buildCode)));
   if (cart?.discountCodes && buildCode) cart = {...cart, discountCodes: cart.discountCodes.filter((c) => !isBuildCode(c.code, buildCode))};
   const near = buildCode && cart?.lines.length && !buildApplied && !beatsBuildDiscount(Object.values(offers).map((o) => o.off)) ? missingForBuild(cart.lines) : null;
+  // Parts of two sizes make no build: no offer for one, no hint.
+  const missing = near && cartBuild(BUILDS, cart!.lines.map((line) => line.sku)) ? near.missing : null;
   const buildDiscount = buildCode
-    ? {applied: buildApplied, percent: Math.round(BUILD_DISCOUNT_OFF * 100), missing: near ? near.missing.map((m) => m.role) : null}
+    ? {applied: buildApplied, percent: Math.round(BUILD_DISCOUNT_OFF * 100), missing}
     : null;
   return {cart, info, check, payments, country, shippingFrom, compat, choice, movedToPreorder, notPriced, buildDiscount};
 }
@@ -410,11 +413,11 @@ function CartSuggestions({cart, info, group}: {cart: ShopifyCart; info: Record<s
   const statuses = rootData?.productStatuses ?? {};
   const sellable = (handle: string) => isPurchasableStatus(statuses[handle]);
   const skus = cart.lines.map((l) => l.sku);
-  const buildId = resolveBuild(BUILDS, null, skus);
+  const buildId = cartBuild(BUILDS, skus);
   const buildLabel = BUILDS.builds.find((b) => b.id === buildId)?.label ?? null;
   const parts = resolveBuildSuggestions(
     products,
-    buildSuggestionSpecs(BUILDS, buildId, cart.lines),
+    cartSuggestionSpecs(BUILDS, cart.lines),
     sellable,
   );
   // Props are an accessory, not a build part: they join the add-ons.
@@ -613,16 +616,16 @@ function focusAfterRemove(sibling: Element | null) {
   target?.focus();
 }
 
-/** "the frame and 4 motors": the build parts a cart still misses, in words. */
-function listParts(roles: string[]): string {
-  const word = (role: string) =>
-    role === 'flight-controller' ? t('build_part_fc', 'the flight controller')
-      : role === 'esc' ? t('build_part_esc', 'the ESC')
-        : role === 'frame' ? t('build_part_frame', 'the frame')
-          : role === 'motors' ? t('build_part_motors', '4 motors')
-            : role;
-  const words = roles.map(word);
-  return words.length > 1 ? `${words.slice(0, -1).join(', ')} ${t('build_part_and', 'and')} ${words[words.length - 1]}` : words[0];
+/** "OpenFrame 3F and 4x OpenMotor 3\" 4S": the parts a cart still misses, or null when one is not for sale. */
+function listParts(parts: MissingPart[], products: readonly RootCard[]): string | null {
+  const names = parts.map(({sku, quantity}) => {
+    const product = products.find((p) => p.variants.nodes.some((v) => v.sku === sku));
+    const variant = product?.variants.nodes.find((v) => v.sku === sku);
+    if (!product || !variant?.availableForSale) return null;
+    return `${quantity > 1 ? `${quantity}x ` : ''}${lineDisplayName(product.handle, product.title, variant.title)}`;
+  });
+  if (names.some((name) => !name)) return null;
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('build_part_and', 'and')} ${names[names.length - 1]}` : names[0];
 }
 
 function PopulatedCart({
@@ -636,8 +639,8 @@ function PopulatedCart({
   choice = false,
   buildDiscount = null,
 }: {
-  /** The build discount: applied, or the roles a whole build still misses (null: no hint). */
-  buildDiscount?: {applied: boolean; percent: number; missing: string[] | null} | null;
+  /** The build discount: applied, or the parts a whole build still misses (null: no hint). */
+  buildDiscount?: {applied: boolean; percent: number; missing: MissingPart[] | null} | null;
   /** Buy now or pre-order is on: each in-stock board is Buy now or Pre-order (`settleOffers`). */
   choice?: boolean;
   cart: ShopifyCart;
@@ -680,6 +683,8 @@ function PopulatedCart({
   // UK, CH, NO: "Import VAT and duties: paid by you on delivery, unless collected at checkout."
   const dutiesNote = useGeoDutiesNote();
   const discount = cartDiscountCode(cart.discountCodes);
+  const products = useRouteLoaderData<RootLoader>('root')?.familyProducts ?? [];
+  const missingParts = buildDiscount?.missing?.length ? listParts(buildDiscount.missing, products) : null;
   // What the codes took off: each line's total before and after them. The
   // subtotal Shopify reports is already after the codes.
   const undiscounted = cart.lines.reduce((sum, line) => sum + Number((line.undiscounted ?? line.total).amount), 0);
@@ -801,12 +806,9 @@ function PopulatedCart({
               </div>
             ) : null}
           </dl>
-          {buildDiscount?.missing?.length ? (
+          {buildDiscount && missingParts ? (
             <p className="cart-build-hint">
-              {t('build_discount_hint', 'Add {parts} for {percent}% off the build.', {
-                parts: listParts(buildDiscount.missing),
-                percent: buildDiscount.percent,
-              })}
+              {t('build_discount_hint', 'Add {parts} for {percent}% off the build.', {parts: missingParts, percent: buildDiscount.percent})}
             </p>
           ) : null}
           <EarlyBirdNote show={anyEarly} stock={stockEarly} className="cart-summary-note" />
