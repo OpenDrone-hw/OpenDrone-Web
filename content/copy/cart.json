@@ -97,5 +97,20 @@
   "build_discount_hint": "Add {parts} for {percent}% off the build.",
   "build_part_and": "and",
   "line_off": "{off}% off",
-  "line_next_step": "{more} more for {off}% off"
+  "line_next_step": "{more} more for {off}% off",
+  "check_discount_code": "That is not a valid discount code.",
+  "check_discount_not_applied": "This code does not apply to your cart. Check the code, or ask us at opendrone.be/support.",
+  "check_code_failed": "Your code could not be applied just now. Try again in a minute, or ask us at opendrone.be/support.",
+  "check_batch_choice": "An in-stock board could not be moved to pre-order. Remove it here, or buy it from its product page.",
+  "moved_elsewhere": "In-stock boards ship to EU addresses only, so for this country they ship with the pre-order batch.",
+  "not_priced": "{items}: not sold in {currency} for this delivery country, so it cannot be priced here. Remove it, or choose another delivery country.",
+  "together": "Everything in this cart ships together with {batch}.",
+  "register_items": "Items",
+  "register_discount_code": "Discount ({code})",
+  "register_discount": "Discount",
+  "discount_code_applied": "Code {code} applied.",
+  "discount_code_inactive": "Code {code} does not apply to this cart.",
+  "discount_code_remove": "Remove code",
+  "discount_code": "Discount code",
+  "discount_code_apply": "Apply"
 }
