@@ -16,10 +16,10 @@ Shopify keeps a tax-inclusive price unchanged for a tax-exempt customer: the cus
 
 1. EU shop: check the VAT number in [VIES](https://ec.europa.eu/taxation_customs/vies/). Not valid, or delivery in Belgium: the shop orders in the shop, with VAT.
 2. Shopify admin, Orders, Drafts, Create order. A board in stock is its `Buy now` variant, a board from the next batch its `Pre-order` variant. Boards in stock and products from a batch each get their own draft: one order ships as one parcel, when its last item is there. Add the customer with company name and address.
-3. Set the market to International, turn the automatic discounts on and "Charge taxes" off.
+3. Turn the automatic discounts on. EU shop: turn "Charge taxes" off and give each product a custom price, the one the shop shows with Ship to Switzerland. Taxes off alone leaves the full price. Outside the EU the draft takes the right price from the delivery address.
 4. Add shipping: the rate of the country, or the courier's price.
 5. Tag the order `wholesale`: `scripts/preorder-notify.mjs` then does not mail it when a product changes.
-6. Compare the price per piece with the shop set to Ship to Switzerland, same quantities: it is the same. Then a person sends it, and the shop pays with the link in the mail.
+6. Compare the price per piece with the shop set to Ship to Switzerland, same quantities: it is the same. Then a person sends it, and the shop pays with the link in the mail. The mail and the payment page say nothing about reverse charge: write it in the message.
 7. EU shop: the invoice waits in the company app until a person confirms the VAT number there.
 
 ## Ship a retailer order

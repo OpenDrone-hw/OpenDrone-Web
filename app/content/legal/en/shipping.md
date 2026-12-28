@@ -46,7 +46,7 @@ Unless expressly collected before payment, the recipient pays import duties, imp
 
 The March 2027 batch is confirmed: goods ship by 31 March 2027 and are delivered by 30 April 2027. The offer before payment and your order confirmation record the batch and the deadlines for your order. Delivery requires compliance with applicable product and import rules. If Incutec BV cannot lawfully deliver an item, it refunds all amounts paid for it; if the whole order is cancelled, the shipping charge is refunded too. Mandatory local consumer protections remain applicable. See [Article 7quater of the terms](/en/algemene-voorwaarden#art-7quater).
 
-Retailers can [request a bulk quote](/wholesale). No overseas retailer availability is promised.
+Shops order at the same prices as every buyer: see [Wholesale](/wholesale). No overseas retailer availability is promised.
 
 ### Pre-orders
 
