@@ -1162,6 +1162,12 @@
 .what-home-link:hover {
   color: var(--color-gold-text)
 }
+/* The phone home page has no walk through the drone to link to (MOBILE_HOME_QUERY). */
+@media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
+  .what-home-link {
+    display: none
+  }
+}
 .firmware-support-links a {
   color: var(--color-text-muted);
   text-decoration: none

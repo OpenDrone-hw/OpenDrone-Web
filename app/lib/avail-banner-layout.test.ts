@@ -22,23 +22,22 @@ test('bar text: one availability line for the visitor, no market label or tax se
   assert.equal(geoBarText('eu', 'nl', false, 'mixed'), 'Boards op voorraad · Batch 2 open voor pre-order');
   assert.equal(geoBarText('eu', 'fr', false, 'mixed'), 'Cartes en stock · Lot 2 ouvert en précommande');
   const banner = read('../components/AvailabilityBanner.tsx');
-  assert.match(banner, /<Link [^>]*to=\{shipping\}/);
-  assert.match(banner, /MARKETS_PATH .*\{geo.locale\}\/shipping/);
+  assert.match(banner, /note \|\| geo\.region === 'us' \? MARKETS_PATH : ordinary \? '\/products' : '\/preorder'/);
   for (const region of ['eu', 'import', 'intl'] as const) {
     for (const short of [false, true]) assert.equal(geoBarText(region, 'en', short, 'preorder'), 'Batch 2 is open for pre-order', region);
-    assert.equal(geoBarText(region, 'en', false, null), 'Shipping by destination', region);
+    assert.equal(geoBarText(region, 'en', false, null), null, region);
   }
   for (const region of ['import', 'intl', 'fallback'] as const) {
-    assert.equal(geoBarText(region, 'en', false, 'stock'), 'Shipping by destination', region);
-    assert.doesNotMatch(geoBarText(region, 'en', false, 'mixed'), /stock|duties|VAT|UK, CH, NO|:/i);
+    assert.equal(geoBarText(region, 'en', false, 'stock'), null, region);
+    assert.doesNotMatch(geoBarText(region, 'en', false, 'mixed') ?? '', /stock|duties|VAT|UK, CH, NO|:/i);
   }
   // Outside a campaign (ordinary shop) stock ships to every served destination.
   for (const region of ['import', 'intl'] as const) assert.equal(geoBarText(region, 'en', false, 'stock', undefined, true), 'In stock in Belgium', region);
-  assert.equal(geoBarText('fallback', 'en', false, 'stock', undefined, true), 'Shipping by destination');
+  assert.equal(geoBarText('fallback', 'en', false, 'stock', undefined, true), null);
   for (const region of ['eu', 'import', 'intl', 'us', 'fallback'] as const) for (const locale of ['en', 'nl', 'fr'] as const) for (const short of [false, true]) for (const offers of ['stock', 'mixed', 'preorder', null] as const) {
-    assert.doesNotMatch(geoBarText(region, locale, short, offers), /20\d\d|days|dagen|jours|week|semaine/i, `no date or time: ${region} ${locale} ${offers}`);
+    assert.doesNotMatch(geoBarText(region, locale, short, offers) ?? '', /20\d\d|days|dagen|jours|week|semaine/i, `no date or time: ${region} ${locale} ${offers}`);
   }
-  assert.match(banner, /to=\{shipping\} onClick=\{close\}/, 'the link closes the mobile menu');
+  assert.match(banner, /to=\{to\} onClick=\{close\}/, 'the link closes the mobile menu');
   const css = read('../styles/site-ui.css');
   assert.match(css, /\.avail-bar \.avail-bar-text \{\s+color: inherit;/, 'Keep dark text over gold on hover');
   assert.match(css, /\.avail-bar-short \{ display: none; \}/);

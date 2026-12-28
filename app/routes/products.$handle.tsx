@@ -1036,7 +1036,10 @@ function ProductPage() {
     const own = selectedVariant?.image;
     if (own && !seen.has(own.url.split('?')[0])) deduped.push(own);
     const tierKeys = content.variants ? Object.keys(content.variants) : [];
-    if (tierKeys.length < 2) return deduped;
+    if (tierKeys.length < 2) {
+      // Several parts on one page (the frame spares): the chosen part's picture, not everybody else's.
+      return own && product.options.some((o) => o.optionValues.length > 1) ? [own] : deduped;
+    }
     // Tier names are the variant keys plus their aliases ("5", "5in"); see
     // imageTier for the matching rules (whole-token match for short names).
     const tiers = Object.fromEntries(
@@ -1048,7 +1051,7 @@ function ProductPage() {
       const tier = imageTier(img.url, img.altText, tiers);
       return !tier || tier === activeTier;
     });
-  }, [product.images, selectedVariant?.image, content.variants, activeTier]);
+  }, [product.images, product.options, selectedVariant?.image, content.variants, activeTier]);
   // The selected variant's own image, matched by URL: the catalog numbers
   // product images by position, so a variant image carries a different id
   // than the same image in the product list.
@@ -3041,6 +3044,7 @@ function ProductPage() {
                 src={content.firmware.logo}
                 alt={`${content.firmware.project} ${copyText('product-chrome.firmware_logo_alt_suffix') ?? ''}`}
                 decoding="async"
+                fetchPriority="low"
               />
             ) : undefined
           }
@@ -3300,6 +3304,7 @@ function ProductPage() {
                     alt=""
                     aria-hidden="true"
                     className="trust-chip-oshwa-mark"
+                    fetchPriority="low"
                   />
                   {say('product-chrome.trust_chip_oshwa', 'OSHWA certified')}
                 </a>

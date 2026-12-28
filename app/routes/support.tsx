@@ -58,7 +58,7 @@ export const meta: Route.MetaFunction = () =>
 const t = (key: string, vars: Record<string, string> = {}) => fill(copyText(`support.${key}`), vars);
 
 const HELP_LINKS: Array<{to: string; key: string}> = [
-  {to: '/preorder#questions', key: 'topic_preorder'},
+  {to: '/preorder', key: 'topic_preorder'},
   {to: '/shipping', key: 'topic_shipping'},
   {to: '/herroepingsrecht', key: 'topic_returns'},
   {to: '/warranty', key: 'topic_warranty'},

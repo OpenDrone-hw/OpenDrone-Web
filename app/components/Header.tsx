@@ -523,6 +523,7 @@ function FamilyNav({
       <NavLink
         prefetch="intent"
         to="/products"
+        end
         className="site-header-cat-all"
       >
         <Txt id="chrome.nav_all_products" />

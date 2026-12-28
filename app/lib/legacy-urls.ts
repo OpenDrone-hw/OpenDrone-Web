@@ -107,6 +107,11 @@ export function legacyRedirect(pathname: string, search = ''): LegacyRedirect | 
       return null;
     case 'discount':
       return {status: 301, to: '/products'};
+    // The terms and the withdrawal form as PDF: their pages hold the text that applies.
+    case 'algemene-voorwaarden.pdf':
+      return {status: 301, to: '/nl/algemene-voorwaarden'};
+    case 'modelformulier-herroeping.pdf':
+      return {status: 301, to: '/nl/herroepingsrecht'};
     case 'blogs':
     case 'blog': {
       // /blogs/news.atom is the Shopify feed of the blog.

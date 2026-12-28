@@ -243,7 +243,7 @@ describe('import and US regions', () => {
   });
   it('the phone bar has a short line for every region and locale', () => {
     for (const locale of ['en', 'nl', 'fr'] as const) for (const r of ['eu', 'import', 'intl', 'us', 'fallback'] as const) {
-      for (const offers of ['stock', 'mixed', 'preorder', null] as const) assert.ok(geoBarText(r, locale, true, offers).length <= 42, `${locale}.${r}.${offers}`);
+      for (const offers of ['stock', 'mixed', 'preorder', null] as const) assert.ok((geoBarText(r, locale, true, offers) ?? '').length <= 42, `${locale}.${r}.${offers}`);
     }
   });
 });

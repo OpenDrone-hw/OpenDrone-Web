@@ -8,3 +8,8 @@ export async function loader({params}: Route.LoaderArgs) {
   if (!target) throw new Response('Not Found', {status: 404});
   return redirect(target, 301);
 }
+
+/** Without a component the 404 would be bare text instead of the site's own page. */
+export default function OldGuideStepPage() {
+  return null;
+}
