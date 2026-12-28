@@ -236,7 +236,7 @@ export async function state(repoRoot: string) {
     files: Object.fromEntries(
       await Promise.all(
         // The hero settings are in the list only once they are changed: their own panel edits them.
-        [...new Set([...files, ...changed.filter((f) => f.disk).map((f) => f.file)])].map(async (file) => {
+        [...new Set([...files, ...[...changed, ...unsent].filter((f) => f.disk).map((f) => f.file)])].map(async (file) => {
           const text = await fs.readFile(path.join(repoRoot, file), 'utf8');
           return [file, {text, base: inShop.get(file) ?? text, head: sent.get(file) ?? text}] as const;
         }),
@@ -345,7 +345,7 @@ async function handle(
       const {file = '', from, to} = await body<{file: string; from: string; to: string}>();
       const abs = await editablePath(repoRoot, file);
       if (!abs || typeof from !== 'string' || typeof to !== 'string') return send(res, 400, {error: 'This file cannot be changed here.'});
-      return inTurn(async () => {
+      return await inTurn(async () => {
         const disk = await fs.readFile(abs, 'utf8').catch(() => '');
         const {text, conflicts} = await mergeFile(file, from, to, disk);
         if (conflicts.length) return send(res, 409, {error: 'Somebody else changed the same text.', disk, conflicts});

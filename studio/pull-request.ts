@@ -180,9 +180,11 @@ export async function toSend(root: string, draft: boolean, approved: boolean): P
     if (conflicts.length) throw new Error(`The shop changed the same texts in the meantime: ${conflicts.join(', ')}`);
     pr = null;
   }
-  const files = await changedFiles(root, await baseOf(root, true));
-  // Against the last commit, not main: a change that is taken back has to go out of the pull request too.
-  const fresh = await changedFiles(root, 'HEAD');
+  const {files, fresh} = await inTurn(async () => ({
+    files: await changedFiles(root, await baseOf(root, true)),
+    // Against the last commit, not main: a change that is taken back has to go out of the pull request too.
+    fresh: await changedFiles(root, 'HEAD'),
+  }));
   if (!files.length && !fresh.length) throw new Error('Nothing is changed.');
   const legal = files.filter(isLegal).map((f) => f.file).join(', ');
   if (legal && (draft || pr?.draft)) throw new Error(`A legal page never goes to GitHub as a draft, everybody can read it there. Undo it first: ${legal}`);
