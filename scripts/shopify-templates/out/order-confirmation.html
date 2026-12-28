@@ -276,7 +276,7 @@
   <td class="od-px" style="padding: 0 32px 24px;">
     <div style="border-top: 1px solid #1a241a; padding-top: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; color: #c5c5c5; word-wrap: break-word; overflow-wrap: anywhere;">
       <h2 style="margin: 0 0 8px; font-size: 18px; color: #e5e5e5;">Your contract documents</h2>
-      <p style="margin: 0 0 16px;">Keep this email with your order details. The terms and the end-use policy are included below{% if with_withdrawal %}, with the withdrawal instructions, the model form and the warranty information{% endif %}.</p>
+      <p style="margin: 0 0 16px;">Keep this email with your order details. The terms and the end-use policy are included below{% if with_withdrawal %}, with the withdrawal instructions and the model form{% endif %}.</p>
       {% if shipping_address == blank or eu_countries contains shipping_address.country_code %}
       <h3 style="margin: 16px 0 8px; font-size: 14px; color: #e5e5e5;">EU legal guarantee</h3>
       <a href="https://opendrone.be/legal-guarantee/notice-en.svg" style="color: #ffb700;">
@@ -400,7 +400,7 @@
 <h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 10: Liability</h3>
 <p style="margin: 0 0 10px;">10.1. Towards consumers, the statutory rules on liability apply.</p>
 <p style="margin: 0 0 10px;">10.2. Incutec BV is not liable to the extent that damage was caused by use of the product in breach of the user manual or outside the specifications.</p>
-<p style="margin: 0 0 10px;">10.3. Incutec BV&#39;s products are components intended to be integrated into systems assembled by the customer. Incutec BV is liable for its components, not for the rest of the customer&#39;s end product.</p>
+<p style="margin: 0 0 10px;">10.3. Incutec BV&#39;s products are components intended to be integrated into systems assembled by the customer. Incutec BV answers for its own components, not for parts or work of others in the customer&#39;s end product.</p>
 <h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 10bis: Self-builds, drones and user responsibility</h3>
 <p style="margin: 0 0 10px;">10bis.1. <strong>Self-built drones.</strong> Incutec BV&#39;s products are individual components and are not an unmanned aircraft system (UAS) within the meaning of Regulation (EU) 2019/945; they carry no class label (C0-C6). The products are sold individually and not as a ready-to-assemble kit for a complete aircraft. Anyone who assembles individually purchased components into a drone for their own use builds a &quot;privately built UAS&quot; within the meaning of Regulation (EU) 2019/947 Art. 2(16) and is themselves the builder and operator of that aircraft. All obligations arising from this, including operator registration, compliance with the category and subcategory rules (for self-builds: subcategory A1 only below 250 g, otherwise A3 or the specific category), airworthiness of the assembled aircraft and legally required insurance, rest on the customer, not on Incutec BV.</p>
 <p style="margin: 0 0 10px;">10bis.2. <strong>Radio configuration.</strong> Products with a radio transmitter are delivered with settings within EU limits. The customer follows the rules of the country where the product is used, also after changing those settings.</p>
@@ -480,6 +480,7 @@
 <hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
 <p style="margin: 0 0 10px;"><em>The instructions and the form follow Annex I of Directive 2011/83/EU.</em></p>
 
+      {% unless shipping_address.country_code == 'TR' %}
       <h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">Legal guarantee of conformity</h2>
 <p style="margin: 0 0 10px;">All products sold to consumers by Incutec BV benefit from a statutory guarantee of <strong>2 years</strong> based on conformity with the contract (Art. 1649bis–1649octies of the old Civil Code, as inserted by the Act of 20 March 2022 transposing Directive (EU) 2019/771). During the entire 2-year period, any defect that becomes apparent is presumed to have existed at delivery, until the contrary is proven. This page applies to consumers who live in the EU, the United Kingdom, Norway, Iceland or Liechtenstein; elsewhere the guarantee under the law of the place where you live applies. Incutec BV offers no commercial guarantee on top of this statutory guarantee.</p>
 <p style="margin: 0 0 10px;">The Dutch version prevails in case of conflict, except toward consumers, for whom the reading most favourable to them applies (Art. 19 of the Terms).</p>
@@ -500,6 +501,7 @@
 <p style="margin: 0 0 10px;">Open a warranty ticket at <a href="https://opendrone.be/support?topic=warranty" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">opendrone.be/support</a> with your order number, a description of the defect and photos or a video of the issue. We answer as soon as possible and coordinate return for inspection, repair or replacement where needed. The choice between repair and replacement is yours, unless your choice is impossible or would cause disproportionate costs; if you choose repair, the guarantee is extended once by one year. Return shipping, repair and replacement under the statutory guarantee are free of charge for you.</p>
 <p style="margin: 0 0 10px;">This page does not replace your rights as a consumer. See also <a href="https://opendrone.be/en/algemene-voorwaarden#art-9" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">Article 9 of our General Terms and Conditions</a>.</p>
 
+      {% endunless %}
       {% endif %}
       <h1 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">End-Use Policy</h1>
 <p style="margin: 0 0 10px;"><strong>Issuer:</strong> Incutec BV<br><strong>Effective:</strong> 8 June 2026 (date of incorporation of Incutec BV)<br><strong>Review:</strong> Annual; or upon material change to product scope, regulatory environment, or distribution channels.</p>

@@ -115,7 +115,6 @@ describe('preorder-notify', () => {
       switchTo: productName('OPENRX-MONO', 'OPENRX-MONO'),
       replyBy: formatDate('2027-01-03', 'en'),
       others: true,
-      us: false,
       email: 'buyer@example.com',
       locale: 'en',
     };
@@ -129,10 +128,7 @@ describe('preorder-notify', () => {
     assert.doesNotMatch(en.text, /United States/);
     assert.match(en.html, /<strong style="color: #ffb700;">SWITCH<\/strong>/);
     assert.doesNotMatch(en.text, /\u2014/);
-    const us = renderEmail('cancelled', {...fields, us: true, others: false});
-    assert.match(us.text, /If we cannot ship OpenRX Mono to the United States in time/);
-    assert.doesNotMatch(us.text, /authori[sz]ation|FCC|certif/i);
-    assert.match(us.text, /refund includes the shipping costs/);
+    assert.match(renderEmail('cancelled', {...fields, others: false}).text, /refund includes the shipping costs/);
     const nl = renderEmail('cancelled', {...fields, locale: 'nl', replyBy: formatDate('2027-01-03', 'nl')});
     assert.match(nl.text, /OMRUILEN: wij vervangen het door OpenRX Mono/);
     assert.match(nl.text, /vóór 3 januari 2027/);

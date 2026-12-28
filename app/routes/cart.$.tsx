@@ -901,7 +901,7 @@ function PopulatedCart({
             </>
           )}
           <PaymentMarks methods={payments} />
-          <OrderTerms lines={cart.lines} us={usBuyer} className="cart-summary-note cart-terms [&_a]:underline! [&_a]:underline-offset-4" />
+          <OrderTerms lines={cart.lines} us={usBuyer} form={CHECKOUT_FORM_ID} className="cart-summary-note cart-terms [&_a]:underline! [&_a]:underline-offset-4" />
         </div>
         <CartSuggestions cart={cart} info={info} group="build" />
       </section>

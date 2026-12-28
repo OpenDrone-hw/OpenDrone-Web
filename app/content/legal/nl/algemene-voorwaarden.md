@@ -133,7 +133,7 @@
 
 10.2. Incutec BV is niet aansprakelijk in de mate dat schade is veroorzaakt door gebruik van het product in strijd met de gebruikshandleiding of buiten de specificaties.
 
-10.3. De producten van Incutec BV zijn componenten, bedoeld voor inbouw in door de klant zelf samengestelde systemen. Incutec BV is aansprakelijk voor haar componenten, niet voor de rest van het eindproduct van de klant.
+10.3. De producten van Incutec BV zijn componenten, bedoeld voor inbouw in door de klant zelf samengestelde systemen. Incutec BV staat in voor haar eigen componenten, niet voor onderdelen of werk van anderen in het eindproduct van de klant.
 
 ### Artikel 10bis: Zelfbouw, drones en verantwoordelijkheid van de gebruiker
 

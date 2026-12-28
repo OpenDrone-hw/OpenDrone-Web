@@ -271,7 +271,7 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
   const then = old.shipsBy && !old.deliveryBy && days ? deliveryDates(old.shipsBy, days) : null;
   const now = config.deliveryDays ? deliveryDates(config.shipsBy, config.deliveryDays) : null;
   const dated = (day: string | null | undefined, field: keyof DeliveryDates, own?: string) =>
-    day && own ? own : then && now && day === now[field] ? then[field] : day;
+    own ?? (then && now && day === now[field] ? then[field] : day);
   const skus: CampaignConfig['skus'] = {};
   for (const [sku, entry] of Object.entries(config.skus)) {
     skus[sku] = {

@@ -502,12 +502,13 @@ export function CartAddedDialog() {
           <Link className="cart-added-viewcart" to="/cart" prefetch="intent">
             {t('added_view', 'View cart ({count})', {count: String(summary.totalQuantity)})}
           </Link>
-          <OrderTerms lines={summary.lines} us={usBuyer} className="cart-added-parcel [&_a]:underline! [&_a]:underline-offset-4" />
+          <OrderTerms lines={summary.lines} us={usBuyer} form="cart-drawer-checkout" className="cart-added-parcel [&_a]:underline! [&_a]:underline-offset-4" />
         </div>
         {/* Subtotal, the parcel's date and Checkout stay pinned to the
             bottom of the drawer, however long the suggestions above run. */}
         {notDirect ? null : (
           <form
+            id="cart-drawer-checkout"
             className="cart-added-bar"
             method="post"
             action={CART_ACTION}

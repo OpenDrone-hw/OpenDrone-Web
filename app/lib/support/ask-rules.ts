@@ -228,7 +228,7 @@ export function matchShippingVatInfo(message: string): FixedInfo | null {
   if (!vat && !nonEuShipping) return null;
   const text = vat
     ? 'For delivery in the EU every price and shipping rate shown includes VAT, and there is nothing to pay on delivery.'
-    : 'Prices, taxes and shipping for your country are shown on the product page and at checkout. Outside the EU, orders are pre-orders; for the United States import duties are included in the price.';
+    : 'Prices for your country are on the product page; taxes and shipping are shown before you pay. Outside the EU, orders are pre-orders; for the United States import duties are included in the price.';
   return {
     text,
     citations: [{n: 1, title: 'Shipping and delivery', url: '/shipping', source: 'OpenDrone storefront', kind: 'doc'}],

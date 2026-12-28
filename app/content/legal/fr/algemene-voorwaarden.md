@@ -135,7 +135,7 @@
 
 10.2. Incutec BV n’est pas responsable dans la mesure où le dommage a été causé par une utilisation du produit en violation du manuel d’utilisation ou en dehors des spécifications.
 
-10.3. Les produits d’Incutec BV sont des composants destinés à être intégrés dans des systèmes assemblés par le client. Incutec BV répond de ses composants, mais pas du reste du produit final du client.
+10.3. Les produits d’Incutec BV sont des composants destinés à être intégrés dans des systèmes assemblés par le client. Incutec BV répond de ses propres composants, mais pas des pièces ou du travail d’autres dans le produit final du client.
 
 ### Article 10bis : Auto-construction, drones et responsabilité de l’utilisateur
 

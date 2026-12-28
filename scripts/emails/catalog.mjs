@@ -247,22 +247,6 @@ function preorderCards() {
       }),
     );
   }
-  add(
-    'preorder-cancelled-en-us',
-    'Product cancelled, refund or switch, EN, US address, only item left to ship',
-    'en',
-    renderPreorderEmail('cancelled', {
-      order: '#9007',
-      product: 'OpenRX Gemini',
-      qty: 2,
-      switchTo: 'OpenRX Mono',
-      replyBy: formatDate(replyBy, 'en'),
-      others: false,
-      us: true,
-      email: 'test.pilot@example.com',
-      locale: 'en',
-    }),
-  );
   for (const locale of ['en', 'nl', 'fr']) {
     add(
       `preorder-replaced-${locale}`,

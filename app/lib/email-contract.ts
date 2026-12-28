@@ -6,8 +6,9 @@ import {WITHDRAWAL_COUNTRIES} from './offer-policies.ts';
 
 type LegalDocument = 'algemene-voorwaarden' | 'herroepingsformulier' | 'warranty' | 'end-use-policy';
 
-/** The buyers the withdrawal page and the guarantee page are for: the EU
- *  (`eu_countries` of the template) and the countries of terms 7quater.2. */
+/** The buyers the withdrawal page is for: the EU (`eu_countries` of the
+ *  template) and the countries of terms 7quater.2. The guarantee page is for
+ *  the same ones without Turkey (terms 9.6). */
 const WITHDRAWAL_BUYER = `shipping_address == blank or eu_countries contains shipping_address.country_code or withdrawal_countries contains shipping_address.country_code`;
 
 function documentHtml(slug: LegalDocument): string {
@@ -49,7 +50,7 @@ export function renderEmailContract(): string {
   <td class="od-px" style="padding: 0 32px 24px;">
     <div style="border-top: 1px solid ${COLOR.line}; padding-top: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; color: ${COLOR.body}; word-wrap: break-word; overflow-wrap: anywhere;">
       <h2 style="margin: 0 0 8px; font-size: 18px; color: ${COLOR.text};">Your contract documents</h2>
-      <p style="margin: 0 0 16px;">Keep this email with your order details. The terms and the end-use policy are included below{% if with_withdrawal %}, with the withdrawal instructions, the model form and the warranty information{% endif %}.</p>
+      <p style="margin: 0 0 16px;">Keep this email with your order details. The terms and the end-use policy are included below{% if with_withdrawal %}, with the withdrawal instructions and the model form{% endif %}.</p>
       {% if shipping_address == blank or eu_countries contains shipping_address.country_code %}
       <h3 style="margin: 16px 0 8px; font-size: 14px; color: ${COLOR.text};">${escapeHtml(notice.title)}</h3>
       <a href="${SITE}${notice.assetPath}" style="color: ${COLOR.accent};">
@@ -61,7 +62,9 @@ export function renderEmailContract(): string {
       ${documentHtml('algemene-voorwaarden')}
       {% if with_withdrawal %}
       ${documentHtml('herroepingsformulier')}
+      {% unless shipping_address.country_code == 'TR' %}
       ${documentHtml('warranty')}
+      {% endunless %}
       {% endif %}
       ${documentHtml('end-use-policy')}
     </div>

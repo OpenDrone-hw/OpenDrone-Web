@@ -75,7 +75,7 @@ describe('Shopify notification templates', async () => {
       assert.deepEqual(errors, []);
       assert.match(output, /Article 19: Language/);
       assert.match(output, /Article 7ter: Consumers with a delivery address in the United States/);
-      assert.doesNotMatch(output, /MODEL WITHDRAWAL FORM|You have the right to withdraw|Legal guarantee of conformity|withdrawal instructions, the model form/, id);
+      assert.doesNotMatch(output, /MODEL WITHDRAWAL FORM|You have the right to withdraw|Legal guarantee of conformity|included below, with/, id);
     }
   });
 

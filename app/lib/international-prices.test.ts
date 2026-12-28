@@ -156,7 +156,6 @@ test('EU batch 1 cart lines say in stock in Belgium with no preorder date; NEAR 
   ]);
   assert.deepEqual(attrs('US'), [
     {key: 'Preorder', value: config.pendingShips},
-    {key: 'Delivery by', value: DATES.int},
     {key: '_ship_region', value: 'US'},
     {key: '_batch', value: 'OPENFC-LITE-2020:2'},
   ]);

@@ -12,9 +12,9 @@
 //   node --experimental-strip-types scripts/preorder-notify.mjs --record "#1001" --sku OPENRX-LITE --choice refund [--apply]
 //
 // Options:
-//   --kind moved|cancelled|replaced  which email: a moved ship date (terms 7bis.3; US orders are listed,
-//                        not emailed: their notice follows 16 CFR 435.2(b)), a product we stopped making
-//                        (refund or switch; no reply means a refund), or an update that a resold part
+//   --kind moved|cancelled|replaced  which email: a moved ship date (terms 7bis.3) or a product we stopped
+//                        making (refund or switch; no reply means a refund), both with US orders listed,
+//                        not emailed (their notice follows 16 CFR 435), or an update that a resold part
 //                        ships as its `replacedBy` set from content/accessories.json (no choice, no
 //                        deadline)
 //   --switch-to SKU      cancelled emails only: the campaign SKU offered in its place
@@ -225,21 +225,18 @@ const COPY = {
       'Is the new date fine for you? Then you do not have to do anything. If not, reply to this email. The delivery date agreed for your order and your rights stay the same.',
     ],
     cancelledSubject: (o, p) => `Your OpenDrone order ${o}: ${p} is cancelled, refund or switch`,
-    cancelled: ({order, product, qty, switchTo, replyBy, others, us}) => [
+    cancelled: ({order, product, qty, switchTo, replyBy, others}) => [
       'Hello,',
       '',
       `We have stopped making ${product}, so we cannot deliver it in your order ${order} (quantity ${qty}). We are sorry. Its design stays open source, and we may make it again later.`,
       '',
       'Please choose one of two options by replying to this email with REFUND or SWITCH:',
       '',
-      `REFUND: we cancel ${product} in your order and refund everything you paid for it within ${us ? '7 working days' : '14 days'}.`,
+      `REFUND: we cancel ${product} in your order and refund everything you paid for it within 14 days.`,
       '',
       `SWITCH: we replace it with ${switchTo} (quantity ${qty}), which ships on the date already promised for your order. If ${switchTo} costs less than you paid, we refund the difference; if it costs more, you pay nothing extra.`,
-      ...(us
-        ? ['', `If we cannot ship ${switchTo} to the United States in time, we tell you, and you can still choose a refund.`]
-        : []),
       '',
-      `If we do not hear from you by ${replyBy}, we cancel ${product} and refund everything you paid for it within ${us ? '7 working days' : '14 days'} after that date.`,
+      `If we do not hear from you by ${replyBy}, we cancel ${product} and refund everything you paid for it within 14 days after that date.`,
       ...(others
         ? ['', 'The rest of your order does not change.', 'If a refund leaves nothing else in your order to ship, we refund the shipping costs too.']
         : ['', 'This is the only item left to ship in your order, so a refund includes the shipping costs you paid.']),
@@ -266,21 +263,18 @@ const COPY = {
       'Is de nieuwe datum goed voor u? Dan hoeft u niets te doen. Zo niet, antwoord dan op deze e-mail. De leverdatum die voor uw bestelling is afgesproken en uw rechten blijven dezelfde.',
     ],
     cancelledSubject: (o, p) => `Uw OpenDrone-bestelling ${o}: ${p} is geannuleerd, terugbetaling of omruilen`,
-    cancelled: ({order, product, qty, switchTo, replyBy, others, us}) => [
+    cancelled: ({order, product, qty, switchTo, replyBy, others}) => [
       'Hallo,',
       '',
       `Wij maken ${product} niet meer, dus wij kunnen het niet leveren in uw bestelling ${order} (aantal: ${qty}). Het spijt ons. Het ontwerp blijft open source en misschien maken wij het later opnieuw.`,
       '',
       'Kies een van deze twee opties door op deze e-mail te antwoorden met TERUGBETALING of OMRUILEN:',
       '',
-      `TERUGBETALING: wij annuleren ${product} in uw bestelling en betalen alles wat u ervoor betaalde binnen ${us ? '7 werkdagen' : '14 dagen'} terug.`,
+      `TERUGBETALING: wij annuleren ${product} in uw bestelling en betalen alles wat u ervoor betaalde binnen 14 dagen terug.`,
       '',
       `OMRUILEN: wij vervangen het door ${switchTo} (aantal: ${qty}), verzonden op de datum die al voor uw bestelling geldt. Kost ${switchTo} minder dan u betaalde, dan betalen wij het verschil terug; kost het meer, dan betaalt u niets extra.`,
-      ...(us
-        ? ['', `Kunnen wij ${switchTo} niet op tijd naar de Verenigde Staten verzenden, dan laten wij het u weten en kunt u nog altijd voor een terugbetaling kiezen.`]
-        : []),
       '',
-      `Horen wij niets van u vóór ${replyBy}, dan annuleren wij ${product} en betalen wij alles wat u ervoor betaalde binnen ${us ? '7 werkdagen' : '14 dagen'} na die datum terug.`,
+      `Horen wij niets van u vóór ${replyBy}, dan annuleren wij ${product} en betalen wij alles wat u ervoor betaalde binnen 14 dagen na die datum terug.`,
       ...(others
         ? ['', 'De rest van uw bestelling verandert niet.', 'Blijft er na een terugbetaling niets meer te verzenden, dan betalen wij ook de verzendkosten terug.']
         : ['', 'Dit is het enige product dat nog verzonden moet worden, dus een terugbetaling omvat ook de verzendkosten.']),
@@ -307,21 +301,18 @@ const COPY = {
       'La nouvelle date vous convient ? Alors vous n’avez rien à faire. Sinon, répondez à ce courriel. La date de livraison convenue pour votre commande et vos droits restent les mêmes.',
     ],
     cancelledSubject: (o, p) => `Votre commande OpenDrone ${o} : ${p} est annulé, remboursement ou échange`,
-    cancelled: ({order, product, qty, switchTo, replyBy, others, us}) => [
+    cancelled: ({order, product, qty, switchTo, replyBy, others}) => [
       'Bonjour,',
       '',
       `Nous ne fabriquons plus ${product} : nous ne pouvons donc pas le livrer dans votre commande ${order} (quantité : ${qty}). Nous en sommes désolés. Sa conception reste open source et nous pourrions le fabriquer à nouveau plus tard.`,
       '',
       'Choisissez l’une de ces deux options en répondant à ce courriel par REMBOURSEMENT ou ÉCHANGE :',
       '',
-      `REMBOURSEMENT : nous annulons ${product} dans votre commande et remboursons tout ce que vous avez payé pour cet article sous ${us ? '7 jours ouvrables' : '14 jours'}.`,
+      `REMBOURSEMENT : nous annulons ${product} dans votre commande et remboursons tout ce que vous avez payé pour cet article sous 14 jours.`,
       '',
       `ÉCHANGE : nous le remplaçons par ${switchTo} (quantité : ${qty}), expédié à la date déjà prévue pour votre commande. Si ${switchTo} coûte moins que ce que vous avez payé, nous remboursons la différence ; s’il coûte plus, vous ne payez rien de plus.`,
-      ...(us
-        ? ['', `Si nous ne pouvons pas expédier ${switchTo} aux États-Unis à temps, nous vous prévenons et vous pouvez toujours choisir un remboursement.`]
-        : []),
       '',
-      `Sans réponse de votre part avant le ${replyBy}, nous annulons ${product} et remboursons tout ce que vous avez payé pour cet article sous ${us ? '7 jours ouvrables' : '14 jours'} après cette date.`,
+      `Sans réponse de votre part avant le ${replyBy}, nous annulons ${product} et remboursons tout ce que vous avez payé pour cet article sous 14 jours après cette date.`,
       ...(others
         ? ['', 'Le reste de votre commande ne change pas.', 'Si un remboursement ne laisse plus rien à expédier dans votre commande, nous remboursons aussi les frais d’envoi.']
         : ['', 'C’est le seul article qui reste à expédier dans votre commande : un remboursement inclut donc les frais d’envoi.']),
@@ -343,16 +334,16 @@ const COPY = {
  * One rendered email.
  * @param {'moved' | 'cancelled' | 'replaced'} kind
  * @param {{order: string, product: string, qty: number, newDate?: string | null, email: string, locale: string,
- *   reason?: string | null, replyBy?: string, others?: boolean, switchTo?: string, us?: boolean,
+ *   reason?: string | null, replyBy?: string, others?: boolean, switchTo?: string,
  *   replacement?: string}} fields
  * @returns {{to: string, subject: string, text: string, html: string}}
  */
-export function renderEmail(kind, {order, product, qty, newDate, reason, replyBy, others, switchTo, us, replacement, email, locale}) {
+export function renderEmail(kind, {order, product, qty, newDate, reason, replyBy, others, switchTo, replacement, email, locale}) {
   const copy = COPY[locale] ?? COPY.en;
   const body = kind === 'moved'
     ? copy.moved({order, product, qty, newDate, reason})
     : kind === 'cancelled'
-      ? copy.cancelled({order, product, qty, switchTo, replyBy, others, us})
+      ? copy.cancelled({order, product, qty, switchTo, replyBy, others})
       : copy.replaced({order, product, qty, replacement});
   const subject = kind === 'moved'
     ? copy.movedSubject(order, product)
@@ -504,12 +495,13 @@ async function main() {
       leadOf: (order, line) => lib.leadSkuOf(order, line, preorders),
     });
   // A trade order's cancellation or replacement is agreed with the buyer by hand. A US buyer's
-  // notice of a moved date has its own content (16 CFR 435.2(b)).
+  // notice of a moved date or a cancelled product has its own content and times (16 CFR 435).
   const isUs = (r) => r.order.shippingAddress?.countryCodeV2 === 'US';
-  const byHand = selected.filter((r) => (opts.kind === 'moved' ? isUs(r) : r.order.tags.includes('wholesale')));
+  const isTrade = (r) => opts.kind !== 'moved' && r.order.tags.includes('wholesale');
+  const byHand = selected.filter((r) => isTrade(r) || (opts.kind !== 'replaced' && isUs(r)));
   const recipients = selected.filter((r) => !byHand.includes(r));
   for (const r of byHand) {
-    console.log(`${r.order.name}: ${opts.kind === 'moved' ? 'US address, not emailed (write the notice of 16 CFR 435.2(b))' : 'wholesale, not emailed (agree the change with the trade buyer)'}`);
+    console.log(`${r.order.name}: ${isTrade(r) ? 'wholesale, not emailed (agree the change with the trade buyer)' : 'US address, not emailed (write the notice of 16 CFR 435)'}`);
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -529,7 +521,6 @@ async function main() {
       replyBy: formatDate(replyByDay, locale),
       others: r.others,
       switchTo: opts.switchTo ? productName(opts.switchTo, opts.switchTo) : undefined,
-      us: isUs(r),
       replacement: replacement?.name,
       email: r.order.email,
       locale,

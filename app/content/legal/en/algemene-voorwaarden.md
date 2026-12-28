@@ -135,7 +135,7 @@
 
 10.2. Incutec BV is not liable to the extent that damage was caused by use of the product in breach of the user manual or outside the specifications.
 
-10.3. Incutec BV's products are components intended to be integrated into systems assembled by the customer. Incutec BV is liable for its components, not for the rest of the customer's end product.
+10.3. Incutec BV's products are components intended to be integrated into systems assembled by the customer. Incutec BV answers for its own components, not for parts or work of others in the customer's end product.
 
 ### Article 10bis: Self-builds, drones and user responsibility
 

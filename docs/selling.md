@@ -334,14 +334,12 @@ language (English, Dutch or French). An order keeps the terms it accepted: they
 stand in full in its order confirmation.
 
 - Ship date moved: `node --experimental-strip-types scripts/preorder-notify.mjs --kind moved --sku <SKU> --batch <N> --new-date "<date>" --new-date-nl "<datum>" --new-date-fr "<date>"`.
-  US orders are listed, not emailed: 16 CFR 435.2(b) says what their notice holds.
+  US orders are listed, not emailed: 16 CFR 435 says what their notice holds.
 - A product we stopped making: `--kind cancelled --sku <SKU> --switch-to <SKU>`.
   The email offers a refund or a switch to the other product (a price
   difference in the buyer's favour is refunded, never charged), states the
-  30-day reply deadline after which the item is refunded, and tells a US
-  buyer that a refund stays open if the replacement cannot ship to the US in
-  time. Wholesale orders
-  are listed, not emailed.
+  30-day reply deadline after which the item is refunded. Wholesale and US
+  orders are listed, not emailed.
 - A resold part we no longer stock: `--kind replaced --sku <SKU>` (a `shipsWith`
   SKU works too). The email says which set ships in its place, the
   `replacedBy` of its `paused` entry in `content/accessories.json`, and that
