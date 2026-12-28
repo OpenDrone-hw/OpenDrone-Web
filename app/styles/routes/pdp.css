@@ -90,6 +90,19 @@
 .download-links a:hover {
   border-color: var(--color-gold)
 }
+/* A phone: the longest name, revision and size stay on one line. */
+@media (max-width: 480px) {
+  .download-links a {
+    gap: 0.4rem;
+    padding: 0 0.8rem;
+    font-size: 0.875rem;
+    white-space: nowrap
+  }
+  .download-links .download-rev,
+  .download-links .download-size {
+    font-size: 0.75rem
+  }
+}
 .download-links svg {
   color: var(--color-gold-text)
 }
