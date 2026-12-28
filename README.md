@@ -98,8 +98,7 @@ reaches production. Catalog data (names,
 prices, variants) is edited in Shopify, board art comes from KiCad and the hero
 model from Onshape. Details: [docs/development.md](docs/development.md#the-studio).
 
-Legal text in `app/content/legal/` is copied unchanged from the private
-`operations` repository in one PR.
+Legal text lives in `app/content/legal/`: only approved text, in one PR.
 
 ## Deploy
 
