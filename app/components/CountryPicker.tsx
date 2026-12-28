@@ -1,7 +1,7 @@
 import {useEffect, useId, useMemo, useRef, useState} from 'react';
 import type {KeyboardEvent} from 'react';
 import {Link, useRevalidator, useRouteLoaderData} from 'react-router';
-import {useAside} from '~/components/Aside';
+import {useAside} from '~/lib/aside-context';
 import {useHeaderPopover} from '~/components/header-popover';
 import {copyText} from '~/lib/copy';
 import {CART_COUNTRY_ACTION, CART_UPDATED_EVENT, type CartCountryReply} from '~/lib/cart-client';

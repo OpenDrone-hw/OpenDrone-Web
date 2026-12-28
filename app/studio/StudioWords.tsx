@@ -20,7 +20,7 @@ function pageOf(file: string, text: string): {file: string; title: string; route
 
 /** What to know about a text before changing it. */
 const NOTES: Record<string, string> = {
-  'content/copy/site.json announcement': 'One line on top of every page. About 45 letters fit on a phone. Empty: the bar says what is in stock.',
+  'content/copy/site.json announcement': 'One line on top of every page. About 38 letters fit on a phone. Empty: the bar says what is in stock.',
   'content/copy/site.json announcement_link': 'The page it opens, such as /newsletter. Empty: no link.',
   'content/copy/site.json announcement_until': 'Its last day, such as 2027-01-31. Empty: until you take the line away.',
 };

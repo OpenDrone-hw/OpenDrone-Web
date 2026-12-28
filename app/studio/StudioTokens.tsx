@@ -4,21 +4,17 @@ import {Preview} from './Preview';
 import catalogue from './token-catalogue.json';
 
 /**
- * The Design tab: the site's 61 design tokens, with a live preview.
+ * The Design tab: the site's design tokens, with a live preview.
  *
  * Overrides are written to `content/theme.json` and applied by `root.tsx` as a
  * `:root{}` block. The stylesheet is never rewritten, so nothing here can
  * corrupt app.css, and deleting theme.json restores the designed defaults
  * exactly.
  *
- * Honest limits, surfaced in the UI rather than buried here:
- *
- * - Colour reaches almost everything: the stylesheet uses `var(--…)` 2312
- *   times. There are still 96 hardcoded colour literals it cannot touch.
- * - Spacing does NOT reach much. 868 padding/margin/gap declarations use
- *   hardcoded lengths against only 99 that route through `--sp-*`, so moving a
- *   spacing token changes roughly a tenth of the site's spacing. Fixing that is
- *   a tokenisation pass on app.css, not a studio feature.
+ * - Colour reaches almost everything.
+ * - Spacing does NOT reach much: most padding, margin and gap declarations use
+ *   hardcoded lengths instead of `--sp-*`. Fixing that is a tokenisation pass
+ *   on app.css, not a studio feature.
  * - Derived tokens are read-only. `--color-accent` is `var(--color-gold)`;
  *   editing it would break the link rather than change the colour.
  */
@@ -39,7 +35,7 @@ const GROUPS: Array<{key: string; label: string; note?: string}> = [
   {
     key: 'spacing',
     label: 'Spacing',
-    note: 'About a tenth of the site’s spacing runs through these. The rest is hardcoded in the stylesheet and needs a cleanup pass before these sliders reach it.',
+    note: 'These reach a part of the spacing. The rest is fixed in the stylesheet.',
   },
   {key: 'radius', label: 'Corner rounding'},
   {key: 'layout', label: 'Layout sizes'},

@@ -11,7 +11,7 @@ import {matchesSelection} from '~/lib/testing/select';
 import {ProductCard} from '~/components/testing/ProductCard';
 import {Fragment, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {useAside} from '~/components/Aside';
+import {useAside} from '~/lib/aside-context';
 import {
   Await,
   Link,

@@ -167,29 +167,6 @@ export function studioPlugin(): Plugin {
     configResolved(config) {
       repoRoot = config.root;
     },
-    /**
-     * A content file that the frame around every page reads (the cart drawer,
-     * the header) cannot be replaced in a running page: its React contexts
-     * would be new ones without a provider, and the page falls over. Such a
-     * page loads again (app/entry.client.tsx); a page's own texts are replaced
-     * in place, without its 3D scene starting over.
-     */
-    hotUpdate: {
-      // After the other plugins, so nothing they add is still replaced in place.
-      order: 'post',
-      handler({file}) {
-        if (this.environment.name !== 'client' || !isEditable(path.relative(repoRoot, file).split(path.sep).join('/'))) return undefined;
-        const readers = new Set(this.environment.moduleGraph.getModulesByFile(file));
-        for (const mod of readers) {
-          if (mod.file === path.resolve(repoRoot, 'app/root.tsx')) {
-            this.environment.hot.send({type: 'custom', event: 'studio:reload-page'});
-            return [];
-          }
-          for (const importer of mod.importers) readers.add(importer);
-        }
-        return undefined;
-      },
-    },
     configureServer: {
       // `pre` puts this ahead of the Cloudflare plugin's workerd proxy, and the
       // plugin is also listed before `cloudflare()` in the plugins array: Vite

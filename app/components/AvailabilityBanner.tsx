@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import {GEO_BANNER_COPY, GEO_BANNER_DISMISSED_KEY, geoBarText, type Announcement, type BarOffers, type GeoAvailabilityRegion} from '~/lib/geo-availability';
 import type {Locale} from '~/lib/i18n';
 import {Link} from '~/components/nav';
-import {useAside} from '~/components/Aside';
+import {useAside} from '~/lib/aside-context';
 import {MARKETS_PATH} from '~/lib/country-picker';
 
 /**
