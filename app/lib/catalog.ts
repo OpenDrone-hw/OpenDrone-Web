@@ -25,6 +25,7 @@ import type {
   ProductVariantFragment,
   SelectedOption,
 } from './product-shapes.ts';
+import {lineLimit} from './line-limit.ts';
 import {currentVariantName, PRODUCT_CONTENT} from './product-content.ts';
 import type {CampaignState} from './preorder-campaign.ts';
 
@@ -322,7 +323,7 @@ export function cartAddUrl(
   const clean = lines
     .map((l) => ({
       sku: (l.sku ?? '').trim(),
-      quantity: Math.min(50, Math.max(1, Math.round(l.quantity ?? 1))),
+      quantity: Math.min(lineLimit(l.sku), Math.max(1, Math.round(l.quantity ?? 1))),
     }))
     .filter((l) => l.sku.length > 0)
     .slice(0, 20);

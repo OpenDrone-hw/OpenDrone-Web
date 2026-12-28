@@ -96,6 +96,8 @@ describe('cartAddUrl', () => {
 
   it('clamps quantities and line count, and drops empty skus', () => {
     assert.ok(cartAddUrl(add, [{sku: 'A', quantity: 999}]).includes('qty=50'));
+    // Fifteen builds take sixty motors.
+    assert.ok(cartAddUrl(add, [{sku: 'OPENMOTOR-2306', quantity: 60}]).includes('qty=60'));
     assert.ok(cartAddUrl(add, [{sku: 'A', quantity: 0}]).includes('qty=1'));
     assert.equal(cartAddUrl(add, [{sku: '   '}]), `${add}?next=cart`);
     const many = Array.from({length: 25}, (_, i) => ({sku: `S${i}`}));
