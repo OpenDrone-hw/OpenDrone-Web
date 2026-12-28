@@ -324,7 +324,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   // The builds this product is part of, priced from the same catalog read
   // as the homepage build card.
-  const builds = resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env)).filter((build) =>
+  const priceSteps = await priceStepsPromise;
+  const builds = resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env), priceSteps).filter((build) =>
     build.parts.some((part) => part.handle === handle),
   );
 
@@ -339,7 +340,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     // roadmap (accessories).
     roadmapStatus: statusForHandle(handle, await statusFlagsPromise),
     reviews: productReviews(await reviewsPromise, handle),
-    priceSteps: await priceStepsPromise,
+    priceSteps,
   };
 }
 

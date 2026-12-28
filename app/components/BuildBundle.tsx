@@ -58,7 +58,7 @@ export function BuildBundle({
   // Adding these parts makes the cart a whole build: they come in at the build's price.
   const whole = discountOn && Boolean(discountLines) && completeBuild([...discountLines!, ...parts]) !== null;
   const full = (p: BuildSuggestion) => Number(p.variant.price.amount) * p.quantity;
-  const now = (p: BuildSuggestion) => buildRowPrice(p.role, full(p), whole);
+  const now = (p: BuildSuggestion) => buildRowPrice(p.role, Number(p.variant.price.amount), p.quantity, whole);
   const was = parts.reduce((sum, p) => sum + full(p), 0);
   const total = parts.reduce((sum, p) => sum + now(p), 0);
   // The latest part decides the parcel's date once they are all in.

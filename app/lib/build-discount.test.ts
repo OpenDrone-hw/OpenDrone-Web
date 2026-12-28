@@ -20,10 +20,12 @@ test('10% off, for the flight controller, ESC, frame and four motors of one size
 });
 
 test('a row shows 10% off only for a discounted part of a whole build', () => {
-  assert.equal(buildRowPrice('esc', 81, true), 72.9);
-  assert.equal(buildRowPrice('motors', 132, true), 118.8);
-  assert.equal(buildRowPrice('receiver', 37, true), 37);
-  assert.equal(buildRowPrice('esc', 81, false), 81);
+  assert.equal(buildRowPrice('esc', 81, 1, true), 72.9);
+  assert.equal(buildRowPrice('motors', 33, 4, true), 118.8);
+  assert.equal(buildRowPrice('receiver', 37, 1, true), 37);
+  assert.equal(buildRowPrice('esc', 81, 1, false), 81);
+  // Shopify rounds each piece: 22.55 less 10% is 20.30.
+  assert.equal(buildRowPrice('motors', 22.55, 4, true), 81.2);
 });
 
 test('either motor of the size counts, and four units may be mixed', () => {

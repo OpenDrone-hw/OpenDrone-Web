@@ -70,6 +70,8 @@ export function CartAddedDialog() {
   // The suggestion SKU being added, and the one whose add failed.
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Parts added from here, listed with what opened the drawer.
+  const [addedHere, setAddedHere] = useState<string[]>([]);
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -90,6 +92,7 @@ export function CartAddedDialog() {
         setDetail(next);
         setSummary(next.summary);
         setFailed(null);
+        setAddedHere([]);
       });
     };
     window.addEventListener(CART_ADDED_EVENT, open);
@@ -157,7 +160,7 @@ export function CartAddedDialog() {
   if (!detail || !summary) return null;
 
   // The lines added this time.
-  const added = summary.lines.filter((l) => l.sku && detail.skus.includes(l.sku));
+  const added = summary.lines.filter((l) => l.sku && (detail.skus.includes(l.sku) || addedHere.includes(l.sku)));
   // One parcel per order: when the cart's lines ship at different times,
   // the drawer says so, as the cart does. Checkout's own rule: lines waiting
   // for different funding targets are mixed even when their dates read the
@@ -229,6 +232,7 @@ export function CartAddedDialog() {
           withCountry([['sku', part.sku], ['qty', String(part.quantity)]], confirmed),
         ),
       );
+      setAddedHere((skus) => [...skus, part.sku]);
       trackEvent('Recommendation Add', {
         props: {
           product: part.handle,
@@ -254,6 +258,7 @@ export function CartAddedDialog() {
     setFailed(null);
     try {
       setSummary(await postCartAdd(CART_ACTION, withCountry(bundleFields(bundle), confirmed)));
+      setAddedHere((skus) => [...skus, ...bundle.map((p) => p.sku)]);
       trackEvent('Recommendation Add', {
         props: {
           product: bundle.map((p) => p.handle).join(','),

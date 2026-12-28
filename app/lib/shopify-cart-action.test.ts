@@ -1569,6 +1569,45 @@ describe('international cart destination handoffs', () => {
   });
 });
 
+describe('Shopify cart action: build discount', () => {
+  const BUILD = {'OPENFC-LITE-2020': 1, 'OPENESC-2020': 1, 'OPENFRAME-3': 1, 'OPENMOTOR-1604-4S': 4};
+  const catalog: Catalog = {
+    ...CATALOG,
+    products: Object.keys(BUILD).map((sku) => ({
+      ...CATALOG.products[0], handle: sku.toLowerCase(),
+      variants: [{...CATALOG.products[0].variants[0], sku, merchandise_id: `gid://shopify/ProductVariant/${sku}`}],
+    })),
+  };
+  const add = async (skus: string[], setDiscountCodes: ShopifyCartDependencies['setDiscountCodes']) => {
+    const lines = skus.map((sku) => line({id: `l-${sku}`, sku, merchandiseId: `gid://shopify/ProductVariant/${sku}`, quantity: BUILD[sku as keyof typeof BUILD]}));
+    let coded = false;
+    const held = () => ({...cart(lines, 'cart-a'), discountCodes: [], subtotal: {amount: coded ? '90.0' : '100.0', currencyCode: 'EUR'}});
+    const response = await handleShopifyCartAction(
+      request({lines: skus.map((sku) => `${sku}:${BUILD[sku as keyof typeof BUILD]}`).join(','), response: 'summary'}),
+      {...ENABLED_ENV, BUILD_DISCOUNT_CODE: 'BUILD-X'},
+      {
+        fetchCatalog: async () => catalog,
+        createCart: async () => held(),
+        getCart: async () => held(),
+        setDiscountCodes: async (id, codes) => { const answer = await setDiscountCodes!(id, codes); coded = true; return answer; },
+        logError: () => {},
+      },
+    );
+    return ((await response.json()) as {subtotal: {amount: string}}).subtotal.amount;
+  };
+  it('answers an add that completes a build with the discounted total', async () => {
+    const sent: string[][] = [];
+    const set = async (_id: string, codes: string[]) => { sent.push(codes); return codes.map((code) => ({code, applicable: true})); };
+    assert.equal(await add(Object.keys(BUILD), set), '90.0');
+    assert.deepEqual(sent, [['BUILD-X']]);
+    assert.equal(await add(['OPENFC-LITE-2020'], set), '100.0');
+    assert.equal(sent.length, 1);
+  });
+  it('keeps the add when the code cannot be written', async () => {
+    assert.equal(await add(Object.keys(BUILD), async () => { throw new Error('down'); }), '100.0');
+  });
+});
+
 describe('Shopify cart action: wholesale code', () => {
   it('sends a wholesale code with its price-group companions, any other code as typed, clears on empty', async () => {
     const sent: string[][] = [];

@@ -7,6 +7,7 @@ import {
 import {lineDisplayName, shortShipPromise} from './product-content.ts';
 import {buildForProduct} from './related-parts.ts';
 import {BUILD_DISCOUNT_OFF, buildDiscountRoles, completeBuild} from './build-discount.ts';
+import {stepAt, stepPrice, stepsForSku, type PriceStep, type PriceSteps} from './price-steps.ts';
 
 export const BUILD_ROLES: Record<BuildRole, {label: string; beat: string}> = {
   frame: {label: 'Frame', beat: 'frame'},
@@ -29,6 +30,8 @@ export type HeroBuildPart = {
   price: number | null;
   currency: string;
   available: boolean;
+  /** The part's quantity prices. */
+  steps?: PriceStep[];
   /** The variant's ship promise, for the line under the build's button. */
   shipPromise: string | null;
   /** The price is an early bird preorder price. */
@@ -65,6 +68,7 @@ export function resolveHeroBuilds(
   config: BuildsConfig,
   catalog: Catalog,
   choice = false,
+  priceSteps: PriceSteps = {},
 ): HeroBuild[] {
   return config.builds.map((build) => {
     const resolve = (part: typeof build.parts[number]): HeroBuildPart => {
@@ -86,6 +90,7 @@ export function resolveHeroBuilds(
         price: variant?.price ?? null,
         currency: variant?.currency || catalog.currency,
         available: Boolean(variant && variant.availability !== 'sold_out'),
+        steps: stepsForSku(priceSteps[handle], part.sku),
         shipPromise: variant?.ship_promise ?? null,
         early: isEarlyPrice(variant),
         ...(variant?.offer ? {offer: variant.offer} : {}),
@@ -170,12 +175,6 @@ export function heroBuildSelection(
     : null;
   const kinds = new Set(parts.map((part) => shortShipPromise(part.shipPromise)?.kind));
   const lines: CartLine[] = parts.map(({sku, quantity}) => ({sku, quantity}));
-  // A whole build (flight controller, ESC, frame, motors) takes the build
-  // discount on those parts in the cart: the button's total says what the cart will.
-  const roles = new Set(buildDiscountRoles());
-  const discount = total !== null && completeBuild(parts)
-    ? Math.round(parts.filter((part) => roles.has(part.role)).reduce((sum, part) => sum + Math.round(part.price! * 100) * part.quantity, 0) * BUILD_DISCOUNT_OFF) / 100
-    : 0;
   return {
     parts,
     total,
@@ -185,14 +184,39 @@ export function heroBuildSelection(
     notify: comingSoon,
     href: cartAddUrl(build.addUrl, lines),
     complete: parts.length === build.parts.length,
-    /** What the build discount takes off one build, 0 when it is not a whole build. */
-    discount,
     shipMix: (kinds.has('target') ? (kinds.has('date') ? 'mixed' : 'target') : kinds.has('date') ? 'date' : 'none') as
       | 'mixed'
       | 'target'
       | 'date'
       | 'none',
   };
+}
+
+/**
+ * The percentage off one part when `quantity` builds of `parts` are bought
+ * together: the better of the part's own quantity step and, when the parts
+ * are a whole build, the build discount. Shopify never adds the two up.
+ */
+export function buildPartOff(
+  part: Pick<HeroBuildPart, 'role' | 'quantity' | 'steps'>,
+  parts: ReadonlyArray<Pick<HeroBuildPart, 'sku' | 'quantity'>>,
+  quantity: number,
+  buildDiscount: boolean,
+): number {
+  const step = stepAt(part.steps ?? [], part.quantity * quantity)?.off ?? 0;
+  const build = buildDiscount && buildDiscountRoles().includes(part.role) && completeBuild(parts) ? BUILD_DISCOUNT_OFF * 100 : 0;
+  return Math.max(step, build);
+}
+
+/** What `quantity` builds cost, as the cart charges them, and before the discounts. */
+export function buildTotal(
+  parts: ReadonlyArray<HeroBuildPart>,
+  quantity: number,
+  buildDiscount: boolean,
+): {now: number; was: number} {
+  const sum = (off: (part: HeroBuildPart) => number) =>
+    parts.reduce((cents, part) => cents + Math.round(stepPrice(part.price ?? 0, off(part)) * 100) * part.quantity * quantity, 0) / 100;
+  return {now: sum((part) => buildPartOff(part, parts, quantity, buildDiscount)), was: sum(() => 0)};
 }
 
 export type BuildMode = 'buy_now' | 'preorder';

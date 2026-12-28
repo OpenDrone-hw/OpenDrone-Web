@@ -13,11 +13,12 @@ import {useProductStatusResolver} from '~/lib/coming-soon';
 import {Price} from '~/components/Price';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
-import {BUILD_ROLES, buildModes, buildPartName, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
+import {BUILD_ROLES, buildModes, buildPartName, buildPartOff, buildTotal, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {lineLimit} from '~/lib/line-limit';
 import {shopifyImageUrl} from '~/lib/shopify-image';
-import {BUILD_DISCOUNT_OFF, buildRowPrice} from '~/lib/build-discount';
+import {BUILD_DISCOUNT_OFF, completeBuild} from '~/lib/build-discount';
+import {stepAt, stepPrice} from '~/lib/price-steps';
 
 /**
  * One build block per drone size, with the two ways to order it:
@@ -63,8 +64,8 @@ export function HeroBuildChoice({
   // Nothing is pre-order any more (a batch has landed): the build is bought, not pre-ordered.
   const ordinary = Boolean(useRouteLoaderData<RootLoader>('root')?.ordinaryShop);
   const selection = heroBuildSelection(shown, selected, sellable, comingSoon);
-  // A whole build: the cart takes the build discount, so the button's total does too.
-  const buildOff = useRouteLoaderData<RootLoader>('root')?.buildDiscount && mode === 'preorder' ? selection.discount : 0;
+  // A whole build pre-ordered takes the build discount in the cart (`buildPartOff`).
+  const buildDiscount = Boolean(useRouteLoaderData<RootLoader>('root')?.buildDiscount) && mode === 'preorder';
   const name = useId();
   const stack = stackOffer(build);
   const refusal = useExpressRefusal();
@@ -85,7 +86,9 @@ export function HeroBuildChoice({
       : mode === 'preorder'
         ? say('build_ship_target', 'Ships with {{preorder_batch}}')
         : null;
-  const statusLine = shipLine && buildOff > 0
+  // From the first quantity step on the price is the step's, not the build discount's.
+  const buildOff = buildDiscount && completeBuild(selection.parts) && !selection.parts.some((part) => stepAt(part.steps ?? [], part.quantity * qty));
+  const statusLine = shipLine && buildOff
     ? `${shipLine} · ${say('build_discount_included', '{percent}% build discount', {percent: Math.round(BUILD_DISCOUNT_OFF * 100)})}`
     : shipLine;
 
@@ -93,8 +96,7 @@ export function HeroBuildChoice({
     {mode: 'preorder', title: say('choice_preorder_short', 'Pre-order')},
     {mode: 'buy_now', title: say('choice_buy_now_short', 'Buy now')},
   ];
-  const lineTotal = selection.total !== null ? Math.round((selection.total - buildOff) * 100 * qty) / 100 : null;
-  const fullTotal = selection.total !== null ? Math.round(selection.total * 100 * qty) / 100 : null;
+  const {now: lineTotal, was: fullTotal} = selection.total !== null ? buildTotal(selection.parts, qty, buildDiscount) : {now: null, was: null};
 
   return (
     <section
@@ -194,7 +196,7 @@ export function HeroBuildChoice({
                 ) : (
                   <Price
                     was={part.price * part.quantity}
-                    now={buildRowPrice(part.role, part.price * part.quantity, included && buildOff > 0)}
+                    now={stepPrice(part.price, included ? buildPartOff(part, selection.parts, qty, buildDiscount) : 0) * part.quantity}
                     currency={part.currency}
                   />
                 )}

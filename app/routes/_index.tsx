@@ -31,6 +31,8 @@ import {copyText} from '~/lib/copy';
 import {CommunitySection} from '~/components/Discord';
 import {fetchDiscordCounts, type DiscordCounts} from '~/lib/discord-community';
 import {stockShipsTo} from '~/lib/sales-model';
+import {loadPriceSteps} from '~/lib/price-steps';
+import type {AdminEnv} from '~/lib/preorder-fulfilment';
 import '../styles/routes/home.css';
 
 /**
@@ -83,12 +85,13 @@ export async function loader({request, context}: Route.LoaderArgs) {
   // Flagship line for the mobile showcase and the hero build card, from one
   // catalog read (awaited below). Catch resolves to [] so a catalog hiccup
   // just drops the cards instead of blanking the page.
+  const priceSteps = loadPriceSteps(context.env as unknown as Partial<AdminEnv>);
   const home: Promise<{
     featured: HomeProduct[];
     heroBuilds: HeroBuild[];
   }> = context.catalog
     .forBuyer()
-    .then((catalog) => {
+    .then(async (catalog) => {
       const card = (handle: string): HomeProduct | null => {
         const entry = byHandle(catalog, handle);
         return entry ? toCard(catalog, entry) : null;
@@ -107,7 +110,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
         // surfaced as a note on the showcase, not as a separate flagship slot.
         featured: [d.fc, d.esc, d.rx, d.motor, d.frame].filter(keep),
         heroBuilds: withBuildMotor(
-          resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env)),
+          resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env), await priceSteps),
           new URL(request.url).searchParams.get('motor'),
         ),
       };

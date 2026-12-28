@@ -988,6 +988,12 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
   // Buy now or pre-order on: in-stock boards settle after every add and remove.
   const settleUpdate = batchChoiceOn(env) ? dependencies.updateCartLines : undefined;
 
+  // The build discount goes on with the parts, so the drawer shows the cart's own total.
+  const withBuildDiscount = async (cart: ShopifyCart): Promise<ShopifyCart> => {
+    if (!(await syncBuildDiscount(cart, env.BUILD_DISCOUNT_CODE, dependencies.setDiscountCodes, dependencies.logError))) return cart;
+    return (await dependencies.getCart?.(cart.id).catch(() => null)) ?? cart;
+  };
+
   try {
     const existingId = dependencies.getCartId?.();
 
@@ -1275,6 +1281,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
         if (settleUpdate) {
           updated = (await settleSessionCart(updated, catalog, region, globalComingSoon, euStockKnown, settleUpdate)).cart;
         }
+        updated = await withBuildDiscount(updated);
         await recordAttribution(form, updated, dependencies, 'add');
         return wantsSummary
           ? Response.json(await withShippingFrom(cartSummary(updated, catalog), updated, destination, env), {headers: NO_STORE})
@@ -1289,6 +1296,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
     if (settleUpdate) {
       cart = (await settleSessionCart(cart, catalog, region, globalComingSoon, euStockKnown, settleUpdate)).cart;
     }
+    cart = await withBuildDiscount(cart);
     await recordAttribution(form, cart, dependencies, 'add');
     return wantsSummary
       ? Response.json(await withShippingFrom(cartSummary(cart, catalog), cart, destination, env), {headers: NO_STORE})
