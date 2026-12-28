@@ -41,19 +41,16 @@ export default function DocSkuRoute() {
   return (
     <article className="page-shell">
       <div className="reading-column">
-        <div className="policy-back-link">
-          <Link prefetch="viewport" to="/doc">
-            <Txt id="doc.back_link" fallback="All declarations" />
-          </Link>
-        </div>
         <header className="page-header">
-          <Txt id="doc.eyebrow" as="p" className="page-eyebrow" fallback="Compliance" />
           <Txt
             id="doc.sku_title"
             as="h1"
             className="page-title"
             fallback="EU Declaration of Conformity"
           />
+          <Link prefetch="viewport" to="/doc" className="text-link is-quiet justify-self-start">
+            <Txt id="doc.back_link" fallback="All declarations" />
+          </Link>
         </header>
         <div className="rich-content legal-body">
           <h2>{entry.name}</h2>

@@ -68,7 +68,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
   return (
     <div className="ho">
       <header className="ho-head">
-        <h1 className="po-title">{say('why_title', 'Why pre-order?')}</h1>
+        <h1 className="page-title">{say('why_title', 'Why pre-order?')}</h1>
         <p className="ho-lead">{say('why_lead', 'OpenDrone is open-source hardware, made in production batches. A pre-order is your place in the next batch.')}</p>
       </header>
       <ul className="ho-reasons">
@@ -82,7 +82,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
           </li>
         ))}
       </ul>
-      <h2 className="ho-section-title">{say('how_title', 'How to order')}</h2>
+      <h2 className="section-title ho-section-title">{say('how_title', 'How to order')}</h2>
       <div className={`ho-lanes${data.stacks.length ? '' : ' is-single'}`}>
         {data.stacks.length ? (
           <section className="ho-lane" aria-labelledby="ho-stock">

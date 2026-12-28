@@ -87,15 +87,11 @@ export default function NewsletterPost() {
 
   return (
     <article className="page-shell">
-      <div className="rn-post-crumb">
-        <Link prefetch="viewport" to="/newsletter">
+      <h1 className="page-title">{title}</h1>
+      <div className="rn-post-meta">
+        <Link prefetch="viewport" to="/newsletter" className="text-link is-quiet">
           <Txt id="newsletter.post_crumb" />
         </Link>
-        <span className="rn-sep">/</span>
-        <span>{article.handle}</span>
-      </div>
-
-      <div className="rn-post-meta">
         <time dateTime={publishedAt}>{date}</time>
         {version ? (
           <VersionChip version={version} />
@@ -105,7 +101,6 @@ export default function NewsletterPost() {
         ) : null}
       </div>
 
-      <h1 className="rn-post-title">{title}</h1>
       {excerpt ? <p className="rn-post-deck">{excerpt}</p> : null}
 
       {image ? (

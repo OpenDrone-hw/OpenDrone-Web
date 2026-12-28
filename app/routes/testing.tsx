@@ -108,7 +108,7 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
             <time dateTime={card.date}>{card.date}</time>
             <span>{sourceLine(card.summary.runId, card.date, card.fig.cite)}</span>
           </p>
-          <h1>{card.summary.title}</h1>
+          <h1 className="page-title">{card.summary.title}</h1>
           <Finding card={card} />
           <div className="testing-card"><Plot fig={card.fig} /></div>
           <div className="testing-context">
@@ -135,7 +135,7 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
       ) : (
         <>
           <div className="testing-heading">
-            <h1>Test results</h1>
+            <h1 className="page-title">Test results</h1>
             {firstFigure && (
               <a href={`/testing-explorer/index.html#/analyse/${firstFigure}`}>
                 Explore raw recordings <ArrowUpRight size={17} aria-hidden="true" />

@@ -41,7 +41,6 @@
 
 .collection-header {
   grid-template-areas:
-    "eyebrow eyebrow eyebrow"
     "title   .       sort"
     "search  search  search";
   margin-bottom: var(--sp-6);
@@ -87,9 +86,6 @@
   .collection-header {
     row-gap: 0.15rem;
     margin-bottom: var(--sp-4);
-  }
-  .collection-header .page-title {
-    font-size: 1.75rem;
   }
   .collection-header .catalog-search {
     margin-top: 0.75rem;
@@ -185,18 +181,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-7);
 }
-.preorder-page .po-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: var(--color-text);
-}
 .po-empty {
   margin: 0;
-  font-family: var(--font-mono);
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
 }
@@ -946,7 +932,6 @@
   .product-page .product-hero-media { aspect-ratio: auto; height: clamp(180px, 32svh, 280px); }
   .product-page .product-gallery, .product-page .product-gallery-main { height: 100%; min-height: 0; aspect-ratio: auto; }
   .product-page .product-hero-name { font-size: 28px; margin: 0; }
-  .product-page .product-hero-sub { font-size: 12px; }
 }
 
 @media (max-width: 767px) {
@@ -1073,7 +1058,7 @@
 .hero-stack-part strong { font-size: 12px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .hero-stack-part:hover { color: var(--color-gold-text); }
 .hero-buy .hero-build-guide, .home-mobile-build .hero-build-guide { padding: 0; }
-.hero-build-guide { display: flex; flex-direction: column; border: 1px solid var(--pod-border); border-radius: 16px; background: var(--pod-bg-strong); box-shadow: var(--pod-shadow); color: var(--color-text); animation: hero-build-in 180ms ease-out; }
+.hero-build-guide { display: flex; flex-direction: column; border: 1px solid var(--pod-border); border-radius: var(--r-md); background: var(--pod-bg-strong); box-shadow: var(--pod-shadow); color: var(--color-text); animation: hero-build-in 180ms ease-out; }
 .hero-build-heading { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; }
 .hero-build-heading h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .hero-build-heading .info-hint { margin-left: auto; }
@@ -1097,7 +1082,7 @@
 /* A part name is never cut: it wraps onto a second line instead. */
 .hero-build-name strong { font-size: 14px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; text-wrap: wrap; }
 .hero-build-name small { color: var(--color-text-muted); font-size: 12px; }
-.hero-build-price { font-family: var(--font-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-build-price { font-family: var(--font-display); font-weight: 600; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-build-detail { display: grid; place-items: center; width: 24px; min-height: 44px; color: var(--color-text-muted); }
 .hero-build-detail:hover, .hero-build-inspect:hover { color: var(--color-gold-text); }
 .hero-build-part.is-excluded .hero-build-inspect, .hero-build-part.is-excluded .hero-build-price { opacity: 0.4; }
@@ -1301,7 +1286,6 @@ a.hero-build-add { text-decoration: none; }
     min-height: 44px;
     align-items: center;
   }
-  .rn-archive-head .rn-eyebrow .rn-rss,
   .gpsr-languages > summary {
     min-height: 44px;
     display: inline-flex;
@@ -2479,7 +2463,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .ho-reason strong { font-family: var(--font-display); font-size: var(--fs-md, 1.0625rem); font-weight: 600; color: var(--color-text); }
 .ho-reason span { color: var(--color-text-muted); }
 .ho-reason .text-link { margin-top: auto; padding-top: 4px; width: fit-content; }
-.ho-section-title { margin: var(--sp-3) 0 calc(-1 * var(--sp-2)); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }
+.ho-section-title { margin: var(--sp-3) 0 calc(-1 * var(--sp-2)); }
 .ho-lane .ho-lane-title { font-size: var(--fs-md, 1.0625rem); }
 .ho-pay-line { margin-top: calc(-1 * var(--sp-2)); }
 .ho-pay-line .text-link { min-height: 0; font-size: inherit; white-space: nowrap; }

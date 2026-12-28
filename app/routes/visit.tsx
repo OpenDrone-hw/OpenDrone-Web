@@ -181,7 +181,7 @@ function HoursCard({
       className={`visit-card visit-card--${placement}`}
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} className="editorial-section-title">
+      <h2 id={titleId} className="section-title">
         <Txt id="visit.hours_title" />
       </h2>
       <HoursTable />
@@ -329,8 +329,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
       aside={<HoursCard address={loaderData.address} placement="aside" />}
     >
       <header className="editorial-hero">
-        <Txt id="visit.eyebrow" as="p" className="editorial-eyebrow" />
-        <Txt id="visit.title" as="h1" className="editorial-title" />
+        <Txt id="visit.title" as="h1" className="page-title" />
         <Txt id="visit.lead" as="p" className="editorial-lead" />
       </header>
 
@@ -339,12 +338,12 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
       <HoursCard address={loaderData.address} placement="inline" />
 
       <section className="editorial-section">
-        <Txt id="visit.s1_title" as="h2" className="editorial-section-title" />
+        <Txt id="visit.s1_title" as="h2" className="section-title" />
         <Txt id="visit.s1_body" as="p" />
       </section>
 
       <section className="editorial-section">
-        <Txt id="visit.s2_title" as="h2" className="editorial-section-title" />
+        <Txt id="visit.s2_title" as="h2" className="section-title" />
         <Txt id="visit.s2_body" as="p" />
       </section>
 
@@ -352,7 +351,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
         <Txt
           id="visit.gallery_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <div className="visit-gallery" {...editAttrs('visit.gallery_captions')}>
           {PHOTOS.map((name, i) => (
@@ -375,7 +374,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
         <Txt
           id="visit.youngmakerlab_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <Txt id="visit.youngmakerlab_body" as="p" />
       </section>
@@ -384,7 +383,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
         <Txt
           id="visit.where_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <Txt id="visit.where_body" as="p" />
       </section>

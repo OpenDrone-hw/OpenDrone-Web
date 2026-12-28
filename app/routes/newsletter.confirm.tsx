@@ -63,8 +63,7 @@ export default function ConfirmPage() {
     <div className="page-shell">
       <header className="rn-archive-head">
         <div>
-          <p className="rn-eyebrow">{copyText('newsletter.confirm_eyebrow') ?? 'Newsletter'}</p>
-          <h1>{copyText('newsletter.confirm_title') ?? 'Confirm your subscription'}</h1>
+          <h1 className="page-title">{copyText('newsletter.confirm_title') ?? 'Confirm your subscription'}</h1>
         </div>
       </header>
       <div className="max-w-xl">

@@ -160,14 +160,14 @@
      not interactive (eyebrows, table heads), always at this tracking.
      Sentences, buttons and links are Inter in sentence case. */
   --ls-label: 0.06em;
-  --fs-label: 0.75rem;    /* 12px */
+  --fs-label: 0.8rem;     /* 12px */
 
-  /* Type scale. Capped so display doesn't balloon on ultrawide. */
-  --fs-xs: 0.6875rem;     /* 11px */
-  --fs-sm: 0.8125rem;     /* 13px */
-  --fs-base: 0.9375rem;   /* 15px */
-  --fs-md: 1.0625rem;     /* 17px */
-  --fs-lg: 1.375rem;      /* 22px */
+  /* Type scale. 1rem is 15px (the html rule below). Capped so display doesn't balloon on ultrawide. */
+  --fs-xs: 0.7333rem;     /* 11px */
+  --fs-sm: 0.8667rem;     /* 13px */
+  --fs-base: 1rem;        /* 15px */
+  --fs-md: 1.1333rem;     /* 17px */
+  --fs-lg: 1.4667rem;     /* 22px */
   --fs-xl: clamp(1.625rem, 2.4vw, 2rem);
   --fs-2xl: clamp(2rem, 3.4vw, 2.75rem);
   --fs-3xl: clamp(2.5rem, 4vw, 3.5rem);
@@ -221,7 +221,10 @@
   --rail-max: 1102px;
   --rail-width: min(calc(100% - (2 * var(--rail-gutter))), var(--rail-max));
   --prose-width: 680px;
+  /* From the header to a page's title, every page with text. */
+  --page-top: 3.5rem;
 }
+@media (max-width: 767px) { :root { --page-top: 2.75rem; } }
 
 @media (min-width: 768px) {
   :root {
@@ -273,7 +276,7 @@ html {
   color: var(--color-text);
   font-family: "Inter", "Inter Fallback", -apple-system, BlinkMacSystemFont, ui-sans-serif,
     system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: var(--fs-base);
+  font-size: 0.9375rem; /* 15px at the browser's own 16 */
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -2322,7 +2325,7 @@ button.reset {
      outer rail stays put, only the text column tightens. */
   width: var(--rail-width);
   margin: 0 auto;
-  padding: 1.5rem 0 3rem;
+  padding: var(--page-top) 0 3rem;
 }
 
 .site-footer-inner {
@@ -2387,20 +2390,23 @@ button.reset {
   }
 }
 
-.page-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-gold-text);
-}
-
 .page-title {
+  margin: 0 0 var(--sp-4);
   font-family: var(--font-display);
   font-size: clamp(2rem, 3vw, 3.25rem);
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   font-weight: 700;
+}
+/* The name of a part of a page. */
+.section-title {
+  margin: 0 0 var(--sp-3);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
 }
 
 .page-description {
@@ -2739,7 +2745,6 @@ button.reset {
   display: grid;
   grid-template-columns: auto 1fr auto;
   grid-template-areas:
-    "eyebrow eyebrow eyebrow"
     "title   .       sort"
     "search  search  search";
   column-gap: 2.5rem;
@@ -2751,12 +2756,9 @@ button.reset {
   margin-bottom: var(--sp-6);
 }
 
-.collection-header .page-eyebrow {
-  grid-area: eyebrow;
-}
-
 .collection-header .page-title {
   grid-area: title;
+  margin-bottom: var(--sp-2);
   white-space: nowrap;
 }
 /* "Results for ..." carries the visitor's query, of any length: it wraps
@@ -2776,7 +2778,6 @@ button.reset {
   .collection-header {
     grid-template-columns: 1fr;
     grid-template-areas:
-      "eyebrow"
       "title"
       "sort"
       "search";
@@ -3218,10 +3219,10 @@ button.reset {
 }
 .product-buy-vat,
 .product-buy-unit {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
@@ -3287,8 +3288,9 @@ button.reset {
 /* Per-tier price on the variant ladder cards. */
 .variant-tier-price {
   display: block;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-sm);
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
@@ -3297,8 +3299,8 @@ button.reset {
 .product-card-price-from,
 .product-card-price-unit,
 .related-card-unit {
-  font-family: var(--font-mono);
-  font-size: 0.72em;
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
   font-weight: 400;
   color: var(--color-text-muted);
 }
@@ -3361,15 +3363,6 @@ button.reset {
   font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   text-transform: none;
-  color: var(--color-text-dim);
-}
-
-/* Art. VI.45 WER price microcopy: "incl. VAT · excl. shipping". */
-.product-buy-vat,
-.product-buy-unit {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.04em;
   color: var(--color-text-dim);
 }
 
@@ -5090,19 +5083,11 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 .chapter-title {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--fs-2xl);
+  font-size: var(--fs-xl);
   line-height: 1.1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
   color: var(--color-text);
-  /* 15px under a 41px head read as one block with the body. */
   margin: 0 0 var(--sp-6);
-  /* No measure cap: chapter heads are one-line statements and should stay on
-     one line wherever the column allows. The old 24ch (~630px) broke a
-     39-character head across two lines inside a 975px column, which is why
-     the firmware and schematic chapters had each grown their own
-     max-width: none override. The column is the constraint now, so narrow
-     viewports still wrap naturally. */
-  max-width: none;
 }
 
 .chapter-body {
@@ -5432,7 +5417,7 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   min-width: min(24rem, 100%);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
 }
 
 /* De-boxed (Img 6) - a plain parts list, hairline-divided rows instead of a
@@ -5679,10 +5664,10 @@ a.what-chain-chip:hover {
 }
 
 .product-buy-reviews-count {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.04em;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--fs-label);
+  letter-spacing: 0;
   color: var(--color-text-dim);
   font-variant-numeric: tabular-nums;
   transition: color 0.2s ease;
@@ -6322,11 +6307,8 @@ a.what-chain-chip:hover {
   color: var(--color-text-muted);
 }
 
-.cart-sheet-total .product-price {
-  font-family: var(--font-mono);
+.cart-sheet-total {
   font-weight: 600;
-  font-size: 0.95rem;
-  letter-spacing: 0;
 }
 
 /* Phone: qty + total wrap under the item text; captions header hides (each
@@ -6375,15 +6357,14 @@ a.what-chain-chip:hover {
 
 .cart-register-row dd {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: var(--fs-base);
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
 }
 
 .cart-register-row.is-total dd {
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: var(--fs-md);
 }
 
 /* Accepted payment marks under Checkout: one row of official card marks. */
@@ -6539,8 +6520,8 @@ a.what-chain-chip:hover {
   transition: border-color 200ms ease, transform 200ms ease;
 }
 
-.account-dashboard-card > .btn-primary {
-  align-self: flex-start;
+.account-orders-card > .btn-primary {
+  justify-self: start;
 }
 
 .account-dashboard-card-lede {
@@ -6624,7 +6605,9 @@ a.what-chain-chip:hover {
 
 .legal-body h2 {
   margin-top: 2rem;
-  font-size: 1.25rem;
+}
+.rich-content h2 {
+  font-size: var(--fs-lg);
 }
 
 .legal-body h3 {
@@ -6774,12 +6757,6 @@ a.what-chain-chip:hover {
   }
 }
 
-@media (max-width: 767px) {
-  .page-shell {
-    padding: 0.75rem 0 2.5rem;
-  }
-}
-
 /* ============================================
    Editorial pages (Open source, Firmware partners)
    Reading layout shared between the JSX-driven
@@ -6790,10 +6767,7 @@ a.what-chain-chip:hover {
   /* The column fills its grid track; running text keeps --prose-width.
      Mono is for labels and data on these pages, never body prose. */
   min-width: 0;
-  /* 1.25rem top below 1360 (restored to 4rem beside the sticky rail): the
-     4rem only existed to align with the rail head and otherwise stacked
-     dead space under the series strip. */
-  padding: 1.25rem 0 6rem;
+  padding: 0 0 6rem;
   color: var(--color-text);
 }
 
@@ -6803,28 +6777,14 @@ a.what-chain-chip:hover {
   margin-bottom: 2.25rem;
 }
 
-.editorial-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.9rem, 4vw, 3rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  margin: 0 0 1.25rem;
-}
-
 /* Keep the head on ONE line where the viewport allows (maintainer, 2026-08-12,
    all six public-infrastructure pages): on a page without a side visual the
    title may run over the empty aside track, up to the rail's right edge. */
 @media (min-width: 1120px) {
-  .editorial-shell.is-narrow .editorial-title {
+  .editorial-shell.is-narrow .page-title {
     width: max-content;
     max-width: calc(100% + var(--sp-7) + 19rem);
   }
-}
-
-.editorial-title em {
-  font-style: normal;
-  color: inherit;
 }
 
 /* Body prose is sans, 16px/1.5. Mono at body size across whole articles
@@ -6863,13 +6823,6 @@ a.what-chain-chip:hover {
 .editorial-section em {
   color: var(--color-gold-text);
   font-style: italic;
-}
-
-/* Chapter numbers ("01 ·") are emphasised in copy so they pick up the gold
-   above; upright, because italic mono in a letterspaced all-caps line reads
-   as a glitch, not as emphasis. */
-.editorial-section-title em {
-  font-style: normal;
 }
 
 /* Prose links read as actions: gold at rest, not only on hover. Scoped to
@@ -7084,15 +7037,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 
 /* Bonded to its section: generous air above, little below (>=3:1), so
    the gap itself draws the section boundaries. */
-.editorial-section-title {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text);
-  margin: 0 0 1.1rem;
-}
-
 .editorial-list {
   list-style: none;
   padding: 0;
@@ -7125,8 +7069,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    display:none at any width: the strip IS the navigation for the series.
    ═══════════════════════════════════════════════════════════════════════ */
 .editorial-shell {
+  position: relative;
   width: var(--rail-width);
   margin: 0 auto;
+  padding-top: var(--page-top);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-7);
@@ -7138,15 +7084,19 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   order: 1;
 }
 
+/* The strip of the series: one line in the space above the title, every
+   editorial page, every width. It scrolls sideways on a phone. */
 .series-rail {
-  /* THE one placement, every editorial page, every width: a standalone
-     strip across the top, separated from the text by a hairline. It is
-     the site section's wayfinding, not part of the article. */
-  order: -1;
-  grid-column: 1 / -1;
-  padding: 0.4rem 0 0.9rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-  margin-bottom: 1.5rem;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.series-rail::-webkit-scrollbar { display: none; }
+@media (max-width: 767px) {
+  .series-rail { top: -0.5rem; right: calc(-1 * var(--rail-gutter)); }
 }
 
 @media (min-width: 1120px) {
@@ -7168,7 +7118,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
        reaches a comfortable line well below the header, then travels with
        the scroll: never pinned at the page top getting its head clipped. */
     top: clamp(5rem, 16vh, 10rem);
-    margin-top: 1.25rem;
     align-self: start;
   }
 }
@@ -7182,9 +7131,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 1.5rem;
+  gap: 1.5rem;
 }
+.series-rail-list li { margin: 0; white-space: nowrap; }
+.series-rail-list li.is-current { scroll-initial-target: nearest; }
 
 .series-rail-list a {
   display: flex;
@@ -7492,18 +7442,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    on the full shared rail, so all five stages and their gates fit on a
    desktop viewport instead of clipping inside the prose measure. */
 .kanban-band {
+  position: relative;
   width: var(--rail-width);
   margin: 0 auto;
-  padding-top: 0;
-}
-.kanban-band > .editorial-hero {
-  /* Match the shell pages exactly: their strip and prose are separated by
-     the grid's row gap plus the page's top padding; without both terms
-     the roadmap title floated visibly higher than every sibling page. */
-  /* +1.5rem: in this block layout the strip's bottom margin COLLAPSES
-     into this one (the shell's grid rows don't collapse), so the term
-     has to be re-added for the two pages to measure identical. */
-  margin-top: calc(var(--sp-7) + 1.25rem + 1.5rem);
+  padding-top: var(--page-top);
 }
 
 /* The gate between two stage rows: a small curved arrow climbing into the
@@ -7675,40 +7617,9 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   grid-template-columns: 1fr 320px;
   gap: 32px;
   align-items: end;
-  padding: 12px 0 28px;
-  border-bottom: 1.5px solid var(--od-line-strong);
+  padding: 0 0 28px;
+  border-bottom: 1px solid var(--color-border-strong);
   margin-bottom: 28px;
-}
-.rn-archive-head .rn-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-dim);
-  margin: 0 0 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  align-items: center;
-}
-.rn-archive-head .rn-eyebrow .rn-rss {
-  display: inline-flex;
-  gap: 6px;
-  /* Gold as text. */
-  color: var(--color-gold-text);
-  text-decoration: none;
-}
-.rn-archive-head h1 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(30px, 4vw, 48px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  margin: 0 0 14px;
-}
-.rn-archive-head h1 em {
-  font-style: normal;
-  color: var(--od-pcb-gold-2);
 }
 @media (max-width: 768px) {
   .rn-archive-head {
@@ -7815,9 +7726,8 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   color: var(--od-pcb-gold-2);
 }
 .rn-row .rn-summary {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.65;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--od-ink-dim);
   margin: 0 0 8px;
   max-width: 68ch;
@@ -8631,9 +8541,9 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   color: var(--color-text);
 }
 .build-bundle-price {
-  font-family: var(--font-mono);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   white-space: nowrap;
 }
 .build-bundle-foot {
@@ -8810,14 +8720,14 @@ a.cart-added-suggestion-name:hover {
 /* Cart: unit price under a multi-quantity line total and update errors. */
 .cart-sheet-unit {
   display: block;
-  font-size: var(--fs-xs, 0.75rem);
+  font-size: var(--fs-label);
   color: var(--color-text-muted);
   font-weight: 400;
 }
 .cart-line-error {
   display: block;
   color: var(--color-error);
-  font-size: var(--fs-xs, 0.75rem);
+  font-size: var(--fs-label);
 }
 
 /* The team, as a row of small portraits under "Who is behind it". */
@@ -9037,7 +8947,7 @@ button[data-waiting] {
    the accent only on the "Funding target" label. The full condition
    is stated once in the summary (.cart-target-terms).
    ------------------------------------------------------------------ */
-/* One ship chip everywhere (PDP, cards, drawer, cart): mono, body ink,
+/* One ship chip everywhere (PDP, cards, drawer, cart): body ink,
    a green dot for a dated batch. Same look as the PDP .ship-line. */
 .ship-chip,
 .cart-sheet-item .ship-chip,
@@ -9046,7 +8956,7 @@ button[data-waiting] {
   align-items: flex-start;
   gap: 0.4rem;
   margin-top: 0.2rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-sm);
   font-weight: 400;
   line-height: 1.4;
@@ -9205,8 +9115,8 @@ html:root .trust-chip-oshwa-mark {
 }
 .product-hero-sub {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--color-text-muted);
 }
@@ -9753,7 +9663,6 @@ html.hero-header-in .homepage-layout .site-header {
   .teardown-pin-cost,
   .section-label,
   .product-gallery-counter,
-  .page-eyebrow,
   .incutec-hint,
   .catalog-filter-head,
   .collection-sort-label,
@@ -9917,7 +9826,6 @@ html.hero-header-in .homepage-layout .site-header {
 }
 @media (max-width: 959px) {
   .chapter .chapter-title {
-    font-size: var(--fs-xl);
     margin-bottom: var(--sp-4);
   }
 }
@@ -10088,7 +9996,7 @@ html.hero-header-in .homepage-layout .site-header {
   gap: 0.2rem;
   padding: 0.95rem 1rem 0.95rem 2.6rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: var(--color-bg-card);
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -10546,7 +10454,6 @@ summary,
   }
 }
 .reviews-page {
-  padding-top: 3rem;
   padding-bottom: 5rem;
 }
 .reviews-head {
@@ -10634,7 +10541,7 @@ summary,
   min-width: 0;
   padding: 1.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--color-bg-card);
 }
 .review-title {

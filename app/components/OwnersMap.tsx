@@ -423,7 +423,7 @@ export function OwnersMap({
       </div>
 
       <div ref={card} className="visit-card owners-card owners-ui" data-placing={placing ? '1' : undefined}>
-        <h1 id="owners-title" className="editorial-section-title">
+        <h1 id="owners-title" className="section-title">
           <Txt id="owners.title" />
         </h1>
         <table className="visit-hours owners-figures">

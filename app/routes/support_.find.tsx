@@ -67,11 +67,6 @@ export default function FindRoute() {
 
   return (
     <div className="page-shell sp-page">
-      <nav className="sp-crumbs" aria-label="Breadcrumb">
-        <Link to="/support">{t('title')}</Link>
-        <span aria-hidden="true">/</span>
-        <span>{t('find_cta')}</span>
-      </nav>
       <header className="page-header">
         <h1 className="page-title">{t('find_page_title')}</h1>
         <p className="page-description">{t('find_lede')}</p>

@@ -109,7 +109,6 @@ const KNOWN: CookieEntry[] = [
 
 const STRINGS = {
   en: {
-    eyebrow: 'Legal',
     intro: [
       'The OpenDrone webshop uses ',
       {strong: 'no marketing cookies'},
@@ -133,7 +132,6 @@ const STRINGS = {
       'HttpOnly cookies cannot be cleared from the client. Use your browser privacy settings for a full reset.',
   },
   nl: {
-    eyebrow: 'Juridisch',
     intro: [
       'De OpenDrone-webshop gebruikt ',
       {strong: 'geen marketingcookies'},
@@ -157,7 +155,6 @@ const STRINGS = {
       'HttpOnly-cookies kunnen niet vanuit de client gewist worden. Gebruik uw browser-privacy-instellingen voor een volledige reset.',
   },
   fr: {
-    eyebrow: 'Mentions légales',
     intro: [
       'La boutique OpenDrone n’utilise ',
       {strong: 'aucun cookie marketing'},
@@ -285,7 +282,6 @@ export default function CookieSettingsRoute() {
   return (
     <div className="cookie-settings page-shell">
       <header className="page-header">
-        <p className="page-eyebrow">{t.eyebrow}</p>
         <h1 className="page-title">{labels.title}</h1>
         <p className="page-description">{renderIntro(t.intro)}</p>
       </header>

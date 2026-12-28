@@ -1,6 +1,10 @@
 /* /guides, /guides/flash, /guides/openesc and /changes. The guide pages follow the product page:
    photos left, name and action right, then sections under a hairline. Tokens only (app.css). */
 
+/* The guide pages start with a photo, at the height of a product page. */
+.guide-page:has(> .gd-hero) {
+  padding-top: 1.5rem;
+}
 .gd-hero {
   display: grid;
   gap: var(--sp-5);

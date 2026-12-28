@@ -239,7 +239,6 @@ export default function HerroepingsrechtRoute() {
   const labels = legalLabels('herroepingsrecht', locale);
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

@@ -24,7 +24,6 @@ export default function DocIndexRoute() {
     <article className="page-shell">
       <div className="reading-column">
         <header className="page-header">
-          <Txt id="doc.eyebrow" as="p" className="page-eyebrow" fallback="Compliance" />
           <Txt
             id="doc.index_title"
             as="h1"

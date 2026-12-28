@@ -290,7 +290,7 @@ export default function TimelineRoute() {
   return (
     <EditorialShell slug="timeline" pageClassName="timeline-page">
       <header className="editorial-hero">
-        <Txt id="timeline.title" as="h1" className="editorial-title" />
+        <Txt id="timeline.title" as="h1" className="page-title" />
         <Txt id="timeline.lead" as="p" className="editorial-lead" />
         <div
           className="tl-filters"

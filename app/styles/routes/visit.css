@@ -1,13 +1,5 @@
 /* Route-only rules split out of app.css by scripts: loaded with the route module, so other pages do not pay for them. */
 
-.editorial-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  margin: 0 0 1rem
-}
 /* Launch card: a still from the scan with the call to enter. The game
    never runs inside the article; it opens over the whole window. */
 .visit-launch {

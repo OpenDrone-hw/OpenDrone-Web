@@ -259,7 +259,7 @@ export default function PreorderRoute() {
     <EditorialShell slug="preorder" rail={false} reveal={false} pageClassName="preorder-page">
       <header className="po-header">
         <div>
-          <Txt id="preorder.title" as="h1" className="po-title" />
+          <Txt id="preorder.title" as="h1" className="page-title" />
           <Txt id="preorder.intro" as="p" className="po-intro" />
         </div>
         <Link to="#questions" className="po-help-link"><Txt id="preorder.how_it_works" /> <span aria-hidden="true">↓</span></Link>

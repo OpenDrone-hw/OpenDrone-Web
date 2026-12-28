@@ -21,7 +21,7 @@ function ShippingGlance({locale}: {locale: Locale}) {
       {g.rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-[var(--color-text-muted)]">{label}</dt>
-          <dd className="font-mono text-[var(--color-text)]">{value}</dd>
+          <dd className="text-[var(--color-text)]">{value}</dd>
         </div>
       ))}
     </dl>
@@ -52,7 +52,6 @@ export default function ShippingRoute() {
   const backLabel = (labels as {back?: string}).back;
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

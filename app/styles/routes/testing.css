@@ -99,14 +99,6 @@
   font: 13px/1.5 var(--font-mono);
   color: var(--color-text-muted);
 }
-.testing-main h1 {
-  margin-block: 8px 18px;
-  font-size: clamp(26px, 4vw, 42px);
-  text-wrap: balance;
-  line-height: 1.15;
-  letter-spacing: -.035em;
-  font-weight: 600;
-}
 .testing-main h2, .testing-main summary {
   font-size: 17px;
   font-weight: 600;

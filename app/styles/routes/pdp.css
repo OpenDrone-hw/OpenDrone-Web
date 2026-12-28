@@ -187,7 +187,7 @@
   color: var(--color-text)
 }
 .related-card-from {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-dim)
@@ -590,7 +590,7 @@
     var(--color-bg-card)
   );
   border: 1px solid var(--color-border);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   overflow: hidden;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 6%, transparent)
 }
@@ -849,7 +849,7 @@
   padding: 1rem 1.2rem 1.2rem;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
-  border-radius: var(--r-lg)
+  border-radius: var(--r-md)
 }
 .provenance-links {
   display: flex;
@@ -1310,12 +1310,12 @@
 .product-hero-media {
   padding: 0;
   border: 0;
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   background: #ece9e3;
   position: relative
 }
 .product-hero-media .product-gallery-main {
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   background: #ece9e3
 }
 @media (min-width: 960px) {
@@ -1456,11 +1456,6 @@
 }
 .plug-rail-a {
   color: var(--color-text)
-}
-.chapter-title {
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  letter-spacing: -0.01em
 }
 .board-art-skeleton-preview {
   opacity: 0.85;

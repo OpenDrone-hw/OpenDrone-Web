@@ -140,10 +140,7 @@ export default function UnsubscribePage() {
     <div className="page-shell">
       <header className="rn-archive-head">
         <div>
-          <p className="rn-eyebrow">
-            <Txt id="newsletter.unsub_eyebrow" />
-          </p>
-          <Txt id="newsletter.unsub_title" as="h1" />
+          <Txt id="newsletter.unsub_title" as="h1" className="page-title" />
         </div>
       </header>
 

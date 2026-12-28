@@ -49,7 +49,7 @@ export default function OpenSourceRoute() {
   return (
     <EditorialShell slug="open-source">
       <header className="editorial-hero">
-        <Txt id="open-source.title" as="h1" className="editorial-title" />
+        <Txt id="open-source.title" as="h1" className="page-title" />
         <Txt id="open-source.lead" as="p" className="editorial-lead" />
       </header>
 
@@ -58,7 +58,7 @@ export default function OpenSourceRoute() {
           <Txt
             id={`open-source.s${n}_title`}
             as="h2"
-            className="editorial-section-title"
+            className="section-title"
           />
           <MarginArt>{art}</MarginArt>
           <Txt id={`open-source.s${n}_body`} as="p" />
@@ -70,7 +70,7 @@ export default function OpenSourceRoute() {
         <Txt
           id="open-source.s7_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <MarginArt>
           <ForkVariantsArt />
@@ -84,7 +84,7 @@ export default function OpenSourceRoute() {
         <Txt
           id="open-source.s8_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <Txt id="open-source.s8_body" as="p" />
       </section>
