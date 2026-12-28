@@ -92,5 +92,7 @@
   "bundle_add_one": "Add {name}",
   "register_build_discount": "Build discount ({percent}%)",
   "build_discount_hint": "Add {parts} for {percent}% off the build.",
-  "build_part_and": "and"
+  "build_part_and": "and",
+  "line_off": "{off}% off",
+  "line_next_step": "{more} more for {off}% off"
 }

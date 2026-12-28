@@ -2,8 +2,7 @@ import {createContext, useCallback, useContext, useEffect, useRef, useState} fro
 import {Form, Link, redirect, useLoaderData, useRevalidator, useRouteLoaderData} from 'react-router';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import type {Route} from './+types/cart.$';
-import {compatForLines, compatLocale} from '~/lib/cart-compat';
-import {readLocaleCookie} from '~/lib/i18n';
+import {compatForLines} from '~/lib/cart-compat';
 import {CompatAlert} from '~/components/commerce/CompatAlert';
 import {batchChoiceOn, fetchPaymentMethods, getCart, removeCartLines, updateCartDiscountCodes, updateCartLines, type ShopifyCart, type ShopifyCartLine} from '~/lib/shopify-storefront';
 import {BUILD_DISCOUNT_OFF, isBuildCode, missingForBuild, type MissingPart} from '~/lib/build-discount';
@@ -218,8 +217,8 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
   // Each line's discount and the next quantity step.
   const offers = cart ? lineOffers(cart, await loadPriceSteps(context.env), info) : {};
   for (const [id, offer] of Object.entries(offers)) if (info[id]) info[id].offer = offer;
-  // Parts that do not work together: a warning in the visitor's language, never a block.
-  const compat = compatForLines(cart?.lines ?? [], country, compatLocale(readLocaleCookie(request.headers.get('Cookie'))));
+  // Parts that do not work together: a warning, never a block.
+  const compat = compatForLines(cart?.lines ?? [], country, 'en');
   // Buy now or pre-order is on: every line says which it is.
   const choice = batchChoiceOn(context.env);
   // The build code never reaches the page: the cart says "Build discount" instead.

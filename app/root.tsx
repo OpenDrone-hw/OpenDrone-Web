@@ -43,7 +43,7 @@ import {SignalLost} from './components/SignalLost';
 import {Txt} from './components/Txt';
 import {copyText} from '~/lib/copy';
 import {getCompanyIdentity} from '~/lib/company';
-import {getLocaleFromRequest, localeFromPathname, seoLocaleTag} from '~/lib/i18n';
+import {localeFromPathname, seoLocaleTag} from '~/lib/i18n';
 import {GEO_BANNER_DISMISSED_KEY, geoAvailabilityRegion} from '~/lib/geo-availability';
 import {buildOrgJsonLd, buildSeoMeta} from '~/lib/seo';
 import {themeOverrideCss} from '~/lib/theme-overrides';
@@ -236,11 +236,11 @@ export async function loader(args: Route.LoaderArgs) {
     // The batch 1 ship line by where the visitor orders to
     // (app/lib/geo-availability.ts, `geoCountryForRequest`: ?country, the
     // picked destination, else CF-IPCountry): the country, its region and
-    // the language its line is written in. The bar, buy box, cards and cart
+    // the language its line is written in: the address's own, else English. The bar, buy box, cards and cart
     // read it, and LocationNotice tells the visitor when it changes.
     geo: (() => {
       const country = geoCountryForRequest(args.request);
-      return {country, region: geoAvailabilityRegion(country, usRate != null), locale: urlLocale ?? getLocaleFromRequest(args.request)};
+      return {country, region: geoAvailabilityRegion(country, usRate != null), locale: urlLocale ?? 'en'};
     })(),
     // Present only while US sales are open: the flat US rate in USD.
     ...(usRate != null ? {usShippingRate: usRate} : {}),

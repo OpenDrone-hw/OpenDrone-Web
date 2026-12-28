@@ -646,5 +646,9 @@
   "build_total": "Total",
   "offer_status_buy_now_wholesale": "In stock in {{stock_from}}, wholesale order, ships by courier, import charges on delivery",
   "offer_terms_buy_now": "Terms of sale",
-  "choose_option": "Choose an option"
+  "choose_option": "Choose an option",
+  "steps_title": "Quantity prices",
+  "steps_pieces": "Pieces",
+  "steps_each": "Each",
+  "steps_off": "Off"
 }
