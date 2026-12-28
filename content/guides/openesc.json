@@ -1,0 +1,127 @@
+{
+  "$route": "/guides/openesc",
+  "$title": "Change your ESC settings",
+  "title": "Change your ESC settings",
+  "sub": "OpenESC 20x20 and 30x30, {{esc_firmware}}",
+  "description": "Turn a motor the other way or change other {{esc_firmware}} settings of an OpenESC, over USB through your flight controller. No firmware update needed.",
+  "lead": [
+    "A motor turns the wrong way? You don't have to swap its wires, you can change it here. Beeps and the other AM32 settings are in the same place.",
+    "You don't need to update the firmware for this."
+  ],
+  "need": [
+    "A computer with Chrome or Edge",
+    "A USB-C cable that carries data",
+    "Your OpenESC, plugged into a flight controller that runs Betaflight",
+    "A charged battery"
+  ],
+  "safety": "Take all four props off first. The ESC runs on the battery, not on USB, so the motors can spin. Unplug the battery as soon as you are done.",
+  "steps": [
+    {
+      "title": "Props off, plug in USB",
+      "text": [
+        "Plug the flight controller into the computer. Don't press BOOT, it has to run Betaflight. Close Betaflight Configurator, only one app can use the board."
+      ]
+    },
+    {
+      "title": "Plug in the battery",
+      "text": [
+        "Keep your hands and the cables away from the motors. They beep as soon as the ESC has power."
+      ]
+    },
+    {
+      "title": "Connect on am32.ca",
+      "text": [
+        "Open [am32.ca](https://am32.ca) and click **Port select**. Pick your flight controller in the window that opens and click **Connect**. Then click the red **Connect** on am32.ca.",
+        "The ESC has a processor for each motor. The website talks to them through your flight controller."
+      ],
+      "see": "A **Read** button."
+    },
+    {
+      "title": "Read the ESC",
+      "text": [
+        "Click **Read**."
+      ],
+      "see": "One panel per motor. Under Firmware it says `{{esc_name}}` and version {{esc_version}}. That name is right for both sizes."
+    },
+    {
+      "title": "Change it and save",
+      "text": [
+        "To turn a motor the other way, tick or untick **Reversed** in its panel. The panels have the same numbers as the motors in the Motors tab of Betaflight. The other settings are below the panels, only change one if you know what it does.",
+        "Click the blue **Save**, then **Read** again."
+      ],
+      "see": "Your change is still there."
+    },
+    {
+      "title": "Disconnect and test the motors",
+      "text": [
+        "Click **Disconnect** and leave the battery in. Open the **Motors** tab in Betaflight Configurator, accept the safety notice and spin each motor for a moment at low speed.",
+        "Then unplug the battery, and USB after that."
+      ],
+      "see": "Every motor runs smoothly and turns the way the picture in the Motors tab shows."
+    }
+  ],
+  "trouble": [
+    {
+      "problem": "There is no port in the list",
+      "fix": [
+        "The flight controller has to run Betaflight, not boot mode. Close Betaflight Configurator and any other tab that uses the board, and try another cable."
+      ]
+    },
+    {
+      "problem": "No panels after Read",
+      "fix": [
+        "The ESC had no power. Plug in the battery and read again. If that is not it, check the 8-pin cable at both ends."
+      ]
+    },
+    {
+      "problem": "The motors don't beep when I plug in the battery",
+      "fix": [
+        "Unplug the battery right away and check your wiring and the connector. Still silent? Open a [support ticket](/support)."
+      ]
+    },
+    {
+      "problem": "Betaflight Configurator won't connect anymore",
+      "fix": [
+        "The flight controller is still in ESC passthrough: it is passing data on to the ESC. Unplug USB and the battery, wait five seconds and plug USB back in."
+      ]
+    },
+    {
+      "problem": "A motor stutters or does not spin",
+      "fix": [
+        "Unplug the battery and check that motor's wires and solder joints. If you can't find it, open a [support ticket](/support)."
+      ]
+    },
+    {
+      "problem": "One panel is missing, shows another version or says \"ESC did not respond!\"",
+      "fix": [
+        "This can happen after flashing with another tool. That motor won't spin until its processor has firmware again. It's almost always fixable, because AM32's bootloader sits in its own memory.",
+        "Unplug the battery and USB, wait five seconds and do steps 1 to 4 again. Check the 8-pin cable and that motor's signal solder joint.",
+        "Still the same? Unplug the battery and open a [support ticket](/support) with your ESC size, the number of the panel and what am32.ca shows. Don't flash files from somewhere else onto it."
+      ]
+    },
+    {
+      "problem": "My change isn't saved",
+      "fix": [
+        "Click the blue **Save**, then **Read** again. If it goes back every time, open a [support ticket](/support)."
+      ]
+    },
+    {
+      "problem": "Do I need the Flash firmware button on am32.ca?",
+      "fix": [
+        "No. You can change settings without updating the firmware. Keep the {{esc_firmware}} build your board came with. If you do flash, leave \"Ignore current mcu layout\" off."
+      ]
+    },
+    {
+      "problem": "I pressed Write Settings or Restore Default Settings on esc-configurator.com",
+      "fix": [
+        "Fix it like this, also if it said Failed. Do steps 1 to 4, click **Send default config**, select 1 to 4 and click **Apply**. Then do step 5 for every motor that has to turn the other way, and finish with step 6."
+      ]
+    },
+    {
+      "problem": "Still stuck",
+      "fix": [
+        "Open a [support ticket](/support) and tell us which board you have, what you tried and what you saw. Or ask on our [Discord](@discord)."
+      ]
+    }
+  ]
+}
