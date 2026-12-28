@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
 import {
   addDays,
@@ -11,6 +12,8 @@ import {
   replacementOf,
   selectRecipients,
   selectReplaced,
+  sortRecipients,
+  termsFrom,
 } from '../../scripts/preorder-notify.mjs';
 import {parseArgs as parseReleaseArgs, describeApply, describeOverfull, describePlans} from '../../scripts/release-batch.mjs';
 import {isCountedOrder} from './preorder-fulfilment.ts';
@@ -84,6 +87,37 @@ describe('preorder-notify', () => {
       ['#1430', 'Props'],
       ['#1431', 'OpenFC Lite 20x20'],
     ]);
+  });
+
+  it('sends a moved date only to orders on the current terms, and lists the others', () => {
+    const line = {sku: 'OPENRX-LITE', name: 'OpenRX Lite', currentQuantity: 1};
+    const pick = (name: string, createdAt: string, extra: Record<string, unknown> = {}) => ({order: order(name, [line], {createdAt, ...extra}), line});
+    const selected = [
+      pick('#1', '2026-01-31T22:59:59Z'),
+      pick('#2', '2026-01-31T23:00:00Z'),
+      pick('#3', '2026-02-10T10:00:00Z', {shippingAddress: {countryCodeV2: 'US'}}),
+      pick('#4', '2026-01-10T10:00:00Z', {tags: ['wholesale']}),
+      pick('#5', '2026-01-10T10:00:00Z', {shippingAddress: {countryCodeV2: 'US'}}),
+    ];
+    const names = (groups: ReturnType<typeof sortRecipients>) => Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, (v as typeof selected).map((r) => r.order.name)]));
+    // The publication day itself counts as before, to its end in Brussels.
+    const from = termsFrom('text\n*Version: 3.0, published 2026-01-31; applies to new orders from publication.*\n');
+    assert.equal(from?.toISOString(), '2026-01-31T23:00:00.000Z');
+    assert.deepEqual(names(sortRecipients(selected, {kind: 'moved', from})), {recipients: ['#2'], trade: [], us: ['#3', '#5'], earlier: ['#1', '#4', '#5']});
+    // No publication day yet, or not a real one: nobody is on these terms.
+    assert.equal(termsFrom('*Version: 3.0, published 2026-02-30; applies to new orders from publication.*'), null);
+    assert.equal(termsFrom('*Version: 3.0; applies to new orders from publication.*'), null);
+    assert.deepEqual(names(sortRecipients(selected, {kind: 'moved', from: null})), {recipients: [], trade: [], us: ['#3', '#5'], earlier: ['#1', '#2', '#3', '#4', '#5']});
+    // The other mails do not look at the date of the order.
+    assert.deepEqual(names(sortRecipients(selected, {kind: 'cancelled', from: null})), {recipients: ['#1', '#2'], trade: ['#4'], us: ['#3', '#5'], earlier: []});
+    assert.deepEqual(names(sortRecipients(selected, {kind: 'replaced', from: null})), {recipients: ['#1', '#2', '#3', '#5'], trade: ['#4'], us: [], earlier: []});
+  });
+
+  it('reads the publication day from the version line of the terms once it stands there', () => {
+    const terms = readFileSync(new URL('../content/legal/en/algemene-voorwaarden.md', import.meta.url), 'utf8');
+    const dated = terms.replace(/^(\*Version: [\d.]+)(?:, published [\d-]+)?;/m, '$1, published 2026-01-31;');
+    assert.notEqual(dated, terms);
+    assert.equal(termsFrom(dated)?.toISOString(), '2026-01-31T23:00:00.000Z');
   });
 
   it('renders the moved email in the buyer language', () => {

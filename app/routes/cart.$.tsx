@@ -230,7 +230,8 @@ export async function loader({context, params, request}: Route.LoaderArgs) {
   const buildDiscount = buildCode
     ? {applied: buildApplied, percent: Math.round(BUILD_DISCOUNT_OFF * 100), missing: near ? near.missing.map((m) => m.role) : null}
     : null;
-  return {cart, info, check, payments, country, shippingFrom, compat, choice, movedToPreorder, notPriced, buildDiscount};
+  // The page never needs Shopify's checkout address: Checkout asks the cart action for it.
+  return {cart: cart && {...cart, checkoutUrl: ''}, info, check, payments, country, shippingFrom, compat, choice, movedToPreorder, notPriced, buildDiscount};
 }
 
 type Removed = SplitItem[];
@@ -245,6 +246,7 @@ const CHECK_NOTICES: Record<CartCheck, () => string> = {
   [CART_CHECK.codeFailed]: () => t('check_code_failed', 'Your code could not be applied just now. Try again in a minute, or ask us at opendrone.be/support.'),
   [CART_CHECK.paidBatch]: () => t('check_paid_batch', 'Not enough left. Lower the quantity where shown.'),
   [CART_CHECK.shipDate]: () => t('check_ship_date', 'Your cart was updated. Check your items below.'),
+  [CART_CHECK.usTerms]: () => t('check_us_terms', 'Tick the box under Checkout first.'),
   [CART_CHECK.price]: () => t('check_price', 'A price changed. Check the total below.'),
   [CART_CHECK.priceAndDate]: () => t('check_price_and_date', 'Your cart and its total were updated. Check them below.'),
   [CART_CHECK.mixedDates]: () => t('parcel_note', 'Your order ships in one parcel, when its last item is ready.'),

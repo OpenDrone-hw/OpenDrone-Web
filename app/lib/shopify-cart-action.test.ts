@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {describe, it} from 'node:test';
 import type {Catalog} from './catalog.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
-import {applyCampaign, campaignState, parseCampaignConfig, type CampaignConfig} from './preorder-campaign.ts';
+import {applyCampaign, bindingDate, campaignState, parseCampaignConfig, type CampaignConfig} from './preorder-campaign.ts';
 import {
   ATTRIBUTES_CHECK_MS,
   ATTRIBUTES_WAIT_MS,
@@ -1443,9 +1443,41 @@ describe('Shopify cart action: one promise for a mixed order', () => {
         usLine(rxLine({shipPromise: usPromise})),
         usLine(fcLine({shipPromise: US.products[0].variants[0].ship_promise!})),
       ];
-      const {updates, response} = run(lines, {datesSeen: '1', country: 'US'}, {catalog: US, us: true});
+      const {updates, response} = run(lines, {datesSeen: '1', country: 'US', us_terms: '1'}, {catalog: US, us: true});
       assert.equal(await location(response), CHECKOUT);
       assert.deepEqual(updates, []);
+    });
+
+    it('sends a US checkout without the ticked terms back to the cart, and writes nothing', async () => {
+      const lines = [usLine(rxLine({shipPromise: US.products[1].variants[0].ship_promise!}))];
+      for (const fields of [{}, {us_terms: ''}, {us_terms: '0'}] as Array<Record<string, string>>) {
+        const {updates, response} = run(lines, {datesSeen: '1', country: 'US', ...fields}, {catalog: US, us: true});
+        assert.equal(await location(response), '/cart?check=us-terms');
+        assert.deepEqual(updates, []);
+      }
+      // Nobody else is asked.
+      assert.equal(await location(run([rxLine()], {datesSeen: '1', country: 'BE'}).response), CHECKOUT);
+    });
+
+    it('a batch on its own ship date: cart and checkout name that date for the whole US order', async () => {
+      const config = parseCampaignConfig({
+        ...(JSON.parse(JSON.stringify({...REAL, pendingShips: undefined})) as CampaignConfig),
+        skus: {...REAL.skus, 'OPENRX-LITE': {batches: [{units: 250, ships: 'ships by 31 December 2029'}]}},
+      });
+      const catalog = applyCampaign(RAW, config, {}, NOW, 'US');
+      const state = (sku: string) => catalog.products.flatMap((p) => p.variants).find((v) => v.sku === sku)!;
+      assert.equal(state('OPENRX-LITE').campaign?.shipByDay, '2029-12-31');
+      assert.equal(state('OPENRX-LITE').campaign?.deliveryByDay ?? null, null);
+      const lines = [
+        usLine(fcLine({shipPromise: state('OPENFC-LITE-3030').ship_promise!, batch: 'OPENFC-LITE-3030:2'})),
+        usLine(rxLine({shipPromise: state('OPENRX-LITE').ship_promise!})),
+      ];
+      assert.deepEqual(bindingDate(lines, true), {kind: 'ship', date: '31 December 2029'});
+      const {updates, response} = run(lines, {datesSeen: '1', country: 'US', us_terms: '1'}, {catalog, us: true});
+      assert.equal(await location(response), CHECKOUT);
+      // The confirmation reads its date from this order line (shopify-templates.test.ts).
+      const synced = updates.flat() as Array<{id: string; attributes: Array<{key: string; value: string}>}>;
+      assert.deepEqual(synced.map((l) => [l.id, l.attributes.find((a) => a.key === 'Preorder')?.value]), [[FC_LINE, 'ships with the rest of this order by 31 December 2029']]);
     });
 
     it('keeps dispatch and the combined US arrival deadline in separate properties', async () => {
@@ -1467,7 +1499,7 @@ describe('Shopify cart action: one promise for a mixed order', () => {
         {...usLine(fcLine({shipPromise: early})),deliveryBy:'10 December 2026'},
         {...usLine(rxLine({shipPromise: catalog.products[1].variants[0].ship_promise!})), deliveryBy: DATES.int},
       ];
-      const {updates, response} = run(lines, {datesSeen: '1', country: 'US'}, {catalog, us: true});
+      const {updates, response} = run(lines, {datesSeen: '1', country: 'US', us_terms: '1'}, {catalog, us: true});
       assert.equal(await location(response), CHECKOUT);
       assert.deepEqual(updates, [[{
         id: FC_LINE,

@@ -99,6 +99,18 @@ describe('Shopify notification templates', async () => {
     assert.ok(output.includes(`Your order ships as one parcel, by ${FACTS.shipByShort}.`));
   });
 
+  it('names the last ship date for a mixed US order, as checkout wrote it on the lines, and no delivery date', () => {
+    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
+    const {context} = fixtures.find((f) => f.id === 'us-receiver')!;
+    const promises = ['ships with the rest of this order by 31 December 2029', 'ships by 31 December 2029'];
+    const lines = (context.line_items as Array<Record<string, unknown>>).map((line, i) => ({...line, properties: {Preorder: promises[i], _ship_region: 'US'}}));
+    assert.equal(lines.length, promises.length);
+    const {output, errors} = renderLiquid(tpl.html, {...context, line_items: lines});
+    assert.deepEqual(errors, []);
+    assert.ok(output.includes('Your order ships as one parcel, by 31 Dec 2029.'));
+    assert.doesNotMatch(output, /Delivery by/);
+  });
+
   it('separates international import charges from sale taxes and retains the delivery promise', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
     // GB, CH and NO are NEAR since 2026-11-03: a UK line records _ship_region NEAR and the duties notice

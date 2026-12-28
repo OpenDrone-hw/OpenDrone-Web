@@ -36,6 +36,7 @@
   "added_subtotal": "Subtotal (incl. VAT)",
   "check_paid_batch": "Not enough left. Lower the quantity where shown.",
   "check_ship_date": "Your cart was updated. Check your items below.",
+  "check_us_terms": "Tick the box under Checkout first.",
   "check_price": "A price changed. Check the total below.",
   "check_price_and_date": "Your cart and its total were updated. Check them below.",
   "upsell_delay": "Adding this makes your whole parcel ship {to}.",

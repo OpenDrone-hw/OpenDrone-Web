@@ -378,7 +378,10 @@ describe('blocked visitors, half-applied switches, checkout country', () => {
         {key: '_ship_region', value: 'US'},
       ]),
     ]);
-    const res = await handleShopifyCartAction(checkoutRequest('BE', {country: 'US'}), ENV, actionDeps(fake));
+    // The page asked nothing of a Belgian visitor; the country the checkout goes to decides.
+    const unticked = await handleShopifyCartAction(checkoutRequest('BE', {country: 'US'}), ENV, actionDeps(fake));
+    assert.equal(unticked.headers.get('Location'), '/cart?check=us-terms');
+    const res = await handleShopifyCartAction(checkoutRequest('BE', {country: 'US', us_terms: '1'}), ENV, actionDeps(fake));
     assert.equal(res.headers.get('Location'), CHECKOUT);
     assert.equal(fake.state.country, 'US');
   });

@@ -405,7 +405,8 @@ export type CampaignState = {
    *  if the target is reached by the deadline, "31 March 2027". */
   latestShip?: string | null;
   /** The ship-by day of a unit waiting on a funding target, YYYY-MM-DD:
-   *  `shipsBy`. Set by `applyCampaign`; null for a batch with its own date. */
+   *  `shipsBy`, or the day a batch's own `ships` names. Set by
+   *  `applyCampaign`; null for paid stock and a batch that names no day. */
   shipByDay?: string | null;
   /** The reviewed delivery day of the next unit's batch for the buyer's
    *  region, YYYY-MM-DD; null when the batch names none. */
@@ -627,7 +628,7 @@ function withDeliveryDates(skus: CampaignConfig['skus'], shipsBy: string, days: 
     if (batch.paid) return {};
     if (!batch.ships?.trim()) return deliveryDates(shipsBy, days);
     const own = fundingPromise(batch.ships)?.latestShip;
-    return own ? deliveryDates(new Date(`${own} UTC`).toISOString().slice(0, 10), days) : {};
+    return own ? deliveryDates(isoDayOf(own), days) : {};
   };
   return Object.fromEntries(
     Object.entries(skus).map(([sku, entry]) => [
@@ -716,6 +717,21 @@ export function latestShipDay(config: Pick<CampaignConfig, 'shipsBy'>): string {
 /** The promise of a confirmed batch: "ships by 31 March 2027". */
 export function confirmedShipPromise(shipsBy: string): string {
   return `ships by ${campaignDate(shipsBy)}`;
+}
+
+/** "31 March 2027" as YYYY-MM-DD. */
+function isoDayOf(longDate: string): string {
+  return new Date(`${longDate} UTC`).toISOString().slice(0, 10);
+}
+
+/** The ship-by day of the unit a state describes: the campaign's, or the day
+ *  its batch's own `ships` names. Null for paid stock and for a batch that
+ *  only names a month. */
+function shipDayOf(config: Pick<CampaignConfig, 'shipsBy'>, state: CampaignState): string | null {
+  if (state.paidStock) return null;
+  if (state.shipsOnTarget) return latestShipDay(config);
+  const own = fundingPromise(state.shipsText)?.latestShip;
+  return own ? isoDayOf(own) : null;
 }
 
 /** The ship-by date in words: "31 March 2027". */
@@ -1273,7 +1289,7 @@ export function applyCampaign(
             ...settle(state),
             deadline: campaignDate(config.endsOn),
             latestShip: state.shipsOnTarget ? latestShipDate(config) : null,
-            shipByDay: state.shipsOnTarget ? latestShipDay(config) : null,
+            shipByDay: shipDayOf(config, state),
           };
           return {...variant, availability: 'preorder', ship_promise: state.shipPromise, campaign: dated};
         }
@@ -1285,7 +1301,7 @@ export function applyCampaign(
           ...settle(state),
           deadline: campaignDate(config.endsOn),
           latestShip: state.shipsOnTarget && !state.paidStock ? latestShipDate(config) : null,
-          shipByDay: state.shipsOnTarget && !state.paidStock ? latestShipDay(config) : null,
+          shipByDay: shipDayOf(config, state),
         });
         /** Whether the unit `state` describes is sold at the price Shopify
          *  charges for this variant today. */

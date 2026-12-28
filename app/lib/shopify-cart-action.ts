@@ -661,6 +661,9 @@ export function regionForDestination(destination: ShippingQuote | null): Region 
 }
 
 /** Where the checkout intent sends the buyer back to the cart, and why. */
+/** The box a US buyer ticks before Checkout, on the cart page and in the drawer. */
+export const US_TERMS_FIELD = 'us_terms';
+
 export const CART_CHECK = {
   /** The typed text cannot be a discount code. */
   code: 'code',
@@ -672,6 +675,8 @@ export const CART_CHECK = {
   paidBatch: 'paid-batch',
   /** A preorder line's ship date changed since it was added. */
   shipDate: 'ship-date',
+  /** A US buyer has not ticked the terms and the return policy (terms 7ter.3). */
+  usTerms: 'us-terms',
   /** The cart's prices changed (another market or a new price step). */
   price: 'price',
   /** Both the prices and a ship date changed. */
@@ -1192,6 +1197,11 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       // before payment, unless the checkout came from that cart page.
       if (form.get(DATES_SEEN_FIELD) !== '1' && hasMixedShipDates(cart, cartLineInfo(cart, catalog))) {
         return redirect(`/cart?check=${CART_CHECK.mixedDates}`);
+      }
+      // The box beside Checkout (OrderTerms), for the country this checkout
+      // goes to: a page from before the box, or a post without it, stops here.
+      if (region === 'US' && form.get(US_TERMS_FIELD) !== '1') {
+        return redirect(`/cart?check=${CART_CHECK.usTerms}`);
       }
       // The order ships once, on its latest date: a line with an earlier
       // date of its own says so on the order, and goes back to its own date

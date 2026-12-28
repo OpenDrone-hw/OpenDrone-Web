@@ -7392,7 +7392,7 @@ a.what-chain-chip:hover {
   color: var(--color-text);
 }
 
-.cart-summary-page input,
+.cart-summary-page input:not([type="checkbox"]),
 .search-input,
 .predictive-search-form input,
 .order-search-input,

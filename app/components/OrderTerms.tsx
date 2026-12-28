@@ -1,6 +1,7 @@
 import {Txt} from '~/components/Txt';
 import {copyFill} from '~/lib/copy';
 import {bindingDate} from '~/lib/preorder-campaign';
+import {US_TERMS_FIELD} from '~/lib/shopify-cart-action';
 
 /**
  * Beside every Checkout button: the date a pre-order is agreed by, and what
@@ -28,9 +29,9 @@ export function OrderTerms({
   if (!us) return <p className={className}>{date} <Txt id="cart.note_terms" /></p>;
   return (
     <div className={className}>
-      {date ? <p>{date}</p> : null}
+      {date ? <div>{date}</div> : null}
       <label className="flex items-start gap-2">
-        <input type="checkbox" name="us_terms" value="1" required form={form} className="mt-[3px] shrink-0" />
+        <input type="checkbox" name={US_TERMS_FIELD} value="1" required form={form} className="mt-[3px] shrink-0" />
         <span><Txt id="cart.note_terms_us" /></span>
       </label>
     </div>

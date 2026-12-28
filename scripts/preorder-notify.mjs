@@ -60,10 +60,13 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {escapeHtml, head, para, shell} from '../app/lib/email-shell.ts';
 import {COMPAT_PARTS} from '../app/lib/cart-compat-data.ts';
+import {campaignEndsAt} from '../app/lib/preorder-campaign.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RESEND_API = 'https://api.resend.com/emails';
 const REPLY_DAYS = 30;
+/** The script for orders on earlier terms. */
+const EARLIER_SCRIPT = 'scripts/preorder-notify.mjs at commit 61a91b00';
 const SIGNATURE = ['Incutec BV (OpenDrone)', 'Stapelhuisstraat 15, 3000 Leuven, Belgium', 'contact@opendrone.be'];
 
 // ---------------------------------------------------------------------------
@@ -176,6 +179,37 @@ export function selectRecipients(orders, {sku, batch, kind, again, isCounted, ba
     if (!order.email) continue;
     const others = order.lineItems.nodes.some((l) => l !== line && l.currentQuantity > 0);
     out.push({order, line, batches: matched, notifiedTags: tags, others});
+  }
+  return out;
+}
+
+/** The instant from which orders are on the current terms: the end of the publication day in their version
+ *  line, Brussels time, or null while the line names no day. */
+export function termsFrom(terms) {
+  const day = /^\*Version: [\d.]+, published (\d{4}-\d{2}-\d{2});/m.exec(terms)?.[1];
+  const real = day && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day;
+  return real ? campaignEndsAt(day) : null;
+}
+
+/**
+ * Who of `selected` gets the mail, and who does not: `trade` (a cancellation or replacement is agreed with a trade
+ * buyer by hand), `us` (a moved date or a cancelled product has its own notice and times, 16 CFR 435) and `earlier`
+ * (a moved date, for an order from before `from`: it has its own terms). An earlier US order is in both.
+ * @param {any[]} selected
+ * @param {{kind: string, from: Date | null}} opts
+ */
+export function sortRecipients(selected, {kind, from}) {
+  const out = {recipients: [], trade: [], us: [], earlier: []};
+  for (const r of selected) {
+    if (kind !== 'moved' && r.order.tags.includes('wholesale')) {
+      out.trade.push(r);
+      continue;
+    }
+    const us = kind !== 'replaced' && r.order.shippingAddress?.countryCodeV2 === 'US';
+    const earlier = kind === 'moved' && (!from || !(Date.parse(r.order.createdAt) >= from.getTime()));
+    if (us) out.us.push(r);
+    if (earlier) out.earlier.push(r);
+    if (!us && !earlier) out.recipients.push(r);
   }
   return out;
 }
@@ -494,14 +528,12 @@ async function main() {
       batchesOf,
       leadOf: (order, line) => lib.leadSkuOf(order, line, preorders),
     });
-  // A trade order's cancellation or replacement is agreed with the buyer by hand. A US buyer's
-  // notice of a moved date or a cancelled product has its own content and times (16 CFR 435).
-  const isUs = (r) => r.order.shippingAddress?.countryCodeV2 === 'US';
-  const isTrade = (r) => opts.kind !== 'moved' && r.order.tags.includes('wholesale');
-  const byHand = selected.filter((r) => isTrade(r) || (opts.kind !== 'replaced' && isUs(r)));
-  const recipients = selected.filter((r) => !byHand.includes(r));
-  for (const r of byHand) {
-    console.log(`${r.order.name}: ${isTrade(r) ? 'wholesale, not emailed (agree the change with the trade buyer)' : 'US address, not emailed (write the notice of 16 CFR 435)'}`);
+  const from = termsFrom(fs.readFileSync(path.join(ROOT, 'app/content/legal/en/algemene-voorwaarden.md'), 'utf8'));
+  const {recipients, trade, us, earlier} = sortRecipients(selected, {kind: opts.kind, from});
+  for (const r of trade) console.log(`${r.order.name}: wholesale, not emailed (agree the change with the trade buyer)`);
+  for (const r of us) console.log(`${r.order.name}: US address, not emailed (write the notice of 16 CFR 435)`);
+  if (earlier.length) {
+    console.log(`On earlier terms, not emailed (${EARLIER_SCRIPT}): ${earlier.map((r) => r.order.name).join(', ')}`);
   }
 
   const today = new Date().toISOString().slice(0, 10);

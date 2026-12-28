@@ -12,7 +12,7 @@ import {describe, it} from 'node:test';
 import type {Catalog} from './catalog.ts';
 import {applyCampaign, parseCampaignConfig, type Region} from './preorder-campaign.ts';
 import {
-  DATES_SEEN_FIELD,
+  DATES_SEEN_FIELD, US_TERMS_FIELD,
   cartLineInfo,
   handleShopifyCartAction,
   hasMixedShipDates,
@@ -146,7 +146,7 @@ async function dialogCheckout(country: string, skus: string[]) {
     summary = await response.json() as CartSummary;
   }
   const dialogMixed = hasMixedShipGroups(summary!.lines);
-  const fields: Array<[string, string]> = [['intent', 'checkout'], ...(dialogMixed ? [[DATES_SEEN_FIELD, '1'] as [string, string]] : [])];
+  const fields: Array<[string, string]> = [['intent', 'checkout'], ...(dialogMixed ? [[DATES_SEEN_FIELD, '1'] as [string, string]] : []), ...(country === 'US' ? [[US_TERMS_FIELD, '1'] as [string, string]] : [])];
   const response = await handleShopifyCartAction(post(fields, country), ENV, shop.deps);
   const cart = shop.get()!;
   return {

@@ -334,7 +334,9 @@ language (English, Dutch or French). An order keeps the terms it accepted: they
 stand in full in its order confirmation.
 
 - Ship date moved: `node --experimental-strip-types scripts/preorder-notify.mjs --kind moved --sku <SKU> --batch <N> --new-date "<date>" --new-date-nl "<datum>" --new-date-fr "<date>"`.
-  US orders are listed, not emailed: 16 CFR 435 says what their notice holds.
+  It goes to orders from after the publication day in the version line of the
+  terms (`*Version: 3.0, published YYYY-MM-DD; ...*`). US orders are listed, not
+  emailed: 16 CFR 435 says what their notice holds.
 - A product we stopped making: `--kind cancelled --sku <SKU> --switch-to <SKU>`.
   The email offers a refund or a switch to the other product (a price
   difference in the buyer's favour is refunded, never charged), states the
