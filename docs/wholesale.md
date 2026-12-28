@@ -83,7 +83,7 @@ The hold pass (`planPreorderHolds` in `app/lib/preorder-fulfilment.ts`, run by t
 |---|---|---|
 | EU, in-stock boards only | `eu-stock` and `batch:<SKU>:1`, not held | label it in the bpost plugin like any order |
 | Anything with a March item, any country | `preorder` and batch tags, held | `scripts/release-batch.mjs` when the batch lands (`docs/selling.md` "Fulfil a batch") |
-| Outside the EU and the US, in-stock boards only (the retailer exception) | `preorder` and `batch:<SKU>:1`, held | `node --experimental-strip-types scripts/release-batch.mjs --sku OPENFC-LITE-2020 --batch 1 --with OPENFC-LITE-3030:1 --with OPENESC-2020:1 --with OPENESC-3030:1` lists it under "ships now"; the same with `--apply` releases the hold. Ship it by courier with an export declaration (decision 2026-11-11: needed above EUR 1,000 as proof the sale is VAT-free); import charges are the retailer's |
+| Outside the EU and the US, in-stock boards only (the retailer exception) | `preorder` and `batch:<SKU>:1`, held | Availability is confirmed per request: promise neither stock nor a batch. Once it is confirmed, `node --experimental-strip-types scripts/release-batch.mjs --sku OPENFC-LITE-2020 --batch 1 --with OPENFC-LITE-3030:1 --with OPENESC-2020:1 --with OPENESC-3030:1` lists it under "ships now"; the same with `--apply` releases the hold. Ship it by courier with an export declaration (decision 2026-11-11: needed above EUR 1,000 as proof the sale is VAT-free); import charges are the retailer's |
 | United Kingdom | also `uk-vat-review`, held | `release-batch.mjs` never releases it (it lists the order as waiting for `uk-vat-review`): keep the gross payment, currency and payment date for the accountant, then release the hold by hand in Shopify admin and ship as the row above |
 
 Customs papers and the export declaration describe each product by its function (controller board, motor driver board), never as drone parts (workspace `AGENTS.md`). An export line reads at checkout and on the order "Shipping: In stock in Belgium, wholesale order, ships by courier, import charges on delivery"; its hidden `_ship_promise`, `_ship_region` and `_batch` let the hold pass count it in batch 1.
@@ -94,7 +94,7 @@ Customs papers and the export declaration describe each product by its function 
 |---|---|---|
 | Customer | tags `wholesale`, `country-xx`, `reverse-charge` when exempt; metafields `wholesale.company`, `wholesale.vat_number` (the invoice reads them) | written by Approve or `wholesale-onboard.py` |
 | Codes | `WS25-NAME` and `-G2` to `-G4`, customer-limited, one per price group | `wholesale-sync.py` and the Worker sync re-point them after a price step |
-| In-stock boards outside the EU | the General delivery profile, like every product (one shipping rate per parcel). The site sells Buy now outside the EU only to a retailer with an applied code, never to the US; a US order holding a Belgian-stock board is held and tagged `us-review` | keep one delivery profile: a second one charges a mixed cart a rate per profile |
+| In-stock boards outside the EU | the General delivery profile, like every product (one shipping rate per parcel). The cart takes Buy now outside the EU only from a retailer with an applied code, never from the US. That promises nothing: availability is confirmed per request; a US order holding a Belgian-stock board is held and tagged `us-review` | keep one delivery profile: a second one charges a mixed cart a rate per profile |
 
 ## VAT per case
 
@@ -111,14 +111,14 @@ What the shop charges (read from the paid orders of the Shopify store, 29 Oct 20
 
 ## Invoice
 
-The company app issues one sales invoice for every paid order with an amount, for retailers and consumers, and one credit note for every refund on an invoiced order. Nobody types an invoice; an issued one never changes.
+The company app makes the sales invoice of a paid order with an amount, for retailers and consumers, and one credit note for every refund on an invoiced order. Nobody types an invoice; an issued one never changes. Sending by mail and through Peppol is not switched on: a person sends the PDF when a retailer asks for it.
 
-| Buyer | VAT on the invoice | Sent |
+| Buyer | VAT on the invoice | Invoice |
 |---|---|---|
-| Belgium | 21% | mail (PDF), and Peppol for a Belgian VAT number |
-| Other EU, VIES valid | 0%, reverse charge text, both VAT numbers | mail (PDF) |
-| Other EU, consumer or no valid VAT number | the VAT the order carried | mail (PDF) |
-| Outside the EU | 0%, export text | mail (PDF) |
+| Belgium | 21% | with a Belgian VAT number: none yet, it waits until Peppol is switched on. A company without one: it can wait for that number |
+| Other EU, VIES valid | 0%, reverse charge text, both VAT numbers | when the order ships; PDF on request |
+| Other EU, consumer or no valid VAT number | the VAT the order carried | after payment; PDF on request |
+| Outside the EU | 0%, export text | when the order ships; PDF on request |
 
 An order whose VAT does not fit one of these rows waits for a person in the app, for example an EU order without VAT and without a valid VAT number. The lines come from the order after discounts, so the invoice total equals what the buyer paid.
 
@@ -144,4 +144,4 @@ Refund or cancel in Shopify as usual: the unit leaves the batch count and the pr
 
 ## Mail text for a retailer
 
-The welcome mail is `welcomeMail` in `app/lib/wholesale-approve.ts`, plain text, in English for every retailer: 25% off retail on all OpenDrone products with no minimum; the code; how to order (cart, the Discount code field at opendrone.be/cart, sign in at checkout with the approved email, sign out of Shop Pay when it signs in another address); what ships when (in-stock boards from Belgium, by courier outside the EU, not for the US) and that one order ships as one parcel; the VAT of the retailer's case (VAT per case); the company name at checkout; an invoice in the company's name by email after every order (Belgian companies through Peppol), and for the UK a request for the VAT and EORI number; prices and batches on each product page. `app/lib/wholesale-approve.test.ts` checks each case. The review page shows the exact text for one retailer.
+The welcome mail is `welcomeMail` in `app/lib/wholesale-approve.ts`, plain text, in English for every retailer: 25% off retail on all OpenDrone products with no minimum; the code; how to order (cart, the Discount code field at opendrone.be/cart, sign in at checkout with the approved email, sign out of Shop Pay when it signs in another address); what ships when (in the EU in-stock boards from Belgium; for the US the batch of the product page; elsewhere availability per request, no stock and no batch) and that one order ships as one parcel; the VAT of the retailer's case (VAT per case); the company name at checkout; how to get the invoice (Belgium: it follows once Peppol is switched on; others: a PDF on request, for a sale without VAT once the order has shipped), and for the UK a request for the VAT and EORI number; prices, and except outside the EU and the US batches, on each product page. `app/lib/wholesale-approve.test.ts` checks each case. The review page shows the exact text for one retailer.

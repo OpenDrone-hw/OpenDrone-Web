@@ -352,19 +352,22 @@ export function welcomeMail(m: {
       'What ships when',
       m.kind === 'us'
         ? 'Everything ships with the batch shown on its product page.'
-        : `Flight controllers and ESCs are in stock in Belgium${m.kind === 'non-eu' ? ' and ship by courier' : ''}. Everything else ships with the batch shown on its product page.`,
-      `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits.${m.kind === 'us' ? '' : ' Order the flight controllers and ESCs on their own to get them first.'}`,
+        : m.kind === 'non-eu'
+          ? 'We confirm availability per request: before you order, reply with the products and quantities you want.'
+          : 'Flight controllers and ESCs are in stock in Belgium. Everything else ships with the batch shown on its product page.',
+      `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits.${m.kind === 'us' || m.kind === 'non-eu' ? '' : ' Order the flight controllers and ESCs on their own to get them first.'}`,
       '',
       'VAT',
       vat[m.kind],
       '',
       'Invoice',
-      m.country === 'BE'
-        ? "An invoice in your company's name follows every order, through Peppol."
-        : "An invoice in your company's name follows every order by email.",
+      // Belgian invoices wait for Peppol; a sale without VAT is invoiced when it ships. Invoices are not mailed by themselves.
+      m.kind === 'be'
+        ? 'We send invoices to Belgian companies through Peppol. That is not switched on yet, so your invoice follows later.'
+        : `For an invoice in your company's name, reply to this email with your order number${m.kind === 'eu-vat' ? '' : ' once the order has shipped'} and we send you the PDF.`,
       ...(m.country === 'GB' ? ['For the invoice and the customs papers, reply with your VAT and EORI number.'] : []),
       '',
-      'Prices and batches are on each product page.',
+      m.kind === 'non-eu' ? 'Prices are on each product page.' : 'Prices and batches are on each product page.',
       '',
       'Questions? Reply to this email.',
       '',
