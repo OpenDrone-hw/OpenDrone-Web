@@ -101,8 +101,6 @@ function variantUrl(handle: string, options: SelectedOption[]): string {
   return `/products/${handle}${query ? `?${query}` : ''}`;
 }
 
-/** An add-to-cart link with its `qty` set. */
-
 export async function loader({context}: Route.LoaderArgs) {
   // ChatFPV widget iframe address; null unless CHATFPV_WIDGET_ENABLED is "1".
   const chatfpvWidget = chatFpvWidgetSrc(context.env, 'preorder');

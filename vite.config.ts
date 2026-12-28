@@ -1,5 +1,5 @@
 import {execSync} from 'node:child_process';
-import {readFileSync, readdirSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {join, resolve} from 'node:path';
 import {defineConfig, normalizePath, type Plugin} from 'vite';
 import {cloudflare} from '@cloudflare/vite-plugin';
@@ -107,6 +107,20 @@ function editorialManifestPlugin(): Plugin {
   };
 }
 
+// public/firmware-staging/ is for unreleased firmware (.gitignore), and a build
+// would copy it to the site.
+function noUnreleasedFirmwarePlugin(): Plugin {
+  return {
+    name: 'opendrone:no-unreleased-firmware',
+    apply: 'build',
+    configResolved({publicDir}) {
+      if (publicDir && existsSync(join(publicDir, 'firmware-staging'))) {
+        throw new Error('public/firmware-staging/ holds unreleased firmware. Take it out of public/ before a build.');
+      }
+    },
+  };
+}
+
 // The footer's drawing title block names the build: the commit it was built
 // from and the build date. No git (a source tarball) leaves the revision
 // empty and the footer omits that cell.
@@ -142,6 +156,7 @@ export default defineConfig({
     contentStripPlugin(),
     copyPagesPlugin(),
     salesModelCheckPlugin(),
+    noUnreleasedFirmwarePlugin(),
     editorialManifestPlugin(),
     tailwindcss(),
     // Runs server.ts in workerd in dev and builds it as the Worker entry
