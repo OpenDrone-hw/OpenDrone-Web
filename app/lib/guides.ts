@@ -97,15 +97,16 @@ export const OPENFC_GUIDE: Guide = {
   need: [
     'A computer with Windows, macOS or Linux',
     'A USB-C cable that carries data. Many only charge',
+    'A charged battery, and the board connected to your ESC',
     'About five minutes',
   ],
-  safety: 'Props off and battery unplugged, the whole time. The board runs on USB.',
+  safety: 'Take all four props off first. **Always plug in the battery before USB.** On a board before rev3.4, plugging in USB without a battery can break the voltage regulators. The revision is printed on the side with the USB socket, for example `REV3.3`. Unplug the battery as soon as you are done.',
   steps: [
     {
       title: 'Back up your settings',
       text: [
-        'Plug in USB, open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab, type `diff all`, press Enter and click **Save to File**.',
-        'New board? Skip this step.',
+        'Plug in the battery, then USB. Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab, type `diff all`, press Enter and click **Save to File**.',
+        'New board? Connect it the same way and skip the backup.',
       ],
       code: 'diff all',
       see: 'A text file with your settings in your downloads folder.',
@@ -117,11 +118,11 @@ export const OPENFC_GUIDE: Guide = {
       ],
       code: 'bl rom',
       see: 'A drive called **RP2350** with `INDEX.HTM` and `INFO_UF2.TXT` on it.',
-      noDrive: '**No drive?** Unplug USB, hold the BOOT button, plug USB back in and let go.',
+      noDrive: '**No drive?** Unplug USB and the battery and wait five seconds. Hold the BOOT button, plug in the battery and let go. Then plug in USB.',
     },
     {
       title: 'Copy the file onto the drive',
-      text: ['Drag the `.uf2` file you downloaded onto the RP2350 drive. Leave the cable in until the drive disappears by itself.'],
+      text: ['Drag the `.uf2` file you downloaded onto the RP2350 drive. Leave the cable and the battery in until the drive disappears by itself.'],
       see: 'After a few seconds the drive is gone and the board restarts. A "disk not ejected" warning is normal.',
     },
     {
@@ -145,13 +146,13 @@ export const OPENFC_GUIDE: Guide = {
     {
       problem: 'No RP2350 drive shows up',
       fix: [
-        "Try another cable first, many only charge. Plug straight into the computer, not into a hub, and hold BOOT before the cable goes in.",
+        "Try another cable first, many only charge. Plug straight into the computer, not into a hub, and hold BOOT before the battery goes in.",
         'On Windows the drive is under This PC. On macOS it is in the Finder sidebar under Locations, and you have to click Allow if macOS asks about a new accessory. On Linux it is under `/media` or `/run/media`, and `lsusb` lists it as `2e8a:000f`.',
       ],
     },
     {
       problem: 'The board starts Betaflight instead of showing the drive',
-      fix: ['It started normally. Unplug it, hold BOOT first and then plug it in.'],
+      fix: ['It started normally. Unplug USB and the battery and wait five seconds. Hold BOOT first, then plug in the battery, and USB after that.'],
     },
     {
       problem: 'Is this drive really my flight controller?',
@@ -161,7 +162,7 @@ export const OPENFC_GUIDE: Guide = {
       problem: 'The cable came out, or the RP2350 drive comes back after the copy',
       fix: [
         "Your board isn't broken. Boot mode sits in the chip's ROM and no update touches it, so you can always start again.",
-        'Hold BOOT, plug in USB, download the file again and copy it again.',
+        'Unplug USB and the battery and wait five seconds. Hold BOOT, plug in the battery, then USB. Download the file again and copy it again.',
       ],
     },
     {
@@ -188,7 +189,7 @@ export const OPENFC_GUIDE: Guide = {
       problem: "Betaflight Configurator doesn't see the board",
       fix: [
         'Use Chrome or Edge, try another cable and USB port, and close any other tab or app that uses the board.',
-        'On Linux, add your user to the `dialout` group (`uucp` on Arch) and log in again. A tool that opens the RP2350 itself also needs this rule once. Then plug the board in again:',
+        'On Linux, add your user to the `dialout` group (`uucp` on Arch) and log in again. A tool that opens the RP2350 itself also needs this rule once. Then unplug USB and plug it in again, with the battery still in:',
       ],
       code: UDEV,
     },
@@ -214,14 +215,17 @@ export const OPENESC_GUIDE: Guide = {
   safety: 'Take all four props off first. The ESC runs on the battery, not on USB, so the motors can spin. Unplug the battery as soon as you are done.',
   steps: [
     {
-      title: 'Props off, plug in USB',
+      title: 'Props off, plug in the battery',
       text: [
-        "Plug the flight controller into the computer. Don't press BOOT, it has to run Betaflight. Close Betaflight Configurator, only one app can use the board.",
+        'Keep your hands and the cables away from the motors. They beep as soon as the ESC has power.',
+        'Always plug in the battery before USB. On an OpenFC Lite before rev3.4, plugging in USB without a battery can break the voltage regulators.',
       ],
     },
     {
-      title: 'Plug in the battery',
-      text: ['Keep your hands and the cables away from the motors. They beep as soon as the ESC has power.'],
+      title: 'Plug in USB',
+      text: [
+        "Plug the flight controller into the computer. Don't press BOOT, it has to run Betaflight. Close Betaflight Configurator, only one app can use the board.",
+      ],
     },
     {
       title: 'Connect on am32.ca',
@@ -260,7 +264,7 @@ export const OPENESC_GUIDE: Guide = {
     },
     {
       problem: 'No panels after Read',
-      fix: ['The ESC had no power. Plug in the battery and read again. If that is not it, check the 8-pin cable at both ends.'],
+      fix: ['The ESC had no power. Unplug USB, plug in the battery, then USB, and read again. If that is not it, check the 8-pin cable at both ends.'],
     },
     {
       problem: "The motors don't beep when I plug in the battery",
@@ -268,7 +272,7 @@ export const OPENESC_GUIDE: Guide = {
     },
     {
       problem: "Betaflight Configurator won't connect anymore",
-      fix: ['The flight controller is still in ESC passthrough: it is passing data on to the ESC. Unplug USB and the battery, wait five seconds and plug USB back in.'],
+      fix: ['The flight controller is still in ESC passthrough: it is passing data on to the ESC. Unplug USB and the battery and wait five seconds. Plug the battery back in, then USB.'],
     },
     {
       problem: 'A motor stutters or does not spin',
