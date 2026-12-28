@@ -46,7 +46,7 @@ Sauf s’ils sont expressément perçus avant le paiement, le destinataire paie 
 
 Le lot de mars 2027 est confirmé : les biens sont expédiés au plus tard le 31 mars 2027 et livrés au plus tard le 30 avril 2027. L’offre avant le paiement et votre confirmation de commande fixent le lot et les délais applicables à votre commande. La livraison exige le respect des règles applicables aux produits et à l’importation. Si Incutec BV ne peut pas livrer légalement un article, elle rembourse tous les montants payés pour cet article ; si toute la commande est annulée, les frais de livraison sont également remboursés. Les protections impératives locales des consommateurs demeurent applicables. Voir [l’article 7quater des conditions](/fr/algemene-voorwaarden#art-7quater).
 
-Les revendeurs commandent aux mêmes prix que tout acheteur : voir [Wholesale](/wholesale). Aucune disponibilité auprès de revendeurs étrangers n’est promise.
+Les revendeurs commandent via [Wholesale](/wholesale). Aucune disponibilité auprès de revendeurs étrangers n’est promise.
 
 ### Précommandes
 

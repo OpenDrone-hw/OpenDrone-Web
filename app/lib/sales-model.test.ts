@@ -17,6 +17,7 @@ import {applyCampaign, parseCampaignConfig, tiersFor, type Region} from './preor
 import {serverPreorderWords} from './preorder-words.ts';
 import {isPurchasableStatus, PRODUCT_CONTENT, resolveStatus, type ProductContent} from './product-content.ts';
 import {
+  SHOP_TERMS,
   announcedProduct,
   defaultSalePolicy,
   fillSalesTokens,
@@ -81,6 +82,8 @@ describe('sales model: today', () => {
       stock_lines: 'FC and ESC',
       preorder_lines: 'RX, frames, motors',
       preorder_batch: 'batch 2',
+      shop_off: String(SHOP_TERMS.off),
+      shop_minimum: String(SHOP_TERMS.minimum),
     });
   });
 

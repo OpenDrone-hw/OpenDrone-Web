@@ -1,16 +1,28 @@
-/** Order requests from /wholesale are mailed to the company inbox through
- * Resend: a company order without VAT, or boards from stock outside the EU. A
- * person makes the draft order (docs/wholesale.md); this module writes nothing
- * to Shopify. */
+/** Orders of shops: the list from the form on /wholesale is mailed to the
+ * company inbox through Resend. A person makes the draft order
+ * (docs/wholesale.md); this module writes nothing to Shopify. */
 import {sha256Hex} from './accounts/crypto.ts';
 import {getCompanyIdentity} from './company.ts';
 import {titleWithoutBatch} from './catalog.ts';
 import {PRODUCT_CONTENT} from './product-content.ts';
 import {EU_COUNTRY_CODES} from './eu-countries.ts';
+import {SHOP_TERMS} from './sales-model.ts';
 import {BLOCKED_COUNTRIES} from './shipping-rates.ts';
 
-/** Every country but the blocked ones, and Belgium and the US, which order in
- *  the shop only. A person decides per request. ISO 3166-1 alpha-2
+const cents = (amount: number) => Math.round(amount * 100 + 1e-6) / 100;
+
+/** The price of one piece for a shop, in whole cents: without VAT, or with it for a Belgian shop's order. */
+export function shopPrice(retail: number, withVat = false): number {
+  const price = retail * (1 - SHOP_TERMS.off / 100);
+  return cents(withVat ? price : price / (1 + SHOP_TERMS.vat / 100));
+}
+
+export function euro(amount: number): string {
+  return `€${amount.toLocaleString('en', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+}
+
+/** Every country but the blocked ones and the US, which orders in the shop.
+ *  A person decides per order. ISO 3166-1 alpha-2
  *  plus Kosovo (XK), named in English and sorted by name. */
 export type TradeCountry = {code: string; name: string};
 
@@ -36,7 +48,7 @@ const COUNTRY_CODES = [
 const REGION_NAMES = new Intl.DisplayNames('en', {type: 'region'});
 
 export const TRADE_COUNTRIES: readonly TradeCountry[] = COUNTRY_CODES
-  .filter((code) => code !== 'BE' && code !== 'US' && !BLOCKED_COUNTRIES.has(code))
+  .filter((code) => code !== 'US' && !BLOCKED_COUNTRIES.has(code))
   .map((code) => ({code, name: REGION_NAMES.of(code) ?? code}))
   .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
@@ -47,7 +59,7 @@ export function tradeCountry(code: string): TradeCountry | undefined {
 
 /** One orderable SKU on the form: the live catalog's OpenDrone variants.
  *  The form posts `qty_<sku>`. Motors count per motor. */
-export type TradeProduct = {sku: string; product: string; variant: string};
+export type TradeProduct = {sku: string; product: string; variant: string; retail: number};
 export type TradeProductGroup = {product: string; items: TradeProduct[]};
 
 const WHOLESALE_SKU = /^OPEN[A-Z0-9-]*$/;
@@ -55,7 +67,7 @@ const WHOLESALE_SKU = /^OPEN[A-Z0-9-]*$/;
 /** The SKUs a retailer can ask for, grouped per product in catalog order. One
  *  entry per SKU: the Buy now and Pre-order lanes of a board share it. A
  *  version not in production (`paused` in content) is not offered. */
-export function tradeProducts(catalog: {products: ReadonlyArray<{handle?: string; title: string; variants: ReadonlyArray<{sku: string; title: string}>}>}): TradeProductGroup[] {
+export function tradeProducts(catalog: {products: ReadonlyArray<{handle?: string; title: string; variants: ReadonlyArray<{sku: string; title: string; price: number; compare_price?: number | null}>}>}): TradeProductGroup[] {
   const seen = new Set<string>();
   const groups: TradeProductGroup[] = [];
   for (const product of catalog.products) {
@@ -66,7 +78,7 @@ export function tradeProducts(catalog: {products: ReadonlyArray<{handle?: string
       if (product.handle && pausedTitle(product.handle, titleWithoutBatch(variant.title ?? ''))) continue;
       seen.add(sku);
       const title = variant.title && variant.title !== 'Default Title' ? titleWithoutBatch(variant.title) : '';
-      items.push({sku, product: product.title, variant: title});
+      items.push({sku, product: product.title, variant: title, retail: variant.compare_price ?? variant.price});
     }
     if (items.length) groups.push({product: product.title, items});
   }
@@ -96,12 +108,17 @@ export type TradeApplication = {
   note: string;
   taxId: string;
   /** Units, only for SKUs with a quantity above zero. */
-  quantities: Array<{sku: string; name: string; qty: number}>;
+  quantities: Array<{sku: string; name: string; qty: number; retail: number}>;
 };
 export type TradeField = 'company' | 'contactName' | 'email' | 'country' | 'note' | 'taxId' | 'quantities';
 export type TradeValidation =
   | {ok: true; application: TradeApplication}
   | {ok: false; errors: Partial<Record<TradeField, string>>};
+
+/** What the list costs a shop. */
+export function orderTotal(lines: TradeApplication['quantities'], withVat = false): number {
+  return cents(lines.reduce((sum, {qty, retail}) => sum + qty * shopPrice(retail, withVat), 0));
+}
 
 export function validateTradeApplication(form: Pick<FormData, 'get'>, products: readonly TradeProductGroup[]): TradeValidation {
   const errors: Partial<Record<TradeField, string>> = {};
@@ -119,16 +136,17 @@ export function validateTradeApplication(form: Pick<FormData, 'get'>, products: 
   if (note.length > 2000) errors.note = 'Keep your message under 2,000 characters.';
   const taxId = read('taxId').toUpperCase();
   if (taxId && !/^[A-Z0-9][A-Z0-9 .\-/]{1,29}$/.test(taxId)) errors.taxId = 'Enter a VAT or tax ID with letters and numbers only.';
-  // An order in the EU goes without VAT only on a VAT number.
-  else if (!taxId && country && EU_COUNTRY_CODES.includes(country.code)) errors.taxId = 'Enter your VAT number. Without one, order in the shop.';
+  else if (!taxId && country && EU_COUNTRY_CODES.includes(country.code)) errors.taxId = 'Enter your VAT number.';
   const quantities: TradeApplication['quantities'] = [];
   for (const item of products.flatMap((group) => group.items)) {
     const raw = read(`qty_${item.sku}`);
     if (!raw) continue;
     if (!/^\d+$/.test(raw) || Number(raw) > MAX_QTY) { errors.quantities = 'Enter whole numbers for quantities.'; continue; }
-    if (Number(raw) > 0) quantities.push({sku: item.sku, name: tradeProductName(item), qty: Number(raw)});
+    if (Number(raw) > 0) quantities.push({sku: item.sku, name: tradeProductName(item), qty: Number(raw), retail: item.retail});
   }
+  const total = orderTotal(quantities);
   if (!errors.quantities && !quantities.length) errors.quantities = 'Enter a quantity for at least one product.';
+  else if (!errors.quantities && total < SHOP_TERMS.minimum) errors.quantities = `This is ${euro(total)} without VAT. An order for a shop starts at €${SHOP_TERMS.minimum}.`;
   if (Object.keys(errors).length || !country) return {ok: false, errors};
   return {ok: true, application: {company, contactName, email, country, note, taxId, quantities}};
 }
@@ -145,13 +163,13 @@ export function tradeConfigured(env: TradeEnv): boolean {
 
 export type ApplicationResult = {ok: true} | {ok: false; reason: 'not_configured' | 'unavailable'};
 
-const GUIDE = 'https://github.com/OpenDrone-hw/OpenDrone-Web/blob/main/docs/wholesale.md';
-
+/** The prices are the ones to type in the draft order: with VAT for a Belgian shop, without it for any other. */
 export function applicationMail(application: TradeApplication): {subject: string; text: string} {
+  const withVat = application.country.code === 'BE';
   return {
-    subject: `Order request: ${application.company} (${application.country.code}, ${application.quantities.reduce((sum, {qty}) => sum + qty, 0)} units)`,
+    subject: `Shop order: ${application.company} (${application.country.code}, ${euro(orderTotal(application.quantities))} without VAT)`,
     text: [
-      'Order request from https://opendrone.be/wholesale',
+      'Shop order from https://opendrone.be/wholesale',
       'Contact details are applicant-supplied and unverified. Reply to answer the applicant.',
       '',
       `Company: ${application.company}`,
@@ -160,11 +178,12 @@ export function applicationMail(application: TradeApplication): {subject: string
       `Country: ${application.country.name} (${application.country.code})`,
       application.taxId ? `VAT / tax ID: ${application.taxId}` : 'VAT / tax ID: not given',
       '',
-      'Order:',
-      ...application.quantities.map(({sku, name, qty}) => `  ${qty} x ${name} (${sku})`),
+      `Price per piece ${withVat ? 'with' : 'without'} VAT, ${SHOP_TERMS.off}% off:`,
+      ...application.quantities.map(({sku, name, qty, retail}) => `  ${qty} x ${name} (${sku}) at ${euro(shopPrice(retail, withVat))}`),
+      `Total ${withVat ? 'with' : 'without'} VAT, before shipping: ${euro(orderTotal(application.quantities, withVat))}`,
       application.note ? `\nMessage:\n${application.note}` : '',
       '',
-      `How to make the draft order: ${GUIDE}`,
+      'How to make the order: handbook, ship-orders.md, "An order for a shop".',
     ].filter(Boolean).join('\n'),
   };
 }

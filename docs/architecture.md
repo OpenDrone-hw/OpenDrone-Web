@@ -115,10 +115,9 @@ repos and `status-*` flips across the public OpenDrone-hw repositories.
 
 **Support.** See [support.md](support.md).
 
-**Trade.** Shops order in the normal shop at the shop's prices. The form on
-`/wholesale` takes the two orders the shop cannot: a company in another EU
-country without VAT, and boards from stock outside the EU. The server mails it
-(company, contact, country, VAT or tax ID, quantity per product, message)
+**Trade.** Shops order with the form on `/wholesale`, at their own discount
+(`SHOP_TERMS` in `app/lib/sales-model.ts`). The server mails the list (company,
+contact, country, VAT or tax ID, quantity and shop price per product, message)
 through Resend from `SUPPORT_FROM_EMAIL` to the company inbox
 (`PUBLIC_COMPANY_EMAIL`), with reply-to set to the applicant; a person makes the
 draft order in Shopify (`docs/wholesale.md`). No customer, order or price is

@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {TRADE_COUNTRIES, tradeProducts, validateTradeApplication, submitTradeApplication, type TradeApplication} from './trade.ts';
+import {SHOP_TERMS} from './sales-model.ts';
+import {TRADE_COUNTRIES, euro, orderTotal, shopPrice, tradeProducts, validateTradeApplication, submitTradeApplication, applicationMail, type TradeApplication} from './trade.ts';
 
 const CATALOG = {products: [
-  {title: 'OpenFC Lite', variants: [{sku: 'OPENFC-LITE-3030', title: '30×30 / Buy now'}, {sku: 'OPENFC-LITE-3030', title: '30×30 / Pre-order'}, {sku: 'OPENFC-LITE-2020', title: '20×20'}]},
-  {title: 'OpenESC', variants: [{sku: 'OPENESC-3030', title: '30×30'}]},
-  {title: 'OpenFrame', variants: [{sku: 'OPENFRAME-5', title: 'Default Title'}]},
-  {title: 'HQProp 5x4.3', variants: [{sku: 'HQ-5043', title: 'Default Title'}]},
+  {title: 'OpenFC Lite', variants: [{sku: 'OPENFC-LITE-3030', title: '30×30 / Buy now', price: 39}, {sku: 'OPENFC-LITE-3030', title: '30×30 / Pre-order', price: 39}, {sku: 'OPENFC-LITE-2020', title: '20×20', price: 26, compare_price: 29}]},
+  {title: 'OpenESC', variants: [{sku: 'OPENESC-3030', title: '30×30', price: 59}]},
+  {title: 'OpenFrame', variants: [{sku: 'OPENFRAME-5', title: 'Default Title', price: 49}]},
+  {title: 'HQProp 5x4.3', variants: [{sku: 'HQ-5043', title: 'Default Title', price: 2.9}]},
 ]};
 const PRODUCTS = tradeProducts(CATALOG);
 
@@ -16,8 +17,8 @@ function form(values = fields) { const f = new FormData(); for (const [key, valu
 function application(): TradeApplication { const result = validateTradeApplication(form(), PRODUCTS); if (!result.ok) throw new Error('Invalid fixture'); return result.application; }
 
 describe('order request validation', () => {
-  it('takes a shop outside the EU; Belgium, the US and blocked countries are not on the form', () => {
-    for (const country of ['BE', 'US', 'RU', 'IR']) assert.equal(validateTradeApplication(form({...fields, country}), PRODUCTS).ok, false, country);
+  it('takes a shop outside the EU; the US and blocked countries are not on the form', () => {
+    for (const country of ['US', 'RU', 'IR']) assert.equal(validateTradeApplication(form({...fields, country}), PRODUCTS).ok, false, country);
     for (const country of ['GB', 'CH', 'PH', 'CA', 'XK', 'ph']) assert.equal(validateTradeApplication(form({...fields, country}), PRODUCTS).ok, true, country);
   });
   it('needs a quantity above zero for at least one product', () => {
@@ -28,7 +29,7 @@ describe('order request validation', () => {
   it('keeps only products with a quantity, in catalogue order', () => {
     const result = validateTradeApplication(form(), PRODUCTS);
     assert.ok(result.ok);
-    assert.deepEqual(result.application.quantities, [{sku: 'OPENFC-LITE-3030', name: 'OpenFC Lite 30×30', qty: 20}, {sku: 'OPENESC-3030', name: 'OpenESC 30×30', qty: 10}]);
+    assert.deepEqual(result.application.quantities, [{sku: 'OPENFC-LITE-3030', name: 'OpenFC Lite 30×30', qty: 20, retail: 39}, {sku: 'OPENESC-3030', name: 'OpenESC 30×30', qty: 10, retail: 59}]);
     assert.equal(result.application.taxId, 'NL 1234.567.89B01');
   });
   it('lists each OpenDrone SKU once, grouped per product, without third-party products', () => {
@@ -36,6 +37,22 @@ describe('order request validation', () => {
       ['OpenFC Lite', ['OPENFC-LITE-3030', 'OPENFC-LITE-2020']], ['OpenESC', ['OPENESC-3030']], ['OpenFrame', ['OPENFRAME-5']],
     ]);
     assert.equal(PRODUCTS[2].items[0].variant, '');
+  });
+  it('takes the discount off the retail price, in whole cents, without VAT or with it', () => {
+    const net = (retail: number) => Math.round(retail / (1 + SHOP_TERMS.vat / 100) * (1 - SHOP_TERMS.off / 100) * 100) / 100;
+    for (const retail of [19, 21, 24, 27, 29, 39, 49, 59]) {
+      assert.equal(shopPrice(retail), net(retail), String(retail));
+      assert.equal(shopPrice(retail, true), Math.round(retail * (100 - SHOP_TERMS.off)) / 100, String(retail));
+    }
+    assert.equal(PRODUCTS[0].items[1].retail, 29, 'the retail price, not a lower pre-order price');
+  });
+  it('refuses a list under the smallest order and says what it comes to', () => {
+    const one = validateTradeApplication(form({...fields, 'qty_OPENFC-LITE-3030': '1', 'qty_OPENESC-3030': ''}), PRODUCTS);
+    assert.ok(!one.ok);
+    assert.ok(one.errors.quantities?.includes(euro(shopPrice(39))) && one.errors.quantities.includes(String(SHOP_TERMS.minimum)));
+    const enough = Math.ceil(SHOP_TERMS.minimum / shopPrice(39));
+    const at = (qty: number) => validateTradeApplication(form({...fields, 'qty_OPENFC-LITE-3030': String(qty), 'qty_OPENESC-3030': ''}), PRODUCTS).ok;
+    assert.deepEqual([at(enough - 1), at(enough)], [false, true]);
   });
   it('ignores a posted SKU that is not in the catalog', () => {
     const result = validateTradeApplication(form({...fields, 'qty_OPENFC-LITE-3030': '', 'qty_OPENESC-3030': '', 'qty_HQ-5043': '5', 'qty_OPENFAKE': '5'}), PRODUCTS);
@@ -50,7 +67,7 @@ describe('order request validation', () => {
   });
   it('asks a VAT number of an EU shop only', () => {
     for (const country of ['CH', 'GB', 'PH']) assert.equal(validateTradeApplication(form({...fields, country, note: '', taxId: ''}), PRODUCTS).ok, true, country);
-    for (const country of ['DE', 'NL']) {
+    for (const country of ['BE', 'DE', 'NL']) {
       const result = validateTradeApplication(form({...fields, country, taxId: ''}), PRODUCTS);
       assert.ok(!result.ok && result.errors.taxId, country);
       assert.equal(validateTradeApplication(form({...fields, country, taxId: 'DE123456789'}), PRODUCTS).ok, true, country);
@@ -87,8 +104,11 @@ describe('order request mail', () => {
     assert.equal(url, 'https://api.resend.com/emails');
     assert.deepEqual(body.to, ['contact@opendrone.be']);
     assert.equal(body.reply_to, 'buyer@example.com');
-    assert.equal(body.subject, 'Order request: Test shop (NL, 30 units)');
-    for (const part of ['Test Buyer', 'buyer@example.com', 'Netherlands (NL)', 'Interested in frames.', 'VAT / tax ID: NL 1234.567.89B01', '20 x OpenFC Lite 30×30 (OPENFC-LITE-3030)', '10 x OpenESC 30×30 (OPENESC-3030)', 'docs/wholesale.md']) assert.match(body.text, new RegExp(part.replace(/[.()]/g, '\\$&')));
+    const lines = application().quantities;
+    assert.equal(body.subject, `Shop order: Test shop (NL, ${euro(orderTotal(lines))} without VAT)`);
+    for (const part of ['Test Buyer', 'buyer@example.com', 'Netherlands (NL)', 'Interested in frames.', 'VAT / tax ID: NL 1234.567.89B01', `20 x OpenFC Lite 30×30 (OPENFC-LITE-3030) at ${euro(shopPrice(39))}`, `10 x OpenESC 30×30 (OPENESC-3030) at ${euro(shopPrice(59))}`, `Total without VAT, before shipping: ${euro(orderTotal(lines))}`, 'ship-orders.md']) assert.ok(body.text.includes(part), part);
+    const be = applicationMail({...application(), country: {code: 'BE', name: 'Belgium'}});
+    assert.ok(be.text.includes(`at ${euro(shopPrice(39, true))}`) && be.text.includes('with VAT'), be.text);
   });
   it('uses one idempotency key for a repeated application and a new one for a changed application', async () => {
     const {calls, api} = recorder();

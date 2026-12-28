@@ -1,26 +1,8 @@
 # Wholesale
 
-How shops order. Staff only; the page copy is `content/copy/wholesale.json`. Shops order in the shop at its prices, like every buyer: the quantity steps are automatic discounts in Shopify. There is no account, approval or personal code. The form on `/wholesale` is for the two orders the shop cannot take itself; it mails the company inbox (`app/lib/trade.ts`).
+How shops order. The terms (discount, smallest order) are `SHOP_TERMS` in `app/lib/sales-model.ts`; the page, the form and the mail read them there. The page copy is `content/copy/wholesale.json`. The form mails the list to the company inbox with the price per piece for that shop. A person makes the draft order in Shopify and sends it: workspace `handbook/ship-orders.md`, "An order for a shop".
 
-| Shop | How it orders | What it pays | By hand |
-|---|---|---|---|
-| Belgium | in the shop | the list price, VAT inside | nothing |
-| Other EU country | in the shop | the list price. A VAT number at checkout takes off the VAT line, not the price | nothing |
-| Other EU country, without VAT | with the form | the International price, no VAT; the shop accounts for VAT locally | draft order |
-| Outside the EU, pre-order | in the shop | the International price, without EU VAT; duties and import VAT on delivery. US: the US price in USD, duties included | nothing |
-| Outside the EU, boards in stock | with the form. Not to the US | the International price; duties and import VAT on delivery | draft order |
-
-Shopify keeps a tax-inclusive price unchanged for a tax-exempt customer: the customer "will still be charged the full listed product price" ([Shopify help, Tax overrides and exemptions](https://help.shopify.com/en/manual/taxes/tax-overrides)). That is why an EU company that wants to buy without VAT gets a draft order.
-
-## Draft order
-
-1. EU shop: check the VAT number in [VIES](https://ec.europa.eu/taxation_customs/vies/). Not valid, or delivery in Belgium: the shop orders in the shop, with VAT.
-2. Shopify admin, Orders, Drafts, Create order. A board in stock is its `Buy now` variant, a board from the next batch its `Pre-order` variant. Boards in stock and products from a batch each get their own draft: one order ships as one parcel, when its last item is there. Add the customer with company name and address.
-3. Turn the automatic discounts on. EU shop: turn "Charge taxes" off and give each product a custom price, the one the shop shows with Ship to Switzerland. Taxes off alone leaves the full price. Outside the EU the draft takes the right price from the delivery address.
-4. Add shipping: the rate of the country, or the courier's price.
-5. Tag the order `wholesale`: `scripts/preorder-notify.mjs` then does not mail it when a product changes.
-6. Compare the price per piece with the shop set to Ship to Switzerland, same quantities: it is the same. Then a person sends it, and the shop pays with the link in the mail. The mail and the payment page say nothing about reverse charge: write it in the message.
-7. EU shop: the invoice waits in the company app until a person confirms the VAT number there.
+The price is typed per product, not left to Shopify: a tax-exempt customer "will still be charged the full listed product price" ([Shopify help, Tax overrides and exemptions](https://help.shopify.com/en/manual/taxes/tax-overrides)), and a percentage off the order gives parts of a cent per piece, which the invoice then does not add up to.
 
 ## Ship a retailer order
 

@@ -46,7 +46,7 @@ Tenzij ze uitdrukkelijk vóór de betaling worden geïnd, betaalt de ontvanger i
 
 De batch van maart 2027 is bevestigd: goederen worden uiterlijk 31 maart 2027 verzonden en uiterlijk 30 april 2027 geleverd. Het aanbod vóór de betaling en uw orderbevestiging leggen de batch en termijnen voor uw bestelling vast. Levering vereist naleving van de toepasselijke product- en invoerregels. Kan Incutec BV een artikel niet rechtmatig leveren, dan betaalt zij alle daarvoor betaalde bedragen terug; wordt de volledige bestelling geannuleerd, dan worden ook de verzendkosten terugbetaald. Dwingende lokale consumentenbescherming blijft van toepassing. Zie [Artikel 7quater van de voorwaarden](/nl/algemene-voorwaarden#art-7quater).
 
-Winkels bestellen tegen dezelfde prijzen als elke koper: zie [Wholesale](/wholesale). Beschikbaarheid bij buitenlandse winkels wordt niet beloofd.
+Winkels bestellen via [Wholesale](/wholesale). Beschikbaarheid bij buitenlandse winkels wordt niet beloofd.
 
 ### Pre-orders
 

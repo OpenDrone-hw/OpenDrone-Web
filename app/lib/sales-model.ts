@@ -13,6 +13,7 @@
  * | Which SKUs make up a product | `skus` in `content/products/<handle>.json` |
  * | A product's name in a list of lines | `lineName` in `content/products/<handle>.json` |
  * | Price, retail price, stock, Buy now variant | Shopify |
+ * | What a shop gets on an order of its own | `SHOP_TERMS` below |
  *
  * The model is checked on load. A bad file stops the build and `npm test`
  * with a message that names the file and the field.
@@ -159,6 +160,11 @@ export function salesBatch(locale: SalesLocale = 'en', model: SalesModel = SALES
   return locale === 'fr' ? batch.replace('batch', 'lot') : batch;
 }
 
+/** What a shop gets on an order of its own (/wholesale): `off` percent off the
+ *  retail price, for at least `minimum` euro after it, without VAT. `vat` is
+ *  the VAT in the retail price. */
+export const SHOP_TERMS = {off: 25, minimum: 500, vat: 21} as const;
+
 /**
  * The words copy can name, English (the copy files are English):
  *
@@ -169,6 +175,7 @@ export function salesBatch(locale: SalesLocale = 'en', model: SalesModel = SALES
  * | `{{stock_lines}}` | FC and ESC |
  * | `{{preorder_lines}}` | RX, frames, motors |
  * | `{{preorder_batch}}` | batch 2 |
+ * | `{{shop_off}}`, `{{shop_minimum}}` | `SHOP_TERMS` |
  */
 export function salesTokens(
   model: SalesModel = SALES,
@@ -180,6 +187,8 @@ export function salesTokens(
     stock_lines: lineList(model.stockProducts, products, 'and'),
     preorder_lines: lineList(model.preorderProducts, products, 'comma'),
     preorder_batch: salesBatch('en', model),
+    shop_off: String(SHOP_TERMS.off),
+    shop_minimum: String(SHOP_TERMS.minimum),
   };
 }
 

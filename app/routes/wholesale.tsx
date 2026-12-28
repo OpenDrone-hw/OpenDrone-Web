@@ -10,7 +10,7 @@ import {checkRateLimit, clientIp} from '~/lib/rate-limit';
 import {verifyTurnstile} from '~/lib/turnstile';
 import {useTurnstile} from '~/lib/use-turnstile';
 import {sameOrigin} from '~/lib/accounts/config';
-import {TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
+import {euro, shopPrice, TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
 
 const t = (key: string) => copyText(`wholesale.${key}`) ?? '';
 export const meta: Route.MetaFunction = () => buildSeoMeta({title: t('meta_title'), description: t('meta_description'), canonical: `${SITE_ORIGIN}/wholesale`});
@@ -21,7 +21,8 @@ export const headers: Route.HeadersFunction = () => ({'Cache-Control': 'private,
  *  same list, so only real products reach the application mail. */
 async function loadTradeProducts(context: Route.LoaderArgs['context']): Promise<TradeProductGroup[]> {
   try {
-    return tradeProducts(await context.catalog.forBuyer());
+    // The EU catalog, whatever the visitor's country: the shop price comes off the euro retail price.
+    return tradeProducts(await context.catalog.get());
   } catch {
     console.warn('[wholesale] catalog unavailable');
     return [];
@@ -133,7 +134,7 @@ function ApplicationForm() {
               <legend className="mb-1 p-0 font-sans text-[13px] font-medium text-[var(--color-text)]">{group.product}</legend>
               <div className="grid grid-cols-2 gap-3">
                 {group.items.map(item => (
-                  <label key={item.sku} className={label}>{item.variant || group.product}
+                  <label key={item.sku} className={label}>{item.variant || group.product} <span className="text-[var(--color-text)]">{euro(shopPrice(item.retail))}</span>
                     <input name={`qty_${item.sku}`} type="number" min={0} max={100000} step={1} inputMode="numeric" placeholder="0" className={field} aria-invalid={!!errors.quantities} />
                   </label>
                 ))}
@@ -174,7 +175,7 @@ export default function WholesaleRoute() {
           <section aria-labelledby="how-title">
             <h2 id="how-title" className="m-0 text-base font-medium">{t('how_title')}</h2>
             <ul className="mt-3 grid list-disc gap-2 pl-5 text-[14px] leading-relaxed text-[var(--color-text-muted)]">
-              {['how_1', 'how_2', 'how_3', 'how_4', 'how_5', 'how_6'].map(key => <li key={key}>{t(key)}</li>)}
+              {['how_1', 'how_2', 'how_3', 'how_4', 'how_5'].map(key => <li key={key}>{t(key)}</li>)}
             </ul>
           </section>
         </div>

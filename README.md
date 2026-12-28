@@ -28,7 +28,7 @@ brand. This repository is MIT; the hardware repositories are CERN-OHL-S.
 | [docs/product-status.md](docs/product-status.md) | roadmap display and checkout gates |
 | [docs/hero-studio.md](docs/hero-studio.md) | the homepage 3D pipeline |
 | [docs/growth-architecture.md](docs/growth-architecture.md) | analytics, attribution, mail |
-| [docs/wholesale.md](docs/wholesale.md) | how shops order, draft orders, shipping and invoices |
+| [docs/wholesale.md](docs/wholesale.md) | how shops order, shipping and invoices |
 | [docs/store-compliance.md](docs/store-compliance.md) | storefront acceptance evidence |
 
 ## Run it locally
