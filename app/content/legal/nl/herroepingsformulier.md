@@ -2,7 +2,7 @@
 
 ---
 
-Bestellingen die buiten de EU worden geleverd: zie [Artikel 7ter](/nl/algemene-voorwaarden#art-7ter) (Verenigde Staten) of [Artikel 7quater](/nl/algemene-voorwaarden#art-7quater) (andere bestemmingen) van de voorwaarden.
+Deze pagina geldt voor consumenten die in de EU, het Verenigd Koninkrijk, Noorwegen, IJsland, Liechtenstein of Turkije wonen. Voor de Verenigde Staten geldt [Artikel 7ter](/nl/algemene-voorwaarden#art-7ter) van de voorwaarden: een pre-order kan niet zonder reden worden geannuleerd, en een ongebruikt artikel kan binnen 14 dagen na de levering worden teruggestuurd. Voor andere landen geldt [Artikel 7quater](/nl/algemene-voorwaarden#art-7quater). Een eerdere bestelling behoudt de voorwaarden die ermee zijn aanvaard.
 
 ## MODELFORMULIER VOOR HERROEPING
 
@@ -45,7 +45,7 @@ ____________________
 
 U heeft het recht om binnen een termijn van 14 dagen zonder opgave van redenen de overeenkomst te herroepen.
 
-De herroepingstermijn verstrijkt 14 dagen na de dag waarop u of een door u aangewezen derde, die niet de vervoerder is, het goed fysiek in bezit krijgt.
+De herroepingstermijn verstrijkt 14 dagen na de dag waarop u of een door u aangewezen derde, die niet de vervoerder is, het laatste goed fysiek in bezit krijgt.
 
 Om het herroepingsrecht uit te oefenen, moet u ons (Incutec BV, Stapelhuisstraat 15, 3000 Leuven, België, +32 491 97 83 61, contact@opendrone.be) via een ondubbelzinnige verklaring (bv. schriftelijk per post of e-mail) op de hoogte stellen van uw beslissing de overeenkomst te herroepen. U kunt hiervoor gebruikmaken van het bijgevoegde modelformulier voor herroeping, maar bent hiertoe niet verplicht.
 

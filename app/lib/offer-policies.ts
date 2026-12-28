@@ -17,16 +17,16 @@ import {shippingQuote} from './shipping-rates.ts';
 
 const SITE_ORIGIN = 'https://opendrone.be';
 
-/** The withdrawal period of the terms (Art. 5.1, 14 calendar days from
- *  receipt, Art. 5.2); the buyer pays the return (Art. 5.5). US orders have
- *  their own 14 days after delivery (Art. 7ter.3).
+/** The withdrawal period of the terms (Art. 5.1); the buyer pays the return
+ *  (withdrawal instructions). US orders have their own 14 days after
+ *  delivery (Art. 7ter.3).
  *  `offer-policies.test.ts` reads the terms to check. */
 export const RETURN_WINDOW_DAYS = 14;
 
 /** The countries outside the EU where Art. 7quater.2 of the terms gives the
  *  same 14 days. The other destinations follow their own law, so no policy
  *  is published for them. */
-const WITHDRAWAL_COUNTRIES = ['GB', 'NO', 'IS', 'LI', 'TR'];
+export const WITHDRAWAL_COUNTRIES = ['GB', 'NO', 'IS', 'LI', 'TR'];
 
 export type ReturnPolicy = {
   '@type': 'MerchantReturnPolicy';

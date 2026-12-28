@@ -98,6 +98,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
               ))}
             </div>
             {refusal ? <p className="cart-line-error" role="alert">{refusal}</p> : null}
+            <p className="ho-line is-muted"><Link to="/en/algemene-voorwaarden" className="product-buy-terms-link">{copyText('product-chrome.offer_terms_buy_now') ?? 'By ordering you accept the terms'}</Link></p>
           </section>
         ) : null}
         <section className="ho-lane" aria-labelledby="ho-preorder">

@@ -227,8 +227,8 @@ export function matchShippingVatInfo(message: string): FixedInfo | null {
     (mentionsNonEuCountry(message) || OUTSIDE_EU.test(message));
   if (!vat && !nonEuShipping) return null;
   const text = vat
-    ? 'Every price and shipping rate shown already includes VAT. Within the EU there are no customs formalities and no import duties after checkout.'
-    : "Direct checkout covers the EU countries offered at checkout, shipped from Belgium or directly by our fulfilment partner, with VAT included and no customs charges. For deliveries to the United States, preorder batches only are sold direct, in US dollars with import duties included and no sales tax collected, shipped by Incutec or its fulfilment partner. Elsewhere, Incutec does not offer direct consumer checkout: retailers can request a bulk quote, and consumers can sign up for launch news for other countries.";
+    ? 'For delivery in the EU every price and shipping rate shown includes VAT, and there is nothing to pay on delivery.'
+    : 'Prices, taxes and shipping for your country are shown on the product page and at checkout. Outside the EU, orders are pre-orders; for the United States import duties are included in the price.';
   return {
     text,
     citations: [{n: 1, title: 'Shipping and delivery', url: '/shipping', source: 'OpenDrone storefront', kind: 'doc'}],

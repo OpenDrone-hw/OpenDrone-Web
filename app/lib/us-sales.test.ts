@@ -103,8 +103,8 @@ describe('batch regions', () => {
     assert.equal(us.batch, 2);
     assert.equal(us.paidStock, false);
     assert.equal(us.paidLeft, null);
-    assert.match(us.shipPromise, new RegExp(DATES.ship));
-    assert.equal(promiseBatchMonth(us.shipPromise), DATES.shipMonth);
+    assert.equal(us.shipPromise, PENDING);
+    assert.equal(promiseBatchMonth(us.shipPromise), 'March 2027');
     assert.deepEqual(us.batches.map((b) => b.status), ['other_region', 'current']);
     // The price step counts every region.
     assert.equal(us.tierLeft, 60);
@@ -356,7 +356,7 @@ describe('US cart with the gate on', () => {
       updateCartLines: async (_id, lines) => { calls.push(`update:${lines[0].attributes?.map((a) => a.key).join('+')}`); return emptyCart(); },
     });
     assert.equal(response.headers.get('Location'), '/cart?check=market');
-    assert.deepEqual(calls, ['country:US', 'update:Preorder+Delivery by+_ship_region+_batch']);
+    assert.deepEqual(calls, ['country:US', 'update:Preorder+_ship_region+_batch']);
   });
 
   it('puts the US on the cart from the cart country picker', async () => {

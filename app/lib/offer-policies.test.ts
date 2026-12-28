@@ -23,7 +23,7 @@ describe('returnPolicies', () => {
     const listed = returnPolicies(US_RATE, ALL_OPEN).flatMap((p) => p.applicableCountry);
     assert.deepEqual([...listed].sort(), [...EU_COUNTRY_CODES, 'US', 'GB', 'NO', 'IS', 'LI', 'TR'].sort());
     for (const c of listed) assert.equal(shippingQuote(c, ALL_OPEN, US_RATE)?.kind, 'direct', c);
-    assert.match(TERMS, /7quater\.2\..*United Kingdom, Norway, Iceland, Liechtenstein and Turkey may withdraw/);
+    assert.match(TERMS, /7quater\.2\..*United Kingdom, Norway, Iceland, Liechtenstein or Turkey have the right of withdrawal/);
   });
 
   it('leaves the US out while US sales are closed', () => {
@@ -38,8 +38,8 @@ describe('returnPolicies', () => {
   });
 
   it('states the window and the return cost of the terms', () => {
-    assert.match(TERMS, new RegExp(`cooling-off period of \\*\\*${RETURN_WINDOW_DAYS} calendar days\\*\\*`));
-    assert.match(TERMS, /5\.5\. The costs of returning the product are borne by the consumer\./);
+    assert.match(TERMS, new RegExp(`withdraw from the contract within \\*\\*${RETURN_WINDOW_DAYS} calendar days\\*\\*`));
+    assert.match(fs.readFileSync(new URL('../content/legal/en/herroepingsformulier.md', import.meta.url), 'utf8'), /You will have to bear the direct cost of returning the goods\./);
     assert.match(TERMS, new RegExp(`7ter\\.3\\..*unused item within ${RETURN_WINDOW_DAYS} days of delivery.*pays the return shipping`));
     for (const p of returnPolicies(US_RATE)) {
       assert.equal(p.merchantReturnDays, RETURN_WINDOW_DAYS);

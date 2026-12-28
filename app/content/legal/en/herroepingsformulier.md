@@ -4,7 +4,7 @@
 
 *The Dutch version prevails in case of conflict, except toward consumers, for whom the reading most favourable to them applies (Art. 19 of the Terms).*
 
-Orders delivered outside the EU: see [Article 7ter](/en/algemene-voorwaarden#art-7ter) (United States) or [Article 7quater](/en/algemene-voorwaarden#art-7quater) (other destinations) of the terms.
+This page applies to consumers who live in the EU, the United Kingdom, Norway, Iceland, Liechtenstein or Turkey. For the United States [Article 7ter](/en/algemene-voorwaarden#art-7ter) of the terms applies: a pre-order cannot be cancelled without a reason, and an unused item can be returned within 14 days of delivery. For other countries [Article 7quater](/en/algemene-voorwaarden#art-7quater) applies. An earlier order keeps the terms accepted with it.
 
 ## MODEL WITHDRAWAL FORM
 
@@ -47,7 +47,7 @@ ____________________
 
 You have the right to withdraw from this contract within 14 days without giving any reason.
 
-The withdrawal period will expire after 14 days from the day on which you acquire, or a third party other than the carrier and indicated by you acquires, physical possession of the goods.
+The withdrawal period will expire after 14 days from the day on which you acquire, or a third party other than the carrier and indicated by you acquires, physical possession of the last good.
 
 To exercise the right of withdrawal, you must inform us (Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, +32 491 97 83 61, contact@opendrone.be) of your decision to withdraw from this contract by an unequivocal statement (e.g. a letter sent by post or email). You may use the attached model withdrawal form, but it is not obligatory.
 

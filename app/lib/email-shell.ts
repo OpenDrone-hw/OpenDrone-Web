@@ -47,7 +47,7 @@ export const COLOR = {
 type EmailCampaign = {
   endsOn: string;
   shipsBy: string;
-  deliveryDays: {INT: number};
+  deliveryDays?: {EU: number; INT: number};
   skus: Record<string, {batches: Array<{paid?: boolean; ships?: string}>}>;
 };
 
@@ -80,7 +80,8 @@ export const FACTS = {
   closeShort: dateLabel(campaign.endsOn, 'short'),
   shipBy: dateLabel(campaign.shipsBy, 'long'),
   shipByShort: dateLabel(campaign.shipsBy, 'short'),
-  deliveryInt: dateLabel(daysAfter(campaign.shipsBy, campaign.deliveryDays.INT), 'long'),
+  deliveryEu: dateLabel(daysAfter(campaign.shipsBy, campaign.deliveryDays?.EU ?? 0), 'long'),
+  deliveryInt: dateLabel(daysAfter(campaign.shipsBy, campaign.deliveryDays?.INT ?? 0), 'long'),
   batch1: paidShip.replace(/^ships\s+/, '').replace(/\s+\d{4}$/, ''),
 } as const;
 
@@ -89,6 +90,7 @@ const FACT_TOKENS: Record<string, string> = {
   '%%SHIPBY%%': FACTS.shipBy,
   '%%CLOSE_S%%': FACTS.closeShort,
   '%%SHIPBY_S%%': FACTS.shipByShort,
+  '%%DELIVERY_EU%%': FACTS.deliveryEu,
   '%%DELIVERY_INT%%': FACTS.deliveryInt,
   '%%BATCH1%%': FACTS.batch1,
 };

@@ -4,7 +4,6 @@ import {shopifyImageUrl} from '~/lib/shopify-image';
 import {Link, useLocation, useRevalidator, useRouteLoaderData} from 'react-router';
 import type {RootLoader} from '~/root';
 import {copyText} from '~/lib/copy';
-import {Txt} from '~/components/Txt';
 import {formatPrice} from '~/lib/catalog';
 import {EarlyBirdNote, useAnyEarlySku} from '~/components/EarlyPriceCue';
 import {
@@ -13,6 +12,7 @@ import {
   variantDisplayName,
 } from '~/lib/product-content';
 import {usePendingShipTo} from '~/lib/pending-ship-to';
+import {OrderTerms} from './OrderTerms';
 import {ShipChip, parcelPromise, useGeoDutiesNote, useGeoParcel} from './ShipChip';
 import {CompatAlert} from '~/components/commerce/CompatAlert';
 import {compatForLines, compatLocale} from '~/lib/cart-compat';
@@ -502,7 +502,7 @@ export function CartAddedDialog() {
           <Link className="cart-added-viewcart" to="/cart" prefetch="intent">
             {t('added_view', 'View cart ({count})', {count: String(summary.totalQuantity)})}
           </Link>
-          <Txt id="cart.note_terms" as="p" className="cart-added-parcel [&_a]:underline! [&_a]:underline-offset-4" />
+          <OrderTerms lines={summary.lines} us={usBuyer} className="cart-added-parcel [&_a]:underline! [&_a]:underline-offset-4" />
         </div>
         {/* Subtotal, the parcel's date and Checkout stay pinned to the
             bottom of the drawer, however long the suggestions above run. */}

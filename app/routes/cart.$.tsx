@@ -44,6 +44,7 @@ import {
 import buildsJson from '../../content/builds.json';
 import {isPurchasableStatus, lineDisplayName, setSize, variantDisplayName} from '~/lib/product-content';
 import {Txt} from '~/components/Txt';
+import {OrderTerms} from '~/components/OrderTerms';
 import {ShipChip, parcelPromise, useGeoDutiesNote, useGeoParcel} from '~/components/ShipChip';
 import {LineShipChip, heldBy, parcelDelay} from '~/components/ParcelChip';
 import {trackEvent} from '~/lib/growth/plausible';
@@ -900,7 +901,7 @@ function PopulatedCart({
             </>
           )}
           <PaymentMarks methods={payments} />
-          <Txt id="cart.note_terms" as="p" className="cart-summary-note cart-terms [&_a]:underline! [&_a]:underline-offset-4" />
+          <OrderTerms lines={cart.lines} us={usBuyer} className="cart-summary-note cart-terms [&_a]:underline! [&_a]:underline-offset-4" />
         </div>
         <CartSuggestions cart={cart} info={info} group="build" />
       </section>

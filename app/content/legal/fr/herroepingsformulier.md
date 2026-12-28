@@ -4,7 +4,7 @@
 
 *La version néerlandaise prévaut en cas de contradiction, sauf à l’égard des consommateurs, pour lesquels l’interprétation la plus favorable s’applique (art. 19 des Conditions Générales de Vente).*
 
-Commandes livrées hors de l’UE : voir [l’article 7ter](/fr/algemene-voorwaarden#art-7ter) (États-Unis) ou [l’article 7quater](/fr/algemene-voorwaarden#art-7quater) (autres destinations) des conditions.
+Cette page s’applique aux consommateurs qui résident dans l’UE, au Royaume-Uni, en Norvège, en Islande, au Liechtenstein ou en Turquie. Pour les États-Unis, [l’article 7ter](/fr/algemene-voorwaarden#art-7ter) des conditions s’applique : une précommande ne peut pas être annulée sans motif, et un article non utilisé peut être retourné dans les 14 jours suivant la livraison. Pour les autres pays, [l’article 7quater](/fr/algemene-voorwaarden#art-7quater) s’applique. Une commande antérieure conserve les conditions acceptées avec elle.
 
 ## FORMULAIRE TYPE DE RÉTRACTATION
 
@@ -47,7 +47,7 @@ ____________________
 
 Vous avez le droit de vous rétracter du présent contrat sans donner de motif dans un délai de quatorze jours.
 
-Le délai de rétractation expire quatorze jours après le jour où vous-même, ou un tiers autre que le transporteur et désigné par vous, prend physiquement possession du bien.
+Le délai de rétractation expire quatorze jours après le jour où vous-même, ou un tiers autre que le transporteur et désigné par vous, prend physiquement possession du dernier bien.
 
 Pour exercer le droit de rétractation, vous devez nous notifier (Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgique, +32 491 97 83 61, contact@opendrone.be) votre décision de rétractation du présent contrat au moyen d’une déclaration dénuée d’ambiguïté (par exemple, lettre envoyée par la poste ou courrier électronique). Vous pouvez utiliser le modèle de formulaire de rétractation mais ce n’est pas obligatoire.
 

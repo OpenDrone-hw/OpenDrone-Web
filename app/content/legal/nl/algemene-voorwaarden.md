@@ -25,9 +25,9 @@
 
 ### Artikel 3: Aanbod en prijzen
 
-3.1. Prijzen worden getoond in de munt voor de gekozen leverbestemming. De definitieve productprijs, toepasselijke belastingen en verzendkosten worden vóór de betaling meegedeeld. EU-prijzen zijn inclusief btw. Artikel 7ter geldt voor leveringen naar de Verenigde Staten; Artikel 7quater geldt voor andere bestemmingen buiten de EU.
+3.1. Prijzen zijn in euro, en in Amerikaanse dollar voor een levering in de Verenigde Staten. De prijs, de toepasselijke belastingen en de verzendkosten worden vóór de betaling getoond. EU-prijzen zijn inclusief btw.
 
-3.2. Een aanbod geldt zolang de voorraad strekt. Kennelijke vergissingen of fouten in het aanbod binden Incutec BV niet.
+3.2. Een aanbod geldt zolang de voorraad strekt. Een kennelijke vergissing in het aanbod, die de consument redelijkerwijs kon opmerken, bindt Incutec BV niet.
 
 3.3. Incutec BV behoudt zich het recht voor prijzen te wijzigen. Lopende bestellingen worden niet beïnvloed door prijswijzigingen.
 
@@ -43,21 +43,9 @@
 
 **Art. VI.47 WER: 14 kalenderdagen bedenktijd voor consumenten**
 
-5.1. De consument kan een overeenkomst met betrekking tot de aankoop van een product gedurende een bedenktijd van **14 kalenderdagen** zonder opgave van redenen ontbinden (herroepingsrecht).
+5.1. De consument kan de overeenkomst binnen **14 kalenderdagen** zonder opgave van redenen herroepen, zoals beschreven in de herroepingsinstructies en het modelformulier (bijlage, opendrone.be/herroepingsrecht).
 
-5.2. De bedenktijd gaat in op de dag nadat de consument, of een vooraf door de consument aangewezen derde die niet de vervoerder is, het product heeft ontvangen. Wordt één bestelling in meerdere pakketten geleverd, dan gaat de termijn in op de dag nadat de consument het laatste artikel heeft ontvangen.
-
-5.3. Tijdens de bedenktijd zal de consument zorgvuldig omgaan met het product en de verpakking. Hij zal het product slechts uitpakken of gebruiken in de mate die nodig is om de aard, de kenmerken en de werking van het product vast te stellen.
-
-5.4. De consument oefent zijn herroepingsrecht uit door het modelformulier voor herroeping (bijlage) in te vullen, via het onlineformulier op opendrone.be/herroepingsrecht, of door een andere ondubbelzinnige verklaring aan Incutec BV te richten. De consument zendt het product terug binnen 14 dagen na de herroepingsverklaring.
-
-5.5. Terugzendkosten zijn voor rekening van de consument.
-
-5.6. Incutec BV betaalt alle betalingen, inclusief de standaard leveringskosten, terug uiterlijk 14 dagen nadat zij de herroeping heeft ontvangen. Zij mag wachten tot zij het product heeft terugontvangen of de consument heeft aangetoond dat hij het heeft teruggezonden, naargelang welk tijdstip eerst valt.
-
-5.7. Terugbetaling geschiedt via hetzelfde betaalmiddel als bij de oorspronkelijke transactie, tenzij de consument uitdrukkelijk met een ander betaalmiddel instemt.
-
-5.8. **Waardevermindering.** De consument is aansprakelijk voor de waardevermindering van het product die het gevolg is van gebruik dat verder gaat dan nodig om de aard, de kenmerken en de werking ervan vast te stellen (Art. VI.51 §2 WER). Voor elektronicacomponenten geldt in het bijzonder: solderen aan het product, montage in een systeem, het aansluiten van batterijvoeding of motoren en vlieggebruik gaan verder dan die beoordeling; het aansluiten via USB om de werking te controleren niet. De waardevermindering wordt door Incutec BV gemotiveerd en op basis van de werkelijke restwaarde begroot en op de terugbetaling ingehouden; enkel wanneer het product geen restwaarde meer heeft, kan zij het volledige aankoopbedrag bedragen. Het herroepingsrecht zelf vervalt hierdoor niet.
+5.2. **Waardevermindering.** De consument betaalt de waarde die het product verliest door gebruik dat verder gaat dan nodig om de aard, de kenmerken en de werking ervan vast te stellen (Art. VI.51 §2 WER), zoals solderen, monteren, een batterij of motoren aansluiten of ermee vliegen. Aansluiten via USB om de werking te controleren mag. Incutec BV houdt dat bedrag in op de terugbetaling.
 
 ### Artikel 6: Uitsluiting herroepingsrecht
 
@@ -65,61 +53,53 @@
 
 ### Artikel 7: Levering
 
-7.1. Incutec BV levert bestellingen binnen de op de website aangegeven levertijd. Uiterlijke leveringstermijn: **30 dagen** na bestelling, tenzij anders overeengekomen.
+7.1. Incutec BV levert binnen **30 dagen** na de bestelling, tenzij bij de bestelling een andere datum staat.
 
-7.2. Indien levering vertraging ondervindt, wordt de consument hiervan zo snel mogelijk op de hoogte gesteld.
+7.2. Het risico van beschadiging en/of vermissing van producten berust tot het moment van bezorging aan de consument bij Incutec BV.
 
-7.3. Het risico van beschadiging en/of vermissing van producten berust tot het moment van bezorging aan de consument bij Incutec BV.
-
-7.4. Levering aan consumenten is beschikbaar voor de bestemmingen die aan de checkout worden aangeboden. Leveringen buiten de EU zijn uitsluitend voor pre-orderbatches, onder Artikel 7ter voor de Verenigde Staten en Artikel 7quater voor andere bestemmingen. Betaalde EU-voorraad (batch 1) wordt uitsluitend binnen de EU geleverd. De beschikbare bezorgdienst en de volledige bezorgkosten worden vóór de betaling getoond.
+7.3. Levering aan consumenten is beschikbaar voor de bestemmingen die aan de checkout worden aangeboden. Voorraad in België wordt alleen binnen de EU geleverd; leveringen elders zijn pre-orders.
 
 ### Artikel 7bis: Voorverkoop
 
 7bis.1. Sommige producten worden verkocht als voorverkoop (pre-order). Zij worden als dusdanig vermeld op de productpagina, aan de checkout en op de orderbevestiging. De consument betaalt de volledige prijs en de verzendkosten die aan de checkout worden getoond bij het plaatsen van de bestelling.
 
-7bis.2. De verzenddatum en de uiterste leverdatum staan bij de bestelling aan de checkout, vóór de betaling, en in de orderbevestiging. Die leverdatum is de overeengekomen leveringstermijn, in plaats van de 30 dagen uit Artikel 7.1. Levering betekent ontvangst van de goederen door de consument.
+7bis.2. De uiterste leverdatum staat bij de bestelling aan de checkout, vóór de betaling, en in de orderbevestiging. Zij is de overeengekomen leveringstermijn; een verzenddatum is een planning.
 
-7bis.3. Verschuift de verzenddatum, dan brengt Incutec BV de consument daarvan per e-mail op de hoogte. Een andere leverdatum geldt alleen als de consument ermee instemt. Is de levering te laat, dan heeft de consument de rechten uit Art. VI.43 WER; een terugbetaling op grond van dat artikel gebeurt onverwijld.
+7bis.3. Verschuift de verzenddatum, dan brengt Incutec BV de consument daarvan per e-mail op de hoogte. Een andere leverdatum geldt alleen als de consument ermee instemt. Is de levering te laat, dan heeft de consument de rechten uit Art. VI.43 WER. Is levering op een bepaalde datum essentieel voor de consument, dan meldt de consument dat aan Incutec BV vóór de bestelling.
 
-7bis.4. Het herroepingsrecht van Artikel 5 geldt voor pre-orders vanaf de bestelling, dus ook vóór de levering.
+7bis.4. Het geleverde product stemt overeen met de kenmerken en specificaties die op de productpagina vermeld stonden bij de bestelling. Incutec BV mag onderdelen en uitvoering van een product wijzigen zolang de wezenlijke kenmerken gelijk blijven; elke andere wijziging vraagt het akkoord van de consument.
 
-7bis.5. Een bestelling die artikelen met verschillende verzenddata combineert, wordt verzonden als één pakket zodra elk artikel beschikbaar is. De uiterste leverdatum die aan de checkout bij de bestelling staat, geldt voor de hele bestelling.
+7bis.5. Een bestelling die artikelen met verschillende data combineert, wordt verzonden als één pakket zodra elk artikel beschikbaar is. De laatste van de leverdata geldt voor de hele bestelling.
 
 7bis.6. Een betaling voor een pre-order is de betaling van de koopprijs van het bestelde product. Zij is geen investering, draagt geen interest en verleent geen aandeel of ander recht in Incutec BV.
 
-7bis.7. Bij leveringen in de EU is de consument bij levering geen bijkomende invoerrechten, invoer-btw of douanemakelaarskosten verschuldigd. Incutec BV regelt die kosten waar van toepassing binnen de overeengekomen prijs. Bij leveringen naar de Verenigde Staten blijven invoerrechten in de prijs inbegrepen (Artikel 7ter.6).
-
-7bis.8. De prijs die bij het afrekenen wordt getoond, is de prijs van de bestelling.
-
-7bis.9. Het geleverde product stemt overeen met de kenmerken en specificaties die op de productpagina vermeld stonden bij de bestelling. Verandert een wezenlijk kenmerk, dan levert Incutec BV het gewijzigde product alleen als de consument ermee instemt.
+7bis.7. Bij leveringen in de EU is de consument bij levering geen bijkomende invoerrechten, invoer-btw of douanemakelaarskosten verschuldigd.
 
 ### Artikel 7ter: Consumenten met een leveradres in de Verenigde Staten
 
-7ter.1. **Toepassingsgebied.** Dit artikel geldt voor consumenten met een leveradres in de Verenigde Staten van Amerika. Voor die bestellingen vervangt het de Artikelen 5, 6, 7bis.2 tot en met 7bis.4 en 14, en geldt het recht van de staat waar de consument woont. De andere artikelen van deze voorwaarden zijn ook van toepassing.
+7ter.1. **Toepassingsgebied.** Voor consumenten die in de Verenigde Staten van Amerika wonen en de bestelling daar laten leveren, vervangt dit artikel de Artikelen 5, 6, 7.1, 7bis.2, 7bis.3, 7bis.5, 9 en 14, en geldt het recht van de staat waar zij wonen. De Artikelen 7ter.5 en 7ter.6 gelden voor elke levering in de Verenigde Staten.
 
-7ter.2. **Prijs en verzenddatum.** De prijzen zijn in Amerikaanse dollar. De prijs, de verzendkosten en de verzenddatum worden vóór de betaling getoond. De consument betaalt het volledige bedrag bij het plaatsen van de bestelling.
+7ter.2. **Prijs en verzenddatum.** De prijzen zijn in Amerikaanse dollar. De prijs, de verzendkosten en de verzenddatum worden vóór de betaling getoond; die verzenddatum is de overeengekomen termijn. De consument betaalt het volledige bedrag bij het plaatsen van de bestelling.
 
-7ter.3. **Annuleren en terugsturen.** Een geplaatste pre-order kan niet zonder reden worden geannuleerd. De consument kan een ongebruikt artikel binnen 14 dagen na de levering terugsturen tegen terugbetaling van de prijs ervan, en betaalt de retourzending. Een artikel dat niet is wat werd besteld of dat niet kan worden geleverd, wordt volledig terugbetaald; voor een artikel met een gebrek geldt Artikel 9. Dit geldt ook voor artikelen in promotie, en het bestelnummer is het aankoopbewijs. Incutec BV betaalt terug via het oorspronkelijke betaalmiddel, zonder kosten, binnen 7 werkdagen nadat de terugbetaling verschuldigd is. Een schriftelijk exemplaar van deze regeling kan worden aangevraagd via contact@opendrone.be.
+7ter.3. **Annuleren en terugsturen.** Een geplaatste pre-order kan niet zonder reden worden geannuleerd. De consument kan een ongebruikt artikel binnen 14 dagen na de levering terugsturen tegen terugbetaling van de prijs ervan, en betaalt de retourzending. Een artikel dat niet is wat werd besteld of dat niet kan worden geleverd, wordt volledig terugbetaald; voor een artikel met een gebrek geldt het recht van die staat. Dit geldt ook voor artikelen in promotie, en het bestelnummer is het aankoopbewijs. Incutec BV betaalt terug via het oorspronkelijke betaalmiddel, zonder kosten, binnen 7 werkdagen nadat de terugbetaling verschuldigd is. Een schriftelijk exemplaar van deze regeling kan worden aangevraagd via contact@opendrone.be.
 
-7ter.4. **Verzending.** Kan Incutec BV niet uiterlijk op de vermelde datum verzenden, dan heeft de consument de rechten uit 16 CFR Part 435.
+7ter.4. **Andere rechten.** Niets in deze voorwaarden beperkt een recht dat de consument heeft op grond van het federale recht, zoals 16 CFR Part 435, of op grond van het recht van die staat.
 
 7ter.5. **FCC-apparatuurgoedkeuring en invoerclearance.** Sommige producten, zoals vluchtcontrollers en ontvangers, zijn apparatuur die onder de regels van de Federal Communications Commission (FCC) valt. Levering ervan in de Verenigde Staten gebeurt onder voorwaarde dat de toepasselijke FCC-goedkeuringsprocedure voor apparatuur met succes is afgerond en dat de Amerikaanse invoerclearance is verkregen. Wordt die niet verkregen, dan annuleert Incutec BV het artikel en betaalt zij het volledig terug (47 CFR 2.803(d)(2)). De FCC-regels gaan niet over de toepasselijkheid van bepalingen over consumentenbescherming, overeenkomsten of andere bepalingen van federaal recht of het recht van een staat.
 
-7ter.6. **Invoerrechten en verkoopbelasting.** De prijzen omvatten invoerrechten, en de consument is bij levering geen recht, douanemakelaarskost of invoerbelasting verschuldigd. Incutec BV int op deze bestellingen geen verkoopbelasting, tenzij de wet dit vereist. Is dat het geval, dan wordt de belasting vóór de betaling getoond.
-
-7ter.7. **Andere rechten.** Niets in deze voorwaarden beperkt een recht dat de consument heeft op grond van het federale recht of het recht van die staat.
+7ter.6. **Invoerrechten en verkoopbelasting.** Invoerrechten zijn in de prijs inbegrepen. Verkoopbelasting wordt alleen geïnd waar de wet dit vereist, en wordt dan vóór de betaling getoond.
 
 ### Artikel 7quater: Consumenten met een leveradres buiten de EU en de Verenigde Staten
 
-7quater.1. **Toepassingsgebied.** Dit artikel geldt voor consumenten met een leveradres buiten de EU en de Verenigde Staten in een bestemming die aan de checkout wordt aangeboden. De andere artikelen van deze voorwaarden blijven van toepassing, de Artikelen 5, 7bis.3 en 7bis.4 alleen voor zover dit artikel dat zegt. Dwingende consumentenbescherming van de plaats waar de consument woont blijft gelden en kan niet door deze voorwaarden worden uitgesloten.
+7quater.1. **Toepassingsgebied.** Dit artikel geldt voor consumenten met een leveradres buiten de EU en de Verenigde Staten, in een bestemming die aan de checkout wordt aangeboden.
 
-7quater.2. **Herroeping en toepasselijk recht.** Consumenten in het Verenigd Koninkrijk, Noorwegen, IJsland, Liechtenstein en Turkije kunnen zonder opgave van redenen herroepen, vanaf de bestelling tot 14 dagen na ontvangst van de goederen, zoals bepaald in Artikel 5. In andere landen kan de consument herroepen of annuleren waar de wet daar dat recht geeft; Incutec BV betaalt dan terug zoals die wet bepaalt, uiterlijk binnen 14 dagen. Voor herroeping en te late levering geldt het recht van de plaats waar de consument woont in plaats van Belgisch recht. Voor consumenten in Quebec en Zwitserland geldt dat recht voor de hele bestelling.
+7quater.2. **Herroeping en toepasselijk recht.** Consumenten die in het Verenigd Koninkrijk, Noorwegen, IJsland, Liechtenstein of Turkije wonen, hebben het herroepingsrecht van Artikel 5. Voor andere consumenten die buiten de Europese Economische Ruimte wonen, geldt Artikel 5 niet: zij kunnen een bestelling alleen annuleren als het recht van de plaats waar zij wonen dat toelaat. Voor elke consument die buiten de Europese Economische Ruimte woont, geldt dat recht voor de hele bestelling, in plaats van Belgisch recht.
 
-7quater.3. **Prijzen en belastingen bij verkoop.** Prijzen worden getoond in de munt voor de gekozen leverbestemming. De definitieve prijs, verzendkosten en door Incutec BV geïnde belastingen worden vóór de betaling meegedeeld. Waar btw, GST of een andere verkoopbelasting bij verkoop of betaling moet worden verantwoord, doet Incutec BV dit zoals wettelijk vereist. Die belasting is inbegrepen in het checkouttotaal en wordt uitgesplitst waar de wet dit vereist. Een orderbevestiging is geen btw-factuur tenzij zij aan de toepasselijke wettelijke vereisten voldoet.
+7quater.3. **Belastingen bij verkoop.** Moet btw, GST of een andere verkoopbelasting bij verkoop of betaling worden geïnd, dan wordt die vóór de betaling getoond en is zij inbegrepen in het checkouttotaal.
 
-7quater.4. **Invoerkosten.** Tenzij ze uitdrukkelijk vóór de betaling worden geïnd, zijn invoerrechten, invoer-btw of GST, inklaringskosten en administratiekosten van de vervoerder ten laste van de ontvanger en niet inbegrepen in de productprijs of verzendkosten. Het bedrag hangt af van de regels van de bestemming, de zending en de vervoerder. Een belasting die al voor dezelfde verplichting is geïnd, mag niet dubbel worden aangerekend. Rekent de vervoerder een bedrag aan dat al aan de checkout is geïnd, neem dan met de aanslag contact op met Incutec BV zodat de dubbele aanrekening kan worden gecorrigeerd of terugbetaald. De beloften over invoerkosten voor de EU en de VS in Artikelen 7bis.7 en 7ter.6 blijven ongewijzigd.
+7quater.4. **Invoerkosten.** Invoerrechten, invoer-btw of GST, inklaringskosten en administratiekosten van de vervoerder zijn ten laste van de ontvanger en niet inbegrepen in de productprijs of verzendkosten, tenzij ze vóór de betaling zijn geïnd. Rekent de vervoerder een bedrag aan dat al aan de checkout is geïnd, neem dan met de aanslag contact op met Incutec BV zodat de dubbele aanrekening kan worden gecorrigeerd of terugbetaald.
 
-7quater.5. **Rechtmatige levering en terugbetalingen.** Het aanbieden van producten, aanvaarden van bestellingen en leveren vereisen naleving van de toepasselijke product- en invoerregels. Een pre-order vervangt geen vereiste toelating en stelt niet dat een radioproduct al over elke vereiste toelating beschikt. Kan Incutec BV een artikel niet rechtmatig leveren, dan annuleert zij dat artikel en betaalt zij alle daarvoor betaalde bedragen binnen 14 dagen terug. Wordt de volledige bestelling geannuleerd, dan worden alle betalingen, inclusief verzendkosten, terugbetaald. Elke dwingende regel die de consument meer bescherming biedt, blijft van toepassing.
+7quater.5. **Levering in het land van bestemming.** Levering hangt af van de toelating en de invoer van het product in het land van bestemming. Is levering daar niet mogelijk, dan annuleert Incutec BV het artikel en betaalt zij terug wat ervoor werd betaald.
 
 ### Artikel 8: Betaling
 
@@ -129,13 +109,11 @@
 
 ### Artikel 9: Garantie
 
-9.1. Incutec BV staat ervoor in dat de producten voldoen aan de overeenkomst, de in het aanbod vermelde specificaties, en de redelijke eisen van deugdelijkheid.
+9.1. **Wettelijke garantie.** De consument heeft een wettelijke conformiteitsgarantie van **2 jaar** vanaf de levering (Art. 1649bis en volgende oud BW). Een gebrek dat zich binnen die 2 jaar manifesteert, wordt vermoed bij de levering te hebben bestaan, tot het tegendeel is bewezen. Kiest de consument herstelling, dan wordt de garantie eenmaal met een jaar verlengd.
 
-9.2. **Wettelijke garantie:** 2 jaar conform Richtlijn (EU) 2019/771 (omgezet in Belgisch recht via Wet van 20 maart 2022). Kiest de consument voor herstelling, dan wordt die termijn eenmaal met een jaar verlengd (Art. 1649quater §1 oud BW). Bij gebrek aan overeenstemming dat zich manifesteert binnen **2 jaar** na levering wordt vermoed dat het gebrek bestond bij levering (bewijslastomkering). België past de volledige 2-jarige bewijslastomkering toe, niet het EU-minimum van 1 jaar.
+9.2. **Remedies.** Bij een gebrek heeft de consument recht op kosteloze herstelling of vervanging, naar keuze van de consument, tenzij de gekozen oplossing onmogelijk is of onevenredige kosten meebrengt. Was het product op een normale manier ingebouwd voordat het gebrek bleek, dan draagt Incutec BV ook de kosten van het losmaken en van het inbouwen van het herstelde of nieuwe product. Prijsvermindering of ontbinding is mogelijk in de gevallen die de wet bepaalt; ontbinding is niet mogelijk bij een gering gebrek.
 
-9.2bis. **Goederen met digitale elementen:** De producten van Incutec BV bevatten firmware (digitale elementen) die noodzakelijk is voor de werking ervan, in de zin van Richtlijn (EU) 2019/771 Art. 2(5b). Incutec BV zorgt ervoor dat de consument in kennis wordt gesteld van beschikbare firmware-updates die nodig zijn om de conformiteit van het product te behouden gedurende de garantieperiode van 2 jaar. Firmware-updates worden beschikbaar gesteld via de Open Source projecten waarop de producten gebaseerd zijn (Betaflight, AM32, ExpressLRS). Incutec BV onderhoudt de hardware-specifieke ondersteuning (board target definitions) die nodig is om deze updates te installeren.
-
-9.2ter. **Volgorde van remedies:** Bij gebrek aan overeenstemming heeft de consument het recht om naar keuze herstelling of vervanging van het product te vragen. De consument kan een prijsvermindering of ontbinding van de overeenkomst vragen wanneer herstelling of vervanging onmogelijk of onevenredig is, wanneer Incutec BV de herstelling of vervanging niet, niet kosteloos, niet binnen een redelijke termijn of niet zonder ernstige overlast heeft uitgevoerd of geweigerd heeft, wanneer het gebrek ondanks een poging tot herstel opnieuw optreedt, of wanneer het gebrek zo ernstig is dat onmiddellijke prijsvermindering of ontbinding gerechtvaardigd is (Art. 1649quinquies oud BW; Richtlijn (EU) 2019/771 Art. 13(4)).
+9.2bis. **Firmware.** Incutec BV brengt de consument op de hoogte van de firmware-updates die nodig zijn om het product conform te houden, zolang de consument dat redelijkerwijs mag verwachten. Ze worden beschikbaar gesteld via de Open Source projecten waarop de producten gebaseerd zijn (Betaflight, AM32, ExpressLRS).
 
 9.3. De wettelijke garantie dekt geen gebrek dat is veroorzaakt door:
 - Verkeerd gebruik of verkeerde installatie (afwijking van de gebruikshandleiding), in de mate dat het gebrek daardoor is veroorzaakt
@@ -143,27 +121,27 @@
 - Wijzigingen of herprogrammering door de consument, in de mate dat het gebrek daardoor is veroorzaakt. Het wijzigen van Open Source firmware of hardware sluit de garantie niet uit voor gebreken die er geen verband mee houden (zie de garantiepagina)
 - Externe oorzaken (waterschade, bliksem, spanning of stroom buiten de specificaties), in de mate dat het gebrek daardoor is veroorzaakt
 
-9.4. **Onderzoek bij een garantieclaim.** Bij een claim onderzoekt Incutec BV het teruggestuurde product en deelt het de bevindingen met de consument (foto's en meetresultaten waar relevant). Sporen van oorzaken buiten de conformiteit, zoals soldeerschade aan pads of connectoren, omgepoolde of te hoge voedingsspanning, mechanische schade of waterschade, kunnen als tegenbewijs dienen dat het gebrek niet bij levering bestond, of aantonen dat het wettelijke vermoeden onverenigbaar is met de aard van het gebrek (Art. 1649quater §4 oud BW). Terugzending, herstelling en vervanging onder de wettelijke garantie zijn kosteloos voor de consument. Vóór het lossolderen van een product voor een claim wordt de consument gevraagd foto's van het gemonteerde product te sturen, zodat de oorzaak beoordeeld kan worden. Dit artikel beperkt de wettelijke garantie niet; het beschrijft hoe claims worden beoordeeld.
+9.4. **Onderzoek.** Incutec BV onderzoekt het teruggestuurde product. Soldeerschade, omgepoolde of te hoge voedingsspanning, mechanische schade of waterschade kunnen aantonen dat het gebrek niet bij de levering bestond.
 
-9.5. **Geen commerciële garantie.** Incutec BV biedt geen commerciële garantie bovenop de wettelijke conformiteitsgarantie. Elke verwijzing naar "garantie" op de website of in productdocumentatie betreft de wettelijke garantie van Art. 9.2.
+9.5. **Geen commerciële garantie.** Incutec BV biedt geen commerciële garantie bovenop de wettelijke garantie. Elke verwijzing naar "garantie" op de website of in productdocumentatie betreft de wettelijke garantie.
+
+9.6. **Waar dit artikel geldt.** Dit artikel geldt voor consumenten die in de EU, het Verenigd Koninkrijk, Noorwegen, IJsland of Liechtenstein wonen. Elders geldt in de plaats de garantie volgens het recht van de plaats waar de consument woont.
 
 ### Artikel 10: Aansprakelijkheid
 
-10.1. Behoudens opzet of zware fout van Incutec BV of haar aangestelden, en behoudens de niet-uitvoering van een essentiële verbintenis anders dan door overmacht, is de aansprakelijkheid van Incutec BV voor indirecte of gevolgschade beperkt tot het factuurbedrag van de betreffende bestelling, onverminderd de wettelijke garantie (Art. 9) en productaansprakelijkheid. Deze beperking doet geen afbreuk aan de rechten van de consument op grond van de wettelijke garantie of enige andere dwingende wettelijke bepaling.
+10.1. Tegenover consumenten gelden de wettelijke regels over aansprakelijkheid.
 
-10.2. De beperking in art. 10.1 doet geen afbreuk aan de wettelijke productaansprakelijkheid van de fabrikant noch aan de rechten van de consument op grond van de wettelijke garantie (Richtlijn (EU) 2019/771). Aansprakelijkheid voor overlijden of lichamelijk letsel kan niet worden uitgesloten of beperkt (Art. VI.83, 25° WER).
+10.2. Incutec BV is niet aansprakelijk in de mate dat schade is veroorzaakt door gebruik van het product in strijd met de gebruikshandleiding of buiten de specificaties.
 
-10.3. Incutec BV is niet aansprakelijk in de mate dat schade is veroorzaakt door gebruik van het product in strijd met de gebruikshandleiding of buiten de specificaties.
-
-10.4. De producten van Incutec BV zijn componenten, bedoeld voor inbouw in door de klant zelf samengestelde systemen. Incutec BV is aansprakelijk voor haar componenten, niet voor de rest van het eindproduct van de klant.
+10.3. De producten van Incutec BV zijn componenten, bedoeld voor inbouw in door de klant zelf samengestelde systemen. Incutec BV is aansprakelijk voor haar componenten, niet voor de rest van het eindproduct van de klant.
 
 ### Artikel 10bis: Zelfbouw, drones en verantwoordelijkheid van de gebruiker
 
 10bis.1. **Zelfgebouwde drones.** De producten van Incutec BV zijn losse componenten en zijn geen onbemand luchtvaartuigsysteem (UAS) in de zin van Verordening (EU) 2019/945; zij dragen geen klasselabel (C0–C6). De producten worden afzonderlijk verkocht en niet als kant-en-klare bouwset voor een compleet toestel. Wie afzonderlijk gekochte componenten assembleert tot een drone voor eigen gebruik, bouwt een "privately built UAS" in de zin van Verordening (EU) 2019/947 Art. 2(16) en is zelf bouwer en exploitant van dat luchtvaartuig. Alle verplichtingen die daaruit voortvloeien, waaronder registratie als exploitant, naleving van de categorie- en subcategorieregels (voor zelfbouw: subcategorie A1 enkel onder 250 g, anders A3 of de specifieke categorie), luchtwaardigheid van het samengestelde toestel en wettelijk vereiste verzekeringen, rusten op de klant, niet op Incutec BV.
 
-10bis.2. **Radioconfiguratie.** Producten met een radiozender worden geleverd met firmware waarvan de instelbare zendparameters binnen de EU-limieten blijven; zoals geleverd voldoet het product aan de toepasselijke regelgeving. Het wijzigen van het regelgevingsdomein, het overschrijden van de EU-limieten voor zendvermogen of het gebruik buiten de EU met EU-instellingen is een wijziging door de gebruiker (Art. 9.3); de klant is verantwoordelijk voor de naleving van de regelgeving van het land waar het product wordt gebruikt.
+10bis.2. **Radioconfiguratie.** Producten met een radiozender worden geleverd met instellingen binnen de EU-limieten. De klant volgt de regels van het land waar het product wordt gebruikt, ook na een wijziging van die instellingen.
 
-10bis.3. **Geen veiligheidskritisch gebruik.** De producten zijn ontworpen voor onbemande recreatieve en professionele multirotors en modelluchtvaart. Zij zijn niet ontworpen, getest of toegelaten voor bemande luchtvaart, medische toepassingen, nucleaire installaties, militaire toepassingen, of enige andere toepassing waarin het falen van een component redelijkerwijs kan leiden tot lichamelijk letsel of aanzienlijke schade. Dergelijk gebruik is uitdrukkelijk buiten het beoogde gebruik.
+10bis.3. **Geen veiligheidskritisch gebruik.** De producten zijn ontworpen voor onbemande recreatieve en professionele multirotors en modelluchtvaart. Zij zijn niet ontworpen, getest of toegelaten voor bemande luchtvaart, medische toepassingen, nucleaire installaties, militaire toepassingen, of enige andere toepassing dan multirotors en modelluchtvaart waarin het falen van een component redelijkerwijs kan leiden tot lichamelijk letsel of aanzienlijke schade. Dergelijk gebruik is uitdrukkelijk buiten het beoogde gebruik.
 
 10bis.4. **Open Source firmware.** De producten werken met Open Source firmware (o.a. AM32, Betaflight, ExpressLRS). Het herflashen of aanpassen van firmware door de klant is technisch mogelijk en door het open karakter van de producten voorzien; het gedrag en de regelgevingsconformiteit van het product met gewijzigde firmware vallen onder de verantwoordelijkheid van de klant (zie ook Art. 9.3 en de garantiepagina). De softwarelicenties (GPL, MIT) betreffen de firmware als software en doen geen afbreuk aan de wettelijke rechten van de consument met betrekking tot het gekochte product.
 
@@ -183,25 +161,25 @@
 
 13.1. De consument brengt Incutec BV binnen twee maanden na vaststelling van een conformiteitsgebrek op de hoogte (Art. 1649quater §2 oud BW).
 
-13.2. Incutec BV bevestigt ontvangst van een klacht binnen 5 werkdagen en reageert inhoudelijk binnen **14 dagen**.
+13.2. Incutec BV antwoordt zo snel mogelijk op een klacht.
 
 13.3. Indien de consument van oordeel is dat een product een veiligheidsrisico vormt, kan dit gemeld worden via contact@opendrone.be. Incutec BV onderzoekt elke veiligheidsmelding en neemt zo nodig corrigerende maatregelen.
 
 ### Artikel 14: Geschillen
 
-14.1. De volgende rechtskeuze geldt niet voor consumenten in de Verenigde Staten, Quebec en Zwitserland; voor andere bestemmingen buiten de EU geldt zij binnen de grenzen van Artikel 7quater.2. Op overeenkomsten tussen Incutec BV en de consument is Belgisch recht van toepassing, zonder afbreuk te doen aan de dwingende bepalingen van het recht van het land van de gebruikelijke verblijfplaats van de consument (Art. 6(2) Verordening (EG) nr. 593/2008, Rome I).
+14.1. De volgende rechtskeuze geldt niet voor consumenten die buiten de Europese Economische Ruimte wonen, Quebec inbegrepen. Op overeenkomsten tussen Incutec BV en de consument is Belgisch recht van toepassing, zonder afbreuk te doen aan de dwingende bepalingen van het recht van het land van de gebruikelijke verblijfplaats van de consument (Art. 6(2) Verordening (EG) nr. 593/2008, Rome I).
 
 14.2. De consument kan een klacht indienen bij de Consumentenombudsdienst (https://consumentenombudsdienst.be).
 
-14.3. Bij geschillen met consumenten is de rechtbank van de woonplaats van de consument bevoegd (Art. 17–18 Verordening (EU) 1215/2012, Brussel I-bis; Art. 624 Gerechtelijk Wetboek). Bij geschillen met ondernemingen is de ondernemingsrechtbank Leuven bevoegd.
+14.3. Bij geschillen met consumenten bepalen de wettelijke regels welke rechtbank bevoegd is (Verordening (EU) 1215/2012, Brussel I-bis; Art. 624 Gerechtelijk Wetboek).
 
 ### Artikel 15: Wijzigingen
 
-15.1. De versie van deze voorwaarden die vóór betaling is verstrekt en aanvaard, geldt voor de bestelling. Incutec BV kan een nieuwe versie publiceren voor nieuwe bestellingen. Een latere versie verandert de voorwaarden, prijzen, uiterste verzenddata of levertermijnen die voor een bestaande bestelling zijn overeengekomen niet. Dwingende consumentenrechten gelden vanaf hun wettelijke ingangsdatum en worden niet uitgesteld door de publicatie van een nieuwe versie. Versie 3.0 geldt voor bestellingen vanaf de publicatie ervan; een eerdere bestelling behoudt de voorwaarden die ermee zijn aanvaard, en wat versie 2.9 eraan toevoegde.
+15.1. De versie van deze voorwaarden die vóór betaling is verstrekt en aanvaard, geldt voor de bestelling. Een nieuwe versie geldt alleen voor nieuwe bestellingen.
 
 ### Artikel 16: Professionele klanten (B2B)
 
-16.1. Voor transacties met ondernemingen (professionele klanten die handelen in het kader van hun beroepsactiviteit) zijn de artikelen 5, 6, 7bis.3, 7bis.4, 9 en 13 van deze voorwaarden niet van toepassing. In dat geval gelden de bepalingen van het Burgerlijk Wetboek. Een klant die bij bestelling een ondernemingsnummer of BTW-nummer opgeeft, wordt vermoed als onderneming te handelen, tenzij de klant het tegendeel aantoont.
+16.1. Voor transacties met ondernemingen (professionele klanten die handelen in het kader van hun beroepsactiviteit) zijn de Artikelen 5, 6, 7.1, 7.2, 7bis.2 tot en met 7bis.5, 9, 13 en 14 niet van toepassing. De bestelling van een onderneming is definitief en kan niet zonder reden worden geannuleerd. Leverdata zijn voor ondernemingen indicatief; na de datum kan een onderneming de bestelling pas beëindigen nadat zij Incutec BV schriftelijk een extra termijn van 30 dagen heeft gegeven. Het risico gaat over bij afgifte van de goederen aan de vervoerder. Belgisch recht is van toepassing, met uitsluiting van het Verdrag der Verenigde Naties inzake internationale koopovereenkomsten betreffende roerende zaken (Weens Koopverdrag). Een klant die bij bestelling een ondernemingsnummer of BTW-nummer opgeeft, geldt als onderneming, tenzij de klant voor privégebruik koopt.
 
 16.2. Voor B2B-transacties is de ondernemingsrechtbank Leuven exclusief bevoegd.
 
@@ -219,9 +197,9 @@
 
 ### Artikel 18: Aanvaardbaar eindgebruik
 
-18.1. Door een bestelling te plaatsen, aanvaardt de klant het Incutec End-Use beleid gepubliceerd op /end-use, en garandeert hij dat de goederen niet zullen worden gebruikt voor enig uitgesloten eindgebruik zoals beschreven in §3 van dat beleid. Schending van deze garantie vormt een wezenlijke contractbreuk en geeft Incutec BV het recht de bestelling te annuleren, de levering te weigeren, en elk rechtsmiddel uit te oefenen dat beschikbaar is onder Belgisch recht en de toepasselijke EU-verordeningen. Bij annulering of weigering van levering betaalt Incutec BV aan een consument alle betalingen terug binnen 14 dagen.
+18.1. Door een bestelling te plaatsen, aanvaardt de klant het Incutec End-Use beleid gepubliceerd op /end-use, en garandeert hij dat de goederen niet zullen worden gebruikt voor enig uitgesloten eindgebruik zoals beschreven in §3 van dat beleid. Schending van deze garantie vormt een wezenlijke contractbreuk en geeft Incutec BV het recht de bestelling te annuleren, de levering te weigeren, en elk rechtsmiddel uit te oefenen dat beschikbaar is onder Belgisch recht en de toepasselijke EU-verordeningen.
 
-18.2. **Geen wederuitvoer naar Rusland of Belarus.** De klant verbindt zich ertoe goederen die op grond van deze overeenkomst worden geleverd, met inbegrip van goederen die onder artikel 12g van Verordening (EU) 833/2014 vallen, zoals gemeenschappelijke goederen met hoge prioriteit, niet direct of indirect te verkopen, uit te voeren of weder uit te voeren naar de Russische Federatie of Belarus, of voor gebruik in de Russische Federatie of Belarus (Art. 12g Verordening (EU) 833/2014; Art. 8g Verordening (EG) 765/2006). Deze verbintenis geldt als een essentieel element van de overeenkomst en de schending ervan vormt een wezenlijke contractbreuk. Bij schending kan Incutec BV de overeenkomst ontbinden en schadevergoeding vorderen. Wanneer er gronden zijn om omzeiling van deze bepaling te vermoeden, weigert Incutec BV de levering en kan zij de bestelling annuleren; zij betaalt dan alle betalingen voor die bestelling terug binnen 14 dagen. De klant stelt Incutec BV onmiddellijk in kennis van elke schending en van elke activiteit van derden, met inbegrip van mogelijke wederverkopers, die het doel van deze bepaling zou kunnen verijdelen.
+18.2. **Geen wederuitvoer naar Rusland of Belarus.** De klant verbindt zich ertoe goederen die op grond van deze overeenkomst worden geleverd, met inbegrip van goederen die onder artikel 12g van Verordening (EU) 833/2014 vallen, zoals gemeenschappelijke goederen met hoge prioriteit, niet direct of indirect te verkopen, uit te voeren of weder uit te voeren naar de Russische Federatie of Belarus, of voor gebruik in de Russische Federatie of Belarus (Art. 12g Verordening (EU) 833/2014; Art. 8g Verordening (EG) 765/2006). Deze verbintenis geldt als een essentieel element van de overeenkomst en de schending ervan vormt een wezenlijke contractbreuk. Bij schending kan Incutec BV de overeenkomst ontbinden en schadevergoeding vorderen. Wanneer er gronden zijn om omzeiling van deze bepaling te vermoeden, weigert Incutec BV de levering en kan zij de bestelling annuleren. De klant stelt Incutec BV onmiddellijk in kennis van elke schending en van elke activiteit van derden, met inbegrip van mogelijke wederverkopers, die het doel van deze bepaling zou kunnen verijdelen.
 
 ### Artikel 19: Taal
 

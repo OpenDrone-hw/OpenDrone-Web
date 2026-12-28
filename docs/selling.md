@@ -233,7 +233,7 @@ no new target and no cap. A reached funding target: place the supplier
 order, then set that batch's `ships`. An accessory with `stock` sells that
 many units with its dated `batch`, then ships with the lead's `after`
 batch; set `stock` from the on-hand stock read in InvenTree at the time of the change. The storefront keeps dispatch promises separate from arrival deadlines.
-`deliveryDays` (days after `shipsBy` for the EU, the US and elsewhere) gives the visible `Delivery by`
+`deliveryDays` (days after `shipsBy` for the EU and elsewhere; a US order has the ship date only, terms 7ter.2) gives the visible `Delivery by`
 checkout property and the confirmation, and orders the lines of a combined cart; a batch with its own `deliveryBy`, `deliveryByUS` or `deliveryByINT` keeps that date. A batch with `regions` (`["EU", "INT"]` for paid stock in Belgium) takes
 only units shipping there: each paid unit takes the first batch with room
 that serves its order's shipping region (EU, US or INT), so a US unit skips a
@@ -330,8 +330,8 @@ holds its order back.
 
 Terms 7bis.3 promise an email when a ship date moves.
 `scripts/preorder-notify.mjs` writes the mails below per order, in the buyer's
-language (English, Dutch or French). An order keeps the terms it accepted: the
-version is in the git history of `app/content/legal/`, by the date of the order.
+language (English, Dutch or French). An order keeps the terms it accepted: they
+stand in full in its order confirmation.
 
 - Ship date moved: `node --experimental-strip-types scripts/preorder-notify.mjs --kind moved --sku <SKU> --batch <N> --new-date "<date>" --new-date-nl "<datum>" --new-date-fr "<date>"`.
   US orders are listed, not emailed: 16 CFR 435.2(b) says what their notice holds.

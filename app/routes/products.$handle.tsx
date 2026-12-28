@@ -1953,7 +1953,7 @@ function ProductPage() {
     ? null
     : state.kind === 'preorder'
       ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Pre-order terms')}
-      : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'Terms of sale')};
+      : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'By ordering you accept the terms')};
   const railBuyModule = alternatives && !soon && !isBundle ? (
     <fieldset className="product-options">
       <legend className="mb-3">{say('product-chrome.choose_option', 'Choose an option')}</legend>
@@ -3040,7 +3040,7 @@ function ProductPage() {
             <p>
               {say(
                 'product-chrome.firmware_freedom_body',
-                'Ships with {project}. No activation, no locked bootloader. Reflashing keeps the 2-year warranty.',
+                'Ships with {project}. No activation, no locked bootloader. Reflashing keeps the warranty.',
                 {project: content.firmware.project},
               )}
             </p>

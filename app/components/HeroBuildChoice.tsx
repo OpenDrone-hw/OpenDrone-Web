@@ -261,7 +261,12 @@ export function HeroBuildChoice({
         {/* Always rendered, so the block keeps one height in both modes and
             nothing moves when the buyer switches. */}
         {!selection.notify ? (
-          <p className="hero-build-ship hero-build-status" role="status">{statusLine}</p>
+          <p className="hero-build-ship hero-build-status" role="status">
+            {statusLine}
+            {mode === 'buy_now' ? (
+              <>{' '}<Link to="/en/algemene-voorwaarden" className="product-buy-terms-link">{copyText('product-chrome.offer_terms_buy_now') ?? 'By ordering you accept the terms'}</Link></>
+            ) : null}
+          </p>
         ) : null}
       </div>
     </section>

@@ -375,7 +375,6 @@ describe('blocked visitors, half-applied switches, checkout country', () => {
     const fake = shopify('US', [
       cartLine('gid://shopify/CartLine/1', FC, 'OPENFC-LITE-2020', [
         {key: 'Preorder', value: DATES.promise},
-        {key:'Delivery by',value:DATES.us},
         {key: '_ship_region', value: 'US'},
       ]),
     ]);
@@ -402,7 +401,7 @@ describe('international cart country switches', () => {
       // INT buyers take the March funding batch only (founder 2026-11-03), with the international arrival date.
       for (const line of fake.state.lines) {
         assert.match(line.shipPromise??'',new RegExp(DATES.ship),String(line.sku));
-        assert.equal(line.deliveryBy,DATES.us,String(line.sku));
+        assert.equal(line.deliveryBy,DATES.int,String(line.sku));
       }
       await handleCartCountry(switchRequest('BE'),ENV,dependencies);
       assert.equal(fake.state.lines[0].shipPromise,EU_PROMISE);
@@ -434,7 +433,7 @@ describe('international cart country switches', () => {
       // Batch 1 is EU only: NEAR takes the March batch with the international arrival date, like INT.
       for (const line of fake.state.lines) {
         assert.match(line.shipPromise??'',new RegExp(DATES.ship),String(line.sku));
-        assert.equal(line.deliveryBy,DATES.us,String(line.sku));
+        assert.equal(line.deliveryBy,DATES.int,String(line.sku));
       }
       assert.ok(written.length>0);
       for (const update of written) {
@@ -459,7 +458,7 @@ describe('international cart country switches', () => {
     assert.equal(fake.state.country,'CA');
     assert.equal(fake.state.lines[0].shipRegion,'INT');
     assert.match(fake.state.lines[0].shipPromise??'',new RegExp(DATES.ship));
-    assert.equal(fake.state.lines[0].deliveryBy,DATES.us);
+    assert.equal(fake.state.lines[0].deliveryBy,DATES.int);
     const second=await handleShopifyCartAction(checkoutRequest('CA'),ENV,actionDeps(fake,regions));
     assert.equal(second.headers.get('Location'),CHECKOUT);
     assert.deepEqual(regions,['INT','INT']);
@@ -473,7 +472,7 @@ describe('international cart country switches', () => {
     assert.equal(fake.state.country,'GB');
     assert.equal(fake.state.lines[0].shipRegion,'NEAR');
     assert.match(fake.state.lines[0].shipPromise??'',new RegExp(DATES.ship));
-    assert.equal(fake.state.lines[0].deliveryBy,DATES.us);
+    assert.equal(fake.state.lines[0].deliveryBy,DATES.int);
     const second=await handleShopifyCartAction(checkoutRequest('GB'),ENV,actionDeps(fake,regions));
     assert.equal(second.headers.get('Location'),CHECKOUT);
     assert.deepEqual(regions,['NEAR','NEAR']);

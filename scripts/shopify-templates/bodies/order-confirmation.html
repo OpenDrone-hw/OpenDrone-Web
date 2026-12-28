@@ -30,7 +30,7 @@
 {% if has_preorder %}
 {% assign one_promise = first_promise | replace: 'March', 'Mar' | replace: 'December', 'Dec' %}
 <od-card accent>
-  <od-t last><strong style="color: #ffb700;">Preorder, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %}{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel; each item shows its date.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How preorders work</a></od-t>
+  <od-t last><strong style="color: #ffb700;">Preorder, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel; each item shows its date.{% endif %}{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How preorders work</a></od-t>
 </od-card>
 {% endif %}
 {% if has_preorder %}

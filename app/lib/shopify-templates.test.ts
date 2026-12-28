@@ -52,7 +52,7 @@ describe('Shopify notification templates', async () => {
 
   it('keeps usable contract and withdrawal documents in the confirmation itself', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
-    for (const id of ['eu-preorder-be', 'us-usd']) {
+    for (const id of ['eu-preorder-be', 'uk-gross-receipt']) {
       const fx = fixtures.find((f) => f.id === id)!;
       const {output, errors} = renderLiquid(tpl.html, fx.context);
       assert.deepEqual(errors, []);
@@ -68,6 +68,17 @@ describe('Shopify notification templates', async () => {
     }
   });
 
+  it('leaves the withdrawal page out for a buyer it is not for', () => {
+    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
+    for (const id of ['us-usd', 'international-ca']) {
+      const {output, errors} = renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context);
+      assert.deepEqual(errors, []);
+      assert.match(output, /Article 19: Language/);
+      assert.match(output, /Article 7ter: Consumers with a delivery address in the United States/);
+      assert.doesNotMatch(output, /MODEL WITHDRAWAL FORM|You have the right to withdraw|Legal guarantee of conformity|withdrawal instructions, the model form/, id);
+    }
+  });
+
   it('includes EU notice information inline without adding its EU heading to US orders', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
     const eu = fixtures.find((f) => f.id === 'eu-preorder-be')!;
@@ -78,7 +89,14 @@ describe('Shopify notification templates', async () => {
     assert.match(euHtml, /Minimum two-year legal guarantee protection for goods sold in the European Union/);
     assert.match(euHtml, /free repair or free replacement/);
     assert.doesNotMatch(usHtml, /EU legal guarantee/);
-    assert.match(usHtml, /Prices include import duties/);
+    assert.match(usHtml, /Import duties are included in the price/);
+  });
+
+  it('states the delivery date once for a mixed order', () => {
+    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
+    const {output} = renderLiquid(tpl.html, fixtures.find((f) => f.id === 'mixed-be')!.context);
+    assert.equal(output.split(`Delivery by ${FACTS.deliveryEu}`).length - 1, 1);
+    assert.ok(output.includes(`Your order ships as one parcel, by ${FACTS.shipByShort}.`));
   });
 
   it('separates international import charges from sale taxes and retains the delivery promise', () => {

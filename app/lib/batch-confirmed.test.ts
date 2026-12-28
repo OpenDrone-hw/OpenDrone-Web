@@ -89,12 +89,12 @@ describe('the March 2027 batch is confirmed', () => {
     const target = parseCampaignConfig({
       ...(JSON.parse(JSON.stringify(REAL)) as CampaignConfig),
       confirmed: false,
-      pendingShips: 'ships by 31 March 2027 if the target is reached by 15 December 2026, otherwise you choose a refund or to wait',
+      pendingShips: `${DATES.promise} if the target is reached`,
     });
     const {rx} = read(target, BEFORE, 'EU', {'OPENRX-LITE': 3});
     assert.equal(rx.campaign?.confirmed, undefined);
     assert.equal(rx.campaign?.targetReached, false);
-    assert.equal(shipLabel(rx.campaign!, 'short'), 'Ships by 31 Mar 2027 if the target is reached');
+    assert.equal(shipLabel(rx.campaign!, 'short'), `Ships by ${DATES.shipShort} if the target is reached`);
     assert.equal(shipGroupKey(rx.sku, rx.ship_promise, rx.campaign), 'target:OPENRX-LITE:1');
     // Its unreached target closes at the deadline, as before.
     assert.equal(read(target, AFTER, 'EU', {'OPENRX-LITE': 3}).rx.availability, 'sold_out');

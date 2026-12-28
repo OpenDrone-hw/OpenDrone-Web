@@ -47,7 +47,8 @@
         "title": "OpenRX Lite"
       },
       "properties": {
-        "Preorder": "ships by %%SHIPBY%%"
+        "Preorder": "ships by %%SHIPBY%%",
+        "Delivery by": "%%DELIVERY_EU%%"
       }
     },
     {
@@ -64,7 +65,8 @@
         "title": "OpenFC Lite"
       },
       "properties": {
-        "Preorder": "ships with the rest of this order by %%SHIPBY%%"
+        "Preorder": "ships with the rest of this order by %%SHIPBY%%",
+        "Delivery by": "%%DELIVERY_EU%%"
       }
     }
   ],

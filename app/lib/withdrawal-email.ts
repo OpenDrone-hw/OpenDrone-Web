@@ -38,9 +38,9 @@ const CONFIRM_SUBJECT: Record<WithdrawalNotice['locale'], string> = {
 };
 
 const CONFIRM_BODY: Record<WithdrawalNotice['locale'], string> = {
-  nl: 'Wij hebben uw herroeping ontvangen. Hebt u de producten al, stuur ze dan binnen 14 dagen terug naar het adres in de algemene voorwaarden. Wij betalen terug binnen 14 dagen na vandaag, maar mogen wachten tot wij de producten hebben of u aantoont dat u ze hebt teruggestuurd. Voor een bestelling die buiten de EU wordt geleverd, geldt Artikel 7ter of 7quater van de voorwaarden.',
-  en: 'We have received your withdrawal. If you already have the products, send them back within 14 days to the address in the terms and conditions. We refund within 14 days of today, but may wait until we have the products or you show that you sent them back. For an order delivered outside the EU, Article 7ter or 7quater of the terms applies.',
-  fr: 'Nous avons bien reçu votre rétractation. Si vous avez déjà les produits, renvoyez-les dans les 14 jours à l’adresse indiquée dans les conditions générales. Nous remboursons dans les 14 jours à compter d’aujourd’hui, mais pouvons attendre d’avoir reçu les produits ou la preuve de leur renvoi. Pour une commande livrée hors de l’UE, l’article 7ter ou 7quater des conditions s’applique.',
+  nl: 'Wij hebben uw herroeping ontvangen op het tijdstip hieronder. Wat nu volgt, staat in de voorwaarden van uw bestelling.',
+  en: 'We received your withdrawal at the time below. What happens next is in the terms of your order.',
+  fr: 'Nous avons reçu votre rétractation à l’heure indiquée ci-dessous. La suite est décrite dans les conditions de votre commande.',
 };
 
 export type WithdrawalSendResult = {
@@ -136,7 +136,7 @@ export async function sendWithdrawalNotice(
         `Name: ${notice.name}`,
         `Email: ${notice.email}`,
         `Order: ${notice.orderNumber}`,
-        `Products: ${notice.products || '-'}`,
+        `Products: ${notice.products || 'whole order'}`,
         `Received on: ${notice.receivedOn || '-'}`,
         `Remarks: ${notice.remarks || '-'}`,
         '',
