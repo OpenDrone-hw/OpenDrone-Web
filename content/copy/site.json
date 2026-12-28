@@ -1,4 +1,7 @@
 {
   "$title": "Site-wide strings",
+  "announcement": "",
+  "announcement_link": "",
+  "announcement_until": "",
   "notice_dismiss": "Dismiss"
 }

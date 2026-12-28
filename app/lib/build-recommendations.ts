@@ -7,6 +7,8 @@
  * build data is passed in.
  */
 
+import {findConflicts} from './cart-compat.ts';
+import {COMPAT_PARTS} from './cart-compat-data.ts';
 import type {RootCard, RootCardVariant} from './product-shapes.ts';
 
 export type BuildRole =
@@ -109,16 +111,50 @@ export function buildOf(config: BuildsConfig, sku: string | null | undefined): s
 }
 
 /**
- * The build to complete: the added SKU's own size, else the first sized
- * part already in the cart (a receiver added after a 20×20 stack completes
- * the 3" build). Null when nothing in reach has a size.
+ * The build a part fits, for the size filter and search: a part of one build,
+ * else the size of its propellers, else an extra offered with one size only.
+ * Null for a part that goes with both.
  */
-export function resolveBuild(
+export function fitsBuild(config: BuildsConfig, sku: string | null | undefined): string | null {
+  const own = buildOf(config, sku);
+  if (own || !sku) return own;
+  const part = COMPAT_PARTS[sku];
+  if (part?.kind === 'props') return config.builds.find((b) => b.id === `${part.size}-inch`)?.id ?? null;
+  const extra = config.extras?.find((e) => e.sku === sku && !e.role);
+  return extra ? cartBuild(config, extra.with) : null;
+}
+
+const BOARDS: readonly BuildRole[] = ['flight-controller', 'esc'];
+
+/** The one build these SKUs belong to, null when they name none, false when they belong to two sizes. */
+function oneBuild(config: BuildsConfig, skus: readonly (string | null)[], boards: boolean): string | null | false {
+  const ids = new Set(
+    config.builds
+      .filter((b) => b.parts.some((p) => BOARDS.includes(p.role) === boards && !config.roles[p.role].sizeNeutral && skus.some((s) => fillsPart(s, p.sku))))
+      .map((b) => b.id),
+  );
+  return ids.size > 1 ? false : ([...ids][0] ?? null);
+}
+
+/**
+ * The build size each half of a cart asks for. The two boards bolt to each
+ * other, the motors and propellers to the frame, and a 20×20 stack also fits
+ * the 5" frame: each half follows its own parts, or the other half when it has
+ * none. Null where the cart holds two sizes or nothing with a size.
+ */
+export function cartBuilds(
   config: BuildsConfig,
-  sourceSku: string | null | undefined,
-  cartSkus: readonly (string | null)[] = [],
-): string | null {
-  return buildOf(config, sourceSku) ?? cartSkus.map((s) => buildOf(config, s)).find(Boolean) ?? null;
+  skus: readonly (string | null)[],
+): {boards: string | null; airframe: string | null} {
+  const boards = oneBuild(config, skus, true);
+  const airframe = oneBuild(config, skus, false);
+  return {boards: (boards ?? airframe) || null, airframe: (airframe ?? boards) || null};
+}
+
+/** The one build size the whole cart asks for, or null. */
+export function cartBuild(config: BuildsConfig, skus: readonly (string | null)[]): string | null {
+  const {boards, airframe} = cartBuilds(config, skus);
+  return boards === airframe ? boards : null;
 }
 
 /** The role a cart line plays, from its SKU (sized parts) or handle (size-neutral roles). */
@@ -171,10 +207,29 @@ export function buildSuggestionSpecs(
 }
 
 /**
+ * The parts that finish the build a cart holds, each half in its own size
+ * (`cartBuilds`). A part that does not fit the cart, or a part offered before
+ * it, is left out: adding them all never raises the cart's own warning.
+ */
+export function cartSuggestionSpecs(config: BuildsConfig, cart: readonly CartLine[]): BuildPart[] {
+  const skus = cart.flatMap((line) => (line.sku ? [line.sku] : []));
+  const {boards, airframe} = cartBuilds(config, skus);
+  return [
+    ...buildSuggestionSpecs(config, boards, cart).filter((p) => BOARDS.includes(p.role as BuildRole)),
+    ...buildSuggestionSpecs(config, airframe, cart).filter((p) => !BOARDS.includes(p.role as BuildRole)),
+  ].filter(({sku}) => {
+    if (findConflicts([...skus, sku], null).some((c) => c.a === sku || c.b === sku)) return false;
+    skus.push(sku);
+    return true;
+  });
+}
+
+/**
  * The spares and accessories to offer: every extra whose `with` SKUs meet
  * the cart, leaving out what the cart holds and what `exclude` already
- * offers (the build parts), in list order. The caller caps the list after
- * resolving it, so an extra that cannot be sold leaves room for the next.
+ * offers (the build parts), in list order. Straps, propellers and arms belong
+ * to the airframe, so one of the other size is left out. The caller caps the
+ * list after resolving it, so an extra that cannot be sold leaves room for the next.
  */
 export function extraSuggestionSpecs(
   config: BuildsConfig,
@@ -183,8 +238,10 @@ export function extraSuggestionSpecs(
 ): BuildPart[] {
   const skus = new Set(cart.map((line) => line.sku).filter(Boolean));
   const skip = new Set(exclude);
+  const {airframe} = cartBuilds(config, cart.map((line) => line.sku));
+  const otherSize = (sku: string) => Boolean(airframe) && ![airframe, null].includes(fitsBuild(config, sku));
   return (config.extras ?? [])
-    .filter((e) => !skus.has(e.sku) && !skip.has(e.sku) && e.with.some((s) => skus.has(s)))
+    .filter((e) => !skus.has(e.sku) && !skip.has(e.sku) && !otherSize(e.sku) && e.with.some((s) => skus.has(s)))
     .map(({sku, handle, quantity, perQuad}) => {
       const quads = Math.max(
         0,

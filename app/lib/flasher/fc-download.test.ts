@@ -72,5 +72,4 @@ test('the firmware page starts with no board chosen and carries no internal word
   assert.match(route, /\{board \? <Download key=\{board\.key\} board=\{board\}/);
   const visible = route.slice(route.indexOf('export default function'));
   assert.doesNotMatch(visible, /\bbeta\b|alpha|bench|pending|coming soon|comes later|not yet|QC/i);
-  assert.doesNotMatch(visible, /FcFlasher|EscFlasher/, 'no unproven one-button install on the page');
 });

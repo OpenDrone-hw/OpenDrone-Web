@@ -15,7 +15,7 @@ import {AddToCartButton} from '~/components/AddToCartButton';
 import {NewsletterSignup} from '~/components/NewsletterSignup';
 import {Txt} from '~/components/Txt';
 import {copy, copyText} from '~/lib/copy';
-import {catalogHasPreorders, formatPrice, toCards} from '~/lib/catalog';
+import {catalogHasPreorders, formatPrice, toCards, withQuantity} from '~/lib/catalog';
 import {comingSoonFlag} from '~/lib/coming-soon';
 import {
   isPurchasableStatus,
@@ -99,14 +99,6 @@ function variantUrl(handle: string, options: SelectedOption[]): string {
       .map((o): [string, string] => [o.name, o.value]),
   ).toString();
   return `/products/${handle}${query ? `?${query}` : ''}`;
-}
-
-/** An add-to-cart link with its `qty` set. */
-function withQuantity(href: string, quantity: number): string {
-  const url = new URL(href, 'https://opendrone.be');
-  if (!url.searchParams.has('qty')) return href;
-  url.searchParams.set('qty', String(quantity));
-  return href.startsWith('http') ? url.toString() : `${url.pathname}${url.search}`;
 }
 
 export async function loader({context}: Route.LoaderArgs) {
@@ -259,7 +251,7 @@ export default function PreorderRoute() {
     <EditorialShell slug="preorder" rail={false} reveal={false} pageClassName="preorder-page">
       <header className="po-header">
         <div>
-          <Txt id="preorder.title" as="h1" className="po-title" />
+          <Txt id="preorder.title" as="h1" className="page-title" />
           <Txt id="preorder.intro" as="p" className="po-intro" />
         </div>
         <Link to="#questions" className="po-help-link"><Txt id="preorder.how_it_works" /> <span aria-hidden="true">↓</span></Link>
@@ -301,7 +293,7 @@ export default function PreorderRoute() {
               turnstileSiteKey={rootData?.turnstileSiteKey ?? null}
               className="po-empty-newsletter"
             />
-            <Link to="/products" className="od-btn od-btn-secondary po-empty-products">
+            <Link to="/products" className="btn-secondary po-empty-products">
               {copyText('chrome.nav_all_products') ?? 'All products'} <span aria-hidden="true">→</span>
             </Link>
           </div>
@@ -400,7 +392,7 @@ function Card({row, eager = false, lead = false, cta: ctaOverride}: {row: Row; e
         tabIndex={-1}
       >
         {row.image && row.render ? (
-          <span className="render-chip">{copyText('product-chrome.render_chip') ?? 'Render'}</span>
+          <span className="mark render-chip">{copyText('product-chrome.render_chip') ?? 'Render'}</span>
         ) : null}
         {row.image ? (
           <img

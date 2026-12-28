@@ -252,6 +252,9 @@ export type VariantContent = {
    *  what the catalog matches against); set this when the shown name should differ
    *  from the matched key (e.g. key "20×20" shown as "20×20 (mini)"). */
   label?: string;
+  /** Small words under the name on its button: what tells a newcomer which one
+   *  to pick (the drone size of a board, the band of a receiver). */
+  note?: string;
   /** Per-tier GitHub repo, when a line splits its boards across separate repos
    *  (OpenFC-Lite vs OpenFC-Lite-Mini, OpenESC-20x20 vs OpenESC-30x30, or the
    *  four OpenRX boards). The PDP
@@ -341,6 +344,9 @@ export type VariantContent = {
   /** Per-tier plugs. They replace the product's `plugs` while this tier
    *  is picked. */
   plugs?: Plug[];
+  /** What differs from the drawn plugs on another board revision, shown under
+   *  them while that revision is the one for sale. */
+  plugsNote?: {revision: string; text: string};
 };
 
 export type ProductContent = {
@@ -514,6 +520,8 @@ export type ProductContent = {
   /** The mono line under the product name, for a product without
    *  versions or as the default for versions without their own. */
   subtitle?: string;
+  /** The heading in the board's README that lists every pad and port ("connectors"). */
+  padsAnchor?: string;
   /** Plugs, solder-pad groups and power rails drawn under the spec
    *  table, pin order checked against the board schematic. Not part of the
    *  README-mirrored `specs`. */
@@ -839,6 +847,7 @@ const SPEC_LABELS: Readonly<Record<string, string>> = {
   IMU: 'Gyro',
   'General-purpose I/O': 'GPIO',
   Dimensions: 'Size',
+  'Dimensions, rev3.3': 'Size, rev3.3',
   'Current sense': 'Current sensor',
   'ESC protocol': 'Protocol',
   Band: 'Frequency',
@@ -875,6 +884,7 @@ const SPEC_ORDER = [
   'Flashing',
   'Mounting',
   'Size',
+  'Size, rev3.3',
   'PCB',
   'Install',
   'Weight',
@@ -922,9 +932,7 @@ export type SpecSheetRow = {
   label: string;
   /** One value per column; null where that column has no value. */
   values: Array<string | null>;
-  /** The data value behind each shown value. */
-  raw: Array<string | null>;
-  /** Where each raw value lives in the product JSON (`specs.3`,
+  /** Where each value lives in the product JSON (`specs.3`,
    *  `variants.20×20.specsExtra.0`), for studio edit tags. */
   paths: Array<string | null>;
 };
@@ -1044,7 +1052,7 @@ export function specSheet(
       const paths = raw.map((value, i) =>
         value === null ? null : specPath(content, columns[i], key, second),
       );
-      return {key, label, values, raw, paths};
+      return {key, label, values, paths};
     })
     .filter((row) => row.values.some((v) => v !== null));
   // Stable sort: equal ranks keep data order.
@@ -1300,6 +1308,8 @@ export type AccessorySpecs = {
   placeholders?: string[];
   /** Other names per option value, as `VariantContent.aliases`. */
   aliases?: Record<string, string[]>;
+  /** Words the search finds it by, as `ProductContent.keywords`. */
+  keywords?: string[];
   /** The page's meta description when Shopify's text is under 70
    *  characters, too short for a search result. */
   metaDescription?: string;

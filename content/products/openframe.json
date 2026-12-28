@@ -170,7 +170,7 @@
     ],
     [
       "Hardware",
-      "M3, M4"
+      "M2, M3, M4"
     ],
     [
       "Weight",
@@ -180,7 +180,7 @@
   "optionAxis": "Model",
   "variants": {
     "5F": {
-      "subtitle": "5\" freestyle, 226 mm wheelbase, 6 mm arms",
+      "subtitle": "5-inch freestyle frame, 226 mm wheelbase, 6 mm arms",
       "highlights": [
         [
           "Wheelbase",
@@ -304,7 +304,7 @@
       ]
     },
     "3F": {
-      "subtitle": "3\" freestyle, 141 mm wheelbase, 4 mm arms",
+      "subtitle": "3-inch freestyle frame, 141 mm wheelbase, 4 mm arms",
       "highlights": [
         [
           "Wheelbase",
@@ -404,9 +404,6 @@
         "3\"",
         "3in",
         "3-inch"
-      ],
-      "placeholders": [
-        "Weight"
       ],
       "inTheBox": [
         {
@@ -515,8 +512,5 @@
   "keywords": [
     "frame",
     "chassis"
-  ],
-  "placeholders": [
-    "Weight"
   ]
 }

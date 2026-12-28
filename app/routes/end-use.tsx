@@ -26,7 +26,6 @@ export default function EndUseRoute() {
   const labels = legalLabels('end-use', locale);
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

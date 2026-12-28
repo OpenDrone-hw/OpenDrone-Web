@@ -175,7 +175,7 @@ export function PilotBlock({
       ) : null}
 
       {!panel.signedIn ? (
-        <Link to="/account/login?return_to=%2Fowners" className="visit-card-link">
+        <Link to="/account/login?return_to=%2Fowners" className="text-link">
           {copyText('owners.pilot_signin_cta') ?? 'Sign in to find pilots near you'} ↗
         </Link>
       ) : !panel.owner ? (
@@ -191,10 +191,10 @@ export function PilotBlock({
             })}
           </p>
           <div className="owners-actions">
-            <button type="button" className="od-btn od-btn-secondary od-btn-sm" onClick={() => setMoving(true)}>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => setMoving(true)}>
               {copyText('owners.pilot_own_move')}
             </button>
-            <button type="button" className="od-btn od-btn-danger od-btn-sm" disabled={busy} onClick={() => void withdraw()}>
+            <button type="button" className="btn-danger btn-sm" disabled={busy} onClick={() => void withdraw()}>
               {copyText('owners.pilot_own_withdraw')}
             </button>
           </div>
@@ -206,7 +206,7 @@ export function PilotBlock({
           <p className="owners-muted">{copyText('owners.pilot_step1_body')}</p>
           {panel.canLink ? (
             // A plain link: the route redirects to Discord, so no client navigation.
-            <a href="/owners/discord" className="od-btn od-btn-primary od-btn-sm">
+            <a href="/owners/discord" className="btn-primary btn-sm">
               {copyText('owners.pilot_step1_cta') ?? 'Link Discord'}
             </a>
           ) : (
@@ -245,16 +245,16 @@ export function PilotBlock({
           </label>
           {error$}
           <div className="owners-actions">
-            <button type="submit" className="od-btn od-btn-primary od-btn-sm" disabled={busy || !draft || !consent || !age16}>
+            <button type="submit" className="btn-primary btn-sm" disabled={busy || !draft || !consent || !age16}>
               {busy ? copyText('owners.pilot_submitting') : copyText('owners.pilot_submit')}
             </button>
-            <button type="button" className="od-btn od-btn-secondary od-btn-sm" onClick={locate}>
+            <button type="button" className="btn-secondary btn-sm" onClick={locate}>
               {copyText('owners.pilot_locate')}
             </button>
             {own ? (
               <button
                 type="button"
-                className="od-btn od-btn-ghost od-btn-sm"
+                className="btn-ghost btn-sm"
                 onClick={() => {
                   setMoving(false);
                   onDraft(null);

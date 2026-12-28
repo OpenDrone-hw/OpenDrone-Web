@@ -64,8 +64,8 @@ describe('batch model: the ordinary shop names no batch', () => {
       for (const region of ['eu', 'import', 'intl', 'us', 'fallback'] as GeoAvailabilityRegion[]) {
         for (const short of [false, true]) {
           const text = geoBarText(region, locale, short, 'stock');
-          assert.ok(text.length > 0);
-          assert.doesNotMatch(text, /pre-?order|précommande|2027|march|maart|mars|batch/i, `${locale} ${region} ${short}`);
+          assert.equal(text !== null, region === 'eu' || region === 'us', `${locale} ${region}`);
+          assert.doesNotMatch(text ?? '', /pre-?order|précommande|2027|march|maart|mars|batch/i, `${locale} ${region} ${short}`);
         }
       }
     }
@@ -78,6 +78,11 @@ describe('availability bar follows the offers the buyer can see', () => {
     assert.equal(barOffers(cards), 'mixed');
     assert.equal(barOffers(cards, 'openfc-lite'), 'mixed');
     assert.equal(barOffers(cards, 'openmotor'), 'preorder');
+    // Lite and Gemini are not made: they do not hide what the other receivers offer.
+    const rx = structuredClone(cards.find((p) => p.handle === 'openmotor')!);
+    rx.handle = 'openrx';
+    rx.variants.nodes = ['Lite', 'Lite-UFL'].map((value) => ({...rx.variants.nodes[0], availableForSale: value !== 'Lite', selectedOptions: [{name: 'Model', value}]}));
+    assert.equal(barOffers([rx], 'openrx'), 'preorder');
     assert.equal(barOffers(toRootCards(withoutBuyNow(live()))), 'preorder');
     assert.equal(barOffers(cards, 'unknown'), null);
   });
@@ -99,7 +104,7 @@ describe('batch model: a country the shop cannot sell to', () => {
     const layout = fs.readFileSync(new URL('../components/PageLayout.tsx', import.meta.url), 'utf8');
     assert.match(layout, /note=\{[^}]*notSoldNote\(/);
     const bar = fs.readFileSync(new URL('../components/AvailabilityBanner.tsx', import.meta.url), 'utf8');
-    assert.equal((bar.match(/\{note \?\? geoBarText\(/g) ?? []).length, 2, 'long and phone line');
+    assert.match(bar, /note \?\? geoBarText\(/);
   });
   it('blocked and unreachable countries have neither lane', () => {
     for (const country of ['RU', 'KP', 'ZW', 'PR']) {

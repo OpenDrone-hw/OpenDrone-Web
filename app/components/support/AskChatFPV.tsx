@@ -34,7 +34,7 @@ const REASON_TEXT: Record<Exclude<AskResult, {ok: true}>['error'], string> = {
  *  troubleshooting side by side, so the box is not only for problems.
  *  Through the copy system (`support.ask_starters`) so the team can tune
  *  them; falls back to this set when the key is missing. */
-const FALLBACK_STARTERS = ['Getting started with FPV?', 'Best 5-inch build stack?', 'Radio compatible with OpenRX?', 'When do preorders ship?'];
+const FALLBACK_STARTERS = ['Getting started with FPV?', 'Best 5-inch build stack?', 'Radio compatible with OpenRX?', 'When do pre-orders ship?'];
 
 function askStarters(): string[] {
   const v = copy('support.ask_starters');
@@ -250,8 +250,7 @@ export function AskChatFPV({onEscalate, product}: {onEscalate: (question: string
       <details className="sp-ask-notice">
         <summary>{copyText('support.ask_notice_summary') ?? 'How your question is used'}</summary>
         <p className="sp-hint sp-ask-privacy">
-          {copyText('support.ask_privacy_notice') ??
-            "Your question goes to ChatFPV, Incutec's AI assistant. We remove emails, phone numbers, card numbers, IBANs and similar identifiers before sending it, but not your name or order number, so please leave those out yourself. Conversations that do not become a ticket are deleted after 90 days idle."}
+          {copyText('support.ask_privacy_notice')}
         </p>
       </details>
 

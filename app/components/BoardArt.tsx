@@ -861,7 +861,7 @@ export function BoardArt({
     // copy whose vertical span sits entirely outside [bandTop, bandBottom].
     const contentRight = (bandTop: number, bandBottom: number) => {
       const els = chapter?.querySelectorAll(
-        '.chapter-title, .chapter-body, .teardown-pins li, .board-art-inspect',
+        '.chapter-title, .chapter-body, .teardown-pins li, .teardown-inspect',
       );
       if (!els?.length) {
         const col = chapter?.querySelector('.chapter-body-col');

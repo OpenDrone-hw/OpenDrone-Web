@@ -431,7 +431,7 @@ export default function AccountRoute() {
 
           {tab === 'discord' ? (
             <div className="account-hub-block">
-              <p className="account-dashboard-card-lede">A paid preorder unlocks the Early Bird role and #early-birds on the OpenDrone Discord.</p>
+              <p className="account-dashboard-card-lede">A paid pre-order unlocks the Early Bird role and #early-birds on the OpenDrone Discord.</p>
               <Link to="/early-bird" className="account-hub-btn">
                 Claim on Discord
               </Link>
@@ -479,7 +479,7 @@ export default function AccountRoute() {
                 ) : null}
                 <form method="post" action="/account/chatfpv-history" className="account-chatfpv-export">
                   <input type="hidden" name="intent" value="export" />
-                  <button type="submit" className="od-btn od-btn-secondary">
+                  <button type="submit" className="btn-secondary">
                     Export ChatFPV history
                   </button>
                 </form>
@@ -488,7 +488,7 @@ export default function AccountRoute() {
                   <label>
                     <input type="checkbox" name="confirm" value="yes" required /> Delete every ChatFPV conversation of this account
                   </label>
-                  <button type="submit" className="od-btn od-btn-danger">
+                  <button type="submit" className="btn-danger">
                     Delete ChatFPV history
                   </button>
                 </form>

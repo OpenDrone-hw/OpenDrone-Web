@@ -1,5 +1,6 @@
 /**
- * The studio's write path. Dev only, by construction rather than by promise.
+ * The studio's server side: files, checks and the pull request. Dev only, by
+ * construction rather than by promise.
  *
  * Three facts about this repo shape everything below.
  *
@@ -17,132 +18,44 @@
  * 3. The site itself never imports this file. It lives outside `app/`, so it
  *    cannot be pulled into the client or worker bundle by an accidental import.
  *
- * Everything it writes is inside `content/` and is committed to git, so every
- * edit the maintainer makes in the studio shows up in `git diff` and can be reverted with
- * `git checkout`. That is the undo button, and it is the reason the write
- * surface is deliberately narrow.
+ * Everything it writes is a file `isEditable` (pull-request.ts) names, so every
+ * edit shows up in `git diff`. No key passes through here: Git and `gh` use the
+ * sign-in of this Mac, and nothing of it goes to the browser.
  */
 import fs from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import path from 'node:path';
-import type {Plugin, ViteDevServer} from 'vite';
+import {loadEnv, type Plugin, type ViteDevServer} from 'vite';
 import type {IncomingMessage, ServerResponse} from 'node:http';
+import {changesIn} from '../app/studio/leaves.ts';
+import {parseBuilds} from '../app/lib/build-recommendations.ts';
+import {isDay} from '../app/lib/geo-availability.ts';
+import type {ProductContent} from '../app/lib/product-content.ts';
+import {salesModel} from '../app/lib/sales-model.ts';
+import {mergeFile} from './merge.ts';
+import {baseOf, changedFiles, inTurn, isEditable, pullRequest, runTests, send as sendPullRequest, toNewestMain, toSend, type PullRequest} from './pull-request.ts';
 
 /** URL prefix the studio talks to. Underscored so it cannot collide with a route. */
 const API = '/__studio';
-
-/**
- * The only directory the studio may write into, relative to the repo root.
- *
- * A path allowlist is the whole security model here. The endpoint is bound to
- * localhost in dev, but "it is only dev" is not a reason to accept a traversal
- * bug: this process runs with the maintainer's permissions on their own machine, and a
- * malicious page in his browser can POST to localhost. Every write resolves the
- * target and confirms it is still inside this directory afterwards.
- */
-const WRITE_ROOT = 'content';
 
 /** Hostnames that mean "this machine". */
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
 /**
- * The one file outside `content/` the studio may write.
+ * The absolute path of a file the studio may write, or null.
  *
- * The hero scene's tunables live in `public/models/<design>/studio.json`,
- * because the asset pipeline (`scripts/hero-assets/build-hero.mjs`) drops the
- * GLB and its settings side by side, and `HeroDroneScene` fetches the file from
- * there at runtime. Moving it into `content/` to satisfy a tidy allowlist would
- * break that pipeline for no gain.
- *
- * So it is an exact-shape exception, not a second root: one fixed directory
- * prefix, one path segment for the design name with no separators or dots in
- * it, and one fixed filename. Nothing else under `public/` is reachable.
+ * `isEditable` is an exact shape, not a prefix, so `..` cannot pass it. The
+ * second look is at the real filesystem: a symlink below `content/` would lead
+ * outside the repository although its name is fine. "It is only dev" is no
+ * reason to accept that: this process has the maintainer's permissions, and a
+ * malicious page in a browser can POST to localhost.
  */
-const HERO_SETTINGS = /^public\/models\/[A-Za-z0-9_-]+\/studio\.json$/;
-
-/**
- * Markdown documents: the legal pages.
- *
- * Same exact-shape reasoning as the hero settings: fixed directory prefixes,
- * a locale segment from a closed set for legal pages, one filename with no
- * separators. The storefront is the authoring source for all of them.
- */
-const DOC_PATTERNS = [
-  /^app\/content\/legal\/(en|nl|fr)\/[A-Za-z0-9_-]+\.md$/,
-];
-const isDoc = (rel: string) => DOC_PATTERNS.some((re) => re.test(rel));
-
-/** Resolve a Markdown document path, or null. */
-function resolveDocPath(repoRoot: string, rel: string): string | null {
-  if (typeof rel !== 'string' || rel.includes('\0')) return null;
-  if (!isDoc(rel)) return null;
+async function editablePath(repoRoot: string, rel: unknown): Promise<string | null> {
+  if (typeof rel !== 'string' || !isEditable(rel)) return null;
   const abs = path.resolve(repoRoot, ...rel.split('/'));
-  return abs === path.resolve(repoRoot, rel) ? abs : null;
-}
-
-/** Which root a request's path is checked against. */
-function rootFor(rel: string): string {
-  if (HERO_SETTINGS.test(rel) || isDoc(rel)) return path.posix.dirname(rel);
-  return WRITE_ROOT;
-}
-
-/** Reject anything that is not a plain .json file under WRITE_ROOT. */
-function resolveWritePath(repoRoot: string, rel: string): string | null {
-  if (typeof rel !== 'string' || !rel) return null;
-  // Reject absolute paths, NUL bytes and Windows drive letters before resolving.
-  if (rel.includes('\0') || path.isAbsolute(rel) || /^[a-zA-Z]:/.test(rel)) {
-    return null;
-  }
-  if (!rel.endsWith('.json')) return null;
-
-  if (HERO_SETTINGS.test(rel)) {
-    const abs = path.resolve(repoRoot, rel);
-    // Re-derive the expected path from the matched name rather than trusting
-    // the resolution: belt and braces against a future edit loosening the regex.
-    const expected = path.resolve(repoRoot, ...rel.split('/'));
-    return abs === expected ? abs : null;
-  }
-
-  const root = path.resolve(repoRoot, WRITE_ROOT);
-  const abs = path.resolve(root, rel);
-  // The containment check has to happen AFTER resolution, because that is what
-  // collapses `..` segments. Compare against root + separator so a sibling
-  // directory named `contentX` cannot pass as `content`.
-  if (abs !== root && !abs.startsWith(root + path.sep)) return null;
-  return abs;
-}
-
-/**
- * Second containment check, this time against the real filesystem.
- *
- * `resolveWritePath` is purely lexical: it collapses `..` but has no idea what
- * a path component actually IS. A directory symlink under `content/` therefore
- * escapes it completely - reads leak arbitrary files, writes land outside the
- * repo, and the success response reports a path inside `content/` that is not
- * where the bytes went. There is no such symlink today, but the repo root
- * already carries one (`drafts`), so the pattern is one `ln -s` away.
- *
- * Resolves the deepest existing ancestor, because the target file itself may
- * legitimately not exist yet on a first write.
- */
-async function realContained(
-  repoRoot: string,
-  abs: string,
-  rootRel: string = WRITE_ROOT,
-): Promise<boolean> {
-  const root = await fs.realpath(path.resolve(repoRoot, rootRel)).catch(() => null);
-  if (!root) return false;
-  let probe = abs;
-  for (;;) {
-    const real = await fs.realpath(probe).catch(() => null);
-    if (real) {
-      return real === root || real.startsWith(root + path.sep);
-    }
-    const parent = path.dirname(probe);
-    // Ran out of path without finding anything real: nothing to trust.
-    if (parent === probe) return false;
-    probe = parent;
-  }
+  const real = await fs.realpath(abs).catch(() => fs.realpath(path.dirname(abs)).then((dir) => path.join(dir, path.basename(abs)), () => null));
+  const root = await fs.realpath(repoRoot);
+  return real === path.join(root, ...rel.split('/')) ? abs : null;
 }
 
 async function readBody(req: IncomingMessage, limitBytes = 2_000_000) {
@@ -167,51 +80,18 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.end(json);
 }
 
-/**
- * Serialise writes per target path.
- *
- * Rename-over-temp is only atomic against a CRASH. It does nothing about two
- * overlapping writes, and the first version of this file made that worse by
- * deriving the temp name from the target: both writers opened the same temp
- * file with O_TRUNC, the longer one's tail survived past the shorter one's
- * terminator, and the loser's rename hit ENOENT because the winner had already
- * moved the file away. Measured on 200 concurrent double-saves of one file:
- * 151 rounds left syntactically invalid JSON on disk and 198 returned a 500 for
- * a write that had partly landed.
- *
- * That is not theoretical for this studio. Cmd-S twice in quick succession, or
- * a token drag firing saves back to back, is exactly the shape. A corrupt
- * content file breaks the `import.meta.glob` and takes down every page that
- * imports it, and it fails the production build if committed.
- *
- * So: one promise chain per path, and a temp name nothing else can collide
- * with. Note macOS is case-insensitive, so the chain is keyed on the lowercased
- * path - otherwise `copy/A.json` and `copy/a.json` would be two chains writing
- * one file.
- */
-const writeChains = new Map<string, Promise<unknown>>();
-
+/** Whole or not at all: a reader never sees half a file. Two writes at once are kept apart by `inTurn`. */
 async function writeAtomic(abs: string, text: string) {
-  const key = abs.toLowerCase();
-  const prev = writeChains.get(key) ?? Promise.resolve();
-  const next = prev.then(
-    async () => {
-      await fs.mkdir(path.dirname(abs), {recursive: true});
-      const tmp = `${abs}.${process.pid}.${randomUUID()}.tmp`;
-      try {
-        await fs.writeFile(tmp, text, 'utf8');
-        await fs.rename(tmp, abs);
-      } catch (err) {
-        // Never leave a stray temp file behind on a failed write.
-        await fs.rm(tmp, {force: true}).catch(() => {});
-        throw err;
-      }
-    },
-    // A failed predecessor must not poison the queue for later writes.
-    () => undefined,
-  );
-  writeChains.set(key, next.catch(() => undefined));
-  await next;
+  await fs.mkdir(path.dirname(abs), {recursive: true});
+  const tmp = `${abs}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(tmp, text, 'utf8');
+    await fs.rename(tmp, abs);
+  } catch (err) {
+    // Never leave a stray temp file behind on a failed write.
+    await fs.rm(tmp, {force: true}).catch(() => {});
+    throw err;
+  }
 }
 
 /**
@@ -261,6 +141,15 @@ export function studioPlugin(): Plugin {
       // keeps registration order within the same `order` bucket.
       order: 'pre',
       handler(server: ViteDevServer) {
+        // A file changed by the studio, by Git or by somebody else in this
+        // folder: the open studio reads it again.
+        let soon: ReturnType<typeof setTimeout> | undefined;
+        server.watcher.on('all', (_event, abs) => {
+          if (!isEditable(path.relative(repoRoot, abs).split(path.sep).join('/'))) return;
+          clearTimeout(soon);
+          soon = setTimeout(() => server.ws.send({type: 'custom', event: 'studio:changed'}), 150);
+        });
+
         server.middlewares.use((req, res, next) => {
           const url = req.url ?? '';
           if (!url.startsWith(`${API}/`)) return next();
@@ -313,6 +202,127 @@ export function studioPlugin(): Plugin {
   };
 }
 
+/** What the studio is doing for a pull request, for the page that asks every second. */
+type Job = {step: string | null; failed: string[]; error: string | null; pr: PullRequest | null; merged: PullRequest | null};
+const job: Job = {step: null, failed: [], error: null, pr: null, merged: null};
+
+/** `npm run studio` sets this: a worktree of its own, where a branch and a pull request may be made. */
+const own = process.env.STUDIO === '1';
+
+async function listFiles(repoRoot: string): Promise<string[]> {
+  const out: string[] = [];
+  const walk = async (dir: string) => {
+    for (const e of await fs.readdir(path.join(repoRoot, dir), {withFileTypes: true})) {
+      const rel = `${dir}/${e.name}`;
+      if (e.isDirectory()) await walk(rel);
+      else if (isEditable(rel)) out.push(rel);
+    }
+  };
+  await walk('content');
+  await walk('app/content/legal');
+  return out.sort();
+}
+
+/** Everything the studio shows: each file as it is on disk, and as it was where it is changed. */
+export async function state(repoRoot: string) {
+  const [files, changed, unsent] = await Promise.all([listFiles(repoRoot), baseOf(repoRoot, own).then((base) => changedFiles(repoRoot, base)), changedFiles(repoRoot, 'HEAD')]);
+  const inShop = new Map(changed.map((f) => [f.file, f.base]));
+  // A change that is taken back equals the shop again, and is still in the pull request.
+  const sent = new Map(unsent.map((f) => [f.file, f.head]));
+  const store = Object.values(loadEnv('development', repoRoot, ['PUBLIC_STORE_DOMAIN', 'SHOPIFY_STORE_DOMAIN'])).find((v) => v.endsWith('.myshopify.com'));
+  return {
+    own,
+    shopAdmin: store ? `https://admin.shopify.com/store/${store.replace('.myshopify.com', '')}` : null,
+    files: Object.fromEntries(
+      await Promise.all(
+        // The hero settings are in the list only once they are changed: their own panel edits them.
+        [...new Set([...files, ...[...changed, ...unsent].filter((f) => f.disk).map((f) => f.file)])].map(async (file) => {
+          const text = await fs.readFile(path.join(repoRoot, file), 'utf8');
+          return [file, {text, base: inShop.get(file) ?? text, head: sent.get(file) ?? text}] as const;
+        }),
+      ),
+    ),
+  };
+}
+
+/** Why a text may not be written, in the words of the check that knows; null when it may. */
+async function problemWith(repoRoot: string, file: string, text: string): Promise<string | null> {
+  if (!text.trim()) return 'The file would be empty.';
+  if (!file.endsWith('.json')) return null;
+  try {
+    const data = JSON.parse(text) as unknown;
+    if (file === 'content/builds.json') parseBuilds(data);
+    if (file === 'content/copy/site.json') {
+      const {announcement_until: until} = data as {announcement_until?: string};
+      if (until?.trim() && !isDay(until.trim())) return `The last day of the line on top of every page is written like 2027-01-31, not ${until}.`;
+    }
+    if (file === 'content/preorders.json' || file.startsWith('content/products/')) {
+      const read = async (rel: string) => (rel === file ? data : JSON.parse(await fs.readFile(path.join(repoRoot, rel), 'utf8'))) as unknown;
+      const names = (await fs.readdir(path.join(repoRoot, 'content/products'))).filter((name) => name.endsWith('.json') && !name.startsWith('_'));
+      const products = Object.fromEntries(await Promise.all(names.map(async (name) => [name.slice(0, -5), (await read(`content/products/${name}`)) as ProductContent] as const)));
+      salesModel(await read('content/preorders.json'), products);
+    }
+    return null;
+  } catch (error) {
+    return (error as Error).message.replace(/^sales model: (?:content\/preorders\.json: )?(?:preorders: )?/, '');
+  }
+}
+
+/** A page that shows the file, or null when only words changed in it: those cannot break one. */
+function pageOf(file: string, before: string, text: string): string | null {
+  const [, folder, name] = /^content\/(?:(\w+)\/)?([\w-]+)\.json$/.exec(file) ?? [];
+  if (!name) return null;
+  if (folder && before && changesIn(JSON.parse(before), JSON.parse(text)).every((c) => typeof c.from === 'string' && typeof c.to === 'string')) return null;
+  if (folder === 'copy') return (JSON.parse(text) as {$route?: string}).$route ?? '/';
+  if (folder) return `/${folder}/${name.startsWith('_') ? '' : name}`;
+  return name === 'chapters' ? '/products/openfc-lite' : '/';
+}
+
+/** Write, then open a page that uses the file. A page that breaks puts the old text back. */
+async function writeChecked(server: ViteDevServer, host: string, file: string, abs: string, before: string, text: string): Promise<string | null> {
+  const page = pageOf(file, before, text);
+  const write = async (value: string) => {
+    // The page below has to read the new file: wait until Vite has seen it too.
+    const noticed = new Promise<void>((done) => {
+      const look = (_event: string, changed: string) => void (path.resolve(changed) === abs && finish());
+      const timer = setTimeout(() => finish(), 1500);
+      const finish = () => {
+        clearTimeout(timer);
+        server.watcher.off('all', look);
+        setTimeout(done, 100);
+      };
+      server.watcher.on('all', look);
+    });
+    await writeAtomic(abs, value);
+    if (page) await noticed;
+  };
+  const opens = async () => !page || (await fetch(`http://${host}${page}`, {headers: {accept: 'text/html'}}).then((r) => r.status < 500, () => true));
+  await write(text);
+  if (await opens()) return null;
+  await write(before);
+  if (await opens()) return `The page ${page} does not open with this, so the file is as it was.`;
+  // The page is down for another reason: keep the work.
+  await write(text);
+  return null;
+}
+
+async function makePullRequest(repoRoot: string, title: string, draft: boolean, approved: boolean) {
+  Object.assign(job, {step: 'Running the tests', failed: [], error: null, merged: null});
+  try {
+    const parcel = await toSend(repoRoot, draft, approved);
+    const tests = await runTests(repoRoot);
+    job.failed = tests.failed;
+    if (!tests.ok && !draft) return;
+    job.step = 'Sending it to GitHub';
+    job.pr = await sendPullRequest(repoRoot, title, draft, parcel);
+  } catch (error) {
+    const {stderr, message} = error as {stderr?: string; message: string};
+    job.error = stderr?.trim() || message;
+  } finally {
+    job.step = null;
+  }
+}
+
 async function handle(
   req: IncomingMessage,
   res: ServerResponse,
@@ -320,142 +330,66 @@ async function handle(
   repoRoot: string,
   server: ViteDevServer,
 ) {
-  const route = url.split('?')[0].slice(API.length);
+  const route = `${req.method} ${url.split('?')[0].slice(API.length)}`;
+  const host = req.headers.host ?? '';
+  const body = async <T,>() => JSON.parse(await readBody(req)) as Partial<T>;
 
   try {
-    if (route === '/read' && req.method === 'POST') {
-      const {file} = JSON.parse(await readBody(req)) as {file?: string};
-      const abs = resolveWritePath(repoRoot, file ?? '');
-      if (!abs) return send(res, 400, {error: 'bad path'});
-      if (!(await realContained(repoRoot, abs, rootFor(file ?? '')))) {
-        return send(res, 400, {error: 'path escapes its allowed root'});
-      }
-      try {
-        const text = await fs.readFile(abs, 'utf8');
-        return send(res, 200, {ok: true, data: JSON.parse(text)});
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-          return send(res, 404, {error: 'not found'});
-        }
-        throw err;
-      }
-    }
-
-    if (route === '/write' && req.method === 'POST') {
-      const {file, data} = JSON.parse(await readBody(req)) as {
-        file?: string;
-        data?: unknown;
-      };
-      const abs = resolveWritePath(repoRoot, file ?? '');
-      if (!abs) return send(res, 400, {error: 'bad path'});
-      if (!(await realContained(repoRoot, abs, rootFor(file ?? '')))) {
-        return send(res, 400, {error: 'path escapes its allowed root'});
-      }
-      if (data === undefined) return send(res, 400, {error: 'no data'});
-      // A copy file's basename becomes the page segment of every id on it, and
-      // `splitId` splits an id on its FIRST dot. `nav.cart.json` would register
-      // as page "nav.cart" while every lookup resolved page "nav", so the file
-      // would be silently unreadable by the site. Refuse to create one.
-      // Only copy files: their basename becomes the page segment of every id
-      // on them, and `splitId` splits an id on its FIRST dot, so `nav.cart.json`
-      // would register as page "nav.cart" while every lookup resolved "nav".
-      // Other content files are read whole and have no such constraint.
-      if ((file ?? '').startsWith('copy/')) {
-        const base = path.basename(abs, '.json');
-        if (!base || base.includes('.')) {
-          return send(res, 400, {error: 'copy file name must not contain a dot'});
-        }
-      }
-
-      // Two trailing newline conventions in one repo is a diff-noise generator.
-      // Match what Prettier writes for JSON: two-space indent, trailing newline.
-      const text = `${JSON.stringify(data, null, 2)}\n`;
-      await writeAtomic(abs, text);
-
-      // Vite watches `content/`, so the importing module invalidates and the
-      // page hot-reloads on its own. This is belt and braces for editors whose
-      // atomic-rename shape the watcher misses.
-      const mod = server.moduleGraph.getModulesByFile(abs);
-      if (mod) for (const m of mod) server.moduleGraph.invalidateModule(m);
-
-      return send(res, 200, {ok: true, file: path.relative(repoRoot, abs)});
-    }
-
-    if (route === '/list' && req.method === 'GET') {
-      const root = path.resolve(repoRoot, WRITE_ROOT);
-      const out: string[] = [];
-      const walk = async (dir: string) => {
-        const entries = await fs.readdir(dir, {withFileTypes: true});
-        for (const e of entries) {
-          const abs = path.join(dir, e.name);
-          if (e.isDirectory()) await walk(abs);
-          else if (e.name.endsWith('.json')) {
-            out.push(path.relative(root, abs));
-          }
-        }
-      };
-      await walk(root);
-      out.sort();
-      return send(res, 200, {ok: true, files: out});
-    }
+    if (route === 'GET /state') return send(res, 200, await state(repoRoot));
 
     /**
-     * Every image the site could reference, from `public/`.
-     *
-     * Read-only on purpose. The studio can point a page at a different picture,
-     * which is the common edit; it cannot upload or delete one. Adding an image
-     * means dropping a file in `public/` and it appears here, which keeps binary
-     * assets going through git the same way everything else does.
+     * One change of one file: `from` is the text the change was made on. What
+     * somebody else changed in the file since then stays.
      */
-    /** Read a Markdown document as raw text. */
-    if (route === '/read-text' && req.method === 'POST') {
-      const {file} = JSON.parse(await readBody(req)) as {file?: string};
-      const abs = resolveDocPath(repoRoot, file ?? '');
-      if (!abs) return send(res, 400, {error: 'bad path'});
-      if (!(await realContained(repoRoot, abs, rootFor(file ?? ''))))
-        return send(res, 400, {error: 'path escapes its allowed root'});
-      try {
-        return send(res, 200, {
-          ok: true,
-          text: await fs.readFile(abs, 'utf8'),
-        });
-      } catch {
-        return send(res, 404, {error: 'not found'});
-      }
+    if (route === 'POST /save') {
+      const {file = '', from, to} = await body<{file: string; from: string; to: string}>();
+      const abs = await editablePath(repoRoot, file);
+      if (!abs || typeof from !== 'string' || typeof to !== 'string') return send(res, 400, {error: 'This file cannot be changed here.'});
+      return await inTurn(async () => {
+        const disk = await fs.readFile(abs, 'utf8').catch(() => '');
+        const {text, conflicts} = await mergeFile(file, from, to, disk);
+        if (conflicts.length) return send(res, 409, {error: 'Somebody else changed the same text.', disk, conflicts});
+        const problem = (await problemWith(repoRoot, file, text)) ?? (text === disk ? null : await writeChecked(server, host, file, abs, disk, text));
+        return problem ? send(res, 422, {error: problem}) : send(res, 200, {text});
+      });
     }
 
-    /** Write a Markdown document. */
-    if (route === '/write-text' && req.method === 'POST') {
-      const {file, text} = JSON.parse(await readBody(req)) as {
-        file?: string;
-        text?: string;
-      };
-      const abs = resolveDocPath(repoRoot, file ?? '');
-      if (!abs) return send(res, 400, {error: 'bad path'});
-      if (typeof text !== 'string') return send(res, 400, {error: 'no text'});
-      if (!(await realContained(repoRoot, abs, rootFor(file ?? ''))))
-        return send(res, 400, {error: 'path escapes its allowed root'});
-      await writeAtomic(abs, text);
+    /** The whole settings file of the hero scene, from its own panel (public/models/<design>/_studio.html). */
+    if (route === 'POST /write') {
+      const {file = '', data} = await body<{file: string; data: unknown}>();
+      const abs = file.startsWith('public/models/') ? await editablePath(repoRoot, file) : null;
+      if (!abs || data === undefined) return send(res, 400, {error: 'bad path'});
+      await inTurn(() => writeAtomic(abs, `${JSON.stringify(data, null, 2)}\n`));
       return send(res, 200, {ok: true, file});
     }
 
-    /** Every Markdown document, grouped: legal per locale. */
-    if (route === '/docs' && req.method === 'GET') {
-      const out: Array<{file: string; group: string; name: string}> = [];
-      const add = async (dir: string, group: string) => {
-        const names = await fs.readdir(path.resolve(repoRoot, dir)).catch(() => [] as string[]);
-        for (const n of names.sort()) {
-          const rel = `${dir}/${n}`;
-          if (isDoc(rel)) out.push({file: rel, group, name: n});
+    if (route === 'GET /pull-request') {
+      if (own && !job.step) {
+        job.pr = await pullRequest(repoRoot);
+        // It is in the shop: go on from there, with what was typed since.
+        if (job.pr?.state === 'MERGED') {
+          const {conflicts} = await toNewestMain(repoRoot, true);
+          if (!conflicts.length) Object.assign(job, {merged: job.pr, pr: null});
         }
-      };
-      for (const locale of ['en', 'nl', 'fr']) {
-        await add(`app/content/legal/${locale}`, `Legal ${locale.toUpperCase()}`);
       }
-      return send(res, 200, {ok: true, docs: out});
+      return send(res, 200, job);
     }
 
-    if (route === '/media' && req.method === 'GET') {
+    if (route === 'POST /pull-request' || route === 'POST /newest') {
+      if (!own) return send(res, 409, {error: 'Start the studio with npm run studio: this folder belongs to other work.'});
+      if (job.step) return send(res, 409, {error: 'One is being made already.'});
+      if (route === 'POST /newest') {
+        const {conflicts} = await toNewestMain(repoRoot, job.pr?.state === 'MERGED');
+        Object.assign(job, {pr: null, error: null, failed: []});
+        return conflicts.length ? send(res, 409, {error: `The shop changed the same texts: ${conflicts.join(', ')}`}) : send(res, 200, job);
+      }
+      const {title, draft, approved} = await body<{title: string; draft: boolean; approved: boolean}>();
+      if (!title?.trim()) return send(res, 400, {error: 'It needs a title.'});
+      void makePullRequest(repoRoot, title.trim(), draft === true, approved === true);
+      return send(res, 200, job);
+    }
+
+    if (route === 'GET /media') {
       const root = path.resolve(repoRoot, 'public');
       const out: Array<{path: string; bytes: number}> = [];
       const walk = async (dir: string) => {
@@ -489,8 +423,8 @@ async function handle(
      * scan of `app/` and `content/`, and doing that for every image on every
      * load would make the tab slow for information nobody asked for yet.
      */
-    if (route === '/usage' && req.method === 'POST') {
-      const {needle} = JSON.parse(await readBody(req)) as {needle?: string};
+    if (route === 'POST /usage') {
+      const {needle} = await body<{needle: string}>();
       if (typeof needle !== 'string' || needle.length < 2) {
         return send(res, 400, {error: 'bad needle'});
       }

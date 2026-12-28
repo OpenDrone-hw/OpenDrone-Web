@@ -1,14 +1,14 @@
 {
   "$route": "/markets",
   "$title": "Where we ship",
-  "meta_title": "Where we ship: prices, taxes and shipping by country | OpenDrone",
+  "meta_title": "Where we ship: prices, taxes and shipping by country",
   "meta_description": "Shipping rates, currencies and taxes by destination.",
   "title": "Where we ship",
   "lead": "Choose your country to see local prices.",
   "no_estimate": "Not open for orders right now.",
   "table_caption": "Destinations, currencies, taxes and shipping rates",
   "your_market": "You",
-  "wholesale_link": "Apply for wholesale pricing",
-  "preorder_terms_link": "Pre-order terms",
+  "wholesale_link": "Wholesale",
+  "preorder_terms_link": "Why pre-order?",
   "notify_title": "Not shipping to your country yet? Get notified."
 }

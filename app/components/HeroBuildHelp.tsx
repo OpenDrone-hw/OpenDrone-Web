@@ -14,6 +14,7 @@ export function HeroBuildHelp({build, canInspect}: {build: HeroBuild; canInspect
     : copyText('home.build_help_label') ?? 'About this build';
   return (
     <InfoHint label={label} iconOnly>
+      <Txt id="home.build_help" />
       {guide ? (
         <div className="hero-part-guide">
           {build.parts.map((part) => (
@@ -24,7 +25,6 @@ export function HeroBuildHelp({build, canInspect}: {build: HeroBuild; canInspect
           ))}
         </div>
       ) : null}
-      <Txt id="home.build_help" />
     </InfoHint>
   );
 }

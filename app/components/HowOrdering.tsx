@@ -62,13 +62,13 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
     // Batch 1: built and tested, shipped or in stock ready to ship (founder, 11 Nov 2026).
     {key: 'proven', title: say('why_proven_title', 'Done once already'), line: say('why_proven_line', 'Batch 1 is built and tested. It has shipped to EU customers and the rest is in stock.'), link: {to: '/testing', text: say('why_proven_link', 'How we test')}},
     // The OSHWA certification chips and /open-source.
-    {key: 'open', title: say('why_open_title', 'Open and inspectable'), line: say('why_open_line', 'The designs are open source and OSHWA certified.'), link: {to: '/open-source', text: say('why_open_link', 'Open source')}},
+    {key: 'open', title: say('why_open_title', 'Open and inspectable'), line: say('why_open_line', 'The boards are open source and OSHWA certified.'), link: {to: '/open-source', text: say('why_open_link', 'Open source')}},
   ];
 
   return (
     <div className="ho">
       <header className="ho-head">
-        <h1 className="po-title">{say('why_title', 'Why pre-order?')}</h1>
+        <h1 className="page-title">{say('why_title', 'Why pre-order?')}</h1>
         <p className="ho-lead">{say('why_lead', 'OpenDrone is open-source hardware, made in production batches. A pre-order is your place in the next batch.')}</p>
       </header>
       <ul className="ho-reasons">
@@ -77,12 +77,12 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
             <strong>{reason.title}</strong>
             <span>{reason.line}</span>
             {'link' in reason && reason.link ? (
-              <Link to={reason.link.to} prefetch="intent" className="product-buy-terms-link">{reason.link.text}</Link>
+              <Link to={reason.link.to} prefetch="intent" className="text-link">{reason.link.text}</Link>
             ) : null}
           </li>
         ))}
       </ul>
-      <h2 className="ho-section-title">{say('how_title', 'How to order')}</h2>
+      <h2 className="section-title ho-section-title">{say('how_title', 'How to order')}</h2>
       <div className={`ho-lanes${data.stacks.length ? '' : ' is-single'}`}>
         {data.stacks.length ? (
           <section className="ho-lane" aria-labelledby="ho-stock">
@@ -98,7 +98,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
               ))}
             </div>
             {refusal ? <p className="cart-line-error" role="alert">{refusal}</p> : null}
-            <p className="ho-line is-muted"><Link to="/en/algemene-voorwaarden" className="product-buy-terms-link">{copyText('product-chrome.offer_terms_buy_now') ?? 'By ordering you accept the terms'}</Link></p>
+            <p className="ho-line is-muted"><Link to="/en/algemene-voorwaarden" className="text-link is-quiet">{copyText('product-chrome.offer_terms_buy_now') ?? 'By ordering you accept the terms'}</Link></p>
           </section>
         ) : null}
         <section className="ho-lane" aria-labelledby="ho-preorder">
@@ -122,8 +122,8 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
         </section>
       </div>
       <p className="ho-line is-muted ho-pay-line">
-        {[say('pay_full', 'Pay in full when you order.'), priceLine ? priceLine.replace(/\.?$/, '.') : null].filter(Boolean).join(' ')}{' '}
-        <Link to="/en/algemene-voorwaarden#art-7bis" className="product-buy-terms-link">{say('pay_terms', 'Pre-order terms')}</Link>
+        <span>{say('pay_full', 'Pay in full when you order.')}</span> {priceLine ? <span>{priceLine.replace(/\.?$/, '.')} </span> : null}
+        <Link to="/en/algemene-voorwaarden#art-7bis" className="text-link">{say('pay_terms', 'Pre-order terms')}</Link>
       </p>
     </div>
   );

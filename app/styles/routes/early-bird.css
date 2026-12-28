@@ -25,15 +25,6 @@
   color: var(--color-text);
   margin: 0
 }
-.account-dashboard-cta:hover {
-  background: color-mix(in srgb, var(--color-gold) 18%, transparent);
-  border-color: var(--color-gold);
-  color: var(--color-gold-text-hover)
-}
-.account-dashboard-cta:disabled {
-  opacity: 0.6;
-  cursor: not-allowed
-}
 /* /early-bird order list: a card holding one bordered row per order. */
 .account-orders-card {
   display: grid;

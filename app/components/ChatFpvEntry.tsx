@@ -1,4 +1,4 @@
-import {useAside} from '~/components/Aside';
+import {useAside} from '~/lib/aside-context';
 import {requestChatFpvOpen} from './chatfpv-widget-ui';
 
 /**

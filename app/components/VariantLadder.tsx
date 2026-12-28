@@ -28,6 +28,7 @@ export function VariantLadder({
   onSelect,
   showPrices = false,
   offer,
+  compact = false,
 }: {
   axis: string;
   variants: Record<string, VariantContent>;
@@ -39,6 +40,8 @@ export function VariantLadder({
   showPrices?: boolean;
   /** The chosen offer of a board with the buy now or pre-order choice. */
   offer?: 'buy_now' | 'preorder';
+  /** The pinned bar: names only. */
+  compact?: boolean;
 }) {
   const navigate = useNavigate();
   // The tier card previews instantly via onSelect, but price/stock/cart wiring
@@ -94,6 +97,7 @@ export function VariantLadder({
     return {
       key: value,
       name: shopSize(content.label ?? value),
+      note: compact ? undefined : content.note,
       selected: norm(value) === norm(activeValue),
       disabled,
       tone: comingSoon ? 'comingsoon' : paused || soldOut ? 'soldout' : undefined,

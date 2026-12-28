@@ -37,7 +37,7 @@ Zie [Artikel 7ter van de voorwaarden](/nl/algemene-voorwaarden#art-7ter).
 
 Prijzen zijn in euro. De ontvanger betaalt invoerrechten, invoer-btw of GST, inklaringskosten en administratiekosten van de vervoerder, tenzij ze vóór de betaling zijn geïnd. Zie [Artikel 7quater van de voorwaarden](/nl/algemene-voorwaarden#art-7quater).
 
-Winkels kunnen [een offerte aanvragen](/wholesale). Beschikbaarheid bij buitenlandse winkels wordt niet beloofd.
+Winkels bestellen via [Wholesale](/wholesale). Beschikbaarheid bij buitenlandse winkels wordt niet beloofd.
 
 ### Pre-orders
 

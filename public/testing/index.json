@@ -129,7 +129,7 @@
       "finding": "Die temperature climbs from 23 C to 156 C as clamp current rises to 39.8 A; telemetry peaks at 161 C.",
       "product": "openesc",
       "tier": "20x20",
-      "featured": true,
+      "featured": false,
       "order": 20,
       "domain": "THM",
       "runId": "esc-18-2026-08-21",

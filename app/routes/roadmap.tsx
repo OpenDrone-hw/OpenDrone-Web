@@ -104,7 +104,7 @@ function VotesSection({roadmap}: {roadmap: RoadmapItem[]}) {
 
   return (
     <section className="editorial-section">
-      <Txt id="roadmap.votes_title" as="h2" className="editorial-section-title" />
+      <Txt id="roadmap.votes_title" as="h2" className="section-title" />
       <Txt id="roadmap.votes_body" as="p" />
       {hasVotes ? (
         <div className="vote-board">
@@ -190,7 +190,7 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
       <div className="kanban-band">
       <SeriesRail slug="roadmap" />
       <header className="editorial-hero kanban-hero">
-        <Txt id="roadmap.title" as="h1" className="editorial-title" />
+        <Txt id="roadmap.title" as="h1" className="page-title" />
         <Txt id="roadmap.lead" as="p" className="editorial-lead kanban-intro" />
       </header>
 
@@ -318,7 +318,7 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
 
     <EditorialShell slug="roadmap" rail={false}>
       <section className="editorial-section">
-        <Txt id="roadmap.s1_title" as="h2" className="editorial-section-title" />
+        <Txt id="roadmap.s1_title" as="h2" className="section-title" />
         <Txt id="roadmap.s1_body" as="p" />
       </section>
 
@@ -334,7 +334,7 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
           href={CONTRIBUTING_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-primary"
+          className="btn-primary"
         >
           <Txt id="roadmap.cta_primary" />
         </a>
@@ -342,7 +342,7 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
           href={DISCORD_INVITE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-secondary"
+          className="btn-secondary"
         >
           <Txt id="roadmap.cta_secondary" />
         </a>

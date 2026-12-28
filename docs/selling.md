@@ -204,7 +204,7 @@ do after `endsOn`:
 
 | `afterEndsOn` | From the day after `endsOn` |
 |---|---|
-| `closed` | ordering stops (run `scripts/close-preorder-run.mjs --apply` so Shopify stops too) |
+| `closed` | ordering stops here; set the variants to deny in Shopify too, or an old checkout link still sells |
 | `retail` (default) | ordering stays open at the retail price: `tiersFor` returns no step, the price writer sets retail |
 | `earlyBird` | ordering stays open and the price steps keep running |
 
@@ -250,22 +250,6 @@ number alone does not open a destination; `saleApproved` does, after its
 evidence is reviewed. The strategy behind a campaign lives in
 the team's private knowledge base, not here.
 
-**Close the run at `endsOn`.** Only when `afterEndsOn` is `closed`, or the
-campaign is not `confirmed` (otherwise the script reports nothing to close).
-The storefront stops selling a funding-batch
-unit after `endsOn`, but Shopify does not: an old checkout link or an
-abandoned-checkout recovery mail can still complete an order. After the end
-of `endsOn` (Europe/Brussels):
-
-1. `node --experimental-strip-types scripts/close-preorder-run.mjs` lists the
-   SKUs whose next EU unit waits for a funding target, with each variant's
-   Shopify inventory policy, and the SKUs that keep selling paid stock or a
-   dated batch. It names any variant that DENY cannot stop (inventory not
-   tracked, or stock on hand).
-2. Run it again with `--apply`: it sets those
-   variants' inventory policy to DENY. It refuses `--apply` before `endsOn`
-   has ended and writes nothing else.
-
 ## Buy now or pre-order
 
 `BATCH_CHOICE` is `"1"` in `wrangler.production.toml` (with `choiceFrom` set in `content/preorders.json`) and `"0"` in `wrangler.toml`. Off, the site reads and sells exactly as it does without this section.
@@ -274,10 +258,10 @@ On (`BATCH_CHOICE = "1"`), each of the four boards (OpenFC Lite and OpenESC, 20x
 
 | Offer | Shopify variant | Price | Ships | Where | Limit |
 | --- | --- | --- | --- | --- | --- |
-| Buy now | `<Model> / Buy now` | retail | from Belgium | EU; retailers everywhere except the US | units left in batch 1 (`paidLeft`), and Shopify denies the sale at zero stock |
+| Buy now | `<Model> / Buy now` | retail | from Belgium | EU | units left in batch 1 (`paidLeft`), and Shopify denies the sale at zero stock |
 | Pre-order | `<Model> / Pre-order` (the variant the board always had) | the pre-order price | with the March batch | every region | none |
 
-Both variants carry the board's one SKU string, under a Shopify option named `Batch`. `mapShopifyCatalog` folds the pair into one catalog entry and still throws on any other duplicate, unpaired or unknown SKU. `applyCampaign` makes Buy now the entry's offer for an EU buyer while stock is left (with the pre-order beside it as `preorder_offer`), and for a retailer outside the EU and the US whose session carries an applied wholesale code (`DEALER_SESSION_KEY`, read by `catalog-client.ts` on every surface: pages, cart, add, Ship to, checkout, express). For everyone else the board is a pre-order from the March batch.
+Both variants carry the board's one SKU string, under a Shopify option named `Batch`. `mapShopifyCatalog` folds the pair into one catalog entry and still throws on any other duplicate, unpaired or unknown SKU. `applyCampaign` makes Buy now the entry's offer for an EU buyer while stock is left (with the pre-order beside it as `preorder_offer`). For everyone else the board is a pre-order from the March batch.
 
 Every product, the four Buy now variants included, is in the one General delivery profile: Shopify charges one shipping rate per delivery profile, so a second profile would charge a board plus an accessory twice. Shopify therefore does not refuse a Buy now board for the US itself (the store plan has no checkout functions); the site does: the add refuses it, the Ship to switch moves a board to its pre-order before the cart changes market, and a paid US order that still holds a Belgian-stock line is held and tagged `us-review` (`needsDestinationReview` in `app/lib/preorder-fulfilment.ts`). A line Shopify holds at quantity 0 (a variant a market cannot sell) is left out of the cart and removed (`zeroLineIds`).
 
@@ -287,7 +271,7 @@ Every product, the four Buy now variants included, is in the one General deliver
 | Home and product page build block | one block per drone size: "Buy now" is the FC and ESC stack, "Pre-order" the full build with every line added as a pre-order (`offer=preorder`) |
 | Cart | one line at the top: "Everything in this cart ships together with batch 2", with "Want the in-stock boards first? Order them separately." |
 
-The cart rule (`settleOffers` in `app/lib/shopify-cart-action.ts`, applied after every add and remove and on each cart page load): a cart of stock items only holds its boards as Buy now (retail, from stock, up to the units left in batch 1). Once anything in the cart waits for the March batch, the whole order ships together then, so its boards move to their Pre-order variant (pre-order price). Taking the March items out moves them back. Outside the EU every board is a pre-order, except for a retailer with an applied code (above). Shopify binds the price to the variant, so no cart edit gets a ships-now board at the pre-order price; `batchChoiceConflict` still refuses a checkout of a Buy now board with a March item.
+The cart rule (`settleOffers` in `app/lib/shopify-cart-action.ts`, applied after every add and remove and on each cart page load): a cart of stock items only holds its boards as Buy now (retail, from stock, up to the units left in batch 1). Once anything in the cart waits for the March batch, the whole order ships together then, so its boards move to their Pre-order variant (pre-order price). Taking the March items out moves them back. Outside the EU every board is a pre-order; a shop there orders from stock on request (`docs/wholesale.md`). Shopify binds the price to the variant, so no cart edit gets a ships-now board at the pre-order price; `batchChoiceConflict` still refuses a checkout of a Buy now board with a March item.
 
 Counting: from `choiceFrom` in `content/preorders.json` on, an order line whose recorded variant title names `Pre-order` is a March unit and makes its whole order a March order (`preorderChoiceLine`); `Buy now` lines and every earlier order take batch 1 as before. The hold pass writes the same `batch:<sku>:<n>` tags, so the shipping tool needs no change. The price-step writer skips `Buy now` variants.
 
@@ -368,7 +352,7 @@ Shopify admin.
 |---|---|---|
 | Shopify notifications (21 templates with a body: order, shipping, status, payment, account, return, staff new order) | `scripts/shopify-templates/`, built on the one shell `app/lib/email-shell.ts` (`<od-*>` macros in the bodies) | `scripts/emails/fixtures/*.json`, each merged over `_base.json` |
 | Newsletter welcome, withdrawal receipt and shop notice, support reply notice | `app/lib/` builders | inline in `scripts/emails/catalog.mjs` |
-| Preorder buyer update, launch broadcast ("Preorders are open", EU, US and combined copy; the same copy renders `scripts/emails/shopify-email-launch.md` for the Shopify Email draft) | `scripts/preorder-notify.mjs`, `scripts/launch-blast.mjs` | inline in `scripts/emails/catalog.mjs` |
+| Preorder buyer update | `scripts/preorder-notify.mjs` | inline in `scripts/emails/catalog.mjs` |
 
 Nothing is sent: the gallery calls the builders directly, and the withdrawal
 mail gets a fetch stub. Each card shows the subject and preheader; a red

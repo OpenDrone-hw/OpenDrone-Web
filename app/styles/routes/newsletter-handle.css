@@ -1,25 +1,6 @@
 /* Route-only rules split out of app.css by scripts: loaded with the route module, so other pages do not pay for them. */
 
 /* /newsletter/<handle> -------------------------------------------- */
-.rn-post-crumb {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-dim);
-  margin-bottom: 28px
-}
-.rn-post-crumb a {
-  color: inherit;
-  text-decoration: none
-}
-.rn-post-crumb a:hover {
-  color: var(--od-pcb-gold-2)
-}
-.rn-post-crumb .rn-sep {
-  color: var(--od-ink-faint);
-  margin: 0 8px
-}
 .rn-post-meta {
   display: flex;
   gap: 14px;
@@ -27,36 +8,22 @@
   flex-wrap: wrap;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   margin-bottom: 14px
 }
-.rn-post-title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(36px, 4.6vw, 60px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  margin: 0 0 18px;
-  text-wrap: pretty
-}
-.rn-post-title em {
-  font-style: normal;
-  color: var(--od-pcb-gold-2)
-}
 .rn-post-deck {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--od-ink-dim);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--color-text-muted);
   max-width: 64ch;
   margin: 0 0 36px
 }
 .rn-post-hero {
   aspect-ratio: 16 / 9;
   margin: 0 0 40px;
-  border: 1.5px solid var(--od-line-strong);
-  border-radius: var(--r-xs);
-  background: var(--od-bg-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--r-md);
+  background: var(--color-bg-card);
   overflow: hidden
 }
 .rn-post-hero img {
@@ -66,10 +33,9 @@
   display: block
 }
 .rn-post-body {
-  font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1.75;
-  color: var(--od-ink)
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--color-text)
 }
 .rn-post-body > * + * {
   margin-top: 18px
@@ -77,12 +43,12 @@
 .rn-post-body h2 {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 28px;
+  font-size: var(--fs-lg);
   line-height: 1.2;
   letter-spacing: -0.01em;
   margin: 56px 0 14px;
   padding-top: 22px;
-  border-top: 1.5px solid var(--od-line-strong)
+  border-top: 1px solid var(--color-border-strong)
 }
 .rn-post-body h2:first-child {
   margin-top: 0;
@@ -101,7 +67,7 @@
   max-width: 70ch
 }
 .rn-post-body a {
-  color: var(--od-pcb-gold-2);
+  color: var(--color-gold-hover);
   text-decoration: underline
 }
 .rn-post-body ul,
@@ -119,17 +85,17 @@
   background: rgba(255, 255, 255, 0.04);
   padding: 1px 6px;
   border-radius: var(--r-2xs);
-  color: var(--od-pcb-green-glow);
-  border: 1px solid var(--od-line)
+  color: var(--color-green);
+  border: 1px solid var(--color-border)
 }
 .rn-post-body pre {
   background: #06080a;
-  border: 1.5px solid var(--od-pcb-green-2);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--r-xs);
   padding: 14px 18px;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--od-pcb-green-glow);
+  color: var(--color-green);
   line-height: 1.7;
   overflow-x: auto
 }
@@ -143,38 +109,37 @@
 .rn-post-body table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  border-top: 1.5px solid var(--od-line-strong)
+  font-size: 14px;
+  border-top: 1px solid var(--color-border-strong)
 }
 .rn-post-body th,
 .rn-post-body td {
   padding: 9px 12px 9px 0;
-  border-bottom: 1px solid var(--od-line);
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top
 }
 .rn-post-body th {
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   font-weight: 600;
   letter-spacing: 0.04em
 }
 .rn-post-body img {
   max-width: 100%;
   height: auto;
-  border: 1.5px solid var(--od-line-strong);
-  border-radius: var(--r-xs)
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--r-md)
 }
 .rn-post-body blockquote {
   margin: 0 0 14px;
   padding-left: 14px;
-  border-left: 2px solid var(--od-pcb-gold);
-  color: var(--od-ink-dim)
+  border-left: 2px solid var(--color-gold);
+  color: var(--color-text-muted)
 }
 .rn-post-footer {
   margin-top: 56px;
   padding-top: 24px;
-  border-top: 1.5px solid var(--od-line-strong);
+  border-top: 1px solid var(--color-border-strong);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px
@@ -185,8 +150,8 @@
   }
 }
 .rn-pn:hover {
-  border-color: var(--od-pcb-gold);
-  background: var(--rn-gold-tint)
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft)
 }
 .rn-pn.rn-next {
   text-align: right;
@@ -207,5 +172,5 @@
 .rn-pn .rn-pn-date {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--od-ink-faint)
+  color: var(--color-text-dim)
 }

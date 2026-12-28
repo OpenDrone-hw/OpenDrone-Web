@@ -2,9 +2,8 @@
  * UF2 parsing and validation for RP2350 images.
  *
  * Format: https://github.com/microsoft/uf2 (512-byte blocks, two start magics,
- * one end magic, optional family ID). The flasher never hands a UF2 to the
- * user or to the board without passing it through `parseUf2` first: a file
- * that fails here is never downloaded, never written.
+ * one end magic, optional family ID). The firmware page never hands a UF2 to
+ * the user without passing it through `parseUf2` first.
  *
  * Pure module (no DOM), so it runs under `node --test`.
  */
@@ -29,7 +28,6 @@ export const UF2_FAMILY = {
 /** RP2350 flash is XIP-mapped at this address. */
 export const RP2350_FLASH_BASE = 0x10000000;
 export const FLASH_PAGE_SIZE = 256;
-export const FLASH_SECTOR_SIZE = 4096;
 
 export type Uf2Page = {addr: number; data: Uint8Array};
 
@@ -147,21 +145,6 @@ export function parseUf2(
   };
 }
 
-/** Group pages into 4 KB sectors (address -> 4096-byte buffer, 0xFF filled). */
-export function sectorsOf(image: Uf2Image): Map<number, Uint8Array> {
-  const sectors = new Map<number, Uint8Array>();
-  for (const page of image.pages) {
-    const base = page.addr - (page.addr % FLASH_SECTOR_SIZE);
-    let buf = sectors.get(base);
-    if (!buf) {
-      buf = new Uint8Array(FLASH_SECTOR_SIZE).fill(0xff);
-      sectors.set(base, buf);
-    }
-    buf.set(page.data, page.addr - base);
-  }
-  return sectors;
-}
-
 /** Find an ASCII string inside an image's payload (e.g. a Betaflight target name). */
 export function imageContainsAscii(image: Uf2Image, needle: string): boolean {
   const target = new TextEncoder().encode(needle);
@@ -192,14 +175,4 @@ function concat(a: Uint8Array, b: Uint8Array): Uint8Array {
   out.set(a);
   out.set(b, a.length);
   return out;
-}
-
-/** Parse INFO_UF2.TXT from a BOOTSEL drive into key/value pairs. */
-export function parseInfoUf2(text: string): {model?: string; boardId?: string; raw: Record<string, string>} {
-  const raw: Record<string, string> = {};
-  for (const line of text.split(/\r?\n/)) {
-    const m = /^([^:]+):\s*(.*)$/.exec(line.trim());
-    if (m && m[1] && m[2] !== undefined) raw[m[1].trim()] = m[2].trim();
-  }
-  return {model: raw['Model'], boardId: raw['Board-ID'], raw};
 }

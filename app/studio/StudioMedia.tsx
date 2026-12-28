@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
+import {call} from './files';
 
 /**
  * The Media tab: every picture in `public/`, and where each one is used.
@@ -15,45 +16,26 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 
 type Img = {path: string; bytes: number};
 
-async function api<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/__studio${path}`, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: body === undefined ? undefined : {'content-type': 'application/json'},
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json = (await res.json()) as T & {error?: string};
-  if (!res.ok) throw new Error(json.error ?? `${res.status}`);
-  return json;
-}
-
 const kb = (n: number) =>
   n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.round(n / 1000)} KB`;
 
-export function StudioMedia({setStatus}: {setStatus: (s: string) => void}) {
+export function StudioMedia() {
   const [images, setImages] = useState<Img[]>([]);
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<Img | null>(null);
   const [usage, setUsage] = useState<string[] | null>(null);
+  const [copied, setCopied] = useState('');
 
   useEffect(() => {
-    api<{images: Img[]}>('/media')
-      .then((r) => {
-        setImages(r.images);
-        setStatus(`${r.images.length} images in public/`);
-      })
-      .catch((e: unknown) =>
-        setStatus(`Could not list media: ${(e as Error).message}`),
-      );
-  }, [setStatus]);
+    void call<{images: Img[]}>('/media').then(({body}) => setImages(body.images ?? []));
+  }, []);
 
   // Usage is per-selection, because answering it needs a scan of app/ and
   // content/ and nobody wants that for every thumbnail on every load.
   const look = useCallback((img: Img) => {
     setSelected(img);
     setUsage(null);
-    api<{files: string[]}>('/usage', {needle: img.path})
-      .then((r) => setUsage(r.files))
-      .catch(() => setUsage([]));
+    void call<{files: string[]}>('/usage', {needle: img.path}).then(({body}) => setUsage(body.files ?? []));
   }, []);
 
   const shown = useMemo(() => {
@@ -112,13 +94,10 @@ export function StudioMedia({setStatus}: {setStatus: (s: string) => void}) {
               type="button"
               className="studio-undo"
               onClick={() => {
-                void navigator.clipboard
-                  .writeText(selected.path)
-                  .then(() => setStatus(`Copied ${selected.path}`))
-                  .catch(() => setStatus('Clipboard blocked by the browser'));
+                void navigator.clipboard.writeText(selected.path).then(() => setCopied(selected.path));
               }}
             >
-              Copy path
+              {copied === selected.path ? 'Copied' : 'Copy path'}
             </button>
 
             <h2>Used in</h2>

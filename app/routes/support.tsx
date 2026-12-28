@@ -7,7 +7,6 @@ import {copyText} from '~/lib/copy';
 import {DISCORD_INVITE_URL, getCompanyIdentity} from '~/lib/company';
 import {legalHref} from '~/components/LangToggle';
 import {Txt} from '~/components/Txt';
-import {StagingBenchText} from '~/lib/flasher/ui/status';
 import {DiscordLink, DiscordMark} from '~/components/Discord';
 import {
   FilePicker,
@@ -58,7 +57,7 @@ export const meta: Route.MetaFunction = () =>
 const t = (key: string, vars: Record<string, string> = {}) => fill(copyText(`support.${key}`), vars);
 
 const HELP_LINKS: Array<{to: string; key: string}> = [
-  {to: '/preorder#questions', key: 'topic_preorder'},
+  {to: '/preorder', key: 'topic_preorder'},
   {to: '/shipping', key: 'topic_shipping'},
   {to: '/herroepingsrecht', key: 'topic_returns'},
   {to: '/warranty', key: 'topic_warranty'},
@@ -320,12 +319,12 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
 
           <div className="sp-row">
             <label className="sp-field">
-              <span className="sp-label">{t('field_name')}</span>
-              <input name="name" autoComplete="name" maxLength={80} required className="sp-input" {...invalid('name')} />
+              <span className="field-label">{t('field_name')}</span>
+              <input name="name" autoComplete="name" maxLength={80} required className="field" {...invalid('name')} />
               <FieldError error={errors.name} field="name" />
             </label>
             <div className="sp-field">
-              <label className="sp-label" htmlFor="sp-email">
+              <label className="field-label" htmlFor="sp-email">
                 {t('field_email')}
               </label>
               <input
@@ -335,7 +334,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
                 inputMode="email"
                 autoComplete="email"
                 required
-                className="sp-input"
+                className="field"
                 aria-invalid={errors.email ? true : undefined}
                 aria-describedby={[errors.email ? 'sp-email-error' : '', 'sp-email-hint'].filter(Boolean).join(' ')}
               />
@@ -350,7 +349,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
             <div className="sp-row">
               {fields.order ? (
                 <div className="sp-field">
-                  <label className="sp-label" htmlFor="sp-order">
+                  <label className="field-label" htmlFor="sp-order">
                     {t('field_order')}
                     {fields.order === 'optional' ? <span className="sp-optional"> ({t('optional')})</span> : null}
                   </label>
@@ -361,7 +360,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
                     placeholder="#1042"
                     maxLength={20}
                     required={fields.order === 'required'}
-                    className="sp-input"
+                    className="field"
                     aria-invalid={errors.orderNumber ? true : undefined}
                     aria-describedby={[errors.orderNumber ? 'sp-orderNumber-error' : '', 'sp-order-hint'].filter(Boolean).join(' ')}
                   />
@@ -373,9 +372,9 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
               ) : null}
               {fields.product ? (
                 <label className="sp-field">
-                  <span className="sp-label">{t('field_product')}</span>
+                  <span className="field-label">{t('field_product')}</span>
                   {products.length ? (
-                    <select name="product" defaultValue={pickedProduct} required className="sp-input" {...invalid('product')}>
+                    <select name="product" defaultValue={pickedProduct} required className="field" {...invalid('product')}>
                       <option value="" disabled>
                         {t('product_choose')}
                       </option>
@@ -387,7 +386,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
                       <option value="Other">{t('product_other')}</option>
                     </select>
                   ) : (
-                    <input name="product" maxLength={80} required className="sp-input" {...invalid('product')} />
+                    <input name="product" maxLength={80} required className="field" {...invalid('product')} />
                   )}
                   <FieldError error={errors.product} field="product" />
                 </label>
@@ -397,11 +396,11 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
 
           {fields.firmware ? (
             <label className="sp-field sp-field-half">
-              <span className="sp-label">
+              <span className="field-label">
                 {t('field_firmware')}
                 <span className="sp-optional"> ({t('optional')})</span>
               </span>
-              <input name="firmware" maxLength={60} placeholder={t('firmware_placeholder')} className="sp-input" />
+              <input name="firmware" maxLength={60} placeholder={t('firmware_placeholder')} className="field" />
             </label>
           ) : null}
 
@@ -416,7 +415,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
           </div>
 
           <div className="sp-field">
-            <span className="sp-label">
+            <span className="field-label">
               {t('field_files')}
               <span className="sp-optional"> ({t('optional')})</span>
             </span>
@@ -439,7 +438,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
           <TurnstileBox siteKey={root?.turnstileSiteKey ?? null} active={touched} resetKey={result?.at} />
 
           <div className="sp-submit-row">
-            <button type="submit" className="od-btn od-btn-primary" disabled={busy}>
+            <button type="submit" className="btn-primary" disabled={busy}>
               {busy ? t('submitting') : t('submit')}
             </button>
             <p className="sp-hint">
@@ -473,7 +472,7 @@ export default function SupportRoute() {
       <header className="page-header sp-header">
         <div className="sp-header-row">
           <Txt id="support.title" as="h1" className="page-title" />
-          <span className="sp-lang-chip" title={copyText('support.languages')}>
+          <span className="mark" title={copyText('support.languages')}>
             {t('languages_chip')}
           </span>
         </div>
@@ -504,13 +503,10 @@ export default function SupportRoute() {
           <span className="sp-tile-line">{t('find_line')}</span>
         </Link>
 
-        {/* A full document load: /guides/flash has its own Permissions-Policy. */}
-        <Link to="/guides/flash" reloadDocument className="sp-tile">
+        <Link prefetch="intent" to="/guides/flash" className="sp-tile">
           <Zap size={18} className="sp-tile-icon" aria-hidden="true" />
           <span className="sp-tile-title">{t('flash_title')}</span>
-          <span className="sp-tile-line">
-            <StagingBenchText normal={t('flash_line')} bench={t('flash_line_bench')} />
-          </span>
+          <span className="sp-tile-line">{t('flash_line')}</span>
         </Link>
 
         {/* Community help, not order support: orders go through the ticket above. */}

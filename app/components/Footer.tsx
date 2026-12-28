@@ -181,8 +181,7 @@ function FooterNavLink({
   return (
     <NavLink
       end
-      prefetch={to === '/guides/flash' ? 'none' : 'intent'}
-      reloadDocument={to === '/guides/flash'}
+      prefetch="intent"
       to={to}
       className={({isActive}) =>
         `footer-link text-xs transition-colors flex items-center min-h-[36px] md:min-h-[24px] ${

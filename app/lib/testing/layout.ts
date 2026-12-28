@@ -16,7 +16,7 @@ export const anchorFor = (index: TestingIndex, id: string): string => index.figu
 export function axisTitle(fig: Fig, axis: 'x' | 'y' | 'y2'): string {
   const a: AxisDef | undefined = fig.axes[axis];
   if (!a) return '';
-  return `${a.label} (${unitLabel(a.unit)}${a.note ? `, ${a.note}` : ''})`;
+  return `${a.label} (${unitLabel(a.unit)})`;
 }
 
 /**

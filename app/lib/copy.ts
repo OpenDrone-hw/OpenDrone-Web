@@ -93,7 +93,7 @@ export function copyText(id: string): string | undefined {
  *
  * Emitted in dev only. In production these attributes are dead weight in the
  * HTML, and `import.meta.env.DEV` is statically false there, so the object
- * folds away at build time. Same trick `app/lib/builder/registry.ts` uses.
+ * folds away at build time.
  */
 export function editAttrs(id: string): Record<string, string> {
   return import.meta.env.DEV ? {'data-edit': id} : {};

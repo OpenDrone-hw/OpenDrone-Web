@@ -101,12 +101,6 @@
   color: var(--color-gold-text);
   letter-spacing: 0
 }
-.tl-tag {
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-sm);
-  padding: 0.05rem 0.4rem;
-  font-size: 0.62rem
-}
 .tl-title {
   margin: 0;
   font-size: var(--fs-md);

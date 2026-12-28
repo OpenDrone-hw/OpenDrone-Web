@@ -49,10 +49,10 @@ export default function ResumeRoute() {
         <p className="page-description">{t(`${key}_body`)}</p>
       </header>
       <div className="sp-actions">
-        <Link to="/support/find" className="od-btn od-btn-primary">
+        <Link to="/support/find" className="btn-primary">
           {t('find_cta')}
         </Link>
-        <Link to="/support" className="od-btn od-btn-secondary">
+        <Link to="/support" className="btn-secondary">
           {t('find_new')}
         </Link>
       </div>

@@ -26,7 +26,6 @@ export default function PrivacyRoute() {
   const labels = legalLabels('privacy', locale);
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

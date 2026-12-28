@@ -1603,30 +1603,63 @@ describe('international cart destination handoffs', () => {
   });
 });
 
-describe('Shopify cart action: wholesale code', () => {
-  it('sends a wholesale code with its price-group companions, any other code as typed, clears on empty', async () => {
+describe('Shopify cart action: build discount', () => {
+  const BUILD = {'OPENFC-LITE-2020': 1, 'OPENESC-2020': 1, 'OPENFRAME-3': 1, 'OPENMOTOR-1604-4S': 4};
+  const catalog: Catalog = {
+    ...CATALOG,
+    products: Object.keys(BUILD).map((sku) => ({
+      ...CATALOG.products[0], handle: sku.toLowerCase(),
+      variants: [{...CATALOG.products[0].variants[0], sku, merchandise_id: `gid://shopify/ProductVariant/${sku}`}],
+    })),
+  };
+  const add = async (skus: string[], setDiscountCodes: ShopifyCartDependencies['setDiscountCodes']) => {
+    const lines = skus.map((sku) => line({id: `l-${sku}`, sku, merchandiseId: `gid://shopify/ProductVariant/${sku}`, quantity: BUILD[sku as keyof typeof BUILD]}));
+    let coded = false;
+    const held = () => ({...cart(lines, 'cart-a'), discountCodes: [], subtotal: {amount: coded ? '90.0' : '100.0', currencyCode: 'EUR'}});
+    const response = await handleShopifyCartAction(
+      request({lines: skus.map((sku) => `${sku}:${BUILD[sku as keyof typeof BUILD]}`).join(','), response: 'summary'}),
+      {...ENABLED_ENV, BUILD_DISCOUNT_CODE: 'BUILD-X'},
+      {
+        fetchCatalog: async () => catalog,
+        createCart: async () => held(),
+        getCart: async () => held(),
+        setDiscountCodes: async (id, codes) => { const answer = await setDiscountCodes!(id, codes); coded = true; return answer; },
+        logError: () => {},
+      },
+    );
+    return ((await response.json()) as {subtotal: {amount: string}}).subtotal.amount;
+  };
+  it('answers an add that completes a build with the discounted total', async () => {
     const sent: string[][] = [];
-    const dealer: Array<string | null> = [];
+    const set = async (_id: string, codes: string[]) => { sent.push(codes); return codes.map((code) => ({code, applicable: true})); };
+    assert.equal(await add(Object.keys(BUILD), set), '90.0');
+    assert.deepEqual(sent, [['BUILD-X']]);
+    assert.equal(await add(['OPENFC-LITE-2020'], set), '100.0');
+    assert.equal(sent.length, 1);
+  });
+  it('keeps the add when the code cannot be written', async () => {
+    assert.equal(await add(Object.keys(BUILD), async () => { throw new Error('down'); }), '100.0');
+  });
+});
+
+describe('Shopify cart action: discount code', () => {
+  it('sends the code as typed, clears on empty', async () => {
+    const sent: string[][] = [];
     const deps: ShopifyCartDependencies = {
       fetchCatalog: async () => CATALOG,
       getCartId: () => 'cart-a',
       setDiscountCodes: async (_id, codes) => { sent.push(codes); return codes.map((code) => ({code, applicable: true})); },
-      setDealer: (code) => { dealer.push(code); },
       ...MUST_NOT,
     };
-    const ok = await handleShopifyCartAction(request({intent: 'discount', code: ' ws25-fpv24 '}), ENABLED_ENV, deps);
-    assert.equal(ok.headers.get('Location'), '/cart');
-    assert.deepEqual(sent[0], ['WS25-FPV24', 'WS25-FPV24-G2', 'WS25-FPV24-G3', 'WS25-FPV24-G4']);
-    const promo = await handleShopifyCartAction(request({intent: 'discount', code: 'summer10'}), ENABLED_ENV, deps);
+    const promo = await handleShopifyCartAction(request({intent: 'discount', code: ' summer10 '}), ENABLED_ENV, deps);
     assert.equal(promo.headers.get('Location'), '/cart');
-    assert.deepEqual(sent[1], ['SUMMER10']);
-    assert.deepEqual(dealer, ['WS25-FPV24', null], 'only a wholesale code makes the session a retailer\'s');
+    assert.deepEqual(sent[0], ['SUMMER10']);
     const bad = await handleShopifyCartAction(request({intent: 'discount', code: 'NO!CODE'}), ENABLED_ENV, deps);
     assert.equal(bad.headers.get('Location'), '/cart?check=code');
-    assert.equal(sent.length, 2);
+    assert.equal(sent.length, 1);
     const cleared = await handleShopifyCartAction(request({intent: 'discount', code: ''}), ENABLED_ENV, deps);
     assert.equal(cleared.headers.get('Location'), '/cart');
-    assert.deepEqual(sent[2], []);
+    assert.deepEqual(sent[1], []);
   });
   it('takes a code Shopify does not apply out again, with a notice', async () => {
     const sent: string[][] = [];
@@ -1639,23 +1672,18 @@ describe('Shopify cart action: wholesale code', () => {
   });
   it('returns to the cart with a notice when Shopify fails or does not take the code', async () => {
     const base = {fetchCatalog: async () => CATALOG, getCartId: () => 'cart-a', ...MUST_NOT};
-    const failed = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
+    const failed = await handleShopifyCartAction(request({intent: 'discount', code: 'SUMMER10'}), ENABLED_ENV, {
       ...base, setDiscountCodes: async () => { throw new Error('shopify: cartDiscountCodesUpdate failed'); },
     });
     assert.equal(failed.headers.get('Location'), '/cart?check=code-failed');
-    const refused = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
+    const refused = await handleShopifyCartAction(request({intent: 'discount', code: 'SUMMER10'}), ENABLED_ENV, {
       ...base, setDiscountCodes: async (_id, codes) => codes.map((code) => ({code, applicable: false})),
     });
     assert.equal(refused.headers.get('Location'), '/cart?check=code-not-applied');
-    const taken = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
-      ...base, setDiscountCodes: async (_id, codes) => codes.map((code, i) => ({code, applicable: i === 0})),
+    const taken = await handleShopifyCartAction(request({intent: 'discount', code: 'SUMMER10'}), ENABLED_ENV, {
+      ...base, setDiscountCodes: async (_id, codes) => codes.map((code) => ({code, applicable: true})),
     });
     assert.equal(taken.headers.get('Location'), '/cart');
-    // A cart of in-stock boards only sits in one companion's price group.
-    const companion = await handleShopifyCartAction(request({intent: 'discount', code: 'WS25-X1'}), ENABLED_ENV, {
-      ...base, setDiscountCodes: async (_id, codes) => codes.map((code, i) => ({code, applicable: i === 1})),
-    });
-    assert.equal(companion.headers.get('Location'), '/cart');
   });
   it('declares every discount code list non-null, as the Storefront schema requires', async () => {
     const {CART_DISCOUNT_CODES_UPDATE_MUTATION} = await import('./shopify-storefront.ts');

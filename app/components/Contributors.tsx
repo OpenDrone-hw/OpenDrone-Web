@@ -57,6 +57,8 @@ export function ContributorGrid({
               width={60}
               height={60}
               decoding="async"
+              // Low: without it React preloads these in the head, before the product picture.
+              fetchPriority="low"
             />
             <span className="contributor-login">{c.login}</span>
             {c.login === lead ? (

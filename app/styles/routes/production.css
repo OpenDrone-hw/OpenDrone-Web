@@ -83,14 +83,6 @@
 .ladder-rung[data-kind='next'] .goal-meter-fill {
   opacity: 0.45
 }
-.ladder-note {
-  margin: 1.4rem 0 0;
-  padding-top: 1rem;
-  border-top: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-  font-size: 10px;
-  line-height: 1.7;
-  color: color-mix(in srgb, var(--color-text-muted) 80%, transparent)
-}
 .goal-meter-row {
   display: flex;
   align-items: center;

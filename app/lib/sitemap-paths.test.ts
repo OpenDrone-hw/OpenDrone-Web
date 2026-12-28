@@ -53,10 +53,13 @@ const EXCLUDED: Record<string, 'noindex' | 'robots' | 'redirect'> = {
   '/doc': 'noindex',
   '/doc/:sku': 'noindex',
   '/early-bird': 'noindex',
+  '/guides/:family': 'redirect',
+  '/guides/:family/:step': 'redirect',
   '/hero-preview': 'noindex',
   '/incutec': 'redirect',
   '/newsletter/confirm': 'noindex',
   '/newsletter/unsubscribe': 'noindex',
+  '/pages/*': 'redirect',
   '/policies': 'redirect',
   '/policies/:handle': 'redirect',
   '/shop': 'noindex',
@@ -70,7 +73,6 @@ const EXCLUDED: Record<string, 'noindex' | 'robots' | 'redirect'> = {
   '/support/find': 'robots',
   '/support/resume': 'robots',
   '/support/t/:ref': 'robots',
-  '/wholesale/approve': 'noindex',
 };
 
 const ROBOTS_DISALLOWED = ['/account', '/api/', '/support', '/hero-preview'];

@@ -19,5 +19,5 @@ export function pickVersionTag(tags: readonly string[]): string | null {
 
 export function VersionChip({version}: {version: string | null | undefined}) {
   if (!version) return null;
-  return <span className="rn-version">{version}</span>;
+  return <span className="mark">{version}</span>;
 }

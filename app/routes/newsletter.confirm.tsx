@@ -45,7 +45,7 @@ export async function action({request, context}: Route.ActionArgs) {
     {
       ok: false,
       message: failed
-        ? (copyText('newsletter.action_generic_failure') ?? "Couldn't confirm right now. Try again in a moment.")
+        ? (copyText('newsletter.confirm_failed') ?? "Couldn't confirm right now. Try again in a moment.")
         : (copyText('newsletter.confirm_invalid') ??
           'This confirm link is old or not valid. Sign up again on the newsletter page and we will send a new one.'),
     },
@@ -63,8 +63,7 @@ export default function ConfirmPage() {
     <div className="page-shell">
       <header className="rn-archive-head">
         <div>
-          <p className="rn-eyebrow">{copyText('newsletter.confirm_eyebrow') ?? 'Newsletter'}</p>
-          <h1>{copyText('newsletter.confirm_title') ?? 'Confirm your subscription'}</h1>
+          <h1 className="page-title">{copyText('newsletter.confirm_title') ?? 'Confirm your subscription'}</h1>
         </div>
       </header>
       <div className="max-w-xl">
@@ -79,7 +78,7 @@ export default function ConfirmPage() {
             <button
               type="submit"
               disabled={busy || !token}
-              className="border border-[var(--color-border)] bg-[var(--color-accent)] px-5 py-2.5 font-mono text-[12px] uppercase tracking-[0.14em] text-[var(--color-on-accent)] disabled:opacity-60"
+              className="btn-primary"
             >
               {busy ? (copyText('newsletter.confirm_busy') ?? 'Confirming') : (copyText('newsletter.confirm_submit') ?? 'Confirm')}
             </button>

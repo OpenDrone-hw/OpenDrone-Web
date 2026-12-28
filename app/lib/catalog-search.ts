@@ -3,7 +3,7 @@
  * by, and which cards a term keeps. Pure, shared by the product listing
  * (app/routes/products._index.tsx) and its tests.
  */
-import {PRODUCT_CONTENT, columnSpecs} from './product-content.ts';
+import {ACCESSORY_SPECS, PRODUCT_CONTENT, columnSpecs} from './product-content.ts';
 import type {ProductCardFragment} from './product-shapes.ts';
 
 /** Case- and accent-insensitive form of a string, with mount patterns
@@ -22,10 +22,9 @@ export function sizes(s: string): string {
 }
 
 /**
- * Dutch and French part words, as the English words the catalog uses. The
- * site greets Dutch and French browsers, so "motoren" or "ontvanger" must
- * find the motors and receivers. Applied to a normalised term, so accents
- * are already gone ("récepteur" is "recepteur" here). Phrases come first.
+ * Dutch and French part words, as the English words the catalog uses.
+ * Applied to a normalised term, so accents are already gone ("récepteur" is
+ * "recepteur" here). Phrases come first.
  */
 const TRANSLATIONS: Array<[RegExp, string]> = [
   [/\bcontroleurs? de vol\b/g, 'flight controller'],
@@ -38,6 +37,12 @@ const TRANSLATIONS: Array<[RegExp, string]> = [
   [/\bchassis\b/g, 'frame'],
   [/\bregelaars?\b/g, 'esc'],
   [/\bvariateurs?\b/g, 'esc'],
+  [/\bantennes?\b/g, 'antenna'],
+  [/\bhelices?\b/g, 'propeller'],
+  [/\b(?:schroef|schroeven|vis)\b/g, 'screw'],
+  [/\b(?:armen|bras)\b/g, 'arm'],
+  [/\b(?:accubanden?|batterijbanden?|sangles?)\b/g, 'strap'],
+  [/\bcondensat(?:or|oren|eurs?)\b/g, 'capacitor'],
 ];
 
 /** A normalised term with its Dutch and French part words in English. */
@@ -46,15 +51,16 @@ export function translate(term: string): string {
 }
 
 /**
- * A term as search words: normalised, translated, sizes joined, and the
- * radio bands buyers type ("868", "915 MHz", "900mhz") read as the spec
- * tables' own word for them, "sub-GHz".
+ * A term as search words: normalised, translated, sizes joined, a plural read
+ * as its singular ("props", "arms"), and the radio bands buyers type ("868",
+ * "915 MHz", "900mhz") read as the spec tables' own word for them, "sub-GHz".
  */
 export function termWords(term: string): string[] {
   return sizes(translate(normalise(term)))
     .replace(/\bkv\s*(\d+)\b/g, '$1kv')
     .replace(/\b(?:868|915|900)\s*(?:mhz)?\b/g, 'sub-ghz')
     .split(/\s+/)
+    .map((word) => word.replace(/^(?!elrs$|sbus$)([a-z]{3,})s$/, '$1'))
     .filter(Boolean);
 }
 
@@ -67,8 +73,8 @@ export function helpText(term: string): string {
 export type SearchCard = {
   title: string;
   product: Pick<ProductCardFragment, 'title' | 'handle' | 'productType'>;
-  /** The model's other names (`aliases` in its product file): a size or a name
-   *  it no longer shows still finds it. */
+  /** Other names that find the card: its build size ("3-inch") and the
+   *  `aliases` in its product file. */
   aliases?: string[];
 };
 
@@ -106,7 +112,7 @@ const ownNames = (card: SearchCard) => sizes(normalise([card.title, ...(card.ali
  * (sizes, specs such as "BEC") narrow nothing.
  */
 export function searchCards<T extends SearchCard & {searchText: string}>(cards: T[], term: string): T[] {
-  const list = cards.filter((c) => matchesTerm(c.searchText, term));
+  const list = cards.filter((c) => matchesTerm([c.searchText, ...(c.aliases ?? [])].join(' '), term));
   const familyWords = termWords(term).filter((w) => list.some((c) => familyTextOf(c.product).includes(w)));
   if (!familyWords.length) return list;
   return list.filter((c) => {
@@ -149,7 +155,7 @@ function tierSpecValues(
   );
 }
 
-/** What a card is searched on: names, family, firmware and spec rows. */
+/** What a card is searched on: names, family, firmware, keywords and spec rows. */
 export function searchTextFor(p: SearchCard['product'], value = '', second?: string): string {
   const content = PRODUCT_CONTENT[p.handle];
   const tier = value ? content?.variants?.[value] : undefined;
@@ -163,7 +169,7 @@ export function searchTextFor(p: SearchCard['product'], value = '', second?: str
     p.productType,
     content?.family,
     content?.firmware?.project,
-    ...(content?.keywords ?? []),
+    ...(content?.keywords ?? ACCESSORY_SPECS[p.handle]?.keywords ?? []),
     ...(tier?.keywords ?? []),
     ...tierSpecValues(content ? columnSpecs(content, tier ? value : '', second) : [], undefined),
   ]

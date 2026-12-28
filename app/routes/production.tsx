@@ -27,7 +27,7 @@ export default function ProductionRoute() {
   return (
     <EditorialShell slug="production" aside={<ProductionLadder />}>
       <header className="editorial-hero">
-        <Txt id="production.title" as="h1" className="editorial-title" />
+        <Txt id="production.title" as="h1" className="page-title" />
         <Txt id="production.lead" as="p" className="editorial-lead" />
       </header>
 
@@ -37,7 +37,7 @@ export default function ProductionRoute() {
         <Txt
           id="production.s2_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <Txt id="production.s2_body" as="p" />
       </section>
@@ -46,13 +46,13 @@ export default function ProductionRoute() {
         <Txt
           id="production.s3_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <Txt id="production.s3_body" as="p" />
       </section>
 
       <section className="editorial-section">
-        <Txt id="roadmap.goals_title" as="h2" className="editorial-section-title" />
+        <Txt id="roadmap.goals_title" as="h2" className="section-title" />
         <Txt id="roadmap.goals_body" as="p" />
       </section>
 
@@ -60,11 +60,11 @@ export default function ProductionRoute() {
         <Link
           prefetch="viewport"
           to="/open-source"
-          className="editorial-cta-primary"
+          className="btn-primary"
         >
           <Txt id="production.cta_primary" />
         </Link>
-        <Link prefetch="viewport" to="/roadmap" className="editorial-cta-secondary">
+        <Link prefetch="viewport" to="/roadmap" className="btn-secondary">
           <Txt id="production.cta_secondary" />
         </Link>
       </section>

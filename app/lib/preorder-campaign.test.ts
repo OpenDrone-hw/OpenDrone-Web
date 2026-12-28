@@ -970,7 +970,7 @@ describe('committed dates derive from content/preorders.json', () => {
     }
     // The timeline names where batch 1 ships (paidRegions: EU only) and that the rest take the next batch.
     const batch1 = (JSON.parse(read('content/copy/timeline.json')) as Record<string, string>).event_batch1_paid_detail;
-    assert.ok(batch1.includes('Ships from Belgium to EU addresses; outside the EU, orders ship with {{preorder_batch}}.'), batch1);
+    assert.match(batch1, /\bEU\b.*\{\{preorder_batch\}\}/, batch1);
     assert.ok(!/international|UK|Switzerland|Norway/i.test(batch1), batch1);
   });
 

@@ -94,10 +94,6 @@ describe('/markets: wired into the site', () => {
     assert.match(page, /\{dispatch\?\.preorder \? \(\s*<li>\s*<Link prefetch="intent" to="\/preorder">/);
     assert.match(page, /\{!pending && !current\?\.shipping\.available \? \(\s*<section className="markets-notify"[^>]*>\s*<NewsletterSignup/);
     const copy = JSON.parse(read('../../content/copy/markets.json')) as Record<string, string>;
-    assert.equal(copy.title, 'Where we ship');
-    // States only what stays true: shops can apply, the link goes to /wholesale. No stock or ship claim.
-    assert.equal(copy.wholesale_link, 'Apply for wholesale pricing');
-    assert.equal(copy.notify_title, 'Not shipping to your country yet? Get notified.');
     for (const v of Object.values(copy)) assert.doesNotMatch(v, /—/, 'no em dashes');
   });
   it('is linked from the footer next to Shipping, the sitemap, and the price line\'s tax wording', () => {

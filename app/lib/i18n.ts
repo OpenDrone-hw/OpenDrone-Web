@@ -47,7 +47,7 @@ export function isLegalPath(pathname: string): boolean {
 }
 
 /**
- * Page titles, eyebrows, and short UI strings per locale for the
+ * Page titles and short UI strings per locale for the
  * regulatory routes. Used by route meta + the LegalPage chrome so that
  * `/nl/*` pages render Dutch chrome and `/en/*` pages render English.
  * The legal body itself is untouched and comes from Markdown in
@@ -55,126 +55,105 @@ export function isLegalPath(pathname: string): boolean {
  */
 const LEGAL_LABELS_FALLBACK: Record<
   LegalPathSlug,
-  Record<Locale, {title: string; eyebrow: string; description: string}>
+  Record<Locale, {title: string; description: string}>
 > = {
   'algemene-voorwaarden': {
     en: {
       title: 'General Terms & Conditions',
-      eyebrow: 'Legal',
       description: 'Terms of sale between Incutec BV and OpenDrone customers.',
     },
     nl: {
       title: 'Algemene Voorwaarden',
-      eyebrow: 'Juridisch',
       description: 'Verkoopvoorwaarden tussen Incutec BV en OpenDrone-klanten.',
     },
     fr: {
       title: 'Conditions Générales de Vente',
-      eyebrow: 'Juridique',
       description: 'Conditions de vente entre Incutec BV et les clients OpenDrone.',
     },
   },
   privacy: {
     en: {
       title: 'Privacy Policy',
-      eyebrow: 'Legal · GDPR',
       description: 'How Incutec BV processes personal data for the OpenDrone webshop, GDPR compliant.',
     },
     nl: {
       title: 'Privacybeleid',
-      eyebrow: 'Juridisch · AVG',
       description: 'Hoe Incutec BV persoonsgegevens verwerkt voor de OpenDrone-webshop, AVG-conform.',
     },
     fr: {
       title: 'Politique de Confidentialité',
-      eyebrow: 'Juridique · RGPD',
       description: 'Comment Incutec BV traite les données personnelles pour la boutique OpenDrone, conforme au RGPD.',
     },
   },
   cookies: {
     en: {
       title: 'Cookie Policy',
-      eyebrow: 'Legal',
       description: 'Which cookies the OpenDrone storefront uses and why.',
     },
     nl: {
       title: 'Cookiebeleid',
-      eyebrow: 'Juridisch',
       description: 'Welke cookies de OpenDrone-webshop gebruikt en waarvoor.',
     },
     fr: {
       title: 'Politique de Cookies',
-      eyebrow: 'Juridique',
       description: 'Quels cookies la boutique OpenDrone utilise et pourquoi.',
     },
   },
   herroepingsrecht: {
     en: {
       title: 'Right of Withdrawal',
-      eyebrow: 'Legal',
       description: '14-day withdrawal right and standard withdrawal form.',
     },
     nl: {
       title: 'Herroepingsrecht',
-      eyebrow: 'Juridisch',
       description: 'Herroepingstermijn van 14 dagen en modelformulier.',
     },
     fr: {
       title: 'Droit de Rétractation',
-      eyebrow: 'Juridique',
       description: 'Délai de rétractation de 14 jours et formulaire type.',
     },
   },
   shipping: {
     en: {
       title: 'Shipping & Delivery',
-      eyebrow: 'Legal',
       description: 'Shipping options, delivery times, and country restrictions.',
     },
     nl: {
       title: 'Verzending & Levering',
-      eyebrow: 'Juridisch',
       description: 'Verzendopties, leveringstermijnen en landbeperkingen.',
     },
     fr: {
       title: 'Expédition & Livraison',
-      eyebrow: 'Juridique',
       description: 'Options d’expédition, délais de livraison et restrictions par pays.',
     },
   },
   warranty: {
     en: {
       title: 'Warranty',
-      eyebrow: 'Legal',
       description: '2-year legal guarantee of conformity on OpenDrone hardware sold by Incutec BV.',
     },
     nl: {
       title: 'Garantie',
-      eyebrow: 'Juridisch',
       description: 'Wettelijke conformiteitsgarantie van 2 jaar op OpenDrone-hardware verkocht door Incutec BV.',
     },
     fr: {
       title: 'Garantie',
-      eyebrow: 'Juridique',
       description: 'Garantie légale de conformité de 2 ans sur le matériel OpenDrone vendu par Incutec BV.',
     },
   },
   recycling: {
     en: {
       title: 'Recycling and take-back',
-      eyebrow: 'Legal',
       description:
         'Returning OpenDrone electronics and packaging for recycling, and the producer registration numbers of Incutec BV.',
     },
     nl: {
       title: 'Recyclage en terugname',
-      eyebrow: 'Juridisch',
       description:
         'OpenDrone-elektronica en -verpakking terugbrengen voor recyclage, en de producentenregistratienummers van Incutec BV.',
     },
     fr: {
       title: 'Recyclage et reprise',
-      eyebrow: 'Juridique',
       description:
         'Rapporter l’électronique et les emballages OpenDrone pour le recyclage, et les numéros d’enregistrement de producteur d’Incutec BV.',
     },
@@ -182,92 +161,77 @@ const LEGAL_LABELS_FALLBACK: Record<
   security: {
     en: {
       title: 'Security · Vulnerability Disclosure',
-      eyebrow: 'Security',
       description: 'How to report a vulnerability in OpenDrone hardware, firmware, or the webshop.',
     },
     nl: {
       title: 'Beveiliging · Kwetsbaarheidsmelding',
-      eyebrow: 'Beveiliging',
       description: 'Hoe u een kwetsbaarheid kunt melden in OpenDrone-hardware, firmware of de webshop.',
     },
     fr: {
       title: 'Sécurité · Divulgation de Vulnérabilités',
-      eyebrow: 'Sécurité',
       description: 'Comment signaler une vulnérabilité dans le matériel, le firmware ou la boutique OpenDrone.',
     },
   },
   'end-use': {
     en: {
       title: 'End-Use Policy',
-      eyebrow: 'Legal',
       description: 'Permitted and excluded end-uses for goods supplied by Incutec BV.',
     },
     nl: {
       title: 'End-Use Beleid',
-      eyebrow: 'Juridisch',
       description: 'Toegestaan en uitgesloten eindgebruik voor goederen geleverd door Incutec BV.',
     },
     fr: {
       title: 'Politique d’Usage Final',
-      eyebrow: 'Juridique',
       description: 'Usages finaux autorisés et exclus pour les biens fournis par Incutec BV.',
     },
   },
   legal: {
     en: {
       title: 'Legal / Imprint',
-      eyebrow: 'Legal · Imprint',
       description: 'Identity of the seller, mandatory pages, and external references.',
     },
     nl: {
       title: 'Juridisch / Colofon',
-      eyebrow: 'Juridisch · Colofon',
       description: 'Identiteit van de verkoper, verplichte pagina\u2019s en externe verwijzingen.',
     },
     fr: {
       title: 'Mentions L\u00e9gales',
-      eyebrow: 'Juridique \u00b7 Mentions',
       description: 'Identit\u00e9 du vendeur, pages obligatoires et r\u00e9f\u00e9rences externes.',
     },
   },
   'cookie-settings': {
     en: {
       title: 'Cookie settings',
-      eyebrow: 'Legal',
       description: 'Manage your cookie preferences for the OpenDrone webshop.',
     },
     nl: {
       title: 'Cookie-instellingen',
-      eyebrow: 'Juridisch',
       description: 'Beheer uw cookievoorkeuren voor de OpenDrone-webshop.',
     },
     fr: {
       title: 'Paramètres des Cookies',
-      eyebrow: 'Juridique',
       description: 'Gérez vos préférences de cookies pour la boutique OpenDrone.',
     },
   },
   terms: {
     en: {
       title: 'General Terms & Conditions',
-      eyebrow: 'Legal',
       description: 'Terms of sale between Incutec BV and OpenDrone customers.',
     },
     nl: {
       title: 'Algemene Voorwaarden',
-      eyebrow: 'Juridisch',
       description: 'Verkoopvoorwaarden tussen Incutec BV en OpenDrone-klanten.',
     },
     fr: {
       title: 'Conditions Générales de Vente',
-      eyebrow: 'Juridique',
       description: 'Conditions de vente entre Incutec BV et les clients OpenDrone.',
     },
   },
 };
 
 /**
- * The title, eyebrow and description of every legal page, in three languages.
+ * The title and description of every legal page, in three languages.
  *
  * Loaded from `content/copy/legal-labels.json` rather than written here, so the
  * studio can edit it: these are the only page titles on the site that are not
@@ -277,7 +241,6 @@ const LEGAL_LABELS_FALLBACK: Record<
  *
  * Guarded on `import.meta.env` like the other content loaders, so node:test can
  * import this module: there the glob never runs and the fallback below is used.
- * Regenerate the JSON from a literal with `scripts/dump-legal-labels.mjs`.
  */
 const LEGAL_LABEL_FILES = import.meta.env
   ? import.meta.glob<{default: Record<string, unknown>}>(

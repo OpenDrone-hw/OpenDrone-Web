@@ -11,12 +11,24 @@ import {
 } from './availability.ts';
 import {campaignState, parseCampaignConfig, sellableUnits, shipsWithState, tiersFor, type Region} from './preorder-campaign.ts';
 import {serverPreorderWords as words} from './preorder-words.ts';
+import {productNameOfSku} from './sales-model.ts';
 import {lineAttributes} from './shopify-cart-action.ts';
 import type {CatalogVariant} from './catalog.ts';
 import {DATES as RUN} from '../../test/preorders-with-steps.ts';
 
 const REAL = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
 const DATES = targetDates('15 December 2026');
+
+/** The words as content/copy/preorder.json has them: these tests say which one shows where, not how it reads. */
+const STOCK = words('batch_n', '');
+const EU_ONLY = words('scope_eu', '');
+const WORLDWIDE = words('scope_international', '');
+const IN_STOCK = words('ship_stock', '');
+const SHIPS_BATCH_2 = words('ship_eta', '', {batch: 'batch 2'});
+const NOT_IN_US = words('not_in_region', '', {region: 'US'});
+const NOT_IN_COUNTRY = words('not_in_international', '');
+const left = (count: number) => words('batch_left', '', {count});
+const withLead = (lead: string) => words('ships_with', '', {lead});
 
 function state(sku: string, ordered: number, region: Region) {
   const entry = REAL.skus[sku];
@@ -27,19 +39,19 @@ describe('availability block', () => {
   it('lists both FC/ESC batches for an EU buyer, batch 1 highlighted with its units left', () => {
     const rows = availabilityRows(state('OPENESC-3030', 1, 'EU'), DATES, 'EU', words);
     assert.deepEqual(rows.map((r) => [r.label, r.scope, r.state, r.note]), [
-      ['From Belgium', 'EU addresses only', 'current', `${sellableUnits(REAL.skus['OPENESC-3030'].batches[0]) - 1} left`],
-      ['Batch 2', 'Worldwide', 'next', null],
+      [STOCK, EU_ONLY, 'current', left(sellableUnits(REAL.skus['OPENESC-3030'].batches[0]) - 1)],
+      ['Batch 2', WORLDWIDE, 'next', null],
     ]);
-    assert.equal(rows[0].detail, 'In stock');
+    assert.equal(rows[0].detail, IN_STOCK);
     // Batch 2 is confirmed: its name alone, no target or deadline.
-    assert.equal(rows[1].detail, 'Ships with batch 2');
+    assert.equal(rows[1].detail, SHIPS_BATCH_2);
   });
 
   it('shows a US buyer batch 1 as not available to the US and the March batch selected', () => {
     const rows = availabilityRows(state('OPENESC-3030', 1, 'US'), DATES, 'US', words);
     // Chronological in every region; the buyer's batch is the current one.
     assert.deepEqual(rows.map((r) => [r.label, r.state, r.note]), [
-      ['From Belgium', 'other_region', 'Not available in the US'],
+      [STOCK, 'other_region', NOT_IN_US],
       ['Batch 2', 'current', null],
     ]);
     assert.doesNotMatch(rows[1].detail, /deliver/i);
@@ -48,36 +60,36 @@ describe('availability block', () => {
   it('shows a NEAR buyer (GB, CH, NO) batch 1 as other-region and the March batch selected', () => {
     const rows = availabilityRows(state('OPENESC-3030', 1, 'NEAR'), DATES, 'NEAR', words);
     assert.deepEqual(rows.map((r) => [r.label, r.scope, r.state]), [
-      ['From Belgium', 'EU addresses only', 'other_region'],
-      ['Batch 2', 'Worldwide', 'current'],
+      [STOCK, EU_ONLY, 'other_region'],
+      ['Batch 2', WORLDWIDE, 'current'],
     ]);
     assert.equal(rows[1].note, null);
-    assert.equal(batchText(state('OPENESC-3030', 1, 'NEAR'), words), 'Batch 2, Worldwide');
+    assert.equal(batchText(state('OPENESC-3030', 1, 'NEAR'), words), `Batch 2, ${WORLDWIDE}`);
   });
 
   it('tells a NEAR buyer batch 1 is not available in their country, as for INT', () => {
     const rows = availabilityRows(state('OPENESC-3030', 1, 'NEAR'), DATES, 'NEAR', words);
-    assert.equal(rows[0].note, 'Not available in your country');
+    assert.equal(rows[0].note, NOT_IN_COUNTRY);
   });
 
   it('shows an INT buyer batch 1 as not available in their country and the March batch selected', () => {
     const rows = availabilityRows(state('OPENESC-3030', 1, 'INT'), DATES, 'INT', words);
     assert.deepEqual(rows.map((r) => [r.label, r.scope, r.state, r.note]), [
-      ['From Belgium', 'EU addresses only', 'other_region', 'Not available in your country'],
-      ['Batch 2', 'Worldwide', 'current', null],
+      [STOCK, EU_ONLY, 'other_region', NOT_IN_COUNTRY],
+      ['Batch 2', WORLDWIDE, 'current', null],
     ]);
-    assert.equal(batchText(state('OPENESC-3030', 1, 'INT'), words), 'Batch 2, Worldwide');
+    assert.equal(batchText(state('OPENESC-3030', 1, 'INT'), words), `Batch 2, ${WORLDWIDE}`);
   });
 
   it('marks a sold-out batch 1 and moves an EU buyer to the March batch', () => {
     const rows = availabilityRows(state('OPENESC-3030', 250, 'EU'), DATES, 'EU', words);
-    assert.deepEqual(rows.map((r) => [r.state, r.note]), [['sold_out', 'Sold out'], ['current', null]]);
+    assert.deepEqual(rows.map((r) => [r.state, r.note]), [['sold_out', words('batch_sold_out', '')], ['current', null]]);
   });
 
   it('sends a buyer to the March batch exactly when batch 1 has no sellable unit left', () => {
-    const left = sellableUnits(REAL.skus['OPENESC-3030'].batches[0]);
-    assert.equal(state('OPENESC-3030', left - 1, 'EU').batch, 1);
-    const next = state('OPENESC-3030', left, 'EU');
+    const units = sellableUnits(REAL.skus['OPENESC-3030'].batches[0]);
+    assert.equal(state('OPENESC-3030', units - 1, 'EU').batch, 1);
+    const next = state('OPENESC-3030', units, 'EU');
     assert.equal(next.batch, 2);
     assert.equal(next.paidStock, false);
     assert.equal(next.shipPromise, REAL.pendingShips);
@@ -91,12 +103,12 @@ describe('availability block', () => {
       const rows = availabilityRows(campaign, DATES, 'EU', words);
       const row = rows.find((r) => r.state === 'current')!;
       assert.equal(row.label, 'Batch 2', `${sku} ${ordered}`);
-      assert.equal(row.detail, 'Ships with batch 2', `${sku} ${ordered}`);
+      assert.equal(row.detail, SHIPS_BATCH_2, `${sku} ${ordered}`);
       assert.equal(row.note, null);
     }
     const open = availabilityRows(state('OPENRX-LITE', 249, 'EU'), DATES, 'EU', words).find((r) => r.state === 'current')!;
     // Confirmed: the same line before the count gets there.
-    assert.equal(open.detail, 'Ships with batch 2');
+    assert.equal(open.detail, SHIPS_BATCH_2);
     // A campaign that still runs on a target names its deadline.
     const target = {...open, shipPromise: 'ships by 31 March 2027 if the target is reached by 15 December 2026, otherwise you choose a refund or to wait'};
     assert.ok(target);
@@ -104,28 +116,28 @@ describe('availability block', () => {
       {batch: 1, targetReached: false, batches: [{batch: 1, units: 250, status: 'current', paid: false, regions: ['EU', 'US', 'NEAR', 'INT'], ordered: 3, shipPromise: target.shipPromise}]},
       DATES, 'EU', words,
     )[0];
-    assert.equal(waiting.detail, 'Target deadline 15 Dec 2026. Ships with batch 2 if the target is reached');
+    assert.equal(waiting.detail, `${words('ship_deadline', '', {date: '15 Dec 2026'})}. ${words('ship_eta_if_funded', '', {batch: 'batch 2'})}`);
   });
 
   it('gives every other product one row: the March batch, International preorders', () => {
     for (const region of ['EU', 'US'] as const) {
       const rows = availabilityRows(state('OPENRX-LITE', 3, region), DATES, region, words);
       assert.equal(rows.length, 1, region);
-      assert.deepEqual([rows[0].label, rows[0].scope, rows[0].state], ['Batch 2', 'Worldwide', 'current']);
+      assert.deepEqual([rows[0].label, rows[0].scope, rows[0].state], ['Batch 2', WORLDWIDE, 'current']);
     }
   });
 
   it('names the batch a counter counts toward', () => {
     const eu = currentBatch(state('OPENESC-3030', 1, 'EU'))!;
     const us = currentBatch(state('OPENESC-3030', 1, 'US'))!;
-    assert.equal(batchPhrase(eu, words), 'the EU stock');
+    assert.equal(batchPhrase(eu, words), words('batch_phrase_n', ''));
     assert.equal(batchPhrase(us, words), 'batch 2');
     assert.equal(batchLabel(us, words), 'Batch 2');
   });
 
   it('names the batch on the product page and leaves it off the checkout line properties', () => {
-    assert.equal(batchText(state('OPENESC-3030', 1, 'EU'), words), 'From Belgium, EU addresses only');
-    assert.equal(batchText(state('OPENESC-3030', 1, 'US'), words), 'Batch 2, Worldwide');
+    assert.equal(batchText(state('OPENESC-3030', 1, 'EU'), words), `${STOCK}, ${EU_ONLY}`);
+    assert.equal(batchText(state('OPENESC-3030', 1, 'US'), words), `Batch 2, ${WORLDWIDE}`);
     const variant = (campaign: ReturnType<typeof state>): CatalogVariant => ({
       sku: 'OPENESC-3030', title: 'x', model: null, options: {}, price: 47.2, compare_price: 59, currency: 'EUR',
       availability: 'preorder', ship_promise: campaign.shipPromise, campaign, image: null, url: '/products/openesc',
@@ -140,19 +152,21 @@ describe('availability block', () => {
   });
 });
 
+const LEAD = productNameOfSku('OPENFC-LITE-2020')!;
+
 /** The state of an accessory that ships with the FC (`shipsWith`), for a buyer. */
 function accessory(sku: string, region: Region, own = 0) {
   return shipsWithState(REAL, REAL.shipsWith![sku], 1, 6.9, own, region);
 }
 
 describe('one name for the November batch (G1)', () => {
-  const NAME = 'From Belgium, EU addresses only';
+  const NAME = `${STOCK}, ${EU_ONLY}`;
 
   it('names the FC/ESC batch and the accessories that ship with it the same', () => {
     assert.equal(batchText(state('OPENESC-3030', 1, 'EU'), words), NAME);
     for (const sku of ['ACC-STRAP-20X220', 'ACC-CAP-470UF-35V', 'ACC-CAP-470UF-50V', 'ACC-ANT-T', 'ACC-ANT-DUAL-T']) {
       assert.equal(batchText(accessory(sku, 'EU'), words), NAME, sku);
-      assert.equal(batchLabel(currentBatch(accessory(sku, 'EU'))!, words), 'From Belgium', sku);
+      assert.equal(batchLabel(currentBatch(accessory(sku, 'EU'))!, words), STOCK, sku);
     }
   });
 
@@ -169,32 +183,32 @@ describe('one name for the November batch (G1)', () => {
     for (const sku of ['ACC-ANT-T', 'ACC-CAP-470UF-35V']) {
       const eu = availabilityRows(accessory(sku, 'EU'), DATES, 'EU', words);
       assert.deepEqual(eu.map((r) => [r.label, r.state]), [
-        ['From Belgium', 'current'],
-        ['Ships with the OpenFC Lite batch', 'next'],
+        [STOCK, 'current'],
+        [withLead(LEAD), 'next'],
       ], sku);
     }
   });
 
   it('gives the accessory the same rows and scope as the FC, with Batch 1 first, then the March batch, for a US buyer', () => {
     const eu = availabilityRows(accessory('ACC-STRAP-20X220', 'EU'), DATES, 'EU', words);
-    assert.deepEqual(eu.map((r) => [r.label, r.scope, r.state]), [['From Belgium', 'EU addresses only', 'current']]);
-    assert.equal(eu[0].detail, 'In stock');
+    assert.deepEqual(eu.map((r) => [r.label, r.scope, r.state]), [[STOCK, EU_ONLY, 'current']]);
+    assert.equal(eu[0].detail, IN_STOCK);
     for (const sku of ['ACC-STRAP-20X220', 'ACC-ANT-T', 'ACC-CAP-470UF-35V']) {
       const us = availabilityRows(accessory(sku, 'US'), DATES, 'US', words);
       // G7: the accessory has no target of its own, so it names the lead's.
       assert.deepEqual(us.map((r) => [r.label, r.state, r.note]), [
-        ['From Belgium', 'other_region', 'Not available in the US'],
-        ['Ships with the OpenFC Lite batch', 'current', null],
+        [STOCK, 'other_region', NOT_IN_US],
+        [withLead(LEAD), 'current', null],
       ], sku);
       // Batch 2 is confirmed: its name alone.
-      assert.equal(us[1].detail, 'Ships with batch 2', sku);
-      assert.equal(batchText(accessory(sku, 'US'), words), 'Ships with the OpenFC Lite batch, Worldwide', sku);
+      assert.equal(us[1].detail, SHIPS_BATCH_2, sku);
+      assert.equal(batchText(accessory(sku, 'US'), words), `${withLead(LEAD)}, ${WORLDWIDE}`, sku);
     }
   });
 
   it('counts an accessory\'s own stock, not the FC\'s units, in "left"', () => {
     const rows = availabilityRows(accessory('ACC-ANT-T', 'EU', 10), DATES, 'EU', words);
-    assert.equal(rows[0].note, '90 left');
+    assert.equal(rows[0].note, left(90));
     assert.equal(availabilityRows(accessory('ACC-STRAP-20X220', 'EU'), DATES, 'EU', words)[0].note, null);
   });
 });
@@ -220,13 +234,14 @@ describe('a batch name never carries a date (G6, G8)', () => {
   });
 
   it('names every accessory that waits for a lead target with the lead, International preorders', () => {
+    const leads = ['OPENFC-LITE-2020', 'OPENFRAME-5'].map((sku) => `${withLead(productNameOfSku(sku)!)}, ${WORLDWIDE}`);
     for (const region of ['EU', 'US', 'NEAR', 'INT'] as const) {
       for (const [sku, campaign] of campaigns(region)) {
         if (!REAL.shipsWith?.[sku]) continue;
         const current = currentBatch(campaign)!;
         const text = batchText(campaign, words)!;
-        if (current.paid) assert.equal(text, 'From Belgium, EU addresses only', `${sku} ${region}`);
-        else assert.match(text, /^Ships with the (OpenFC Lite|OpenFrame) batch, Worldwide$/, `${sku} ${region}`);
+        if (current.paid) assert.equal(text, `${STOCK}, ${EU_ONLY}`, `${sku} ${region}`);
+        else assert.ok(leads.includes(text), `${sku} ${region}: ${text}`);
       }
     }
   });

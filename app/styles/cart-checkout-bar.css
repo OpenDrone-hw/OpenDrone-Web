@@ -30,24 +30,6 @@
 .cart-bar-checkout {
   flex: 0 0 auto;
   min-width: 9rem;
-  min-height: 48px;
-  padding: 0 1.25rem;
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.cart-bar-checkout:hover:not(:disabled),
-.cart-bar-checkout:focus-visible {
-  background: var(--color-gold-fill-hover);
-}
-.cart-bar-checkout:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 /* Drawer: the last child of the scrolling drawer, stuck to its bottom edge
@@ -69,9 +51,6 @@
   padding: 0.75rem 1.5rem calc(0.75rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-border-strong);
   background: var(--color-bg-card);
-}
-.cart-added .cart-added-bar .cart-bar-checkout {
-  width: auto;
 }
 .cart-added-from {
   max-width: 60%;

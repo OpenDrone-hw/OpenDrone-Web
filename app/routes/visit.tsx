@@ -63,7 +63,7 @@ function HoursTable() {
     .map((row) => row.split('|').map((cell) => cell.trim()))
     .filter((cells) => cells.length === 3);
   return (
-    <table className="visit-hours" {...editAttrs('visit.hours_rows')}>
+    <table className="data-table visit-hours" {...editAttrs('visit.hours_rows')}>
       <tbody>
         {rows.map(([day, time, what]) => (
           <tr key={`${day}-${time}`}>
@@ -181,7 +181,7 @@ function HoursCard({
       className={`visit-card visit-card--${placement}`}
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} className="editorial-section-title">
+      <h2 id={titleId} className="section-title">
         <Txt id="visit.hours_title" />
       </h2>
       <HoursTable />
@@ -200,7 +200,7 @@ function HoursCard({
         href={MAP_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="visit-card-link"
+        className="text-link"
       >
         <Txt id="visit.where_map" />
       </a>
@@ -281,7 +281,7 @@ function LabLauncher() {
           <Txt id="visit.scan_body" as="p" className="visit-launch-text" />
           <button
             type="button"
-            className="visit-launch-button"
+            className="btn-primary visit-launch-button"
             onClick={launch}
           >
             <Txt id="visit.scan_cta" />
@@ -289,7 +289,6 @@ function LabLauncher() {
           <Txt id="visit.scan_meta" as="p" className="visit-launch-meta" />
         </div>
       </div>
-      <Txt id="visit.scan_note" as="p" className="visit-scan-meta" />
 
       <div
         ref={overlayRef}
@@ -329,8 +328,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
       aside={<HoursCard address={loaderData.address} placement="aside" />}
     >
       <header className="editorial-hero">
-        <Txt id="visit.eyebrow" as="p" className="editorial-eyebrow" />
-        <Txt id="visit.title" as="h1" className="editorial-title" />
+        <Txt id="visit.title" as="h1" className="page-title" />
         <Txt id="visit.lead" as="p" className="editorial-lead" />
       </header>
 
@@ -339,12 +337,12 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
       <HoursCard address={loaderData.address} placement="inline" />
 
       <section className="editorial-section">
-        <Txt id="visit.s1_title" as="h2" className="editorial-section-title" />
+        <Txt id="visit.s1_title" as="h2" className="section-title" />
         <Txt id="visit.s1_body" as="p" />
       </section>
 
       <section className="editorial-section">
-        <Txt id="visit.s2_title" as="h2" className="editorial-section-title" />
+        <Txt id="visit.s2_title" as="h2" className="section-title" />
         <Txt id="visit.s2_body" as="p" />
       </section>
 
@@ -352,7 +350,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
         <Txt
           id="visit.gallery_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <div className="visit-gallery" {...editAttrs('visit.gallery_captions')}>
           {PHOTOS.map((name, i) => (
@@ -375,7 +373,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
         <Txt
           id="visit.youngmakerlab_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <Txt id="visit.youngmakerlab_body" as="p" />
       </section>
@@ -384,7 +382,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
         <Txt
           id="visit.where_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <Txt id="visit.where_body" as="p" />
       </section>
@@ -394,7 +392,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
           href={MAP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-primary"
+          className="btn-primary"
         >
           <Txt id="visit.cta_primary" />
         </a>
@@ -402,7 +400,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
           href={AGENDA_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-secondary"
+          className="btn-secondary"
         >
           <Txt id="visit.cta_secondary" />
         </a>

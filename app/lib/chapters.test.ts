@@ -1,10 +1,11 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
+import config from '../../content/chapters.json' with {type: 'json'};
 import {
-  CHAPTER_TYPES,
-  DEFAULT_CHAPTERS,
+  chapterProblem,
   chaptersFor,
   resolveChapters,
+  type ChapterConfig,
   type ChapterEntry,
   type ChapterType,
 } from './chapters.ts';
@@ -20,39 +21,19 @@ import {
 const all = () => true;
 const none = () => false;
 
-describe('DEFAULT_CHAPTERS', () => {
-  it('only names types the renderer knows', () => {
-    for (const c of DEFAULT_CHAPTERS) {
-      assert.ok(
-        (CHAPTER_TYPES as readonly string[]).includes(c.type),
-        `${c.type} is not a chapter type`,
-      );
-    }
+const LIST = config.default as ChapterEntry[];
+const SHOWN = LIST.filter((c) => c.enabled !== false);
+const upTo = (count: number) => Array.from({length: count}, (_, i) => String(i + 1).padStart(2, '0'));
+
+describe('content/chapters.json', () => {
+  it('is a list the page can draw', () => {
+    assert.equal(chapterProblem(config as ChapterConfig), null);
   });
 
-  it('has unique ids, so drag-and-drop cannot move the wrong row', () => {
-    const ids = DEFAULT_CHAPTERS.map((c) => c.id);
-    assert.equal(new Set(ids).size, ids.length);
-  });
-
-  it('is the order the page was designed in', () => {
-    // Guards the argument the page makes: what this even is, then published,
-    // then made of, then measures, then ships, then who built it.
-    assert.deepEqual(
-      DEFAULT_CHAPTERS.map((c) => c.type),
-      [
-        'whatIsThis',
-        'openSource',
-        'teardown',
-        'specs',
-        'testing',
-        'inTheBox',
-        'firmware',
-        'contributors',
-        'reviews',
-        'build',
-      ],
-    );
+  it('is refused when a kind is unknown, an id is used twice or a list is empty', () => {
+    assert.match(chapterProblem({default: [{id: 'a', type: 'video' as ChapterType}]}) ?? '', /video is not a kind of chapter/);
+    assert.match(chapterProblem({default: [{id: 'a', type: 'specs'}, {id: 'a', type: 'build'}]}) ?? '', /an id of its own \(a\)/);
+    assert.match(chapterProblem({default: LIST, products: {openesc: []}}) ?? '', /"openesc" has no chapters/);
   });
 });
 
@@ -61,20 +42,20 @@ describe('resolveChapters numbering', () => {
     const out = resolveChapters(null, all);
     assert.deepEqual(
       out.map((c) => c.number),
-      ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'],
+      upTo(SHOWN.length),
     );
   });
 
   it('never leaves a gap when a chapter is absent', () => {
     // The old failure was "03, 05" when a predicate was skipped in one place
     // and not the other. Numbering is now derived, so this cannot happen.
-    const skipTeardown = (t: ChapterType) => t !== 'teardown';
-    const out = resolveChapters(null, skipTeardown);
+    const absent = SHOWN[1].type;
+    const out = resolveChapters(null, (t: ChapterType) => t !== absent);
     assert.deepEqual(
       out.map((c) => c.number),
-      ['01', '02', '03', '04', '05', '06', '07', '08', '09'],
+      upTo(SHOWN.filter((c) => c.type !== absent).length),
     );
-    assert.ok(!out.some((c) => c.type === 'teardown'));
+    assert.ok(!out.some((c) => c.type === absent));
   });
 
   it('numbers follow position, so a reorder renumbers automatically', () => {
@@ -117,33 +98,20 @@ describe('resolveChapters numbering', () => {
       seen.push(e.id);
       return true;
     });
-    assert.deepEqual(seen, DEFAULT_CHAPTERS.map((c) => c.id));
+    assert.deepEqual(seen, SHOWN.map((c) => c.id));
   });
 });
 
 describe('chaptersFor', () => {
   it('falls back to the designed order for an unknown handle', () => {
-    assert.deepEqual(chaptersFor('no-such-product'), DEFAULT_CHAPTERS);
-    assert.deepEqual(chaptersFor(null), DEFAULT_CHAPTERS);
-    assert.deepEqual(chaptersFor(undefined), DEFAULT_CHAPTERS);
-  });
-
-  it('always returns a usable list', () => {
-    // The contract the route depends on: never empty, never malformed, so a
-    // bad config file cannot blank a product page in production.
-    const out = chaptersFor('openfc-lite');
-    assert.ok(Array.isArray(out) && out.length > 0);
-    for (const c of out) {
-      assert.equal(typeof c.id, 'string');
-      assert.ok((CHAPTER_TYPES as readonly string[]).includes(c.type));
-    }
+    assert.deepEqual(chaptersFor('no-such-product'), LIST);
+    assert.deepEqual(chaptersFor(null), LIST);
+    assert.deepEqual(chaptersFor(undefined), LIST);
   });
 });
 
 describe('testing chapter', () => {
-  it('sits right after specs and is dropped when the product has no data', () => {
-    const types = DEFAULT_CHAPTERS.map((c) => c.type);
-    assert.equal(types.indexOf('testing'), types.indexOf('specs') + 1);
+  it('is dropped when the product has no data', () => {
     const out = resolveChapters(null, (t) => t !== 'testing');
     assert.ok(!out.some((c) => c.type === 'testing'));
     assert.deepEqual(

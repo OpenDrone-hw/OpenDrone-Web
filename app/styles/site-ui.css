@@ -3,20 +3,6 @@
    app.css (root.tsx), so a rule here refines the matching app.css rule.
    Colours, type and spacing come from the tokens in app.css only. */
 
-/* Wholesale controls override the legacy unlayered form reset. */
-.wholesale-page :where(input, select, textarea) {
-  margin: 8px 0 0;
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--r-xs);
-  padding: 10px 12px;
-  font-size: 16px;
-}
-.wholesale-page :where(input, select, textarea):focus {
-  border-color: var(--color-text);
-}
-.wholesale-page :where(input, select, textarea)[aria-invalid='true'] {
-  border-color: var(--od-pcb-copper);
-}
 .wholesale-page .wholesale-lead {
   margin: 12px 0 0;
   font-size: 16px;
@@ -41,7 +27,6 @@
 
 .collection-header {
   grid-template-areas:
-    "eyebrow eyebrow eyebrow"
     "title   .       sort"
     "search  search  search";
   margin-bottom: var(--sp-6);
@@ -87,9 +72,6 @@
   .collection-header {
     row-gap: 0.15rem;
     margin-bottom: var(--sp-4);
-  }
-  .collection-header .page-title {
-    font-size: 1.75rem;
   }
   .collection-header .catalog-search {
     margin-top: 0.75rem;
@@ -185,18 +167,8 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-7);
 }
-.preorder-page .po-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: var(--color-text);
-}
 .po-empty {
   margin: 0;
-  font-family: var(--font-mono);
   font-size: var(--fs-sm);
   color: var(--color-text-muted);
 }
@@ -425,60 +397,7 @@
 /* ============================================
    Home: promo line, load bar, stage offset
    ============================================ */
-
-/* One line, no box: "PRE-ORDER · FC + ESC ship Oct 2026 · ...", the whole
-   line a link to /preorder. */
-.home-promo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 0;
-  min-height: 44px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: var(--color-text);
-  text-decoration: none;
-}
-.home-promo-group {
-  display: inline-flex;
-  align-items: center;
-}
-.home-promo-tag + span::before,
-.home-promo-group > span + span::before,
-.home-promo-group + .home-promo-group::before {
-  content: '';
-  margin: 0 9px;
-}
-.home-promo-tag {
-  font-weight: 600;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-}
-.home-promo svg {
-  margin-left: 10px;
-  color: var(--color-gold-text);
-  transition: transform 0.2s ease;
-}
-.home-promo:hover .home-promo-group > span {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.home-promo:hover svg {
-  transform: translateX(3px);
-}
 /* Desktop: full width under the header. */
-/* Phone: the first row of the page, the two groups on two lines. */
-.home-promo.is-mobile {
-  flex-direction: column;
-  align-items: flex-start;
-  font-size: 12px;
-}
-.home-promo.is-mobile .home-promo-group + .home-promo-group::before {
-  content: none;
-}
 
 /* While the shop is open the 3D stage starts below the promo line. */
 
@@ -488,25 +407,6 @@
 /* ============================================
    Buttons: small size and the plain link
    ============================================ */
-
-/* A compact button for rows of choices (the build guide): 36px high,
-   Inter 14px, sized to its label. */
-.btn-primary.btn-sm,
-.btn-secondary.btn-sm {
-  width: auto;
-  min-height: 36px;
-  padding: 0 14px;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-  border-radius: var(--r-md);
-  text-decoration: none;
-}
-.btn-secondary.btn-sm {
-  font-weight: 500;
-  background: var(--color-bg-card);
-}
 
 /* The phone flagship line uses the /products two-column grid. */
 /* A small phone: a shorter still so the caption reaches the first screen. */
@@ -558,12 +458,6 @@
 .catalog-chip:hover {
   border-color: var(--color-text-muted);
 }
-.catalog-chip[aria-pressed='true'] {
-  border-color: var(--color-text);
-  background: var(--color-bg-card);
-  color: var(--color-text);
-  font-weight: 600;
-}
 @media (max-width: 899px) {
   /* One sideways row, like the category rail, so the grid stays high. */
   .catalog-chips {
@@ -597,7 +491,6 @@
   transition-delay: var(--rv-d, 0ms);
 }
 
-
 /* ============================================
    Footer: one sans size for links, company block and language lines
    ============================================ */
@@ -621,9 +514,6 @@
    ============================================ */
 .legal-shipping .legal-body table {
   border-collapse: collapse;
-}
-.legal-shipping .legal-body tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--color-text) 4%, transparent);
 }
 .legal-shipping .legal-body td:last-child,
 .legal-shipping .legal-body th:last-child {
@@ -748,19 +638,6 @@
 }
 .footer-detail .newsletter-signup { align-items: center; padding: 0; gap: 12px 24px; }
 .footer-detail .newsletter-signup > div:first-child > p:first-child { color: var(--ink); }
-.footer-detail input[type='email'] { background: var(--color-bg); }
-.footer-detail input[type='email']:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 1px;
-  border-color: var(--color-gold);
-}
-.footer-detail button[type='submit'] {
-  border: 1px solid transparent;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-}
-.footer-detail button[type='submit']:hover { background: var(--color-gold-fill-hover); }
-.footer-detail button[type='submit']:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
 
 .footer-parts { padding: 12px 0 14px; border-top: 1px solid var(--ink-line); }
 .footer-parts-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.5fr); gap: 4px 24px; }
@@ -1038,7 +915,6 @@
   .product-page .product-hero-media { aspect-ratio: auto; height: clamp(180px, 32svh, 280px); }
   .product-page .product-gallery, .product-page .product-gallery-main { height: 100%; min-height: 0; aspect-ratio: auto; }
   .product-page .product-hero-name { font-size: 28px; margin: 0; }
-  .product-page .product-hero-sub { font-size: 12px; }
 }
 
 @media (max-width: 767px) {
@@ -1165,11 +1041,11 @@
 .hero-stack-part strong { font-size: 12px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .hero-stack-part:hover { color: var(--color-gold-text); }
 .hero-buy .hero-build-guide, .home-mobile-build .hero-build-guide { padding: 0; }
-.hero-build-guide { display: flex; flex-direction: column; border: 1px solid var(--pod-border); border-radius: 16px; background: var(--pod-bg-strong); box-shadow: var(--pod-shadow); color: var(--color-text); animation: hero-build-in 180ms ease-out; }
+.hero-build-guide { display: flex; flex-direction: column; border: 1px solid var(--pod-border); border-radius: var(--r-md); background: var(--pod-bg-strong); box-shadow: var(--pod-shadow); color: var(--color-text); animation: hero-build-in 180ms ease-out; }
 .hero-build-heading { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 16px; }
 .hero-build-heading h2 { margin: 0; font-size: 17px; font-weight: 600; }
 .hero-build-heading .info-hint { margin-left: auto; }
-.hero-part-guide { margin: -8px 0 12px; border-bottom: 1px solid var(--color-border); }
+.hero-part-guide { margin: 12px 0 -8px; border-top: 1px solid var(--color-border); }
 .hero-part-guide a { display: block; padding: 10px 0; color: var(--color-text-muted); font-size: 13px; }
 .hero-part-guide a + a { border-top: 1px solid var(--color-border); }
 .hero-part-guide strong { display: flex; align-items: center; gap: 6px; color: var(--color-gold-text); font-weight: 500; }
@@ -1180,6 +1056,7 @@
 .hero-build-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .hero-build-check > span { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--color-field-border); border-radius: 4px; color: transparent; }
 .hero-build-check input:checked + span { background: var(--color-gold-fill); border-color: var(--color-gold-fill); color: var(--color-on-accent); }
+.hero-build-check > span::after { content: ''; width: 5px; height: 9px; margin-top: -3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .hero-build-check input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .hero-build-inspect { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; }
 .hero-build-thumb { display: grid; place-items: center; flex: none; width: 38px; height: 38px; overflow: hidden; border-radius: 6px; background: var(--color-bg-elevated); color: var(--color-text-muted); }
@@ -1188,7 +1065,7 @@
 /* A part name is never cut: it wraps onto a second line instead. */
 .hero-build-name strong { font-size: 14px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; text-wrap: wrap; }
 .hero-build-name small { color: var(--color-text-muted); font-size: 12px; }
-.hero-build-price { font-family: var(--font-mono); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-build-price { font-family: var(--font-display); font-weight: 600; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-build-detail { display: grid; place-items: center; width: 24px; min-height: 44px; color: var(--color-text-muted); }
 .hero-build-detail:hover, .hero-build-inspect:hover { color: var(--color-gold-text); }
 .hero-build-part.is-excluded .hero-build-inspect, .hero-build-part.is-excluded .hero-build-price { opacity: 0.4; }
@@ -1297,7 +1174,6 @@ a.hero-build-add { text-decoration: none; }
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
 }
 
-
 /* Phones in portrait, and phones on their side (844px wide, 390px tall). */
 @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
   /* iOS zooms the page on focus below 16px. Class rules set smaller sizes
@@ -1339,23 +1215,14 @@ a.hero-build-add { text-decoration: none; }
   }
 
   /* Preorder disclosure and price steps: 14px floor. */
-  .product-buy .ship-line,
-  .product-buy-stock,
   .product-buy-vat,
   .product-buy-unit,
-  .product-buy-terms-link,
+  .buybox-meta .text-link,
   .info-hint-trigger {
     font-size: 14px;
   }
 
   /* Firmware card links: wrap instead of clipping, 44px rows. */
-  .firmware-support-links {
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-  .firmware-support-links a {
-    white-space: nowrap;
-  }
   .firmware-support-links a {
     display: inline-flex;
     align-items: center;
@@ -1367,7 +1234,6 @@ a.hero-build-add { text-decoration: none; }
   .provenance-label,
   .provenance-row-label,
   .plug-meta,
-  .related-card-file,
   .footer-copyright,
   .footer-sheet-heading,
   .footer-detail-label,
@@ -1403,7 +1269,6 @@ a.hero-build-add { text-decoration: none; }
     min-height: 44px;
     align-items: center;
   }
-  .rn-archive-head .rn-eyebrow .rn-rss,
   .gpsr-languages > summary {
     min-height: 44px;
     display: inline-flex;
@@ -1423,7 +1288,6 @@ a.hero-build-add { text-decoration: none; }
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
 }
-
 
 /* Landscape phones and other short windows: the fixed header and the pinned
    buy bar together cover 40 percent of a 390px screen. Compact header, and
@@ -1627,20 +1491,20 @@ a.hero-build-add { text-decoration: none; }
 
 .owners-zoom {
   position: absolute;
-  top: calc(var(--header-height) + var(--sp-3));
+  top: calc(var(--test-banner-h, 0px) + var(--avail-bar-h, 0px) + var(--header-height) + var(--sp-3));
   right: calc((100% - var(--rail-width)) / 2);
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
 }
-.owners-zoom .od-btn-icon {
+.owners-zoom .btn-icon {
   background: var(--color-bg-card);
 }
 
 /* The card: .visit-card, floated over the map. A bottom sheet on phones. */
 .owners-card {
   position: absolute;
-  top: calc(var(--header-height) + var(--sp-4));
+  top: calc(var(--test-banner-h, 0px) + var(--avail-bar-h, 0px) + var(--header-height) + var(--sp-4));
   left: calc((100% - var(--rail-width)) / 2);
   width: min(22rem, var(--rail-width));
   max-height: calc(100% - var(--header-height) - 2 * var(--sp-4));
@@ -1786,7 +1650,7 @@ a.hero-build-add { text-decoration: none; }
     height: 100dvh;
   }
   .owners-zoom {
-    top: calc(var(--header-height) + var(--sp-2));
+    top: calc(var(--test-banner-h, 0px) + var(--avail-bar-h, 0px) + var(--header-height) + var(--sp-2));
   }
   .owners-card {
     top: auto;
@@ -1867,6 +1731,7 @@ body:has(.test-banner) .avail-bar {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.avail-bar span.avail-bar-text { text-decoration: none; }
 .avail-bar-text:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 @media (max-width: 375px) {
   .avail-bar { font-size: 11px; letter-spacing: 0.02em; }
@@ -2283,15 +2148,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .buybox-status.is-order .buybox-status-label { color: var(--color-stock); }
 .buybox-status.is-later .buybox-status-label { color: var(--color-text-muted); }
 .buybox-status-detail { color: var(--color-text-muted); }
-.buybox-status-rev {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 0 0.45rem;
-  line-height: 1.25rem;
-}
 .buybox-note {
   margin: 0;
   font-size: var(--fs-sm);
@@ -2388,24 +2244,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--sp-3);
 }
-.newsletter-inline-input {
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--color-text);
-  font-size: var(--fs-base);
-}
-.newsletter-inline-input::placeholder { color: var(--color-text-dim); }
-.newsletter-inline-input:focus { outline: none; border-color: var(--color-gold); }
-.newsletter-inline .newsletter-inline-submit {
-  width: auto;
-  min-height: 48px;
-  padding: 0 1.5rem;
-  white-space: nowrap;
-}
+.footer-detail .field { background: var(--color-bg); }
 .newsletter-inline-consent { font-size: var(--fs-xs); }
 .newsletter-inline-done {
   display: flex;
@@ -2429,8 +2268,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 }
 .buybox-meta:not(:has(> *:not(:empty))) { display: none; }
 .buybox-meta-links { display: flex; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
-.buybox-meta .product-buy-terms-link { color: var(--color-text-muted); }
-.buybox-meta .product-buy-terms-link:hover { color: var(--color-text); }
 .buy-total {
   display: inline-flex;
   align-items: baseline;
@@ -2440,6 +2277,12 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   font-variant-numeric: tabular-nums;
 }
 .buy-total.is-empty { visibility: hidden; }
+/* Phone: the links on one row, the total at the right under them. */
+@media (max-width: 520px) {
+  .buybox-meta { flex-wrap: wrap; }
+  .buybox-meta-links { flex-basis: 100%; }
+  .buy-total { margin-left: auto; }
+}
 .buy-total-label { font-size: var(--fs-xs); color: var(--color-text-muted); }
 .buy-total-amount { font-size: var(--fs-sm); font-weight: 600; color: var(--color-text); }
 
@@ -2461,7 +2304,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 
 /* The pinned bar: chips, price and the one primary button; for a version
    that cannot be ordered, its status in the button's place. */
-.buy-rail.is-pinned .buybox-status-rev { display: none; }
+.buy-rail.is-pinned .buybox-status .mark { display: none; }
 .buy-rail.is-pinned .buybox-status,
 .buy-rail.is-pinned .buybox-note,
 .buy-rail.is-pinned .offer-addon,
@@ -2550,8 +2393,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   .ho-lanes { grid-template-columns: minmax(0, 1fr); }
   .ho-lanes.is-single { grid-template-columns: minmax(0, 1fr); }
 }
-.ho-lane,
-.ho-pay {
+.ho-lane {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -2601,11 +2443,11 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 }
 .ho-reason strong { font-family: var(--font-display); font-size: var(--fs-md, 1.0625rem); font-weight: 600; color: var(--color-text); }
 .ho-reason span { color: var(--color-text-muted); }
-.ho-reason .product-buy-terms-link { margin-top: auto; padding-top: 4px; width: fit-content; }
-.ho-section-title { margin: var(--sp-3) 0 calc(-1 * var(--sp-2)); font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; color: var(--color-text); }
+.ho-reason .text-link { margin-top: auto; padding-top: 4px; width: fit-content; }
+.ho-section-title { margin: var(--sp-3) 0 calc(-1 * var(--sp-2)); }
 .ho-lane .ho-lane-title { font-size: var(--fs-md, 1.0625rem); }
 .ho-pay-line { margin-top: calc(-1 * var(--sp-2)); }
-.ho-pay-line .product-buy-terms-link { min-height: 0; font-size: inherit; white-space: nowrap; }
+.ho-pay-line .text-link { min-height: 0; font-size: inherit; white-space: nowrap; }
 
 /* ============================================
    Notice (site standard): one bordered line with an icon, at the top of
@@ -2704,9 +2546,9 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 }
 .btn-primary,
 .btn-secondary,
-.od-btn,
-.hero-build-add,
-.newsletter-signup-form button[type='submit'] {
+.btn-ghost,
+.btn-danger,
+.hero-build-add {
   min-height: var(--btn-h);
   border-radius: var(--btn-r);
   font-family: var(--btn-font);
@@ -2715,8 +2557,68 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   letter-spacing: 0;
   text-transform: none;
 }
-.newsletter-inline .newsletter-inline-submit,
-.newsletter-inline-input { height: var(--btn-h-lg); min-height: var(--btn-h-lg); }
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  background: transparent;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+/* Gold is the one thing to do here: buy, check out, send. */
+.btn-primary,
+.btn-primary:hover { color: var(--color-on-accent); }
+.btn-primary { background: var(--color-gold-fill); }
+.btn-primary:hover { background: var(--color-gold-fill-hover); }
+.btn-primary:active { transform: translateY(1px); }
+.btn-secondary,
+.btn-secondary:hover { color: var(--color-text); }
+.btn-secondary { border-color: var(--color-border-strong); }
+.btn-secondary:hover {
+  border-color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+.btn-ghost { padding-inline: 12px; color: var(--color-text-muted); }
+.btn-ghost:hover { color: var(--color-text); }
+.btn-danger,
+.btn-danger:hover { color: var(--color-error); }
+.btn-danger { border-color: color-mix(in srgb, var(--color-error) 55%, var(--color-border-strong)); }
+.btn-danger:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
+.btn-sm { min-height: var(--btn-h-sm); padding-inline: 14px; font-size: 13px; }
+:is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger):is(:disabled, [aria-disabled='true']) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* A buy button fills the row it stands in. */
+.add-to-cart-form > :is(.btn-primary, .btn-secondary),
+.product-form-actions > .btn-primary,
+.cart-summary-page .btn-primary { width: 100%; }
+.cart-summary-page .btn-primary { min-height: var(--btn-h-lg); }
+/* A square with one icon: map zoom, close. */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--btn-h-sm);
+  height: var(--btn-h-sm);
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--btn-r);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.btn-icon:hover { border-color: var(--color-text-muted); color: var(--color-text); }
+.newsletter-inline-row > :is(.field, .btn-primary) { min-height: var(--btn-h-lg); }
 .product-card-quickadd-btn {
   min-height: var(--btn-h-sm);
   border-radius: var(--btn-r);
@@ -2724,14 +2626,15 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 
 /* Touch screens: every control a finger aims at is at least 44 px tall. */
 @media (pointer: coarse) {
+  .btn-sm,
+  .btn-icon { min-height: 44px; min-width: 44px; }
   /* The strip is 26 px and clips: the close spans its full height and 44 px wide. */
   .avail-bar-close { top: 0; bottom: 0; transform: none; width: 44px; height: auto; right: 0; }
   .country-picker-trigger { min-height: 44px; padding-inline: 12px; }
   .offer-addon { min-height: 44px; }
   .spec-sheet-pick { min-height: 44px; padding-inline: 12px; }
   .trust-chip-link,
-  .breadcrumb a,
-  .product-buy-terms-link { display: inline-flex; align-items: center; min-height: 44px; }
+  :is(.buybox-meta, .ho-reason, .ho-pay-line) .text-link { display: inline-flex; align-items: center; min-height: 44px; }
   .product-card-quickadd-btn { min-height: var(--btn-h); }
   .buy-rail.is-pinned .variant-tier.variant-tier,
   .buy-rail.is-pinned .buybox .product-form .btn-primary { height: var(--btn-h); }
@@ -2778,32 +2681,24 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   .catalog-toolbar .catalog-sort select { font-size: 16px; }
 }
 
-/* Home hero (laptop): the wordmark and the build card sit on the content
-   rail's edges, the same left and right edges as the sections below. */
+/* Home hero (laptop): the wordmark, the part caption and the build card keep
+   between the header bar's edges. The bar is as wide as its contents, about
+   1004px, narrower than the content rail. */
 @media (min-width: 1024px) {
-  .homepage .hero-wordmark { --mark-left: calc((100vw - min(100vw - 2 * var(--rail-gutter), var(--rail-max))) / 2); }
+  .homepage { --hero-max: 1004px; --hero-rail: min(var(--rail-width), var(--hero-max)); }
+  .homepage .hero-wordmark { --mark-left: calc((100vw - min(100vw - 2 * var(--rail-gutter), var(--hero-max))) / 2); }
   /* The GitHub mark follows the wordmark: its own rule still assumed the old 2.5rem start. */
-  .homepage .hero-github { left: calc((100% - var(--rail-width)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem); }
-  .homepage .hero-buy--guide { right: calc((100% - var(--rail-width)) / 2); }
+  .homepage .hero-github { left: calc((100% - var(--hero-rail)) / 2 + clamp(2.5rem, 5vw, 4.5rem) * 5.29 + 1.75rem); }
+  .homepage .hero-buy--guide { right: calc((100% - var(--hero-rail)) / 2); }
+  /* From the header bar's left edge, clear of the size switch in the middle. */
+  .homepage:has(.hero-build-guide) .hp-copy {
+    left: calc((100% - var(--hero-rail)) / 2);
+    right: auto;
+    width: min(360px, calc(var(--hero-rail) / 2 - 166px));
+  }
 }
 
-/* Wholesale form: every field one height and one radius; the selects carry
-   a drawn chevron instead of the browser's own arrow. */
-.wholesale-field:not(textarea) { height: 46px; padding-block: 0; }
-select.wholesale-field {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 2.5rem;
-  background-image: linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%), linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
-  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-}
-select.wholesale-field option { background: var(--color-bg); color: var(--color-text); }
-
-/* Cart: the Ship to field and the discount code row use the site's field
-   and button style, not the summary's generic gold mono button rule; the
-   code field and Apply are one height. */
+/* Cart: the Ship to field and the code field are the site's field. */
 .cart-summary-page .country-picker-field {
   height: var(--btn-h);
   padding: 0 0.75rem;
@@ -2818,17 +2713,6 @@ select.wholesale-field option { background: var(--color-bg); color: var(--color-
   text-transform: none;
 }
 .cart-summary-page .country-picker-field:hover { background: var(--color-bg-card); }
-.cart-code input { height: var(--btn-h); border-radius: var(--btn-r); }
-.cart-summary-page .cart-code button {
-  height: var(--btn-h);
-  padding: 0 1rem;
-  border-radius: var(--btn-r);
-  font-family: var(--btn-font);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
 
 /* A failed add reads on its own line under the action row, never as a
    column beside the buttons; the stepper keeps its width. */
@@ -2887,8 +2771,113 @@ select.wholesale-field option { background: var(--color-bg); color: var(--color-
   background: var(--color-bg);
 }
 .homepage-layout .site-header { background: none; padding-bottom: 0; }
+/* While the buy bar is pinned under it, the band runs on to below the bar:
+   the page scrolls away under both, never half behind the bar. */
+@media (min-width: 960px) {
+  body:has(.buy-rail.is-pinned:not(.is-suppressed)) .site-header { padding-bottom: 57px; }
+}
 
 /* "Goes with it" closes the product page as a chapter: chapter heading, a
    chapter's rhythm above the cards. */
 .product-page .related-products { margin-top: 0; padding-top: calc(var(--sp-8) * 1.35); }
 .related-products .related-products-title { margin-bottom: var(--sp-6); }
+
+/* Nothing to show: a title, one line, one button. */
+.empty-state { max-width: 32rem; margin: 0 auto; padding: var(--sp-7) var(--sp-4); text-align: center; color: var(--color-text-muted); }
+.empty-state-title { margin: 0 0 0.5rem; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; letter-spacing: -0.01em; color: var(--color-text); }
+.empty-state-body { margin: 0; font-size: var(--fs-base); }
+.empty-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: var(--sp-5); }
+
+/* One form field and one label, every form. 16 px, so iOS does not zoom in. */
+.field {
+  display: block;
+  width: 100%;
+  min-height: var(--btn-h);
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--btn-r);
+  background: var(--color-bg-card);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
+select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%), linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+select.field option { background: var(--color-bg); color: var(--color-text); }
+textarea.field { padding-block: 0.625rem; line-height: 1.5; resize: vertical; }
+.field::placeholder { color: var(--color-text-muted); }
+.field:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-color: var(--color-gold); }
+.field[aria-invalid='true'] { border-color: var(--color-error); }
+.field-label { display: block; margin-bottom: 0.4rem; font-family: var(--font-sans); font-size: 13px; color: var(--color-text-muted); }
+
+/* A link in the page: the text's own colour, underlined, gold under the
+   pointer. Quiet: the small links under the buy button. */
+.text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  font-size: max(1em, 13px);
+  letter-spacing: 0;
+  text-align: inherit;
+  text-transform: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.text-link:hover { color: var(--color-gold-text); }
+.text-link:disabled { opacity: 0.5; cursor: progress; }
+.text-link.is-quiet { color: var(--color-text-muted); }
+.text-link.is-quiet:hover { color: var(--color-text); }
+
+/* What is chosen: a soft gold fill with a gold edge. Full gold is a button. */
+.catalog-chip[aria-pressed='true'],
+.tl-filter.is-active,
+.spec-sheet-switch .spec-sheet-pick[aria-pressed='true'],
+.product-options-item:is([aria-checked='true'], [aria-pressed='true'], [aria-current='page']),
+.lang-toggle :is([aria-pressed='true'], [data-active='true'], [aria-current='page']),
+:is(.board-folder-tabs, .schematic-rail-tabs) button.is-active {
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
+  color: var(--color-text);
+}
+
+/* A small mark next to a name: a revision, a kind of post, "Render". */
+.mark {
+  display: inline-block;
+  width: fit-content;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+.mark.render-chip { border-color: transparent; color: #fff; }
+
+/* One table: a thin line per row, the head in grey, no box. The spec sheet on
+   the product pages has its own columns. */
+.data-table,
+.legal-body table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+:is(.data-table, .legal-body table) :is(th, td) {
+  padding: 9px 16px 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+:is(.data-table, .legal-body table) thead th { font-size: 13px; font-weight: 400; color: var(--color-text-muted); }

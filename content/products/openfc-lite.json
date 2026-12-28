@@ -385,7 +385,8 @@
   "optionAxis": "Model",
   "variants": {
     "20×20": {
-      "subtitle": "RP2354, BMI270, Betaflight, 3-6S, 20x20",
+      "note": "3-inch",
+      "subtitle": "Flight controller, Betaflight, 3-6S",
       "oshwaUid": "BE000027",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini",
       "highlights": [
@@ -749,6 +750,10 @@
           ]
         }
       ],
+      "plugsNote": {
+        "revision": "rev3.3",
+        "text": "Drawn for rev3.4. On rev3.3, with a DJI air unit and a receiver: remove the SBUS wire from the DJI cable."
+      },
       "inTheBoxImage": {
         "src": "/boxes/openfc-lite/20x20.png",
         "width": 1600,
@@ -777,21 +782,21 @@
             "h": 7.66
           },
           {
-            "item": 3,
+            "item": 4,
             "x": 44.49,
             "y": 5.02,
             "w": 7.37,
             "h": 89.95
           },
           {
-            "item": 4,
+            "item": 5,
             "x": 53.51,
             "y": 19.92,
             "w": 43.69,
             "h": 50.97
           },
           {
-            "item": 5,
+            "item": 6,
             "x": 2.8,
             "y": 9.34,
             "w": 31.37,
@@ -801,7 +806,8 @@
       }
     },
     "30×30": {
-      "subtitle": "RP2354, BMI270, Betaflight, 3-8S, 30x30",
+      "note": "5-inch",
+      "subtitle": "Flight controller, Betaflight, 3-8S",
       "oshwaUid": "BE000026",
       "highlights": [
         [
@@ -828,6 +834,10 @@
           "30.5 × 30.5 mm stack frames, such as OpenFrame 5F"
         ]
       ],
+      "plugsNote": {
+        "revision": "rev3.3",
+        "text": "Drawn for rev3.4. On rev3.3 the GPS plug has 6 pins: 4.5V, GND, RX, TX, SDA, SCL. The video plug looks the same but carries 10V, which breaks a GPS. The serial plug gives 5V, from the battery only. With a DJI air unit and a receiver: remove the SBUS wire from the DJI cable."
+      },
       "inTheBox": [
         {
           "qty": "4×",
@@ -878,21 +888,21 @@
             "h": 8.99
           },
           {
-            "item": 3,
+            "item": 4,
             "x": 44.49,
             "y": 5.02,
             "w": 7.37,
             "h": 89.95
           },
           {
-            "item": 4,
+            "item": 5,
             "x": 53.51,
             "y": 19.27,
             "w": 43.69,
             "h": 50.97
           },
           {
-            "item": 5,
+            "item": 6,
             "x": 2.8,
             "y": 9.34,
             "w": 31.37,
@@ -917,10 +927,15 @@
     ],
     "matchOption": "Model"
   },
+  "padsAnchor": "connectors",
   "specsExtra": [
     [
+      "RX",
+      "CRSF or SBUS, on pads RX1 and TX1"
+    ],
+    [
       "Connectors",
-      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, GPS 4-pin (6-pin on rev3.3)"
+      "JST-SH: ESC 8-pin, VTX 6-pin, serial 4-pin, camera 3-pin, GPS 4-pin (6-pin on rev3.3)"
     ],
     [
       "Weight",

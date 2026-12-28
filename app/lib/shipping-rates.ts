@@ -82,6 +82,13 @@ export function shippingQuote(
   return {country: code, kind: 'direct', zone: zone.id, rate: zone.rate};
 }
 
+/** What the order costs with its flat shipping rate, or null when the rate is only known at checkout. */
+export function orderTotal(subtotal: {amount: string; currencyCode: string}, quote: ShippingQuote | null): number | null {
+  if (quote?.kind !== 'direct' || quote.rate === null) return null;
+  if (subtotal.currencyCode !== (quote.zone === US_ZONE ? 'USD' : 'EUR')) return null;
+  return Math.round((Number(subtotal.amount) + quote.rate) * 100) / 100;
+}
+
 /** True for a quote in the US zone: a US consumer order. */
 export function isUsQuote(quote: ShippingQuote | null | undefined): boolean {
   return quote?.kind === 'direct' && quote.zone === US_ZONE;

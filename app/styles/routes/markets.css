@@ -20,12 +20,6 @@
   outline: 2px solid var(--color-gold-fill);
   outline-offset: 4px
 }
-.markets-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-sm);
-  line-height: 1.5
-}
 .markets-table thead {
   display: none
 }
@@ -38,6 +32,9 @@
 }
 .markets-table tr[data-current='true'] {
   border-top-color: var(--color-gold)
+}
+.data-table.markets-table :is(th, td) {
+  border: 0
 }
 .markets-table th[scope='row'] {
   grid-column: 1 / -1;
@@ -52,24 +49,7 @@
 }
 .markets-table td::before {
   content: attr(data-label);
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  padding-top: 0.15rem
-}
-.markets-you {
-  margin-left: 0.5rem;
-  padding: 0.05rem 0.4rem;
-  border: 1px solid var(--color-gold);
-  border-radius: var(--r-pill);
-  color: var(--color-gold);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  vertical-align: 0.1em
+  color: var(--color-text-muted)
 }
 @media (min-width: 900px) {
   .markets-table thead {
@@ -77,27 +57,12 @@
   }
   .markets-table tr {
     display: table-row;
-    padding: 0
+    padding: 0;
+    border: 0
   }
-  .markets-table th,
-  .markets-table td {
+  .data-table.markets-table :is(th, td) {
     display: table-cell;
-    padding: 0.75rem 1rem 0.75rem 0;
-    border-top: 1px solid var(--color-border);
-    text-align: left;
-    vertical-align: top
-  }
-  .markets-table tr[data-current='true'] > * {
-    border-top-color: var(--color-gold)
-  }
-  .markets-table thead th {
-    color: var(--color-text-muted);
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    font-weight: 400;
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
-    border-top: 0
+    border-bottom: 1px solid var(--color-border)
   }
   .markets-table td::before {
     content: none

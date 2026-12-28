@@ -28,7 +28,7 @@ brand. This repository is MIT; the hardware repositories are CERN-OHL-S.
 | [docs/product-status.md](docs/product-status.md) | roadmap display and checkout gates |
 | [docs/hero-studio.md](docs/hero-studio.md) | the homepage 3D pipeline |
 | [docs/growth-architecture.md](docs/growth-architecture.md) | analytics, attribution, mail |
-| [docs/wholesale.md](docs/wholesale.md) | retailer onboarding and wholesale codes |
+| [docs/wholesale.md](docs/wholesale.md) | how shops order, shipping and invoices |
 | [docs/store-compliance.md](docs/store-compliance.md) | storefront acceptance evidence |
 
 ## Run it locally
@@ -85,21 +85,20 @@ npm run build              # when routes, the server entry or the Vite config ch
 ```
 
 `npm test` is `node --test` over `app/**/*.test.ts`. CI on a pull request
-(`.github/workflows/ci.yml`) runs lint, typecheck, test, `check:registry`,
+(`.github/workflows/ci.yml`) runs lint, typecheck, test,
 `check:status` and a production build. The full command list is in
 [docs/development.md](docs/development.md).
 
 ## Edit content
 
 Copy, product chapters, preorders, theme tokens, goals and votes live as JSON
-and Markdown in `content/` and `app/content/`. `npm run dev`, then open
-`/studio`: a local editor over those files (click a string, type, save; `git
-diff` is the changelog). It never reaches production. Catalog data (names,
+and Markdown in `content/` and `app/content/`. `npm run studio` opens a local
+editor over those files (click a text, type, make a pull request). It never
+reaches production. Catalog data (names,
 prices, variants) is edited in Shopify, board art comes from KiCad and the hero
 model from Onshape. Details: [docs/development.md](docs/development.md#the-studio).
 
-Legal text in `app/content/legal/` is copied unchanged from the private
-`operations` repository in one PR.
+Legal text lives in `app/content/legal/`: only approved text, in one PR.
 
 ## Deploy
 

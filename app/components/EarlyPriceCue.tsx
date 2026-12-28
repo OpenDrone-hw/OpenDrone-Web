@@ -25,7 +25,7 @@ export function EarlyBirdNote({show, stock = false, className = ''}: {show: bool
   // `stock`: an early bird line ships from EU stock, so no "preorder".
   return (
     <p className={`early-note ${className}`.trim()}>
-      {stock ? text('early_note_stock', 'Early bird prices.') : text('early_note', 'Early bird preorder prices.')}
+      {stock ? text('early_note_stock', 'Early bird prices.') : text('early_note', 'Early bird pre-order prices.')}
     </p>
   );
 }

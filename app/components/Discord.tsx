@@ -110,7 +110,6 @@ export function CommunitySection({
     <section className="home-community" aria-labelledby="home-community-title">
       <div className="home-community-inner">
         <div className="home-community-head">
-          <Txt id="home.community_label" as="p" className="section-label" />
           <h2
             id="home-community-title"
             className="home-community-title"
@@ -127,11 +126,11 @@ export function CommunitySection({
           ) : (
             <CommunityCounts counts={counts} />
           )}
-          <DiscordLink placement="home" className="od-btn od-btn-primary home-community-cta">
+          <DiscordLink placement="home" className="btn-primary home-community-cta">
             <DiscordMark size={16} />
             {copyText('home.community_cta') ?? 'Join the Discord'}
           </DiscordLink>
-          <Link to="/owners" prefetch="intent" className="home-community-owners">
+          <Link to="/owners" prefetch="intent" className="text-link justify-self-start">
             <Txt id="home.community_owners_link" fallback="See where owners are" /> <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -154,7 +153,7 @@ export function ProductDiscordRow({product}: {product: string}) {
     <p className="pdp-discord-row">
       <DiscordMark size={16} className="pdp-discord-mark" />
       <span>{copyFill('product-chrome.discord_row', 'Questions about the {product}?', {product})}</span>
-      <DiscordLink placement="product" className="pdp-discord-link">
+      <DiscordLink placement="product" className="text-link">
         {copyText('product-chrome.discord_row_cta') ?? 'Ask in the Discord'}
       </DiscordLink>
     </p>

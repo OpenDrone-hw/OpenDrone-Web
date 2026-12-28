@@ -418,7 +418,7 @@ function recordedFor(recorded: Region, region: Region): boolean {
 
 /** The region a line's units fill the batches in (`lineAllocationRegion`). */
 function lineFillRegion(config: CampaignConfig, line: PreorderOrder['lineItems']['nodes'][number], region: Region): Region {
-  return lineAllocationRegion(region, grandfatheredPaidLine(config, {sku: line.sku, attributes: line.customAttributes}));
+  return lineAllocationRegion(region, grandfatheredPaidLine(config, {sku: line.sku, variantTitle: line.variantTitle, attributes: line.customAttributes}));
 }
 
 /** Parse a `_batch` line attribute, `SKU:N`, or null. */

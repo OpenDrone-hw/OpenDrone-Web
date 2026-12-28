@@ -183,7 +183,8 @@ export function ProductGallery({
                   ''
                 }
                 aspectRatio="1/1"
-                sizes="(min-width: 960px) 600px, 85vw"
+                // A phone shows the square picture in a 4:3 frame.
+                sizes="(min-width: 960px) 600px, (min-width: 720px) 90vw, 70vw"
                 maxWidth={1080}
                 // The active slide is the PDP's LCP element: without an
                 // explicit priority it competes with the route chunk + fonts

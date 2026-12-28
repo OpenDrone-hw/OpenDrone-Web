@@ -1,38 +1,16 @@
 import {
-  createContext,
   type ReactNode,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
 } from 'react';
 import {useId} from 'react';
+import {AsideContext, useAside, type AsideType} from '~/lib/aside-context';
 import {copyText} from '~/lib/copy';
-
-/**
- * The only aside left is the mobile menu drawer. The cart drawer went
- * with the local cart (the cart icon links to the shop) and the search
- * drawer with predictive search (the listing filters client-side), so
- * their types are gone rather than kept as dead states.
- */
-type AsideType = 'mobile' | 'closed';
 
 /** Stable DOM id of the mobile drawer dialog (the menu toggle's aria-controls). */
 export const MOBILE_DRAWER_ID = 'site-mobile-drawer';
-type AsideContextValue = {
-  type: AsideType;
-  /** True while the aside is open as a non-modal hover preview. */
-  preview: boolean;
-  open: (mode: AsideType) => void;
-  /** Open as a non-modal hover preview: no focus steal, no focus trap, no
-   *  aria-modal, no body scroll-lock - until the visitor interacts inside
-   *  the panel, at which point it upgrades ("pins") to a full modal. */
-  openPreview: (mode: AsideType) => void;
-  /** Upgrade the current preview to full modal behavior. */
-  pin: () => void;
-  close: () => void;
-};
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -238,8 +216,6 @@ export function Aside({
   );
 }
 
-const AsideContext = createContext<AsideContextValue | null>(null);
-
 Aside.Provider = function AsideProvider({children}: {children: ReactNode}) {
   const [state, setState] = useState<{type: AsideType; preview: boolean}>({
     type: 'closed',
@@ -278,11 +254,3 @@ Aside.Provider = function AsideProvider({children}: {children: ReactNode}) {
     </AsideContext.Provider>
   );
 };
-
-export function useAside() {
-  const aside = useContext(AsideContext);
-  if (!aside) {
-    throw new Error('useAside must be used within an AsideProvider');
-  }
-  return aside;
-}

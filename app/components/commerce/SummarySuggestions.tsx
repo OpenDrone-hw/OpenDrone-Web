@@ -6,10 +6,10 @@ import {copyText} from '~/lib/copy';
 import {isPurchasableStatus, variantDisplayName} from '~/lib/product-content';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {
-  buildSuggestionSpecs,
+  cartBuild,
+  cartSuggestionSpecs,
   extraSuggestionSpecs,
   parseBuilds,
-  resolveBuild,
   resolveBuildSuggestions,
   type BuildSuggestion,
 } from '~/lib/build-recommendations';
@@ -42,9 +42,9 @@ export function SummarySuggestions({skus}: {skus: string[]}) {
   const statuses = root?.productStatuses ?? {};
   const sellable = (handle: string) => isPurchasableStatus(statuses[handle]);
   const lines = skus.map((sku) => ({sku, handle: ''}));
-  const buildId = resolveBuild(BUILDS, null, skus);
+  const buildId = cartBuild(BUILDS, skus);
   const buildLabel = BUILDS.builds.find((b) => b.id === buildId)?.label ?? null;
-  const parts = resolveBuildSuggestions(products, buildSuggestionSpecs(BUILDS, buildId, lines), sellable);
+  const parts = resolveBuildSuggestions(products, cartSuggestionSpecs(BUILDS, lines), sellable);
   const build = parts.filter((p) => !isAccessory(p));
   const extras = [
     ...parts.filter(isAccessory),
@@ -83,7 +83,7 @@ export function SummarySuggestions({skus}: {skus: string[]}) {
         <span className="cart-added-price">{formatPrice(Number(part.variant.price.amount) * part.quantity, part.variant.price.currencyCode)}</span>
         <button
           type="button"
-          className="cart-added-add"
+          className="btn-secondary btn-sm"
           disabled={disabled}
           onClick={() => void run(part.sku, [['sku', part.sku], ['qty', String(part.quantity)]], {product: part.handle, role: part.role, strategy: part.role === 'extra' ? 'accessory' : 'compatibility'})}
         >

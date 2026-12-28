@@ -55,22 +55,10 @@
   margin: 0 0 0.6rem
 }
 .partner-blurb {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: var(--fs-base);
   line-height: 1.65;
   color: var(--color-text-muted);
   margin: 0 0 0.9rem
-}
-.partner-links a {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  transition: color 0.2s ease
-}
-.partner-links a:hover {
-  color: var(--color-gold-text-hover)
 }
 /* Upstream merged-PR receipts (/firmware-partners, section hidden while
    the MERGED_PRS array is empty). */

@@ -1,9 +1,12 @@
 /**
- * Every copy id the code asks for must exist in `content/copy/`.
+ * Every copy id the code asks for must exist in `content/copy/`, and every
+ * text there must be asked for by the code.
  *
  * The studio edits only keys that are present in a copy file. A key that the
  * code references with a fallback but that is missing from the JSON renders
- * fine and is silently uneditable. This check finds those.
+ * fine and is silently uneditable; a text no code reads can be edited and
+ * changes nothing. This check finds both. A key counts as read when its name
+ * stands in the code as a literal or fits a template or a prefix there.
  *
  *   node scripts/studio-keys.mjs
  *
@@ -13,14 +16,14 @@
  *   copy('page.key')               editAttrs('page.key')
  *   copyFill('page.key', ...)
  *   t('key', ...), say('key', ...) and any other file-local helper whose body
- *   reads `copyText(\`page.${key}\`)` or `copy(\`page.${key}\`)`
+ *   reads `copyText(\`page.${key}\`)`, `copyFill(...)` or `copy(...)`
  *   any other quoted literal of the form 'page.key' whose page has a copy
  *   file (helper arguments, `copyId:` data, ternary branches)
  *
  * A template id with interpolation (`roadmap.status_${s}_label`) cannot be
  * resolved statically; it fails only when its pattern matches no key at all.
  *
- * Exit 0 when every id resolves, 1 otherwise.
+ * Exit 0 when both hold, 1 otherwise. `npm test` runs it (app/studio/keys.test.ts).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -88,11 +91,35 @@ const DIRECT = [
 const BARE = /(['"])([a-z][a-z0-9-]*\.[A-Za-z0-9_][\w.-]*)\1/g;
 /** A local helper: `function t(key` / `const t = (key` whose body reads `page.${key}`. */
 const HELPER_DEF =
-  /(?:function\s+(\w+)\s*\(\s*(\w+)|const\s+(\w+)\s*=\s*\(\s*(\w+))[\s\S]{0,400}?\b(?:copyText|copy)\(\s*`([\w-]+)\.\$\{(\w+)\}`\s*\)/g;
+  /(?:function\s+(\w+)\s*\(\s*(\w+)|const\s+(\w+)\s*=\s*\(\s*(\w+))[\s\S]{0,400}?\b(?:copyText|copyFill|copy)\(\s*`([\w-]+)\.\$\{(\w+)\}`\s*[,)]/g;
 
 const missing = [];
 const unresolved = [];
 let checked = 0;
+
+/** Copy keys no code names: `page.key`. */
+function unusedKeys() {
+  const code = [...walk(path.join(root, 'app')), ...walk(path.join(root, 'scripts')), path.join(root, 'server.ts')]
+    .map((f) => fs.readFileSync(f, 'utf8'))
+    .join('\n');
+  const literals = new Set([...code.matchAll(/(['"`])([\w.-]+)\1/g)].map((m) => m[2]));
+  const templates = [...code.matchAll(/`([\w.-]*\$\{[^`{}]*\}[\w.-]*(?:\$\{[^`{}]*\}[\w.-]*)*)`/g)].map((m) => m[1].split(/\$\{[^}]*\}/));
+  const prefixes = [...code.matchAll(/(['"])([\w.-]*[_.])\1\s*\+/g)].map((m) => m[2]);
+  const used = (page, key) => {
+    const id = `${page}.${key}`;
+    if (literals.has(key) || literals.has(id)) return true;
+    if (prefixes.some((p) => p !== `${page}.` && (key.startsWith(p) || id.startsWith(p)))) return true;
+    return templates.some((parts) => {
+      // A template that only names the page (`cart.${key}`) says nothing about the key.
+      if (parts.join('').replace(`${page}.`, '').length < 3) return false;
+      const re = new RegExp(`^${parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+')}$`);
+      return re.test(key) || re.test(id);
+    });
+  };
+  return [...pages].flatMap(([page, keys]) =>
+    [...keys].filter((key) => !key.startsWith('$') && !used(page, key)).map((key) => `${page}.${key}`),
+  );
+}
 
 for (const file of walk(path.join(root, 'app'))) {
   const src = stripComments(fs.readFileSync(file, 'utf8'));
@@ -160,7 +187,12 @@ for (const file of walk(path.join(root, 'app'))) {
   }
 }
 
-if (missing.length || unresolved.length) {
+const unused = unusedKeys();
+if (missing.length || unresolved.length || unused.length) {
+  if (unused.length) {
+    console.error(`Copy keys no code reads (${unused.length}):`);
+    for (const m of unused) console.error(`  ${m}`);
+  }
   if (missing.length) {
     console.error(`Copy ids referenced in app/ but missing from content/copy (${missing.length}):`);
     for (const m of missing) console.error(`  ${m}`);
@@ -171,4 +203,4 @@ if (missing.length || unresolved.length) {
   }
   process.exit(1);
 }
-console.warn(`studio-keys: ${checked} copy references, all present in content/copy.`);
+console.warn(`studio-keys: ${checked} copy references, all present in content/copy, and no text there is unused.`);

@@ -53,8 +53,8 @@ export function PageLayout({
   const shipGeo = useShipGeo();
   const rootData = useRouteLoaderData<RootLoader>('root');
   const handle = useMatch('/products/:handle')?.params.handle;
-  // The cart has its own shipping estimate. A destination change needs its own catalog.
-  const offers = rootData?.geo?.country && rootData.geo.country === shipGeo?.country && !/^\/(shop\/)?cart(\/|$)/.test(pathname)
+  // The cart says itself what its parcel waits for.
+  const offers = rootData?.geo?.country && !/^\/(shop\/)?cart(\/|$)/.test(pathname)
     ? barOffers(rootData.familyProducts.filter((p) => isPurchasableStatus(rootData.productStatuses[p.handle])), handle)
     : null;
   useEffect(() => reconcilePendingShipTo(rootData), [rootData]);
@@ -85,6 +85,7 @@ export function PageLayout({
               ordinary={Boolean(rootData?.ordinaryShop)}
               // A country the shop cannot sell to reads the buy box's own words, never a ship date.
               note={(shipGeo ?? geo)?.region === 'us' ? null : notSoldNote(shipGeo?.country ?? null, rootData?.usShippingRate ?? null)}
+              announcement={rootData?.announcement ?? null}
             /> : null}
           <Header
             commerceHandoff={commerceHandoff}

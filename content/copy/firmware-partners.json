@@ -3,7 +3,6 @@
   "$title": "Firmware partners",
   "meta_title": "Firmware partners: The projects our boards run on",
   "meta_description": "OpenDrone ships on Betaflight, AM32 and ExpressLRS. Who they are, how to donate to them directly, and how Incutec supports them.",
-  "eyebrow": "Firmware partners",
   "title": "We are nothing without firmware",
   "lead": "Every OpenDrone board runs on community firmware we did not write. We support these projects as far as our profits allow.",
   "s1_title": "How we support them",
@@ -28,5 +27,6 @@
     "Money is one half; patches are the other. These are our changes that upstream actually merged: every link goes to the real PR."
   ],
   "cta_primary": "Read why our designs are Open Source →",
-  "cta_secondary": "Browse the boards →"
+  "cta_secondary": "All products →",
+  "series_hook": "The projects our boards run on, and how to support them."
 }

@@ -37,13 +37,13 @@ export const DOC_REGISTRY: DocEntry[] = [
   },
   {
     sku: 'openfc-lite',
-    name: 'OpenFC Lite 30×30 flight controller',
+    name: 'OpenFC Lite 30x30 flight controller',
     status: 'in-preparation',
     legislation: ['EMC Directive 2014/30/EU', 'RoHS Directive 2011/65/EU'],
   },
   {
     sku: 'openfc-lite-mini',
-    name: 'OpenFC Lite 20×20 flight controller',
+    name: 'OpenFC Lite 20x20 flight controller',
     status: 'in-preparation',
     legislation: ['EMC Directive 2014/30/EU', 'RoHS Directive 2011/65/EU'],
   },
@@ -55,7 +55,7 @@ export const DOC_REGISTRY: DocEntry[] = [
   },
   {
     sku: 'openrx-lite-ufl',
-    name: 'OpenRX Lite U.FL ELRS receiver',
+    name: 'OpenRX Lite-UFL ELRS receiver',
     status: 'in-preparation',
     legislation: ['Radio Equipment Directive 2014/53/EU', 'RoHS Directive 2011/65/EU'],
   },

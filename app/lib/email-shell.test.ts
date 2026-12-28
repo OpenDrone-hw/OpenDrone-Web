@@ -4,7 +4,6 @@ import {describe, it} from 'node:test';
 
 import {FACTS, SITE, WORDMARK, applyFacts, expandMacros, shell} from './email-shell.ts';
 import {campaignDate, parseCampaignConfig, shortCampaignDate, stockWords} from './preorder-campaign.ts';
-import {launchCopy, renderBlast, renderShopifyEmailMd} from '../../scripts/launch-blast.mjs';
 import {pasteList} from '../../scripts/emails/hash.mjs';
 import {loadFixtures} from '../../scripts/emails/liquid.mjs';
 
@@ -61,27 +60,6 @@ describe('email shell', () => {
       for (const m of text.matchAll(/"Preorder":"([^"]*)"/g)) assert.ok(allowed.has(m[1]), `${file}: unknown Preorder promise "${m[1]}"`);
       for (const m of text.matchAll(/"Delivery by":"([^"]*)"/g)) assert.ok(arrivals.includes(m[1]), `${file}: unknown arrival deadline`);
     }
-  });
-});
-
-describe('launch mail', () => {
-  it('says preorders are open and what is in stock for the EU, with no date and no refund', () => {
-    for (const region of ['all', 'eu', 'us']) {
-      const {subject, text, html} = renderBlast('all', region);
-      assert.equal(subject, 'Preorders are open');
-      assert.doesNotMatch(text, /20\d\d|within a week|refund|cancel|target/i);
-      assert.match(html, /RESEND_UNSUBSCRIBE_URL/);
-      assert.ok(!/warehouse|Belgian QC/i.test(text));
-    }
-    assert.match(renderBlast('all', 'eu').text, /EU addresses/);
-    assert.ok(!/first production batch/.test(renderBlast('all', 'us').text));
-    assert.ok(!/FCC|2\.803/.test(renderBlast('all', 'us').text));
-    assert.equal(launchCopy('eu').sections.length, 2);
-  });
-
-  it('keeps the Shopify Email draft in step with the copy', () => {
-    const md = readFileSync(new URL('../../scripts/emails/shopify-email-launch.md', import.meta.url), 'utf8');
-    assert.equal(md, `${renderShopifyEmailMd()}\n`, 'run node scripts/launch-blast.mjs --shopify-email-md');
   });
 });
 

@@ -60,7 +60,7 @@ export default function AccountLoginRoute() {
       </header>
       <div className="sp-narrow account-login">
         <section className="account-login-cta">
-          <a href={continueUrl} className="od-btn od-btn-primary account-login-submit">
+          <a href={continueUrl} className="btn-primary account-login-submit">
             Continue to sign in
           </a>
         </section>

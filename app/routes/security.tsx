@@ -52,7 +52,6 @@ export default function SecurityRoute() {
   const t = FOOTER_COPY[locale];
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

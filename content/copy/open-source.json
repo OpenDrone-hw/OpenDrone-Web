@@ -3,7 +3,6 @@
   "$title": "Open Source",
   "meta_title": "Open Source: OpenDrone and Incutec",
   "meta_description": "Where to find OpenDrone designs on GitHub, how to contribute and what Incutec does when you order a part.",
-  "eyebrow": "Open Source",
   "title": "We sell hardware. The designs are yours.",
   "lead": "You can download the board and frame designs from GitHub. Incutec, the Belgian company that started OpenDrone, runs this shop.",
   "s1_title": "Job one: the community designs it",
@@ -14,7 +13,7 @@
   "s2_title": "Job two: Incutec brings it to market",
   "s2_body": [
     "Incutec does what cannot be forked: production, quality control, distribution and the legal responsibility for what is sold.",
-    "The hardware works without a shop account, a paid app or a firmware key. The shop uses Plausible for cookieless statistics."
+    "The hardware works without a shop account, a paid app or a firmware key."
   ],
   "s3_title": "Why a company is in the loop",
   "s3_body": [
@@ -47,5 +46,6 @@
   "s8_body": [
     "This store is a public repository too: [OpenDrone-hw/OpenDrone-Web](https://github.com/OpenDrone-hw/OpenDrone-Web).",
     ""
-  ]
+  ],
+  "series_hook": "Who designs the boards, who sells them, and why those are two different jobs."
 }

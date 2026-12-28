@@ -13,8 +13,8 @@ export type ChoiceLadderItem = {
   srNote?: string;
   price?: string;
   pending?: boolean;
-  /** Small mono line under the name (e.g. a chip or target name). */
-  tag?: string;
+  /** Small words under the name: which one to pick ("3-inch"). */
+  note?: string;
 };
 
 /**
@@ -89,12 +89,9 @@ export function ChoiceLadder({
               <span className="variant-tier-head">
                 <span className="variant-tier-name">{item.name}</span>
                 {item.flag ? <span className="variant-tier-flag">{item.flag}</span> : null}
+                {item.note ? <span className="variant-tier-note">{item.note}</span> : null}
                 {item.srNote ? <span className="sr-only">, {item.srNote}</span> : null}
               </span>
-              {item.tag ? (
-                // Above the selection glow, like variant-tier-head (otherwise the selected card hides its tag).
-                <span className="relative z-[1] font-mono text-[12px] text-[var(--color-text-muted)]">{item.tag}</span>
-              ) : null}
               {item.price ? <span className="variant-tier-price">{item.price}</span> : null}
             </motion.button>
           );

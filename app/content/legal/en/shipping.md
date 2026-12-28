@@ -37,7 +37,7 @@ See [Article 7ter of the terms](/en/algemene-voorwaarden#art-7ter).
 
 Prices are in euro. The recipient pays import duties, import VAT or GST, customs-clearance charges and carrier administration fees, unless they were collected before payment. See [Article 7quater of the terms](/en/algemene-voorwaarden#art-7quater).
 
-Retailers can [request a bulk quote](/wholesale). No overseas retailer availability is promised.
+Shops order through [Wholesale](/wholesale). No overseas retailer availability is promised.
 
 ### Pre-orders
 

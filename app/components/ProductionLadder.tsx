@@ -96,7 +96,6 @@ export function ProductionLadder() {
           </li>
         ))}
       </ol>
-      <Txt id="production.ladder_note" as="p" className="ladder-note" />
     </figure>
   );
 }

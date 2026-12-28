@@ -1,5 +1,5 @@
 /**
- * PINNED firmware manifest for the web flasher (/flash).
+ * PINNED firmware manifest for the firmware page (/guides/flash).
  *
  * Publishing a release file for a board is a ONE-LINE change: replace that
  * board's `null` in PINNED with
@@ -34,9 +34,7 @@ import {
   type FirmwareKind,
   type FirmwareRelease,
   type FirmwareSource,
-  type PinnedAsset,
 } from './manifest.ts';
-import {stagingBenchEnabled} from './staging.ts';
 import {ESC_TARGETS, FLASHER_TARGETS} from './targets.ts';
 
 export type FirmwareChannel = FirmwareRelease['channel'];
@@ -48,10 +46,6 @@ export type FirmwarePin = {
   sha256: string;
   size: number;
   channel: FirmwareChannel;
-  /** Overrides the board's file kind (the staging ESC app is a raw .bin). */
-  kind?: FirmwareKind;
-  /** AM32: the pinned EEPROM v4 defaults written after the app. */
-  eepromDefaults?: PinnedAsset;
   /** GPL source for this build (shown next to the download/install). */
   source?: FirmwareSource;
 };
@@ -63,8 +57,6 @@ export type FirmwarePin = {
  *     upstream config PR (betaflight/config#1284, config 3b9d568).
  *   - 20x20: f5f05a4 + OPDR config 673b338 (the build the Mini passed QC with;
  *     the ODRO Mini build was never QC'd).
- * Neither SHA has one-button evidence (DIRECT_INSTALL_VERIFIED), so the page
- * offers the verified download and copy method.
  */
 const SOURCE_2026_6_3 = {
   firmwareUrl: 'https://github.com/OpenDrone-hw/betaflight/tree/d6939ca84d',
@@ -118,8 +110,7 @@ export type ShippedBuild = {
 /**
  * One build boards passed QC with (one row group of the QC record). `target` is
  * the config's BOARD_NAME and `manufacturerId` its MANUFACTURER_ID: what the
- * board reports over MSP_BOARD_INFO while that build runs (the flasher's
- * identity check, fcIdentities).
+ * board reports over MSP_BOARD_INFO while that build runs.
  */
 export type QcBuild = {version: string; git: string; target: string; manufacturerId: string; sha256: string};
 
@@ -256,19 +247,6 @@ const BOARDS = {
 
 export type PinnedTarget = keyof typeof BOARDS;
 
-/** A Betaflight identity a board reports over MSP_BOARD_INFO and compiles into its image. */
-export type FcIdentity = {boardName: string; manufacturerId: string};
-
-/**
- * Every identity an OpenFC board can have: one per build it passed QC with (the
- * published and staging files are QC builds, firmware-facts.test.ts). Empty for
- * anything else, so the flasher's checks fail closed.
- */
-export function fcIdentities(target: string): readonly FcIdentity[] {
-  const qc = Object.hasOwn(BOARDS, target) ? (BOARDS[target as PinnedTarget] as BoardFirmware).qc : undefined;
-  return (qc ?? []).map((q) => ({boardName: q.target, manufacturerId: q.manufacturerId}));
-}
-
 /** The firmware facts of one board (BOARDS). */
 export function boardFirmware(target: PinnedTarget): Readonly<BoardFirmware> {
   return BOARDS[target];
@@ -314,7 +292,7 @@ export function pinToRelease(target: PinnedTarget, pin: FirmwarePin | null): Fir
   }
   return {
     target,
-    kind: pin.kind ?? b.kind,
+    kind: b.kind,
     version: pin.version,
     firmware,
     channel: pin.channel,
@@ -323,85 +301,26 @@ export function pinToRelease(target: PinnedTarget, pin: FirmwarePin | null): Fir
     size: pin.size,
     sha256: pin.sha256,
     published: true,
-    ...(pin.eepromDefaults ? {eepromDefaults: pin.eepromDefaults} : {}),
     ...(pin.source ? {source: pin.source} : {}),
   };
 }
 
-/**
- * STAGING bench files, fetched from the page's own origin under
- * /firmware-staging/. They are NOT static assets (review 3, F1/F2): the bench
- * Worker serves them from a local R2 binding behind the staging basic auth
- * (staging-serve.ts, wrangler.bench.toml); the build fails if
- * public/firmware-staging/ exists. Source copies live in .firmware-staging/
- * (git-ignored). Used ONLY while stagingBenchEnabled() (staging.ts); otherwise
- * they do not exist for the page. The GitHub draft releases cannot be created yet.
- * Lite and Mini are the same d593400 + cfg a2b6666 build for their own targets
- * (the batch-1 QC images). OpenESC-30x30 pins the 20x20 files: its QC flashed
- * the same images (esc-qc.csv 2026-10-31).
- */
-const STAGING_ESC_AM32_2_21: FirmwarePin = {
-  version: '2.21',
-  url: '/firmware-staging/OpenESC-20x20_AM32_OPENESC_20_F421_2.21.bin',
-  sha256: '24ed68c8d0e6eb3b9f0f0cd3713cb08397a805cf9a2450d9254d818c457c3b66',
-  size: 27648,
-  channel: 'alpha',
-  kind: 'am32-bin',
-  eepromDefaults: {
-    url: '/firmware-staging/OpenESC-20x20_AM32_EEPROM_DEFAULT_v4.bin',
-    sha256: '8e5cd69bc32e07154e9866ca737ee53a9d5b134059934fbfd9c3df664e2b1fa6',
-    size: 192,
-  },
-};
-
-export const STAGING_PINNED: Readonly<Partial<Record<PinnedTarget, FirmwarePin>>> = {
-  OPENFC_LITE_RP2350B: {
-    version: '2026.12.0-alpha (d593400 + cfg a2b6666)',
-    url: '/firmware-staging/OpenFC-Lite_betaflight-2026.12.0-alpha-d593400_cfg-a2b6666_OPENFC_LITE_RP2350B.uf2',
-    sha256: 'cf94838a4207f89c196ff3ba5c4e0136eb6e9920eb68033876b90c0b6f4b4196',
-    size: 899584,
-    channel: 'alpha',
-  },
-  OPENFC_LITE_MINI_RP2350A: {
-    version: '2026.12.0-alpha (d593400 + cfg a2b6666)',
-    url: '/firmware-staging/OpenFC-Lite-Mini_betaflight-2026.12.0-alpha-d593400_cfg-a2b6666_OPENFC_LITE_MINI_RP2350A.uf2',
-    sha256: '75dca15360c94c168b6fb81c58ae4ebb0432be64155e6e2afdbf4197288ea457',
-    size: 897536,
-    channel: 'alpha',
-  },
-  OPENESC_20_F421: STAGING_ESC_AM32_2_21,
-  OPENESC_30X30: STAGING_ESC_AM32_2_21,
-};
-
-/** Every file name the staging route may serve: the file names in STAGING_PINNED (apps and EEPROM defaults), nothing else. */
-export const STAGING_FILE_NAMES: ReadonlySet<string> = new Set(
-  Object.values(STAGING_PINNED).flatMap((pin) =>
-    [pin.url, pin.eepromDefaults?.url].flatMap((u) => (u?.startsWith('/firmware-staging/') ? [u.slice('/firmware-staging/'.length)] : [])),
-  ),
-);
-
-/** The production manifest: PINNED only. Never includes a staging entry. */
+/** The manifest: PINNED, one entry per board. */
 export const FIRMWARE_MANIFEST: readonly FirmwareRelease[] = (Object.keys(PINNED) as PinnedTarget[]).map((t) =>
   pinToRelease(t, PINNED[t]),
 );
 
-/** The manifest the page uses: PINNED, with the staging bench entries replacing it only while the switch is on. */
-export function currentManifest(): readonly FirmwareRelease[] {
-  if (!stagingBenchEnabled()) return FIRMWARE_MANIFEST;
-  return (Object.keys(PINNED) as PinnedTarget[]).map((t) => pinToRelease(t, STAGING_PINNED[t] ?? PINNED[t]));
-}
-
 export function releasesFor(target: string): FirmwareRelease[] {
-  return currentManifest().filter((r) => r.target === target);
+  return FIRMWARE_MANIFEST.filter((r) => r.target === target);
 }
 
-/** Whether the production manifest offers a file for this target (staging never counts). */
+/** Whether the manifest offers a file for this target. */
 export function targetPublished(target: string): boolean {
   return FIRMWARE_MANIFEST.some((r) => r.target === target && isPublished(r));
 }
 
 // ---------------------------------------------------------------------------
-// GET /api/firmware.json: BOARDS and the production PINNED, read-only.
+// GET /api/firmware.json: BOARDS and PINNED, read-only.
 // ---------------------------------------------------------------------------
 
 export type FirmwareFactsJson = {

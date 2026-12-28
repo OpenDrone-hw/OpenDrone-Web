@@ -3,13 +3,15 @@
  * roles `buildDiscount.roles` in content/builds.json lists (flight
  * controller, ESC, frame and four motors), gets `off` (10%) on those
  * products. Shopify has no rule for "every one of these products", so the
- * discount is a Shopify code the shop never shows: the cart page and the
- * checkout hand-off add it while the cart is a whole build and take it out
+ * discount is a Shopify code the shop never shows: an add, the cart page and
+ * the checkout hand-off add it while the cart is a whole build and take it out
  * when it no longer is. The code lives in the BUILD_DISCOUNT_CODE Worker
  * secret; unset, there is no build discount.
  *
  * Pure, so the rule is tested without Shopify.
  */
+import {stepPrice} from './price-steps.ts';
+
 type Part = {role: string; sku: string; quantity: number; alternatives?: string[]};
 type Build = {id: string; label?: string; parts: Part[]};
 type Config = {buildDiscount?: {off: number; roles: string[]}; builds: Build[]};
@@ -38,10 +40,10 @@ export function buildDiscountRoles(config: Config = CONFIG): string[] {
   return config.buildDiscount?.roles ?? [];
 }
 
-/** One discounted row of a whole build: its price after the discount, or the price as it is for a part the discount leaves out. */
-export function buildRowPrice(role: string, amount: number, whole: boolean, config: Config = CONFIG): number {
-  if (!whole || !buildDiscountRoles(config).includes(role)) return amount;
-  return Math.round(amount * 100 * (1 - (config.buildDiscount?.off ?? 0))) / 100;
+/** `quantity` pieces at `price`: with the discount in a whole build, or as they are for a part the discount leaves out. */
+export function buildRowPrice(role: string, price: number, quantity: number, whole: boolean, config: Config = CONFIG): number {
+  const off = whole && buildDiscountRoles(config).includes(role) ? (config.buildDiscount?.off ?? 0) * 100 : 0;
+  return Math.round(stepPrice(price, off) * 100) * quantity / 100;
 }
 
 /** What one role of a build needs in the cart: any of `skus`, `quantity` units together. */
@@ -77,19 +79,25 @@ export function completeBuild(
   return null;
 }
 
-/** The roles of the nearest build the cart still misses, for the cart's hint;
+/** A part to add: the version the cart already holds some of, else the build's own, and how many more. */
+export type MissingPart = {sku: string; quantity: number};
+
+/** The parts of the nearest build the cart still misses, for the cart's hint;
  *  null when the cart holds none of a build's parts, or a whole build. */
 export function missingForBuild(
   lines: ReadonlyArray<{sku: string | null; quantity: number}>,
   config: Config = CONFIG,
-): {id: string; missing: BuildNeed[]} | null {
+): {id: string; missing: MissingPart[]} | null {
   const units = new Map<string, number>();
   for (const line of lines) {
     if (line.sku) units.set(line.sku, (units.get(line.sku) ?? 0) + line.quantity);
   }
-  let best: {id: string; missing: BuildNeed[]; have: number} | null = null;
+  let best: {id: string; missing: MissingPart[]; have: number} | null = null;
   for (const {id, needs} of discountNeeds(config)) {
-    const missing = needs.filter((need) => need.skus.reduce((sum, sku) => sum + (units.get(sku) ?? 0), 0) < need.quantity);
+    const missing = needs.flatMap((need) => {
+      const quantity = need.quantity - need.skus.reduce((sum, sku) => sum + (units.get(sku) ?? 0), 0);
+      return quantity > 0 ? [{sku: need.skus.find((sku) => units.has(sku)) ?? need.skus[0], quantity}] : [];
+    });
     const have = needs.length - missing.length;
     if (!missing.length) return null;
     if (have > 0 && (!best || have > best.have)) best = {id, missing, have};
@@ -106,19 +114,16 @@ export function isBuildCode(code: string, buildCode: string | null | undefined):
 
 /**
  * The cart's codes with the build code added or removed, or null when they
- * are already right. A cart with a retailer's code never takes it: the
- * wholesale price is the better one and the two do not combine.
+ * are already right.
  */
 export function buildDiscountCodes(
   current: ReadonlyArray<{code: string}> | undefined,
   buildCode: string | null | undefined,
   whole: boolean,
-  hasWholesale: boolean,
 ): string[] | null {
   if (!buildCode) return null;
   const codes = (current ?? []).map((c) => c.code);
   const has = codes.some((c) => same(c, buildCode));
-  const want = whole && !hasWholesale;
-  if (has === want) return null;
-  return want ? [...codes, buildCode] : codes.filter((c) => !same(c, buildCode));
+  if (has === whole) return null;
+  return whole ? [...codes, buildCode] : codes.filter((c) => !same(c, buildCode));
 }

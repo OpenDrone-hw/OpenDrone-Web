@@ -37,7 +37,7 @@ Voir l’[article 7ter des conditions](/fr/algemene-voorwaarden#art-7ter).
 
 Les prix sont en euros. Le destinataire paie les droits d’importation, la TVA ou GST à l’importation, les frais de dédouanement et les frais administratifs du transporteur, sauf s’ils ont été perçus avant le paiement. Voir [l’article 7quater des conditions](/fr/algemene-voorwaarden#art-7quater).
 
-Les revendeurs peuvent [demander un devis](/wholesale). Aucune disponibilité auprès de revendeurs étrangers n’est promise.
+Les revendeurs commandent via [Wholesale](/wholesale). Aucune disponibilité auprès de revendeurs étrangers n’est promise.
 
 ### Précommandes
 

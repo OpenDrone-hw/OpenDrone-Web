@@ -11,3 +11,8 @@ export function loader({request}: {request: Request}) {
   if (hit) throw redirect(hit.to, hit.status);
   throw new Response(null, {status: 404});
 }
+
+/** Without a component the 404 would be bare text instead of the site's own page. */
+export default function OldShopifyPage() {
+  return null;
+}

@@ -4,7 +4,7 @@ import {LEGAL_UI_STRINGS, type Locale} from '~/lib/i18n';
 /**
  * Shared layout for legal/compliance routes. Receives already-rendered
  * HTML for the active locale from the route loader. Page chrome (title,
- * eyebrow, back-link, "Last updated") localises via `locale`; the
+ * back-link, "Last updated") localises via `locale`; the
  * legal body HTML is rendered as-is from the per-locale Markdown file.
  */
 /**
@@ -34,7 +34,6 @@ const LEGAL_BODY =
 
 export function LegalPage({
   title,
-  eyebrow = 'Legal',
   html,
   locale = 'en',
   lastUpdated,
@@ -44,7 +43,6 @@ export function LegalPage({
   children,
 }: {
   title: string;
-  eyebrow?: string;
   html?: string;
   locale?: Locale;
   lastUpdated?: string;
@@ -62,14 +60,11 @@ export function LegalPage({
   return (
     <article className={`legal-page page-shell${className ? ` ${className}` : ''}`}>
       <div className="reading-column">
-        <div className="policy-back-link">
-          <Link prefetch="viewport" to={back?.to ?? overviewHref}>
+        <header className="page-header">
+          <h1 className="page-title">{title}</h1>
+          <Link prefetch="viewport" to={back?.to ?? overviewHref} className="text-link is-quiet justify-self-start">
             {back?.label ?? ui.backToOverview}
           </Link>
-        </div>
-        <header className="page-header">
-          <p className="page-eyebrow">{eyebrow}</p>
-          <h1 className="page-title">{title}</h1>
         </header>
 
         {summary}

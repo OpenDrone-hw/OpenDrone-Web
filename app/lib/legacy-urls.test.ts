@@ -142,6 +142,13 @@ describe('legacyRedirect', () => {
   });
 });
 
+describe('the PDF terms', () => {
+  it('open the pages with the text that applies', () => {
+    assert.deepEqual(legacyRedirect('/algemene-voorwaarden.pdf'), {status: 301, to: '/nl/algemene-voorwaarden'});
+    assert.deepEqual(legacyRedirect('/modelformulier-herroeping.pdf'), {status: 301, to: '/nl/herroepingsrecht'});
+  });
+});
+
 describe('variantRedirect', () => {
   const variants: Array<{merchandise_id: string; options: Record<string, string>}> = [
     {merchandise_id: 'gid://shopify/ProductVariant/11', options: {Model: '20×20'}},
