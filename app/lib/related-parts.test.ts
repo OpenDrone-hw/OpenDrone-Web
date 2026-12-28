@@ -85,6 +85,15 @@ describe('related parts', () => {
     assert.ok(!ufl.some((p) => p.handle === 'openrx'));
   });
 
+  it('never offers a board a capacitor for fewer cells', () => {
+    const caps = ['capacitor-470uf-35v-low-esr', 'capacitor-470uf-50v-low-esr'];
+    const offered = (handle: string, sku: string) =>
+      handles(relatedParts(BUILDS, {handle, sku}, [...CATALOG, ...caps])).filter((h) => h.startsWith('capacitor'));
+    assert.deepEqual(offered('openesc', 'OPENESC-3030'), ['capacitor-470uf-50v-low-esr']);
+    assert.deepEqual(offered('openfc-lite', 'OPENFC-LITE-3030'), ['capacitor-470uf-50v-low-esr']);
+    assert.deepEqual(offered('openesc', 'OPENESC-2020'), caps);
+  });
+
   it('falls back to the catalog for an accessory', () => {
     assert.deepEqual(
       handles(relatedParts(BUILDS, {handle: 'battery-strap', sku: 'ACC-STRAP-20X220'}, CATALOG)),
