@@ -6,8 +6,6 @@ import {handoffPlacement, takeHandoffTicket, withHandoffTicket, type HandoffPlac
 import {fetchWidgetAssertion, postAssertion, refreshDelayMs} from '~/lib/accounts/widget-client';
 import {CHATFPV_OPEN_EVENT, PANEL_ANIM_MS, PHONE_MAX_WIDTH_PX, closedLabel, panelTransformOrigin, toggleHiddenBySheet} from './chatfpv-widget-ui';
 
-const PRIVACY_NOTICE_FALLBACK =
-  "Your question and the product on this page go straight to ChatFPV, Incutec's AI assistant, exactly as you type it: please do not include your name, email, phone or order number. Conversations that do not become a ticket are deleted after 90 days idle.";
 const NOTICE_SUMMARY_FALLBACK = 'AI assistant. How your question is used.';
 
 /**
@@ -445,7 +443,7 @@ export function ChatFpvWidget({src, handoff = false}: {src: string | null | unde
               {copyText('chrome.chatfpv_widget_notice_summary') ?? NOTICE_SUMMARY_FALLBACK}
             </summary>
             <p className="sp-hint" style={{margin: 0, padding: '0 14px 8px', fontSize: 12, lineHeight: 1.4}}>
-              {copyText('chrome.chatfpv_widget_privacy_notice') ?? PRIVACY_NOTICE_FALLBACK}
+              {copyText('chrome.chatfpv_widget_privacy_notice')}
             </p>
           </details>
           <div style={{position: 'relative', flex: '1 1 auto', minHeight: 0}}>

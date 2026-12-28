@@ -73,13 +73,16 @@ function surfaces(raw: Raw, sku: string, region: Region = 'EU') {
   };
 }
 
+/** A product's name in a list of lines, from its own file. */
+const line = (handle: string) => PRODUCT_CONTENT[handle].lineName;
+
 describe('sales model: today', () => {
   it('reads the words the copy files typed before', () => {
     assert.deepEqual(salesTokens(), {
       stock_from: 'Belgium',
       stock_scope: 'EU',
-      stock_lines: 'FC and ESC',
-      preorder_lines: 'RX, frames, motors',
+      stock_lines: `${line('openfc-lite')} and ${line('openesc')}`,
+      preorder_lines: ['openrx', 'openframe', 'openmotor'].map(line).join(', '),
       preorder_batch: 'batch 2',
     });
   });
@@ -98,8 +101,8 @@ describe('sales model: today', () => {
   });
 
   it('names a lead product from its SKU, not from a SKU prefix in code', () => {
-    assert.equal(productNameOfSku('OPENFC-LITE-2020'), 'OpenFC Lite');
-    assert.equal(productNameOfSku('OPENFRAME-5'), 'OpenFrame');
+    assert.equal(productNameOfSku('OPENFC-LITE-2020'), PRODUCT_CONTENT['openfc-lite'].name);
+    assert.equal(productNameOfSku('OPENFRAME-5'), PRODUCT_CONTENT.openframe.name);
     assert.equal(productNameOfSku('ACC-STRAP-20X220'), null);
   });
 });
@@ -142,10 +145,10 @@ describe('sales model: a product moves from preorder to in stock', () => {
     assert.equal(now.promise, STOCK_TEXT, 'checkout line property and order promise');
     assert.equal(now.inStock, true, 'Add to cart, not Pre-order');
     assert.equal(now.cartPreorderLine, false, 'no preorder note in the cart');
-    assert.equal(now.rows[0].label, 'From Belgium');
-    assert.equal(now.rows[0].detail, 'In stock');
+    assert.equal(now.rows[0].label, serverPreorderWords('batch_n', ''));
+    assert.equal(now.rows[0].detail, serverPreorderWords('ship_stock', ''));
     assert.equal(now.rows[0].state, 'current');
-    assert.equal(now.batchName, 'From Belgium, EU addresses only');
+    assert.equal(now.batchName, `${serverPreorderWords('batch_n', '')}, ${serverPreorderWords('scope_eu', '')}`);
     assert.equal(geoShipText('eu', 'en'), 'In stock in Belgium.');
   });
 
@@ -158,8 +161,8 @@ describe('sales model: a product moves from preorder to in stock', () => {
   it('after: copy names the motors among the stock lines', () => {
     const model = salesModel(flipped);
     assert.deepEqual(model.stockProducts, ['openfc-lite', 'openesc', 'openmotor']);
-    assert.equal(salesTokens(model).stock_lines, 'FC, ESC and motors');
-    assert.equal(salesTokens(model).preorder_lines, 'RX, frames');
+    assert.equal(salesTokens(model).stock_lines, `${line('openfc-lite')}, ${line('openesc')} and ${line('openmotor')}`);
+    assert.equal(salesTokens(model).preorder_lines, `${line('openrx')}, ${line('openframe')}`);
   });
 
   it('with no stock left in the model, the stock region reads the pre-order line', () => {
@@ -201,7 +204,7 @@ describe('sales model: a new product line is announced', () => {
   it('opening its preorder is an entry in content/preorders.json, not a secret edit', () => {
     const open = salesModel(edited((raw) => { raw.skus['OPENVTX-1'] = {batches: [{units: 100}]}; }), products);
     assert.deepEqual(defaultSalePolicy('OPENVTX-1', open), {saleMode: 'preorder', shipPromise: null});
-    assert.equal(salesTokens(open, products).preorder_lines, 'RX, frames, motors, VTX');
+    assert.equal(salesTokens(open, products).preorder_lines, `${['openrx', 'openframe', 'openmotor'].map(line).join(', ')}, VTX`);
   });
 });
 
@@ -238,7 +241,7 @@ describe('sales model: a preorder gets a new ship date', () => {
     assert.deepEqual(geoAvailabilityCopy(salesModel(moved)), geoAvailabilityCopy(), 'product page line');
     const other = surfaces(moved, OTHER);
     assert.equal(other.promise, 'ships by 31 May 2027', 'cart line and checkout property');
-    assert.equal(other.rows.at(-1)!.detail, 'Ships with batch 2', 'availability block');
+    assert.equal(other.rows.at(-1)!.detail, serverPreorderWords('ship_eta', '', {batch: 'batch 2'}), 'availability block');
   });
 
   it('one product line on its own date: checkout names it on its lines only', () => {
