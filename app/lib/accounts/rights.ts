@@ -1,15 +1,13 @@
 /**
  * Data subject rights for shared accounts (accounts design section 7, GDPR
  * table): the erase and export used by the Shopify compliance webhooks and
- * the founder CLI (compliance.ts), and the export/delete buttons on /account. ChatFPV holds only the pairwise
+ * the founder CLI (compliance.ts). ChatFPV holds only the pairwise
  * `sub`, so every call to it goes by `sub`: `POST /v1/account/erase {sub}`
  * and `GET /v1/account/export?sub=`, with the store key, over the CHATFPV
  * service binding when the Worker has one (ChatFPV refuses them otherwise).
  */
-import {chatFpvOrigin} from '../support/chatfpv.ts';
-import {accountHeaders, accountsEnabled, notFound, redirectTo, sameOrigin, type AccountsEnv} from './config.ts';
+import {chatFpvOrigin, type AccountsEnv} from './config.ts';
 import {pairwiseSub} from './crypto.ts';
-import {readSession} from './sessions.ts';
 
 export type RightsEnv = AccountsEnv & {
   CHATFPV?: {fetch: typeof fetch};
@@ -126,43 +124,4 @@ export async function exportCustomer(env: RightsEnv, gid: string, fetcher?: type
       chatfpv: chatfpv.ok ? chatfpv.body : null,
     },
   };
-}
-
-export const HISTORY_NOTICES = ['deleted', 'unavailable', 'confirm'] as const;
-export type HistoryNotice = (typeof HISTORY_NOTICES)[number];
-
-const toAccount = (notice: HistoryNotice) => redirectTo(`/account?chatfpv=${notice}`, [], 303);
-
-/**
- * POST /account/chatfpv-history (same Origin, signed in): `intent=export`
- * downloads the signed-in customer's ChatFPV history as JSON;
- * `intent=delete` with `confirm=yes` erases it. The opendrone.be account
- * itself stays; deleting that goes through Shopify (compliance.ts).
- */
-export async function accountHistory(request: Request, env: RightsEnv, fetcher?: typeof fetch, now = Date.now()): Promise<Response> {
-  if (!accountsEnabled(env)) return notFound();
-  if (request.method !== 'POST' || !sameOrigin(request)) return new Response('Forbidden', {status: 403, headers: accountHeaders()});
-  const session = await readSession(env.SUPPORT_DB, request, now);
-  if (!session) return redirectTo('/account/login?return_to=%2Faccount', [], 303);
-  const form = await request.formData().catch(() => null);
-  const intent = form?.get('intent');
-  const sub = await chatFpvSub(env, session.shopifyGid);
-  if (!sub) return toAccount('unavailable');
-  if (intent === 'export') {
-    const result = await chatFpvExport(env, sub, fetcher);
-    if (!result.ok) return toAccount('unavailable');
-    return new Response(JSON.stringify(result.body, null, 2), {
-      status: 200,
-      headers: accountHeaders({
-        'Content-Type': 'application/json; charset=utf-8',
-        'Content-Disposition': `attachment; filename="chatfpv-history-${new Date(now).toISOString().slice(0, 10)}.json"`,
-      }),
-    });
-  }
-  if (intent === 'delete') {
-    if (form?.get('confirm') !== 'yes') return toAccount('confirm');
-    const result = await chatFpvErase(env, sub, fetcher);
-    return toAccount(result.ok ? 'deleted' : 'unavailable');
-  }
-  return new Response('Bad Request', {status: 400, headers: accountHeaders()});
 }

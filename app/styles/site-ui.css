@@ -2466,7 +2466,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .buy-rail.is-pinned .buybox-note,
 .buy-rail.is-pinned .offer-addon,
 .buy-rail.is-pinned .buybox-meta,
-.buy-rail.is-pinned .chatfpv-entry-inline,
 .buy-rail.is-pinned .product-form-actions > .product-qty,
 .buy-rail.is-pinned .product-form-actions > .product-qty-note,
 .buy-rail.is-pinned .product-form .btn-secondary { display: none; }

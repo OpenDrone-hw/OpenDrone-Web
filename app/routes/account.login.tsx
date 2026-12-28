@@ -75,7 +75,7 @@ export default function AccountLoginRoute() {
             </p>
             <p>
               chatfpv.com receives a separate account id, never your name, email address or Shopify customer id. While you are signed in, your
-              ChatFPV conversations are kept for 12 months after the last message; you can export or delete them on your account page at any time.
+              ChatFPV conversations are kept for 12 months after the last message; you can export or delete them on chatfpv.com at any time.
             </p>
             <p>
               Details: <a href="/privacy">privacy policy</a>.

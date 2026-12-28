@@ -1,28 +1,9 @@
 /* Route-only rules split out of app.css by scripts: loaded with the route module, so other pages do not pay for them. */
 
-/* /account ChatFPV history: export and delete (app/lib/accounts/rights.ts).
-   Sits inside the collapsed "Settings and data" .details-toggle-body. */
-.account-chatfpv {
-  display: grid;
-  gap: 0.75rem
-}
-.account-chatfpv-title {
+.account-settings-title {
   margin: 0;
   font-size: 1.05rem;
-  /* .details-toggle-body sets a muted ambient text color for its prose;
-     headings stay full-strength regardless of where this class is used. */
   color: var(--color-text)
-}
-.account-chatfpv-delete {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem
-}
-.account-chatfpv-delete label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem
 }
 .account-dashboard-card-link {
   font-family: var(--font-mono);
@@ -38,10 +19,8 @@
 .account-login-cta {
   margin-bottom: 1.25rem
 }
-/* Generic collapsed-detail block: /account/login's disclosure and
-   /account's "Settings and data" (ChatFPV history, delete account) both
-   use it, so a real detail stays reachable on the page without dominating
-   it visually. */
+/* Generic collapsed-detail block: /account/login's disclosure uses it, so a
+   real detail stays reachable on the page without dominating it visually. */
 .details-toggle {
   border: 1px solid var(--color-border);
   border-radius: var(--r-sm);
@@ -85,13 +64,6 @@
   color: var(--color-text);
   text-decoration: underline;
   text-underline-offset: 2px
-}
-/* account.account-settings: two stacked subsections (ChatFPV history,
-   delete account) inside the shared .details-toggle-body; a hairline
-   separates them instead of two more full card borders. */
-.account-settings-delete {
-  padding-top: 0.85rem;
-  border-top: 1px dashed var(--color-border)
 }
 /* /account (Shopify accounts): side nav with one open panel, order cards with
    product thumbnails and a four-column meta row. */
@@ -203,10 +175,6 @@
   display: grid;
   gap: 1rem;
   justify-items: start
-}
-.account-hub-block .account-chatfpv,
-.account-hub-block .account-settings-delete {
-  justify-self: stretch
 }
 .account-hub-orders {
   list-style: none;

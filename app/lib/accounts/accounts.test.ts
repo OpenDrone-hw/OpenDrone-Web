@@ -2,17 +2,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
 import {testD1} from '../support/testing.ts';
-import {ASSERTION_AUD, ASSERTION_TTL_SEC, signAssertion, widgetAssertion} from './assertion.ts';
 import {chatFpvBackchannelLogout} from './chatfpv-logout.ts';
 import {accountHeaders, safeReturnTo, testIdpActive, type AccountsEnv} from './config.ts';
-import {b64url, hmacB64url, pairwiseSub, pkceChallenge, randomToken, seal, textFromB64url, unseal} from './crypto.ts';
+import {b64url, pairwiseSub, pkceChallenge, randomToken, seal, unseal} from './crypto.ts';
 import {identityProvider} from './idp.ts';
 import {authorize, oauthLogout, token} from './oauth.ts';
 import {createSession, readSession, SESSION_COOKIE, upsertAccount} from './sessions.ts';
 import {customerGid, shopifyIdentityProvider, shopifyScope} from './shopify-idp.ts';
 import {finishLogin, OAUTH_COOKIE, startLogin} from './signin.ts';
 import {issueTestCode, testIdentityProvider} from './test-idp.ts';
-import {frameOrigin, postAssertion, refreshDelayMs} from './widget-client.ts';
 
 const STAGING = 'https://abc-opendrone-web-preview.sales-ee0.workers.dev';
 const REDIRECT = 'https://chatfpv.com/auth/callback';
@@ -27,7 +25,6 @@ async function env(extra: Partial<AccountsEnv> = {}): Promise<AccountsEnv> {
     SESSION_SECRET: 'session-secret',
     SESSION_ENC_KEY: 'enc-key',
     ACCOUNT_PAIRWISE_SALT: 'pairwise-salt',
-    WIDGET_ASSERTION_KEY: 'assertion-key',
     CHATFPV_OAUTH_CLIENT_SECRET: SECRET,
     CHATFPV_OAUTH_REDIRECTS: `${REDIRECT},https://preview.chatfpv.example/auth/callback`,
     CHATFPV_POST_LOGOUT_REDIRECTS: 'https://chatfpv.com/',
@@ -145,6 +142,7 @@ describe('oauth authorize and token', () => {
     assert.equal(loc.origin + loc.pathname, REDIRECT);
     assert.equal(loc.searchParams.get('error'), 'login_required');
     assert.equal(loc.searchParams.get('state'), 's1');
+    assert.equal(silent.headers.get('Set-Cookie'), null, 'a silent check sets no cookie on opendrone.be');
     const loud = await authorize(new Request(base), e);
     assert.match(loud.headers.get('Location')!, /^\/account\/login\?return_to=%2Foauth%2Fauthorize%3F/);
   });
@@ -165,7 +163,6 @@ describe('oauth authorize and token', () => {
     const e = await env({ACCOUNTS_ENABLED: '0'});
     assert.equal((await authorize(new Request('https://opendrone.be/oauth/authorize'), e)).status, 404);
     assert.equal((await token(tokenRequest({code: 'x'}), e)).status, 404);
-    assert.equal((await widgetAssertion(new Request('https://opendrone.be/api/account/widget-assertion'), e)).status, 404);
     assert.equal((await oauthLogout(new Request('https://opendrone.be/oauth/logout'), e, null)).status, 404);
   });
   it('asks for the minimal scope; the override accepts only known scopes with openid', () => {
@@ -278,41 +275,6 @@ describe('pairwise sub', () => {
     assert.ok(!a.includes('test-1'));
     assert.notEqual(a, await pairwiseSub('salt', 'gid://shopify/Customer/test-2'));
     assert.notEqual(a, await pairwiseSub('other-salt', GID));
-  });
-});
-
-describe('widget assertion', () => {
-  it('has the contract format, aud and a 5 minute exp', async () => {
-    const now = 1_800_000_000;
-    const {assertion, exp} = await signAssertion('k', 'acct_0123456789abcdef0123456789abcdef', now);
-    const [v, payload, mac] = assertion.split('.');
-    assert.equal(v, 'v1');
-    assert.equal(mac, await hmacB64url('k', `v1.${payload}`));
-    const claims = JSON.parse(textFromB64url(payload)) as Record<string, unknown>;
-    assert.deepEqual(claims, {sub: 'acct_0123456789abcdef0123456789abcdef', aud: ASSERTION_AUD, iat: now, exp: now + ASSERTION_TTL_SEC});
-    assert.equal(exp, now + 300);
-  });
-
-  it('endpoint: 204 signed out, 200 signed in, 403 cross-site', async () => {
-    const e = await env();
-    const url = 'https://opendrone.be/api/account/widget-assertion';
-    assert.equal((await widgetAssertion(new Request(url), e)).status, 204);
-    const {cookie} = await signedIn(e);
-    const ok = await widgetAssertion(new Request(url, {headers: {Cookie: cookie, 'Sec-Fetch-Site': 'same-origin'}}), e);
-    assert.equal(ok.status, 200);
-    const body = (await ok.json()) as {assertion: string};
-    assert.equal((JSON.parse(textFromB64url(body.assertion.split('.')[1])) as {sub: string}).sub, await pairwiseSub('pairwise-salt', GID));
-    assert.equal((await widgetAssertion(new Request(url, {headers: {Cookie: cookie, 'Sec-Fetch-Site': 'cross-site'}}), e)).status, 403);
-  });
-
-  it('client posts with the exact ChatFPV origin and refreshes before exp', () => {
-    const sent: unknown[][] = [];
-    const target = {postMessage: (...args: unknown[]) => sent.push(args)} as unknown as Window;
-    assert.ok(postAssertion(target, 'https://chatfpv.com/embed?mode=opendrone#cfh=x', 'v1.a.b'));
-    assert.deepEqual(sent[0], [{type: 'chatfpv:assertion', assertion: 'v1.a.b'}, 'https://chatfpv.com']);
-    assert.equal(frameOrigin('javascript:alert(1)'), null);
-    assert.equal(postAssertion(target, 'not a url', 'v1.a.b'), false);
-    assert.equal(refreshDelayMs(1000 + 300, 1000 * 1000), 240_000);
   });
 });
 
@@ -448,23 +410,5 @@ describe('crypto and headers', () => {
     assert.equal(h.get('Content-Security-Policy'), "frame-ancestors 'none'");
     assert.equal(h.get('X-Frame-Options'), 'DENY');
     assert.equal(h.get('Cache-Control'), 'no-store');
-  });
-});
-
-describe('Ask box', () => {
-  it('sends X-ChatFPV-Account only with the store key and a well-formed sub', async () => {
-    const {createChatFpvClient} = await import('../support/chatfpv.ts');
-    const seen: Headers[] = [];
-    const fetcher = (async (_url: string, init: RequestInit) => {
-      seen.push(new Headers(init.headers));
-      return Response.json({answer: 'a', citations: [], outcome: 'answered', confidence: 0.9});
-    }) as unknown as typeof fetch;
-    const sub = 'acct_0123456789abcdef0123456789abcdef';
-    await createChatFpvClient({CHATFPV_URL: 'https://chatfpv.com', CHATFPV_KEY: 'k'}, fetcher).ask('how do I bind?', {accountSub: sub});
-    await createChatFpvClient({CHATFPV_URL: 'https://chatfpv.com'}, fetcher).ask('how do I bind?', {accountSub: sub});
-    await createChatFpvClient({CHATFPV_URL: 'https://chatfpv.com', CHATFPV_KEY: 'k'}, fetcher).ask('how do I bind?', {accountSub: 'gid://shopify/Customer/1'});
-    assert.equal(seen[0].get('X-ChatFPV-Account'), sub);
-    assert.equal(seen[1].get('X-ChatFPV-Account'), null);
-    assert.equal(seen[2].get('X-ChatFPV-Account'), null);
   });
 });

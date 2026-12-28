@@ -50,17 +50,6 @@
   "submitting": "Opening your ticket",
   "uploading": "Uploading your files. Large files can take a minute.",
   "privacy_note": "Tickets are kept for 24 months after they close. [Privacy policy](/privacy).",
-  "ask_privacy_notice": "Your question goes to ChatFPV, Incutec's AI assistant. We remove emails, phone numbers, card numbers, IBANs and similar identifiers before sending it, but not your name or order number, so please leave those out yourself. Conversations that do not become a ticket are deleted after 90 days idle.",
-  "ask_notice_summary": "How your question is used",
-  "ask_starters": [
-    "Getting started with FPV?",
-    "Best 5-inch build stack?",
-    "Radio compatible with OpenRX?",
-    "When do preorders ship?"
-  ],
-  "ask_followup": "Not solved? Open a ticket with this conversation",
-  "try_chatfpv_hint": "Try a quick answer from ChatFPV (beta) first",
-  "tile_ask_title": "Quick answer: ChatFPV",
   "err_required": "Required.",
   "err_invalid_email": "Enter an email address like name@example.com.",
   "err_invalid_order": "Order numbers are digits, like #1042.",

@@ -1,16 +1,18 @@
 /**
  * The community route. A customer who ticked the consent box on a product or
  * general question may get it posted, anonymised, to the public #help forum
- * when ChatFPV labels it `community` and none of the hard rules below holds.
+ * when it is labelled `community` and none of the hard rules below holds.
  * Member replies are copied back to the ticket as `community` messages.
  * Everything else stays with the team. Behind SUPPORT_COMMUNITY_ROUTE.
  *
- * The hard rules decide first and cannot be overridden by the AI label: an
+ * The label came from the retired assistant, so nothing calls `routeTicket`
+ * now: turning the flag on alone posts no question.
+ *
+ * The hard rules decide first and cannot be overridden by the label: an
  * order number, address, payment, warranty, refund, personal data or an
  * internal matter forces the team route.
  */
 import {customerBody, escapeDiscord} from './discord.ts';
-import {redactTicketText} from './ai-drafts.ts';
 import {scrubForPublic} from './scrubber.ts';
 import type {Route, Ticket} from './store.ts';
 import type {Deps} from './tickets.ts';
@@ -44,6 +46,25 @@ const RULES: Array<{reason: string; re: RegExp}> = [
     re: /\b(press|journalist|partnerships?|sponsor\w*|wholesale|resell\w*|distribut(?:or|ion)|legal|lawyer|gdpr|privacy|complaints?|klacht|plainte|quote|dealer|business|company|collab\w*)\b/i,
   },
 ];
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Ticket text without the customer's identity: the order number and any
+ * other "#1234" order reference, the email, and each part of the name.
+ * The scrubber then removes other emails, phones, IBANs and cards.
+ */
+export function redactTicketText(text: string, ticket: Pick<Ticket, 'name' | 'email' | 'orderNumber'>): string {
+  let out = text;
+  if (ticket.email) out = out.replace(new RegExp(escapeRe(ticket.email), 'gi'), '[email]');
+  const digits = ticket.orderNumber?.replace(/\D/g, '');
+  if (digits) out = out.replace(new RegExp(`(?<!\\d)(?:#\\s?)?${digits}(?!\\d)`, 'g'), '[order]');
+  out = out.replace(/#\s?\d{3,}(?!\d)/g, '[order]');
+  for (const part of ticket.name.split(/\s+/).filter((p) => p.length >= 2)) {
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(part)}(?![\\p{L}\\p{N}])`, 'giu'), '[name]');
+  }
+  return out;
+}
 
 export type RouteDecision = {route: Route; reason: string};
 
@@ -79,7 +100,7 @@ export function decideRoute(opts: {
 /**
  * A suggestion for staff, never an action: where this ticket belongs by the hard rules alone. A ticket already in the
  * forum is `posted`; a hard rule gives `team` with its reason; without consent `team:no_consent`; otherwise `community:candidate`.
- * Ignores the flag and the AI label. `texts` are the customer-written fields known to the caller.
+ * Ignores the flag and the label. `texts` are the customer-written fields known to the caller.
  */
 export function routeHint(
   ticket: Pick<Ticket, 'route' | 'topic' | 'orderNumber' | 'name' | 'email' | 'communityConsent'>,
@@ -100,7 +121,7 @@ function titleOf(ticket: Ticket, text: string): string {
 }
 
 /**
- * Apply the AI label to a ticket: when the decision is community, post the
+ * Apply the label to a ticket: when the decision is community, post the
  * anonymised first question to #help and move the ticket to that route.
  * Returns the decision; a Discord failure leaves the ticket on the team route.
  */

@@ -2,7 +2,6 @@ import {Form, useFetcher} from 'react-router';
 import {useEffect, useRef, useState} from 'react';
 import type {Account} from '~/lib/commerce/app-account';
 import type {ManageResult} from '~/lib/commerce/app-account-manage';
-import type {HistoryNotice} from '~/lib/accounts/rights';
 import {AddressesSection, OrdersSection} from './AccountPages';
 import {PreferencesSection, PrivacySection} from './AccountPrivacy';
 
@@ -88,7 +87,7 @@ function EmailChange({email, aliases}: {email: string; aliases: string[]}) {
 }
 
 /** My account: one page, a section for each thing the customer can see or change, reached from the header icon. */
-export function MyAccount({account, countries, chatfpv, pilotMap}: {account: Account; countries: string[]; chatfpv: {connected: boolean; notice: HistoryNotice | null}; pilotMap: boolean}) {
+export function MyAccount({account, countries, pilotMap}: {account: Account; countries: string[]; pilotMap: boolean}) {
   return (
     <div className="page-shell app-shop acct">
       <header className="acct-head">
@@ -112,7 +111,7 @@ export function MyAccount({account, countries, chatfpv, pilotMap}: {account: Acc
         </div>
       </Section>
       <Section id="preferences" title="Preferences"><PreferencesSection account={account} /></Section>
-      <Section id="privacy" title="Privacy"><PrivacySection account={account} chatfpv={chatfpv} pilotMap={pilotMap} /></Section>
+      <Section id="privacy" title="Privacy"><PrivacySection account={account} pilotMap={pilotMap} /></Section>
     </div>
   );
 }

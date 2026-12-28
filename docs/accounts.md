@@ -6,9 +6,8 @@
 opendrone.be signs customers in with Shopify Customer Accounts and is the
 identity provider for chatfpv.com (`app/lib/accounts/`). ChatFPV receives a
 pairwise `sub` only (`acct_` + 32 hex), never the Shopify customer id or email.
-Everything is off unless `ACCOUNTS_ENABLED` is `"1"`; off, `/oauth/*` and
-`/api/account/widget-assertion` answer 404 and `/account/*` keeps the legacy
-redirect to `SHOPIFY_CUSTOMER_ACCOUNT_URL`.
+Everything is off unless `ACCOUNTS_ENABLED` is `"1"`; off, `/oauth/*`
+answers 404 and `/account/*` keeps the legacy redirect to `SHOPIFY_CUSTOMER_ACCOUNT_URL`.
 
 ```mermaid
 sequenceDiagram
@@ -33,8 +32,7 @@ sequenceDiagram
 | `GET /account/login?return_to=` | Sign-in notice (signing in creates a Shopify customer account holding the email; ChatFPV gets a separate id), then `?go=1&return_to=` starts sign-in; `return_to` must be a same-origin path |
 | `GET /account/callback` | Finish sign-in, new session id |
 | `POST /account/logout` | Same Origin only; revokes the session, calls ChatFPV `/v1/auth/backchannel-logout {sid}` over the binding, ends the Shopify session |
-| `GET /account` | Orders link (`SHOPIFY_CUSTOMER_ACCOUNT_URL`), ChatFPV history export and delete, sign out |
-| `POST /account/chatfpv-history` | Same Origin, signed in; `intent=export` downloads ChatFPV `GET /v1/account/export` as JSON, `intent=delete` + `confirm=yes` calls `POST /v1/account/erase {sub}` |
+| `GET /account` | Orders link (`SHOPIFY_CUSTOMER_ACCOUNT_URL`), sign out |
 | `POST /webhooks/shopify/customers-redact` | Shopify `customers/redact`: deletes that customer's `od_accounts`, `od_sessions`, `oauth_codes` rows and erases ChatFPV; a failed ChatFPV erase becomes a pending `rights_requests` row and an ops alert |
 | `POST /webhooks/shopify/customers-delete` | Shopify `customers/delete`, the fallback when the app cannot subscribe compliance topics: the same erase |
 | `POST /webhooks/shopify/customers-data-request` | Shopify `customers/data_request`: recorded in `rights_requests`; the scheduled job builds the export into D1 for `scripts/accounts/rights.mjs fetch` |
@@ -42,7 +40,6 @@ sequenceDiagram
 | `GET /oauth/authorize` | Codes for client `chatfpv` (60 s, single use; a reused code revokes the session) |
 | `POST /oauth/token` | Service binding only; public host 404 (staging test IdP excepted) |
 | `GET /oauth/logout` | Sign-out from chatfpv.com; `post_logout_redirect_uri` from `CHATFPV_POST_LOGOUT_REDIRECTS`; Shopify's registered logout URI |
-| `GET /api/account/widget-assertion` | 5-minute assertion the widget posts into the ChatFPV iframe; 204 signed out |
 | `GET /account/test-idp/authorize` | Test sign-in form, only with the test IdP rule below |
 
 The four webhooks are live whenever `SHOPIFY_WEBHOOK_SECRET` is set,
@@ -119,8 +116,7 @@ previews use the test IdP.
 | `ACCOUNT_PAIRWISE_SALT` | secret, `opendrone-web` | `openssl rand -base64 32`; never rotate (every ChatFPV account id derives from it) |
 | `SESSION_ENC_KEY` | secret, `opendrone-web` | `openssl rand -base64 32` |
 | `CHATFPV_OAUTH_CLIENT_SECRET` | secret on `opendrone-web` AND on the ChatFPV Worker `chatfpv` (same value) | `openssl rand -base64 32` |
-| `WIDGET_ASSERTION_KEY` | secret on `opendrone-web` AND on `chatfpv` (same value) | `openssl rand -base64 32` |
-| `CHATFPV_KEY` | existing store key secret | unchanged; back-channel logout uses it |
+| `CHATFPV_KEY` | existing store key secret | unchanged; back-channel logout, erase and export use it |
 | `ACCOUNTS_TEST_IDP` | never in a wrangler config; `--var ACCOUNTS_TEST_IDP:1` on staging version uploads only | `1` |
 
 Staging (`opendrone-web-preview`) takes the same secrets with
@@ -134,8 +130,8 @@ after a rollback:
 
 1. Apply `migrations/0005_accounts.sql` and `0006_rights_requests.sql`:
    `npx wrangler d1 migrations apply SUPPORT_DB --remote --config wrangler.production.toml`.
-2. Put the storefront secrets above on `opendrone-web`, and the two shared
-   secrets on `chatfpv`.
+2. Put the storefront secrets above on `opendrone-web`, and
+   `CHATFPV_OAUTH_CLIENT_SECRET` on `chatfpv` too.
 3. In the Shopify Dev Dashboard, open the custom app whose client secret is
    `SHOPIFY_WEBHOOK_SECRET`, Versions, and add the compliance webhooks:
    customer data request `https://opendrone.be/webhooks/shopify/customers-data-request`,

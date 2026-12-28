@@ -283,20 +283,6 @@ declare global {
     // Admin calls at a local stub for end-to-end runs.
     SUPPORT_DEV_DISCORD_API?: string;
     SUPPORT_DEV_SHOPIFY_ADMIN_URL?: string;
-    SUPPORT_DEV_GMAIL_API?: string;
-
-    // Customer mail drafts (app/lib/support/mail.ts, docs/support.md "Mail"). SUPPORT_MAIL_INTAKE_ENABLED is a [var]: "1" on, "dry" report
-    // only, anything else off. SUPPORT_MAIL_SA_JSON (the service account key
-    // file) and SUPPORT_MAIL_MAILBOX are Worker secrets; the allow and deny
-    // lists may name suppliers, so they are secrets too, never in the repo.
-    SUPPORT_MAIL_INTAKE_ENABLED?: string;
-    SUPPORT_MAIL_SA_JSON?: string;
-    SUPPORT_MAIL_MAILBOX?: string;
-    SUPPORT_MAIL_ADDRESSES?: string;
-    SUPPORT_MAIL_OWN_DOMAINS?: string;
-    SUPPORT_MAIL_ALLOW?: string;
-    SUPPORT_MAIL_DENY?: string;
-    SUPPORT_MAIL_WINDOW_DAYS?: string;
 
     // Cloudflare Turnstile for the newsletter signup and support forms.
     TURNSTILE_SITE_KEY?: string;
@@ -305,22 +291,16 @@ declare global {
     RESEND_API_KEY?: string;
     SUPPORT_FROM_EMAIL?: string;
 
-    // ChatFPV (app/lib/support/chatfpv.ts, docs/support.md "ChatFPV (AI)"). The
-    // three switches are [vars], "1" to turn on; CHATFPV_KEY (the store key
-    // for /v1/draft) is a Worker secret, read on the server only.
+    // ChatFPV (app/lib/accounts/, docs/accounts.md "Shared accounts"): sign-out,
+    // erase and export calls. CHATFPV_KEY is a Worker secret, read on the server only.
     CHATFPV_URL?: string;
     CHATFPV_KEY?: string;
     /** Service binding to the ChatFPV Worker ([[services]] in the wrangler configs). */
     CHATFPV?: Fetcher;
-    CHATFPV_DRAFTS_ENABLED?: string;
-    CHATFPV_ASK_ENABLED?: string;
-    CHATFPV_WIDGET_ENABLED?: string;
-    /** "1": ChatFPV handoff tickets (`#cfh`) open the product page widget (app/lib/accounts/handoff.ts). */
-    HANDOFF_ENABLED?: string;
 
     // Shared accounts (app/lib/accounts/, docs/accounts.md "Shared accounts").
     // ACCOUNTS_ENABLED "1" turns on /account/login, /account/callback,
-    // /account/logout, /account, /oauth/* and /api/account/widget-assertion.
+    // /account/logout, /account and /oauth/*.
     // ACCOUNTS_TEST_IDP is never set in production; it is honoured only on
     // hosts other than opendrone.be and www.opendrone.be.
     ACCOUNTS_ENABLED?: string;
@@ -358,7 +338,6 @@ declare global {
     ACCOUNT_PAIRWISE_SALT?: string;
     SESSION_ENC_KEY?: string;
     CHATFPV_OAUTH_CLIENT_SECRET?: string;
-    WIDGET_ASSERTION_KEY?: string;
 
     // Newsletter / release-notes auto-dispatch
     // - NEWSLETTER_DISPATCH_SECRET: bearer token for the manual dispatch

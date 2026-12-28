@@ -4,7 +4,7 @@
  * service binding when the Worker has one. Best effort: a ChatFPV outage
  * never blocks signing out of opendrone.be.
  */
-import {chatFpvOrigin} from '../support/chatfpv.ts';
+import {chatFpvOrigin} from './config.ts';
 
 export type BackchannelEnv = {
   CHATFPV?: {fetch: typeof fetch};

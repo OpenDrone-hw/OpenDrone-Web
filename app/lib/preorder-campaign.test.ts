@@ -984,7 +984,7 @@ describe('committed dates derive from content/preorders.json', () => {
       'app/content/legal/en/shipping.md', 'app/content/legal/nl/shipping.md', 'app/content/legal/fr/shipping.md',
       'app/content/legal/en/algemene-voorwaarden.md', 'app/content/legal/nl/algemene-voorwaarden.md',
       'app/content/legal/fr/algemene-voorwaarden.md', 'content/copy/production.json', 'content/copy/open-source.json',
-      'content/copy/preorder.json', 'app/lib/support/ask-rules.ts',
+      'content/copy/preorder.json',
     ];
     for (const file of files) {
       const text = read(file);

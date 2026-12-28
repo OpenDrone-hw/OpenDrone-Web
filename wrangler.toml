@@ -39,20 +39,9 @@ PUBLIC_US_SALES = "1"
 # Shopify and `choiceFrom` is set in content/preorders.json. Any other value
 # is off: the site reads as it did before the variants existed.
 BATCH_CHOICE = "0"
-# ChatFPV (docs/support.md "ChatFPV (AI)"): AI ticket drafts in Discord, the
-# /support Ask box and the product/preorder widget. "1" turns each on.
-# CHATFPV_KEY is a Worker secret.
+# ChatFPV (chatfpv.com): sign-out, erase and export calls go here, with the
+# Worker secret CHATFPV_KEY (docs/accounts.md "Shared accounts").
 CHATFPV_URL = "https://chatfpv.sales-ee0.workers.dev"
-CHATFPV_DRAFTS_ENABLED = "1"
-CHATFPV_ASK_ENABLED = "1"
-CHATFPV_WIDGET_ENABLED = "1"
-# Preview traffic is test traffic: every server call to ChatFPV carries
-# X-ChatFPV-Synthetic: 1 so it never counts as customer usage. Production
-# leaves it unset.
-CHATFPV_SYNTHETIC = "1"
-# ChatFPV handoff: a #cfh=<ticket> on a product page opens the widget on
-# that conversation (app/lib/accounts/handoff.ts). Production keeps it off.
-HANDOFF_ENABLED = "1"
 # Shared accounts (docs/accounts.md "Shared accounts"). Off on staging until the
 # Shopify Customer Account client exists; E2E previews turn it on with
 # `--var ACCOUNTS_ENABLED:1 --var ACCOUNTS_TEST_IDP:1`.
@@ -65,11 +54,6 @@ PILOT_MAP_ENABLED = "0"
 # The shop's own visit statistics (docs/growth-architecture.md "Own visit statistics"):
 # only "1" turns them on.
 VISIT_STATS_ENABLED = "0"
-
-# Customer mail (docs/support.md "Mail"): Gmail poll that saves a ChatFPV reply as a
-# Gmail draft for each customer mail; a person sends it. "0" off, "dry" reports
-# counts only, "1" on. Needs the founder's go; the Gmail credentials are Worker secrets.
-SUPPORT_MAIL_INTAKE_ENABLED = "0"
 
 # Support CRM (docs/support.md "Support CRM (staff API and community route)"): the staff API under /api/staff/support
 # for the internal app, and the community route to the public #help forum.

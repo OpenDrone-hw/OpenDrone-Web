@@ -147,7 +147,7 @@ export async function handleStaff(request: Request, env: StaffEnv, opts: StaffOp
 
   // /status
   if (seg[0] === 'status' && seg.length === 1 && method === 'GET') {
-    return json({ok: true, crm: true, communityRoute: communityEnabled(env), files: Boolean(deps.files), drafts: Boolean(deps.chatfpv)});
+    return json({ok: true, crm: true, communityRoute: communityEnabled(env), files: Boolean(deps.files), drafts: Boolean(deps.drafts)});
   }
 
   // /saved-replies
@@ -204,7 +204,7 @@ export async function handleStaff(request: Request, env: StaffEnv, opts: StaffOp
   if (seg.length === 2) {
     if (method === 'GET') {
       ticket = await syncCommunity(deps, ticket);
-      const pending = deps.chatfpv ? await deps.chatfpv.drafts.pending(ref) : [];
+      const pending = deps.drafts ? await deps.drafts.pending(ref) : [];
       const messages = await deps.store.messages(ref);
       return json({
         ok: true,
@@ -233,7 +233,7 @@ export async function handleStaff(request: Request, env: StaffEnv, opts: StaffOp
   }
 
   if (seg.length === 3 && sub === 'draft' && method === 'GET') {
-    const pending = deps.chatfpv ? await deps.chatfpv.drafts.pending(ref) : [];
+    const pending = deps.drafts ? await deps.drafts.pending(ref) : [];
     const d = pending[pending.length - 1];
     return json({ok: true, draft: d ? {draftId: d.draftId, body: d.body, text: approvedText(d), citations: d.citations, createdAt: d.createdAt} : null});
   }

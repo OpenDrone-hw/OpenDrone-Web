@@ -45,8 +45,4 @@ describe('header menu button', () => {
     assert.deepEqual(left, links.map((l) => l.to).filter((to) => to !== '/preorder'));
     assert.match(header, /headerMenuGroups\(ordinaryShop\)/);
   });
-
-  it('keeps ChatFPV in the phone drawer', () => {
-    assert.ok(read('../components/PageLayout.tsx').includes('<ChatFpvMenuEntry />'));
-  });
 });

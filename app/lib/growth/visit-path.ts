@@ -11,7 +11,7 @@ const MAX_PATH = 128;
 
 const PAGES = new Set(
   `/ /products /cart /preorder /search /support /support/find /support/resume
-  /account /account/addresses /account/callback /account/chatfpv-history /account/invoices /account/login /account/logout /account/orders
+  /account /account/addresses /account/callback /account/invoices /account/login /account/logout /account/orders
   /account/preferences /account/privacy /account/profile /account/reorder /account/verify
   /open-source /production /visit /owners /owners/discord /owners/discord/callback /roadmap /timeline /testing /firmware-partners /early-bird /contribute /contributing
   /newsletter /newsletter/confirm /newsletter/unsubscribe /wholesale /wholesale/approve /markets /changes /reviews /contact /incutec

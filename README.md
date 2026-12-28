@@ -22,7 +22,7 @@ brand. This repository is MIT; the hardware repositories are CERN-OHL-S.
 | [docs/development.md](docs/development.md) | every npm command, repository layout, the studio, the test shop, theming |
 | [docs/architecture.md](docs/architecture.md) | catalog, checkout, preorders, product pages, trade, routes, editorial manifest, analytics, security |
 | [docs/selling.md](docs/selling.md) | open or close the shop, US and international preorders, preorder campaigns, buy now or pre-order, fulfil a batch, buyer mails, email preview and paste |
-| [docs/support.md](docs/support.md) | support tickets, staff API, mail drafts, ChatFPV, support setup and local sandbox |
+| [docs/support.md](docs/support.md) | support tickets, staff API, support setup and local sandbox |
 | [docs/accounts.md](docs/accounts.md) | shared accounts (Shopify sign-in, chatfpv.com IdP), Early Bird, owners map, pilot map |
 | [docs/deploy.md](docs/deploy.md) | hosting, staging, D1 migrations, environment variables |
 | [docs/product-status.md](docs/product-status.md) | roadmap display and checkout gates |
@@ -61,7 +61,7 @@ dev server:
 
 | Writes | From |
 |---|---|
-| `PUBLIC_COMING_SOON`, `PUBLIC_US_SALES`, `BATCH_CHOICE`, `ACCOUNTS_ENABLED`, `TRADE_MAIL_ENABLED`, `PILOT_MAP_ENABLED`, `CHATFPV_URL`, `CHATFPV_WIDGET_ENABLED`, `HANDOFF_ENABLED` | `wrangler.production.toml` `[vars]`, read at each run |
+| `PUBLIC_COMING_SOON`, `PUBLIC_US_SALES`, `BATCH_CHOICE`, `ACCOUNTS_ENABLED`, `TRADE_MAIL_ENABLED`, `PILOT_MAP_ENABLED` | `wrangler.production.toml` `[vars]`, read at each run |
 | `SHOPIFY_PREVIEW_POLICY_JSON` | rebuilt: every SKU in `content/preorders.json` `skus` and `shipsWith` is `preorder` with `shipPromise: null`, every other SKU the `.env` policy names is `sold_out`. The production value is a Worker secret and cannot be read back |
 | `SHOPIFY_CHECKOUT_WRITE_ENABLED=0` and every Shopify, support and alert write off | fixed |
 | `LOCAL_SHOP_PREVIEW=1` | fixed: on the dev server only, pages render the open shop (Buy, Pre-order, the availability bar, `/cart`) while the write gate stays shut; a build ignores it |

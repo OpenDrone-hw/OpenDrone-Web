@@ -1,6 +1,4 @@
 import type {Route} from './+types/preorder';
-import {ChatFpvWidget} from '~/components/ChatFpvWidget';
-import {chatFpvWidgetSrc} from '~/lib/support/chatfpv';
 import {InfoHint} from '~/components/InfoHint';
 import {Link, redirect, useLoaderData, useRouteLoaderData} from 'react-router';
 import {shopifyImageUrl} from '~/lib/shopify-image';
@@ -110,8 +108,6 @@ function withQuantity(href: string, quantity: number): string {
 }
 
 export async function loader({context}: Route.LoaderArgs) {
-  // ChatFPV widget iframe address; null unless CHATFPV_WIDGET_ENABLED is "1".
-  const chatfpvWidget = chatFpvWidgetSrc(context.env, 'preorder');
   const globalSoon = comingSoonFlag(context.env);
   const [catalog, statusFlags] = await Promise.all([
     context.catalog.forBuyer(),
@@ -196,7 +192,6 @@ export async function loader({context}: Route.LoaderArgs) {
     // The server's day, so the page renders the same on hydration.
     today: new Date().toISOString().slice(0, 10),
     unavailable: catalog.campaign_counts === 'unavailable',
-    chatfpvWidget,
     // Present only for a US buyer: the US copy on this page.
     ...(us ? {us: true as const} : {}),
     international,
@@ -250,7 +245,6 @@ export default function PreorderRoute() {
             international,
           }}
         />
-        <ChatFpvWidget src={data.chatfpvWidget} />
       </EditorialShell>
     );
   }
@@ -368,7 +362,6 @@ export default function PreorderRoute() {
           </ol>
         </section>
       ) : null}
-      <ChatFpvWidget src={data.chatfpvWidget} />
     </EditorialShell>
   );
 }

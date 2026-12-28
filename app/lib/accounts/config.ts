@@ -11,7 +11,6 @@ export type AccountsEnv = {
   SESSION_SECRET?: string;
   SESSION_ENC_KEY?: string;
   ACCOUNT_PAIRWISE_SALT?: string;
-  WIDGET_ASSERTION_KEY?: string;
   CHATFPV_OAUTH_CLIENT_SECRET?: string;
   CHATFPV_OAUTH_REDIRECTS?: string;
   CHATFPV_POST_LOGOUT_REDIRECTS?: string;
@@ -25,6 +24,16 @@ export type AccountsEnv = {
 
 /** The one OAuth client (no registry: accounts design section 5). */
 export const CHATFPV_CLIENT_ID = 'chatfpv';
+
+/** The https origin of CHATFPV_URL, or null. */
+export function chatFpvOrigin(env: {CHATFPV_URL?: string}): string | null {
+  try {
+    const u = new URL(env.CHATFPV_URL ?? '');
+    return u.protocol === 'https:' || (u.protocol === 'http:' && u.hostname === 'localhost') ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
 
 export const accountsEnabled = (env: {ACCOUNTS_ENABLED?: string}) => env.ACCOUNTS_ENABLED?.trim() === '1';
 

@@ -2,10 +2,6 @@ import {Download} from 'lucide-react';
 import {ChooseCountryLine} from '~/components/CountryPicker';
 import {imageTier} from '~/lib/gallery-tier';
 import {BOARD_ART_VERSION} from '~/data/board-art-version';
-import {ChatFpvWidget} from '~/components/ChatFpvWidget';
-import {ChatFpvInlineLink} from '~/components/ChatFpvEntry';
-import {chatFpvWidgetSrc, chatFpvWidgetSrcWithProduct} from '~/lib/support/chatfpv';
-import {handoffEnabled} from '~/lib/accounts/handoff';
 import {getProductCards} from '~/lib/testing/data.server';
 import {matchesSelection} from '~/lib/testing/select';
 import {ProductCard} from '~/components/testing/ProductCard';
@@ -218,10 +214,6 @@ export async function loader(args: Route.LoaderArgs) {
   return {
     ...deferredData,
     ...criticalData,
-    // ChatFPV widget iframe address; null unless CHATFPV_WIDGET_ENABLED is "1".
-    chatfpvWidget: chatFpvWidgetSrc(args.context.env, 'product', args.params.handle),
-    // "1": a `#cfh` ticket from ChatFPV opens the widget on its conversation.
-    chatfpvHandoff: handoffEnabled(args.context.env),
     // Featured bench figures for this product, drawn as static SVG cards.
     testingCards: getProductCards(args.params.handle ?? ''),
   };
@@ -680,17 +672,12 @@ function useChapterReveal(key: string) {
 }
 
 export default function Product() {
-  const {product, roadmapStatus, chatfpvWidget, chatfpvHandoff} = useLoaderData<typeof loader>();
+  const {product, roadmapStatus} = useLoaderData<typeof loader>();
   // Nothing about a planned or in-progress product is settled, so it gets
   // the concept plate instead of a product page (docs/product-status.md),
   // unless its content file says it sells (pre-order frame).
   if (roadmapStatus && isConceptFor(product.handle, roadmapStatus)) {
-    return (
-      <>
-        <ConceptPlate title={product.title} status={roadmapStatus} />
-        <ChatFpvWidget src={chatfpvWidget} handoff={chatfpvHandoff} />
-      </>
-    );
+    return <ConceptPlate title={product.title} status={roadmapStatus} />;
   }
   return <ProductPage />;
 }
@@ -717,8 +704,6 @@ function ProductPage() {
     recommendations,
     contributors,
     commerceHandoff,
-    chatfpvWidget,
-    chatfpvHandoff,
     testingCards,
     reviews,
     priceSteps,
@@ -995,14 +980,6 @@ function ProductPage() {
   // longer sold (a Gemfan prop set): readable, not for sale.
   const retired = pausedAccessory(product.handle);
   const pausedTier = Boolean(activeVariant?.paused) || retired !== null;
-  // ChatFPV's widget context: the product title plus the selected variant
-  // (e.g. "OpenESC 30x30"), so an answer about specs matches the size the
-  // visitor is actually looking at instead of the bare handle. Computed
-  // client-side because the selected variant itself is (see
-  // `shouldRevalidate` above); overrides `product` on the loader's src,
-  // which is null while the widget flag is off.
-  const chatfpvProduct = catalogAxisValue ? `${product.title} ${variantDisplayName(product.handle, catalogAxisValue)}`.trim() : product.title;
-  const chatfpvWidgetSrcVariant = useMemo(() => chatFpvWidgetSrcWithProduct(chatfpvWidget, chatfpvProduct), [chatfpvWidget, chatfpvProduct]);
   // The SKU a buyer may see: none when the variant's SKU names a spec that
   // is not final. It stays the internal ID everywhere else.
   const shownSku = isInternalSku(product.handle, catalogAxisValue)
@@ -2136,7 +2113,6 @@ function ProductPage() {
       {/* No known country: pre-order only, and one quiet way to say where (founder 2026-11-11). */}
       {choiceOn && !isBundle && !notDirect && rootData?.region && rootData.region.country == null && !(rootData as {ordinaryShop?: boolean}).ordinaryShop ? <ChooseCountryLine /> : null}
       {notDirect || later || !dutiesNote ? null : <p className="product-buy-ship">{dutiesNote}</p>}
-      <ChatFpvInlineLink />
     </div>
   );
 
@@ -3369,7 +3345,6 @@ function ProductPage() {
           />
         </details>
       ) : null}
-      <ChatFpvWidget src={chatfpvWidgetSrcVariant} handoff={chatfpvHandoff} />
     </div>
   );
 }

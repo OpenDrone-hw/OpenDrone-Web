@@ -193,7 +193,7 @@ export default function EarlyBirdRoute({actionData}: Route.ComponentProps) {
       </header>
 
       {notice ? (
-        <p className="account-chatfpv-notice" role="status">
+        <p className="account-notice" role="status">
           {NOTICE_TEXT[notice]}
         </p>
       ) : null}
