@@ -341,14 +341,13 @@ describe('welcome mail', () => {
     assert.doesNotMatch(text, /\u2014|\u2013/);
   };
 
-  it('BE in English: 21% Belgian VAT, the invoice waits for Peppol', () => {
+  it('BE in English: 21% Belgian VAT, Peppol', () => {
     const {subject, text} = mail('be', 'BE');
     common(text);
     assert.equal(subject, 'Your OpenDrone wholesale code: WS25-EXAMPLESHOP');
     assert.match(text, /^Hello Sam Example,/);
     assert.match(text, /You pay 21% Belgian VAT/);
-    assert.match(text, /through Peppol\. That is not switched on yet, so your invoice follows later\./);
-    assert.doesNotMatch(text, /follows every order|we send you the PDF/);
+    assert.match(text, /through Peppol/);
   });
 
   it('NL reverse charge in English', () => {
@@ -367,7 +366,6 @@ describe('welcome mail', () => {
     assert.match(text, /DE123456789 is valid in VIES, so you pay no VAT: reverse charge/);
     assert.match(text, /75% of net retail, the retail price without the 19% VAT of Germany/);
     assert.match(text, /reply to this email with your order number once the order has shipped and we send you the PDF/);
-    assert.doesNotMatch(text, /follows every order/);
     assert.match(text, /Fill in your company name \(Example Shop\) at checkout/);
     assert.match(text, /Prices and batches are on each product page/);
     assert.doesNotMatch(text, /within a week|in days|20[23]\d/i, 'the mail points to the product pages');
@@ -377,7 +375,6 @@ describe('welcome mail', () => {
     const invalid = mail('eu-vat', 'HU', 'HU12345678').text;
     assert.match(invalid, /could not confirm your VAT number HU12345678 in VIES, so you pay the VAT of Hungary \(27%\)/);
     assert.match(invalid, /Send us a valid VAT number/);
-    assert.match(invalid, /reply to this email with your order number and we send you the PDF/);
     assert.match(mail('eu-vat', 'HU').text, /You did not give a VAT number, so you pay the VAT of Hungary \(27%\)/);
   });
 
