@@ -319,12 +319,12 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
 
           <div className="sp-row">
             <label className="sp-field">
-              <span className="sp-label">{t('field_name')}</span>
-              <input name="name" autoComplete="name" maxLength={80} required className="sp-input" {...invalid('name')} />
+              <span className="field-label">{t('field_name')}</span>
+              <input name="name" autoComplete="name" maxLength={80} required className="field" {...invalid('name')} />
               <FieldError error={errors.name} field="name" />
             </label>
             <div className="sp-field">
-              <label className="sp-label" htmlFor="sp-email">
+              <label className="field-label" htmlFor="sp-email">
                 {t('field_email')}
               </label>
               <input
@@ -334,7 +334,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
                 inputMode="email"
                 autoComplete="email"
                 required
-                className="sp-input"
+                className="field"
                 aria-invalid={errors.email ? true : undefined}
                 aria-describedby={[errors.email ? 'sp-email-error' : '', 'sp-email-hint'].filter(Boolean).join(' ')}
               />
@@ -349,7 +349,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
             <div className="sp-row">
               {fields.order ? (
                 <div className="sp-field">
-                  <label className="sp-label" htmlFor="sp-order">
+                  <label className="field-label" htmlFor="sp-order">
                     {t('field_order')}
                     {fields.order === 'optional' ? <span className="sp-optional"> ({t('optional')})</span> : null}
                   </label>
@@ -360,7 +360,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
                     placeholder="#1042"
                     maxLength={20}
                     required={fields.order === 'required'}
-                    className="sp-input"
+                    className="field"
                     aria-invalid={errors.orderNumber ? true : undefined}
                     aria-describedby={[errors.orderNumber ? 'sp-orderNumber-error' : '', 'sp-order-hint'].filter(Boolean).join(' ')}
                   />
@@ -372,9 +372,9 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
               ) : null}
               {fields.product ? (
                 <label className="sp-field">
-                  <span className="sp-label">{t('field_product')}</span>
+                  <span className="field-label">{t('field_product')}</span>
                   {products.length ? (
-                    <select name="product" defaultValue={pickedProduct} required className="sp-input" {...invalid('product')}>
+                    <select name="product" defaultValue={pickedProduct} required className="field" {...invalid('product')}>
                       <option value="" disabled>
                         {t('product_choose')}
                       </option>
@@ -386,7 +386,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
                       <option value="Other">{t('product_other')}</option>
                     </select>
                   ) : (
-                    <input name="product" maxLength={80} required className="sp-input" {...invalid('product')} />
+                    <input name="product" maxLength={80} required className="field" {...invalid('product')} />
                   )}
                   <FieldError error={errors.product} field="product" />
                 </label>
@@ -396,11 +396,11 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
 
           {fields.firmware ? (
             <label className="sp-field sp-field-half">
-              <span className="sp-label">
+              <span className="field-label">
                 {t('field_firmware')}
                 <span className="sp-optional"> ({t('optional')})</span>
               </span>
-              <input name="firmware" maxLength={60} placeholder={t('firmware_placeholder')} className="sp-input" />
+              <input name="firmware" maxLength={60} placeholder={t('firmware_placeholder')} className="field" />
             </label>
           ) : null}
 
@@ -415,7 +415,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
           </div>
 
           <div className="sp-field">
-            <span className="sp-label">
+            <span className="field-label">
               {t('field_files')}
               <span className="sp-optional"> ({t('optional')})</span>
             </span>
@@ -472,7 +472,7 @@ export default function SupportRoute() {
       <header className="page-header sp-header">
         <div className="sp-header-row">
           <Txt id="support.title" as="h1" className="page-title" />
-          <span className="sp-lang-chip" title={copyText('support.languages')}>
+          <span className="mark" title={copyText('support.languages')}>
             {t('languages_chip')}
           </span>
         </div>

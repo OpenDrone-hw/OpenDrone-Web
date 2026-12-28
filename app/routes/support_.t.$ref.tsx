@@ -383,7 +383,7 @@ function Ticket({ticket, messages: initial, link, notify}: Extract<Loaded, {foun
                   <p className="sp-unsent-label">
                     <span className="sp-status sp-status-closed">{t('unsent_label')}</span> {t('unsent_body')}
                   </p>
-                  <textarea readOnly value={draft} rows={4} dir="auto" className="sp-input sp-textarea" aria-label={t('unsent_label')} />
+                  <textarea readOnly value={draft} rows={4} dir="auto" className="field sp-textarea" aria-label={t('unsent_label')} />
                 </div>
               ) : null}
               <p>{t('locked_body')}</p>

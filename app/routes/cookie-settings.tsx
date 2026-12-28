@@ -288,7 +288,7 @@ export default function CookieSettingsRoute() {
 
       <div className="rich-content">
         <h2>{t.strictHeading}</h2>
-        <table className="cookie-settings-table">
+        <table className="data-table">
           <thead>
             <tr>
               <th>{t.colName}</th>
@@ -313,7 +313,7 @@ export default function CookieSettingsRoute() {
         {cookies.length === 0 ? (
           <p>{t.none}</p>
         ) : (
-          <table className="cookie-settings-table">
+          <table className="data-table">
             <thead>
               <tr>
                 <th>{t.colName}</th>

@@ -8,22 +8,22 @@
   flex-wrap: wrap;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   margin-bottom: 14px
 }
 .rn-post-deck {
   font-size: var(--fs-md);
   line-height: 1.55;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   max-width: 64ch;
   margin: 0 0 36px
 }
 .rn-post-hero {
   aspect-ratio: 16 / 9;
   margin: 0 0 40px;
-  border: 1.5px solid var(--od-line-strong);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--r-md);
-  background: var(--od-bg-2);
+  background: var(--color-bg-card);
   overflow: hidden
 }
 .rn-post-hero img {
@@ -35,7 +35,7 @@
 .rn-post-body {
   font-size: 16px;
   line-height: 1.65;
-  color: var(--od-ink)
+  color: var(--color-text)
 }
 .rn-post-body > * + * {
   margin-top: 18px
@@ -48,7 +48,7 @@
   letter-spacing: -0.01em;
   margin: 56px 0 14px;
   padding-top: 22px;
-  border-top: 1.5px solid var(--od-line-strong)
+  border-top: 1px solid var(--color-border-strong)
 }
 .rn-post-body h2:first-child {
   margin-top: 0;
@@ -67,7 +67,7 @@
   max-width: 70ch
 }
 .rn-post-body a {
-  color: var(--od-pcb-gold-2);
+  color: var(--color-gold-hover);
   text-decoration: underline
 }
 .rn-post-body ul,
@@ -85,17 +85,17 @@
   background: rgba(255, 255, 255, 0.04);
   padding: 1px 6px;
   border-radius: var(--r-2xs);
-  color: var(--od-pcb-green-glow);
-  border: 1px solid var(--od-line)
+  color: var(--color-green);
+  border: 1px solid var(--color-border)
 }
 .rn-post-body pre {
   background: #06080a;
-  border: 1.5px solid var(--od-pcb-green-2);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--r-xs);
   padding: 14px 18px;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--od-pcb-green-glow);
+  color: var(--color-green);
   line-height: 1.7;
   overflow-x: auto
 }
@@ -110,36 +110,36 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
-  border-top: 1.5px solid var(--od-line-strong)
+  border-top: 1px solid var(--color-border-strong)
 }
 .rn-post-body th,
 .rn-post-body td {
   padding: 9px 12px 9px 0;
-  border-bottom: 1px solid var(--od-line);
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top
 }
 .rn-post-body th {
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   font-weight: 600;
   letter-spacing: 0.04em
 }
 .rn-post-body img {
   max-width: 100%;
   height: auto;
-  border: 1.5px solid var(--od-line-strong);
-  border-radius: var(--r-xs)
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--r-md)
 }
 .rn-post-body blockquote {
   margin: 0 0 14px;
   padding-left: 14px;
-  border-left: 2px solid var(--od-pcb-gold);
-  color: var(--od-ink-dim)
+  border-left: 2px solid var(--color-gold);
+  color: var(--color-text-muted)
 }
 .rn-post-footer {
   margin-top: 56px;
   padding-top: 24px;
-  border-top: 1.5px solid var(--od-line-strong);
+  border-top: 1px solid var(--color-border-strong);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px
@@ -150,8 +150,8 @@
   }
 }
 .rn-pn:hover {
-  border-color: var(--od-pcb-gold);
-  background: var(--rn-gold-tint)
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft)
 }
 .rn-pn.rn-next {
   text-align: right;
@@ -172,5 +172,5 @@
 .rn-pn .rn-pn-date {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--od-ink-faint)
+  color: var(--color-text-dim)
 }

@@ -173,7 +173,7 @@ function WithdrawalForm({locale}: {locale: 'nl' | 'en' | 'fr'}) {
 
   if (result?.ok) {
     return (
-      <div id="withdraw" className="rich-content mt-10 rounded border border-[var(--color-border)] p-6">
+      <div id="withdraw" className="rich-content mt-10 rounded-[var(--r-md)] border border-[var(--color-border)] p-6">
         <p>{result.receiptSent ? copy.done : copy.noReceipt}</p>
         {result.submittedAt ? (
           <p className="font-mono text-xs">
@@ -184,49 +184,47 @@ function WithdrawalForm({locale}: {locale: 'nl' | 'en' | 'fr'}) {
     );
   }
 
-  const field =
-    'w-full rounded border border-[var(--color-border)] bg-transparent px-3 py-2 text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]';
   return (
-    <Form method="post" id="withdraw" className="mt-10 max-w-xl space-y-4">
-      <h2 className="font-mono text-[13px] uppercase tracking-[0.2em] text-[var(--color-text-muted)]">
+    <Form method="post" id="withdraw" className="mt-10 grid max-w-xl justify-items-start gap-4">
+      <h2>
         {copy.heading}
       </h2>
       <p className="text-sm text-[var(--color-text-muted)]">{copy.intro}</p>
       {result?.notSent ? (
-        <p className="text-sm text-red-500" role="alert">{copy.notSent}</p>
+        <p className="text-sm text-[var(--color-error)]" role="alert">{copy.notSent}</p>
       ) : result?.message ? (
-        <p className="text-sm text-red-500" role="alert">{result.message}</p>
+        <p className="text-sm text-[var(--color-error)]" role="alert">{result.message}</p>
       ) : null}
       <input type="hidden" name="locale" value={locale} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-      <label className="block text-sm">
-        {copy.name}
-        <input required name="name" className={field} autoComplete="name" />
+      <label className="block w-full">
+        <span className="field-label">{copy.name}</span>
+        <input required name="name" className="field" autoComplete="name" />
       </label>
-      <label className="block text-sm">
-        {copy.email}
-        <input required type="email" name="email" className={field} autoComplete="email" />
+      <label className="block w-full">
+        <span className="field-label">{copy.email}</span>
+        <input required type="email" name="email" className="field" autoComplete="email" />
       </label>
-      <label className="block text-sm">
-        {copy.order}
-        <input required name="order" className={field} />
+      <label className="block w-full">
+        <span className="field-label">{copy.order}</span>
+        <input required name="order" className="field" />
       </label>
-      <label className="block text-sm">
-        {copy.products}
-        <input required name="products" className={field} />
+      <label className="block w-full">
+        <span className="field-label">{copy.products}</span>
+        <input required name="products" className="field" />
       </label>
-      <label className="block text-sm">
-        {copy.received}
-        <input type="date" name="received" className={field} />
+      <label className="block w-full">
+        <span className="field-label">{copy.received}</span>
+        <input type="date" name="received" className="field" />
       </label>
-      <label className="block text-sm">
-        {copy.remarks}
-        <textarea name="remarks" rows={3} className={field} />
+      <label className="block w-full">
+        <span className="field-label">{copy.remarks}</span>
+        <textarea name="remarks" rows={3} className="field" />
       </label>
       <button
         type="submit"
         disabled={busy}
-        className="rounded bg-[var(--color-accent)] px-5 py-2 font-mono text-[13px] uppercase tracking-[0.15em] text-[var(--color-on-accent)] disabled:opacity-50"
+        className="btn-primary"
       >
         {busy ? copy.submitting : copy.submit}
       </button>

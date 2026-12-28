@@ -275,14 +275,14 @@ export function MessageBox({
   const over = length > LIMITS.message;
   return (
     <label className="sp-field">
-      <span className="sp-label">{label}</span>
+      <span className="field-label">{label}</span>
       <textarea
         name={name}
         rows={rows}
         dir="auto"
         placeholder={placeholder}
         defaultValue={defaultValue}
-        className="sp-input sp-textarea"
+        className="field sp-textarea"
         aria-invalid={invalid || over || undefined}
         aria-describedby={[describedBy, countId].filter(Boolean).join(' ')}
         onInput={(e) => setLength(normalizeText(e.currentTarget.value).length)}

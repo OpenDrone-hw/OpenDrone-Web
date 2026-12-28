@@ -401,7 +401,7 @@ function Card({row, eager = false, lead = false, cta: ctaOverride}: {row: Row; e
         tabIndex={-1}
       >
         {row.image && row.render ? (
-          <span className="render-chip">{copyText('product-chrome.render_chip') ?? 'Render'}</span>
+          <span className="mark render-chip">{copyText('product-chrome.render_chip') ?? 'Render'}</span>
         ) : null}
         {row.image ? (
           <img

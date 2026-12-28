@@ -323,7 +323,7 @@ export function ProductItem({
       >
         {badge}
         {image && imagesAreRenders(product.handle) ? (
-          <span className="render-chip">{copyText('product-chrome.render_chip') ?? 'Render'}</span>
+          <span className="mark render-chip">{copyText('product-chrome.render_chip') ?? 'Render'}</span>
         ) : null}
         {image ? (
           <SmoothImage

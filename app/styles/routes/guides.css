@@ -374,21 +374,6 @@ button.gd-pick:hover {
   margin-bottom: var(--sp-3);
   overflow-x: auto;
 }
-.gd-names table {
-  border-collapse: collapse;
-  font-size: var(--fs-sm);
-  white-space: nowrap;
-}
-.gd-names th,
-.gd-names td {
-  padding: 0.45rem 1.25rem 0.45rem 0;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-}
-.gd-names th {
-  color: var(--color-text-muted);
-  font-weight: 500;
-}
 
 .gd-source {
   margin-top: var(--sp-7);

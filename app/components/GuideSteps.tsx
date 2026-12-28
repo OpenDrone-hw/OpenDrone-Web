@@ -101,7 +101,7 @@ function Answer({item}: {item: Trouble}) {
       ))}
       {item.names ? (
         <div className="gd-names">
-          <table>
+          <table className="data-table">
             <thead>
               <tr>
                 <th scope="col">{t('names_size')}</th>

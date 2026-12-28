@@ -3,20 +3,6 @@
    app.css (root.tsx), so a rule here refines the matching app.css rule.
    Colours, type and spacing come from the tokens in app.css only. */
 
-/* Wholesale controls override the legacy unlayered form reset. */
-.wholesale-page :where(input, select, textarea) {
-  margin: 8px 0 0;
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--r-xs);
-  padding: 10px 12px;
-  font-size: 16px;
-}
-.wholesale-page :where(input, select, textarea):focus {
-  border-color: var(--color-text);
-}
-.wholesale-page :where(input, select, textarea)[aria-invalid='true'] {
-  border-color: var(--od-pcb-copper);
-}
 .wholesale-page .wholesale-lead {
   margin: 12px 0 0;
   font-size: 16px;
@@ -528,9 +514,6 @@
    ============================================ */
 .legal-shipping .legal-body table {
   border-collapse: collapse;
-}
-.legal-shipping .legal-body tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--color-text) 4%, transparent);
 }
 .legal-shipping .legal-body td:last-child,
 .legal-shipping .legal-body th:last-child {
@@ -2164,15 +2147,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .buybox-status.is-order .buybox-status-label { color: var(--color-stock); }
 .buybox-status.is-later .buybox-status-label { color: var(--color-text-muted); }
 .buybox-status-detail { color: var(--color-text-muted); }
-.buybox-status-rev {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 0 0.45rem;
-  line-height: 1.25rem;
-}
 .buybox-note {
   margin: 0;
   font-size: var(--fs-sm);
@@ -2323,7 +2297,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 
 /* The pinned bar: chips, price and the one primary button; for a version
    that cannot be ordered, its status in the button's place. */
-.buy-rail.is-pinned .buybox-status-rev { display: none; }
+.buy-rail.is-pinned .buybox-status .mark { display: none; }
 .buy-rail.is-pinned .buybox-status,
 .buy-rail.is-pinned .buybox-note,
 .buy-rail.is-pinned .offer-addon,
@@ -2709,20 +2683,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   .homepage .hero-buy--guide { right: calc((100% - var(--rail-width)) / 2); }
 }
 
-/* Wholesale form: every field one height and one radius; the selects carry
-   a drawn chevron instead of the browser's own arrow. */
-.wholesale-field:not(textarea) { height: 46px; padding-block: 0; }
-select.wholesale-field {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 2.5rem;
-  background-image: linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%), linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
-  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-}
-select.wholesale-field option { background: var(--color-bg); color: var(--color-text); }
-
 /* Cart: the Ship to field and the code field are the site's field. */
 .cart-summary-page .country-picker-field {
   height: var(--btn-h);
@@ -2821,6 +2781,16 @@ select.wholesale-field option { background: var(--color-bg); color: var(--color-
   font-family: var(--font-sans);
   font-size: 16px;
 }
+select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%), linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+select.field option { background: var(--color-bg); color: var(--color-text); }
 textarea.field { padding-block: 0.625rem; line-height: 1.5; resize: vertical; }
 .field::placeholder { color: var(--color-text-muted); }
 .field:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-color: var(--color-gold); }
@@ -2861,3 +2831,33 @@ textarea.field { padding-block: 0.625rem; line-height: 1.5; resize: vertical; }
   background: var(--color-gold-soft);
   color: var(--color-text);
 }
+
+/* A small mark next to a name: a revision, a kind of post, "Render". */
+.mark {
+  display: inline-block;
+  width: fit-content;
+  padding: 0 6px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--r-xs);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+/* One table: a thin line per row, the head in grey, no box. The spec sheet on
+   the product pages has its own columns. */
+.data-table,
+.legal-body table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+:is(.data-table, .legal-body table) :is(th, td) {
+  padding: 9px 16px 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+:is(.data-table, .legal-body table) thead th { font-size: 13px; font-weight: 400; color: var(--color-text-muted); }

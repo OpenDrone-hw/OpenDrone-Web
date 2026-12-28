@@ -3221,7 +3221,7 @@ function ProductPage() {
             }`}
           >
             {galleryImages.length && imagesAreRenders(product.handle) ? (
-              <span className="render-chip">{say('product-chrome.render_chip', 'Render')}</span>
+              <span className="mark render-chip">{say('product-chrome.render_chip', 'Render')}</span>
             ) : null}
             <ProductGallery
               images={galleryImages}

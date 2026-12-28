@@ -8,6 +8,7 @@ import {PrevNextNav} from '~/components/release-notes/PrevNextNav';
 import {FILTER_TAGS, type FilterTag} from '~/components/release-notes/TagFilter';
 import {Txt} from '~/components/Txt';
 import {copyText} from '~/lib/copy';
+import {formatDay} from '~/lib/format-day';
 import '../styles/routes/newsletter-handle.css';
 
 export const meta: Route.MetaFunction = ({data, params}) =>
@@ -75,13 +76,7 @@ export async function loader({params, context}: Route.LoaderArgs) {
 export default function NewsletterPost() {
   const {article, previous, next} = useLoaderData<typeof loader>();
   const {title, image, contentHtml, publishedAt, tags, excerpt} = article;
-  const date = (() => {
-    try {
-      return new Date(publishedAt).toISOString().slice(0, 10);
-    } catch {
-      return '';
-    }
-  })();
+  const date = formatDay(publishedAt);
   const version = pickVersionTag(tags ?? []);
   const tag = pickFilterTag(tags ?? []);
 
@@ -97,7 +92,7 @@ export default function NewsletterPost() {
           <VersionChip version={version} />
         ) : null}
         {tag ? (
-          <span className={`rn-tag is-${tag}`}>{tag}</span>
+          <span className="mark">{tag}</span>
         ) : null}
       </div>
 

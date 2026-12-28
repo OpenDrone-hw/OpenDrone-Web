@@ -12,6 +12,7 @@ import {EditorialShell} from '~/components/EditorialShell';
 import {Txt} from '~/components/Txt';
 import {CONTRIBUTING_URL} from '~/lib/company';
 import {copyText} from '~/lib/copy';
+import {formatDay} from '~/lib/format-day';
 import '../styles/routes/timeline.css';
 
 /**
@@ -204,15 +205,6 @@ const TIMELINE: TimelineEvent[] = [
   {id: 'batch1_paid', date: '2026-09-03', tag: 'company', kind: 'order'},
 ];
 
-function fmtDate(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  return d.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    timeZone: 'UTC',
-  });
-}
-
 /**
  * Scroll-driven trace: the gold spine draws downward as the visitor
  * scrolls and each pad lights once passed. Pure CSS custom property +
@@ -325,9 +317,9 @@ export default function TimelineRoute() {
                       <span className="tl-glyph" aria-hidden="true">
                         {KIND_GLYPH[e.kind]}
                       </span>
-                      {fmtDate(e.date)}
+                      {formatDay(e.date, false)}
                       {e.tag && e.tag !== 'company' ? (
-                        <span className="tl-tag">{e.tag.toUpperCase()}</span>
+                        <span className="mark">{e.tag.toUpperCase()}</span>
                       ) : null}
                     </p>
                     <h3 className="tl-title">

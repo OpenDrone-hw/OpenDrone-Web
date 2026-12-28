@@ -15,6 +15,7 @@ import {sourceLine} from '~/lib/testing/layout';
 import {assignStyles} from '~/lib/testing/palette';
 import {unitLabel} from '~/lib/testing/scale';
 import {caveatText, type Fig} from '~/lib/testing/types';
+import {formatDay} from '~/lib/format-day';
 
 export const meta: Route.MetaFunction = ({loaderData}) => {
   const card = loaderData?.result?.card;
@@ -105,7 +106,7 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
             <a href={`/products/${result.product.handle}${result.model ? `?Model=${encodeURIComponent(result.model)}` : ''}`}>
               {result.product.name} {result.model}
             </a>
-            <time dateTime={card.date}>{card.date}</time>
+            <time dateTime={card.date}>{formatDay(card.date)}</time>
             <span>{sourceLine(card.summary.runId, card.date, card.fig.cite)}</span>
           </p>
           <h1 className="page-title">{card.summary.title}</h1>
@@ -124,7 +125,7 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
                   ? result.run.table.map(([label, value]) => <p key={label}><b>{label}</b> {value}</p>)
                   : result.run.setup.map((line) => <p key={line}>{line}</p>)}
                 {card.fig.cite && <p className="testing-cite">{card.fig.cite}</p>}
-                <p>Figure exported <time dateTime={result.built}>{result.built}</time></p>
+                <p>Figure exported <time dateTime={result.built}>{formatDay(result.built)}</time></p>
               </details>
               <a className="text-link testing-card-link" download href={`/testing/fig/${card.id}.json`}>Download figure data (JSON)</a>
               <a className="text-link testing-card-link" href={`/testing-explorer/index.html#/analyse/${card.id}`}>Explore raw recordings</a>
@@ -153,14 +154,14 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
                 <section key={handle}>
                   <header>
                     <h2>{name} {sameTier && tier}</h2>
-                    {sameDate && <time dateTime={date}>{date}</time>}
+                    {sameDate && <time dateTime={date}>{formatDay(date)}</time>}
                   </header>
                   <div className="testing-graphs">
                     {graphs.map((graph) => (
                       <a key={graph.id} href={`/testing?figure=${graph.id}`}>
                         <h3>{graph.title} <ArrowRight size={17} aria-hidden="true" /></h3>
                         {!sameTier && graph.tier}
-                        {!sameDate && <time dateTime={graph.date}>{graph.date}</time>}
+                        {!sameDate && <time dateTime={graph.date}>{formatDay(graph.date)}</time>}
                         {graph.preview && <Preview fig={graph.preview} product={name} />}
                       </a>
                     ))}

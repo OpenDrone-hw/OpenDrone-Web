@@ -158,7 +158,7 @@ export default function UnsubscribePage() {
             <button
               type="submit"
               disabled={busy}
-              className="border border-[var(--color-border)] bg-[var(--color-accent)] px-5 py-2.5 font-mono text-[12px] uppercase tracking-[0.14em] text-[var(--color-on-accent)] disabled:opacity-60"
+              className="btn-primary"
             >
               <Txt
                 id={busy ? 'newsletter.unsub_busy' : 'newsletter.unsub_submit'}
@@ -166,7 +166,7 @@ export default function UnsubscribePage() {
             </button>
           </fetcher.Form>
         ) : (
-          <fetcher.Form method="post">
+          <fetcher.Form method="post" className="grid gap-4">
             <Txt
               id="newsletter.unsub_form_lede"
               as="p"
@@ -188,12 +188,12 @@ export default function UnsubscribePage() {
                 required
                 defaultValue={prefill}
                 placeholder={copyText('newsletter.unsub_email_placeholder')}
-                className="min-w-64 flex-1 border border-[var(--color-border)] bg-transparent px-4 py-2.5 font-mono text-[13px] text-[var(--color-text)]"
+                className="field min-w-64 flex-1"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="border border-[var(--color-border)] bg-[var(--color-accent)] px-5 py-2.5 font-mono text-[12px] uppercase tracking-[0.14em] text-[var(--color-on-accent)] disabled:opacity-60"
+                className="btn-primary"
               >
                 <Txt
                   id={busy ? 'newsletter.unsub_busy' : 'newsletter.unsub_submit'}

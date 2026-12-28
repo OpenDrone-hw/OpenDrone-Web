@@ -58,11 +58,11 @@ export async function action({request, context}: Route.ActionArgs) {
   return data<TradeResult>({ok: true});
 }
 
-const field = 'wholesale-field mt-2 block w-full rounded-[var(--btn-r)] border border-[var(--color-border)] bg-transparent px-3 py-2.5 font-sans text-[16px] normal-case tracking-normal text-[var(--color-text)] focus:border-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] aria-[invalid=true]:border-[var(--od-pcb-copper)]';
+const field = 'field mt-2';
 const label = 'block min-w-0 font-sans text-[13px] text-[var(--color-text-muted)]';
 
 function FieldError({message, id}: {message?: string; id: string}) {
-  return message ? <span id={id} className="mt-1 block text-[12px] text-[var(--od-pcb-copper)]">{message}</span> : null;
+  return message ? <span id={id} className="mt-1 block text-[12px] text-[var(--color-error)]">{message}</span> : null;
 }
 
 function ApplicationForm() {
@@ -94,8 +94,8 @@ function ApplicationForm() {
 
   return (
     <Form ref={formRef} method="post" className="grid gap-5" onFocus={() => setInteracted(true)}>
-      {result?.failure ? <p role="alert" className="m-0 text-sm text-[var(--od-pcb-copper)]">{t(result.failure)} <a href={`mailto:${email}`} className="underline">{email}</a></p> : null}
-      {Object.keys(errors).length ? <p role="alert" className="m-0 text-sm text-[var(--od-pcb-copper)]">{t('check_fields')}</p> : null}
+      {result?.failure ? <p role="alert" className="m-0 text-sm text-[var(--color-error)]">{t(result.failure)} <a href={`mailto:${email}`} className="underline">{email}</a></p> : null}
+      {Object.keys(errors).length ? <p role="alert" className="m-0 text-sm text-[var(--color-error)]">{t('check_fields')}</p> : null}
       {!ready ? <p className="m-0 text-sm text-[var(--color-text-muted)]">{t('offline')} <a href={`mailto:${email}`} className="underline">{email}</a>.</p> : null}
       <div className="hidden" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <label className={label}>{t('company')}

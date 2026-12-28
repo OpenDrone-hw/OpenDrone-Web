@@ -426,7 +426,7 @@ export function OwnersMap({
         <h1 id="owners-title" className="section-title">
           <Txt id="owners.title" />
         </h1>
-        <table className="visit-hours owners-figures">
+        <table className="data-table visit-hours owners-figures">
           <tbody>
             {current ? (
               <tr aria-live="polite">

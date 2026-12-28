@@ -63,7 +63,7 @@ function HoursTable() {
     .map((row) => row.split('|').map((cell) => cell.trim()))
     .filter((cells) => cells.length === 3);
   return (
-    <table className="visit-hours" {...editAttrs('visit.hours_rows')}>
+    <table className="data-table visit-hours" {...editAttrs('visit.hours_rows')}>
       <tbody>
         {rows.map(([day, time, what]) => (
           <tr key={`${day}-${time}`}>
@@ -200,7 +200,7 @@ function HoursCard({
         href={MAP_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="visit-card-link"
+        className="text-link"
       >
         <Txt id="visit.where_map" />
       </a>

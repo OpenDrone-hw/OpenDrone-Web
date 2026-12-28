@@ -73,8 +73,8 @@ export default function TestIdpRoute() {
             </label>
           ))}
           <label className="sp-field">
-            <span className="sp-label">Or another customer GID</span>
-            <input name="custom_gid" className="sp-input" placeholder="gid://shopify/Customer/test-3" pattern="gid://shopify/Customer/[A-Za-z0-9_\-]{1,40}" />
+            <span className="field-label">Or another customer GID</span>
+            <input name="custom_gid" className="field" placeholder="gid://shopify/Customer/test-3" pattern="gid://shopify/Customer/[A-Za-z0-9_\-]{1,40}" />
           </label>
           <div className="sp-submit-row">
             <button type="submit" id="test-idp-submit" className="btn-primary">

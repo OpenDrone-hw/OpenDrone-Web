@@ -5988,7 +5988,7 @@ a.what-chain-chip:hover {
   font-weight: 600;
 }
 .osd-warn {
-  color: #e0533d;
+  color: var(--color-error);
   animation: osd-blink 1.1s steps(1) infinite;
 }
 @keyframes osd-blink {
@@ -6006,7 +6006,7 @@ a.what-chain-chip:hover {
   width: 0.55em;
   height: 0.55em;
   border-radius: 50%;
-  background: #e0533d;
+  background: var(--color-error);
   animation: osd-blink 1.1s steps(1) infinite;
 }
 .osd-rssi {
@@ -6073,7 +6073,7 @@ a.what-chain-chip:hover {
   opacity: 0.7;
 }
 .signal-lost-status::before {
-  color: #e0533d;
+  color: var(--color-error);
   animation: glitch-x 2.4s steps(2) infinite;
 }
 .signal-lost-status::after {
@@ -6627,20 +6627,6 @@ a.what-chain-chip:hover {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
-.legal-body table {
-  width: 100%;
-  max-width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-.legal-body th,
-.legal-body td {
-  border: 1px solid var(--color-border);
-  padding: 0.55rem 0.7rem;
-  text-align: left;
-  vertical-align: top;
-}
 
 .legal-body blockquote {
   border-left: 3px solid var(--color-gold);
@@ -6651,7 +6637,7 @@ a.what-chain-chip:hover {
 }
 
 .legal-body code,
-.cookie-settings-table code {
+.data-table code {
   font-family: var(--font-mono);
   font-size: 0.85em;
   /* reset.css sets `code { background: #ddd }`; without an explicit text
@@ -6675,30 +6661,6 @@ a.what-chain-chip:hover {
 /* ============================================
    Cookie settings table
    ============================================ */
-
-.cookie-settings-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1rem 0;
-  font-size: 0.85rem;
-}
-
-.cookie-settings-table th,
-.cookie-settings-table td {
-  border: 1px solid var(--color-border);
-  padding: 0.55rem 0.7rem;
-  text-align: left;
-  vertical-align: top;
-}
-
-.cookie-settings-table th {
-  background: var(--color-bg-card);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-}
 
 /* Error boundary */
 .route-error {
@@ -6736,7 +6698,7 @@ a.what-chain-chip:hover {
 
 .route-error pre {
   background-color: color-mix(in srgb, #dc2626 10%, var(--color-bg));
-  color: #fca5a5;
+  color: var(--color-error);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   padding: 1rem;
@@ -7252,25 +7214,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   }
 }
 
-.visit-hours {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0 0 0.9rem;
-}
-
-.visit-hours th,
-.visit-hours td {
-  padding: 0.45rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  text-align: left;
-  vertical-align: top;
-}
-
-.visit-hours tr:last-child th,
-.visit-hours tr:last-child td {
-  border-bottom: none;
-}
-
 .visit-hours th {
   font-weight: 600;
   color: var(--color-text);
@@ -7295,14 +7238,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   margin: 0 0 1rem;
   font-size: 0.8rem;
   color: var(--color-text-muted);
-}
-
-.visit-card-link {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
 }
 
 /* Map palette, from scripts/gen-visit-map.py: the /visit map and the /owners
@@ -7555,35 +7490,9 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   outline: none;
 }
 
-/* =========================================================
-   od-* primitives. Token aliases below map the od-* names onto the
-   project's existing variables; no new tokens are introduced.
-   ========================================================= */
-
-:root {
-  --od-bg: var(--color-bg);
-  --od-bg-2: var(--color-bg-card);
-  --od-ink: var(--color-text);
-  --od-ink-dim: var(--color-text-muted);
-  /* 5.6:1 on --color-bg (was #4a4d44, 2.25:1, failing WCAG 1.4.3 for the
-     newsletter index/post meta text). */
-  --od-ink-faint: var(--color-text-dim);
-  --od-line: #2a2e26;
-  --od-line-strong: #3a3f33;
-  --od-pcb-gold: var(--color-gold);
-  --od-pcb-gold-2: var(--color-gold-hover);
-  --od-pcb-green-2: var(--color-accent-light);
-  --od-pcb-green-glow: #9fbf7a;
-  --od-pcb-copper: #b87333;
-}
-
-/* ---------- /contact (new design) ------------------------- */
-
-/* ---------- Mobile breakpoints --------------------------- */
-
 /* Focus rings */
 .btn-icon:focus-visible {
-  outline: 2px solid var(--od-pcb-gold);
+  outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
 
@@ -7607,8 +7516,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    ========================================================= */
 
 :root {
-  --rn-gold-tint: color-mix(in srgb, var(--color-gold) 6%, transparent);
-  --rn-copper: var(--od-pcb-copper);
 }
 
 /* /releases archive ----------------------------------------------- */
@@ -7635,14 +7542,14 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   align-items: center;
   margin-bottom: 18px;
   padding-bottom: 18px;
-  border-bottom: 1.5px dashed var(--od-line);
+  border-bottom: 1.5px dashed var(--color-border);
 }
 .rn-filters .rn-k {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
   margin-right: 4px;
 }
 .rn-filter {
@@ -7650,10 +7557,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   align-items: center;
   gap: 6px;
   padding: 5px 11px;
-  border: 1.5px solid var(--od-line-strong);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--r-pill);
   background: transparent;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -7662,21 +7569,21 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   text-decoration: none;
 }
 .rn-filter:hover {
-  color: var(--od-ink);
-  border-color: var(--od-ink-dim);
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
 }
 .rn-filter.is-on {
-  color: var(--od-pcb-gold-2);
-  border-color: var(--od-pcb-gold);
-  background: var(--rn-gold-tint);
+  color: var(--color-gold-hover);
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
 }
 .rn-filter .rn-n {
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
   font-size: 10px;
   margin-left: 2px;
 }
 .rn-filter.is-on .rn-n {
-  color: var(--od-pcb-gold);
+  color: var(--color-gold);
 }
 
 .rn-list {
@@ -7691,7 +7598,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   grid-template-columns: 110px 92px 1fr 96px;
   gap: 24px;
   padding: 22px 0;
-  border-bottom: 1.5px solid var(--od-line);
+  border-bottom: 1px solid var(--color-border);
   align-items: start;
   list-style: none;
 }
@@ -7706,7 +7613,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 .rn-row .rn-date {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   letter-spacing: 0.04em;
   padding-top: 2px;
 }
@@ -7718,17 +7625,17 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-weight: 600;
   font-size: 19px;
   line-height: 1.25;
-  color: var(--od-ink);
+  color: var(--color-text);
   margin: 0 0 6px;
   letter-spacing: -0.005em;
 }
 .rn-row:hover .rn-headline {
-  color: var(--od-pcb-gold-2);
+  color: var(--color-gold-hover);
 }
 .rn-row .rn-summary {
   font-size: 14px;
   line-height: 1.55;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   margin: 0 0 8px;
   max-width: 68ch;
 }
@@ -7740,12 +7647,12 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 .rn-row .rn-thumb {
   aspect-ratio: 4/3;
   border-radius: var(--r-xs);
-  background: var(--od-bg-2);
-  border: 1.5px dashed var(--od-line-strong);
+  background: var(--color-bg-card);
+  border: 1.5px dashed var(--color-border-strong);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
   overflow: hidden;
 }
 .rn-row .rn-thumb img {
@@ -7771,51 +7678,8 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   }
 }
 
-.rn-version {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border: 1.5px solid var(--od-pcb-gold);
-  border-radius: var(--r-xs);
-  background: var(--rn-gold-tint);
-  color: var(--color-gold-text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  line-height: 1.4;
-  width: fit-content;
-}
-.rn-version.is-empty {
+.rn-empty-mark {
   visibility: hidden;
-}
-
-.rn-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-faint);
-  padding: 2px 7px;
-  border: 1px solid var(--od-line);
-  border-radius: var(--r-2xs);
-}
-.rn-tag.is-firmware {
-  color: var(--od-pcb-green-glow);
-  border-color: var(--od-pcb-green-2);
-}
-.rn-tag.is-hardware {
-  color: var(--od-pcb-gold-2);
-  border-color: var(--od-pcb-gold);
-}
-.rn-tag.is-software {
-  color: var(--od-ink-dim);
-  border-color: var(--od-ink-faint);
-}
-.rn-tag.is-logistics,
-.rn-tag.is-milestone {
-  color: var(--rn-copper);
-  border-color: var(--rn-copper);
 }
 
 .rn-year {
@@ -7831,20 +7695,20 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 28px;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
   letter-spacing: 0.02em;
 }
 .rn-year .rn-year-rule {
   flex: 1;
   height: 1px;
-  background: var(--od-line);
+  background: var(--color-border);
 }
 .rn-year .rn-year-count {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
 }
 
 .rn-empty {
@@ -7852,7 +7716,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   max-width: 480px;
   text-align: center;
   padding: 40px 24px;
-  border: 1.5px dashed var(--od-line-strong);
+  border: 1.5px dashed var(--color-border-strong);
   border-radius: var(--r-sm);
 }
 .rn-empty h3 {
@@ -7866,7 +7730,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.7;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   margin: 0 0 18px;
 }
 .rn-pn {
@@ -7874,10 +7738,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   flex-direction: column;
   gap: 6px;
   padding: 16px 18px;
-  border: 1.5px solid var(--od-line-strong);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--r-xs);
   text-decoration: none;
-  color: var(--od-ink);
+  color: var(--color-text);
   cursor: pointer;
   transition: border-color 0.12s, background 0.12s;
 }
@@ -7886,7 +7750,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-size: 11px;
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
 }
 
 /* ── Route-transition progress bar ──────────────────────────────────────────
@@ -8911,13 +8775,9 @@ button[data-waiting] {
   left: 0.6rem;
   bottom: 0.6rem;
   z-index: 2;
-  padding: 2px 6px;
-  border-radius: var(--r-xs);
+  border-color: transparent;
   background: rgba(20, 20, 20, 0.72);
   color: #fff;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
   pointer-events: none;
 }
 
@@ -9669,8 +9529,6 @@ html.hero-header-in .homepage-layout .site-header {
   .open-source-card-label,
   .open-source-card-sub,
   .rn-year-count,
-  .rn-version,
-  .rn-tag,
   .partner-label,
   .board-art-skeleton-label,
   .provenance-label,
@@ -10011,35 +9869,6 @@ html.hero-header-in .homepage-layout .site-header {
   box-shadow: inset 0 0 0 3px var(--color-bg-card), inset 0 0 0 9px var(--color-gold);
 }
 .sp-field {display: grid; gap: 0.35rem; min-width: 0; align-content: start;}
-.sp-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--color-text-muted);
-}
-.sp-input {
-  width: 100%;
-  margin: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--r-xs);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.45;
-  transition: border-color 0.15s ease;
-}
-@media (min-width: 768px) {
-  .sp-input {font-size: 15px;}
-}
-.sp-input::placeholder {color: var(--color-text-dim);}
-.sp-input:focus {outline: none; border-color: var(--color-gold);}
-.sp-input:focus-visible {outline: 2px solid var(--color-focus); outline-offset: 1px;}
-.sp-input[aria-invalid='true'],
-.sp-input[aria-invalid='true']:focus,
-.sp-input[aria-invalid='true']:focus-visible {border-color: var(--color-error);}
 .sp-hint {margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text-muted);}
 .sp-hint a {color: inherit; text-decoration: underline; text-underline-offset: 2px;}
 .sp-submit-row {display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem;}
@@ -10063,10 +9892,10 @@ html.hero-header-in .homepage-layout .site-header {
 .sp-status-dot {width: 0.5rem; height: 0.5rem; border-radius: var(--r-pill); background: var(--color-text-dim);}
 .sp-status-open .sp-status-dot {background: var(--color-gold);}
 .sp-status-answered .sp-status-dot {background: var(--color-green);}
-.sp-status-waiting .sp-status-dot {background: var(--od-pcb-copper);}
-.sp-status-waiting {border-color: color-mix(in srgb, var(--od-pcb-copper) 60%, var(--color-border));}
+.sp-status-waiting .sp-status-dot {background: var(--color-gold);}
+.sp-status-waiting {border-color: color-mix(in srgb, var(--color-gold) 60%, var(--color-border));}
 .sp-live-dot {width: 0.45rem; height: 0.45rem; border-radius: var(--r-pill); background: var(--color-green); animation: sp-pulse 2.4s ease-in-out infinite;}
-.sp-live-dot.is-off {background: var(--od-pcb-copper); animation: none;}
+.sp-live-dot.is-off {background: var(--color-gold); animation: none;}
 @keyframes sp-pulse {
   0%, 100% {opacity: 1;}
   50% {opacity: 0.35;}

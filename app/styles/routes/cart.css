@@ -63,7 +63,7 @@
 }
 .cart-line-quantity form:last-child button:hover {
   background: transparent;
-  color: #f5b4b4;
+  color: var(--color-error);
   border: none
 }
 @media (hover: none) {

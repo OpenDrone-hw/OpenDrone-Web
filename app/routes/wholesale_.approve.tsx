@@ -131,10 +131,10 @@ function PlanView({plan}: {plan: OnboardPlan}) {
 }
 
 function Outcome({acted}: {acted: Acted}) {
-  if (acted.problem) return <p role="alert" className="mt-6 text-sm text-[var(--od-pcb-copper)]">{acted.problem}</p>;
+  if (acted.problem) return <p role="alert" className="mt-6 text-sm text-[var(--color-error)]">{acted.problem}</p>;
   const r = acted.result!;
   if (r.status === 'disabled') return <p role="status" className="mt-6 text-sm">Writes are off (WHOLESALE_APPROVE_WRITE_ENABLED is not <code>1</code>). Nothing was written and no mail was sent.</p>;
-  if (r.status === 'refused') return <p role="alert" className="mt-6 text-sm text-[var(--od-pcb-copper)]">Refused, nothing written: {r.reason}</p>;
+  if (r.status === 'refused') return <p role="alert" className="mt-6 text-sm text-[var(--color-error)]">Refused, nothing written: {r.reason}</p>;
   const b = r.readBack;
   const mail = {sent: 'Welcome mail sent.', not_configured: 'Welcome mail NOT sent: Resend is not configured. Send the text below by hand.', failed: 'Welcome mail NOT sent: Resend refused or did not answer. Send the text below by hand.', held: 'Welcome mail held until the read back is clean.'}[r.mail];
   return (
@@ -176,8 +176,8 @@ export default function WholesaleApprove() {
         </table>
         {acted ? <Outcome acted={acted} /> : null}
         {done ? null : <>
-        {problem ? <p role="alert" className="mt-6 text-sm text-[var(--od-pcb-copper)]">{problem}</p> : null}
-        {plan?.refusal ? <p role="alert" className="mt-6 text-sm text-[var(--od-pcb-copper)]">Approve will refuse: {plan.refusal}</p> : null}
+        {problem ? <p role="alert" className="mt-6 text-sm text-[var(--color-error)]">{problem}</p> : null}
+        {plan?.refusal ? <p role="alert" className="mt-6 text-sm text-[var(--color-error)]">Approve will refuse: {plan.refusal}</p> : null}
         {!writes ? <p className="mt-6 text-sm text-[var(--color-text-muted)]">Writes are off (WHOLESALE_APPROVE_WRITE_ENABLED is not <code>1</code>): this is a dry run only.</p> : null}
         </>}
         {acted?.result && acted.result.status !== 'disabled' && acted.result.status !== 'refused' ? null : plan ? <PlanView plan={plan} /> : null}

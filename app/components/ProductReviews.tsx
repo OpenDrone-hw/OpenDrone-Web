@@ -8,6 +8,7 @@
 import type {CSSProperties} from 'react';
 import {copyFill, copyText} from '~/lib/copy';
 import type {Review} from '~/lib/reviews';
+import {formatDay} from '~/lib/format-day';
 
 export type ReviewAggregate = {value: number; count: number};
 export type ReviewedProduct = {title: string; image: string | null};
@@ -70,12 +71,6 @@ export function ReviewAggregateLine({
   );
 }
 
-/** Review dates in one format on every page: "16 Dec 2026". */
-function reviewDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
-}
-
 /** A link as people read it: "OpenFC-Lite #80" for an issue, else the address without its scheme. */
 function linkText(url: string): string {
   const issue = /^https:\/\/github\.com\/[^/]+\/([^/]+)\/issues\/(\d+)$/.exec(url);
@@ -135,7 +130,7 @@ export function ReviewEntry({review: r, product}: {review: Review; product?: Rev
           <ReviewStars rating={r.rating} />
           <span className="review-name">{r.name ?? copyText('product-chrome.reviews_anonymous') ?? 'Anonymous'}</span>
           {!product && r.handle && r.variant ? <span>{r.variant}</span> : null}
-          <time dateTime={r.date}>{reviewDate(r.date)}</time>
+          <time dateTime={r.date}>{formatDay(r.date)}</time>
           {r.verified ? null : <span>{copyText('product-chrome.reviews_unverified') ?? 'Purchase not verified'}</span>}
         </p>
       </div>

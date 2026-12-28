@@ -86,17 +86,17 @@ export default function FindRoute() {
               </p>
             ) : null}
             <label className="sp-field">
-              <span className="sp-label">{t('find_email')}</span>
-              <input name="email" type="email" inputMode="email" autoComplete="email" required className="sp-input" />
+              <span className="field-label">{t('find_email')}</span>
+              <input name="email" type="email" inputMode="email" autoComplete="email" required className="field" />
             </label>
             <label className="sp-field">
-              <span className="sp-label">{t('find_key')}</span>
+              <span className="field-label">{t('find_key')}</span>
               <input
                 name="key"
                 required
                 maxLength={40}
                 placeholder={t('find_key_placeholder')}
-                className="sp-input"
+                className="field"
                 autoCapitalize="characters"
                 aria-describedby="sp-find-key-hint"
               />
