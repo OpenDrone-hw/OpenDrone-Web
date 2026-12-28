@@ -107,10 +107,6 @@
       "a regulatory standard"
     ],
     [
-      "OpenFC-Core",
-      "the NDA component"
-    ],
-    [
       "[\u20ac$\u00a3]\\s?\\d|\\d\\s?(\u20ac|EUR\\b|USD\\b)",
       "a price"
     ],

@@ -38,7 +38,7 @@
  *   status; thrust stand fields (no current, power or g per W, in the data or
  *   in the words); a simulated answer; banned strings over every word that is
  *   published; the finding's numbers against the view's checks; by and at to
- *   publish; no source under the private tree; no OpenFC-Core. A view that
+ *   publish; no source under the private tree. A view that
  *   fails is held and the run exits 1.
  *
  * Shapes, written for the page:

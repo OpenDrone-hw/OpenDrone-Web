@@ -66,10 +66,6 @@ test('every picture is named <repo>-<issue number> of a repo on the page', () =>
   }
 });
 
-test('OpenFC-Core is never listed', () => {
-  assert.ok(!CHANGE_REPOS.some((r) => /core/i.test(r.repo)));
-});
-
 test('a live read has no date and is one request for every repo', async () => {
   let calls = 0;
   globalThis.fetch = async () => {

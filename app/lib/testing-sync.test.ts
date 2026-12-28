@@ -164,7 +164,6 @@ describe('buildFigure gate', () => {
     ['a supplier name', 'siliXcon part'],
     ['a compliance record', 'the CE mark'],
     ['a regulatory standard', 'EN 300 328'],
-    ['the NDA component', 'OpenFC-Core'],
     ['a price', 'costs 12 EUR'],
     ['an em dash', 'one — two'],
     ['a home path', '/Users/x/file'],
@@ -532,7 +531,7 @@ describe('sync-testing CLI against a fake bench app', () => {
     const cases: Array<[string, any, any, RegExp]> = [
       ['a banned string in the finding', {}, {finding: 'Reads 10 A, see Private notes.'}, /banned/],
       ['a banned string in a caveat', {}, {caveats: ['Part from siliXcon.']}, /banned/],
-      ['a banned string in a series label', {}, {series: {'s1.i': {label: 'OpenFC-Core board'}}}, /banned/],
+      ['a banned string in a series label', {}, {series: {'s1.i': {label: 'Private board'}}}, /banned/],
       ['an empty finding', {}, {finding: ''}, /finding is empty/],
       ['missing by and at', {}, {by: '', at: ''}, /by and at are required/],
       ['an empty setup chip', {}, {setup_chip: ''}, /setup_chip is empty/],

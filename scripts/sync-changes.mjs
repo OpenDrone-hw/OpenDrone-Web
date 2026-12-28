@@ -5,7 +5,7 @@
  *
  *   GITHUB_TOKEN=... node --experimental-strip-types scripts/sync-changes.mjs
  *
- * Writes content/changes-snapshot.json. Public repos only; OpenFC-Core is not listed.
+ * Writes content/changes-snapshot.json. Public repos only.
  */
 import fs from 'node:fs';
 import path from 'node:path';
