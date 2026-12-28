@@ -13,11 +13,12 @@ import {toCards} from '~/lib/catalog';
 import {CAMPAIGN} from '~/lib/catalog-client';
 import {campaignSkus} from '~/lib/preorder-campaign';
 import {FAMILIES} from '~/lib/families';
-import {buildOf, parseBuilds} from '~/lib/build-recommendations';
+import {fitsBuild, parseBuilds} from '~/lib/build-recommendations';
 import buildsJson from '../../content/builds.json';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {EmptyState} from '~/components/EmptyState';
 import {
+  ACCESSORY_SPECS,
   PRODUCT_CONTENT,
   hiddenWhileSoldOut,
   isConceptFor,
@@ -214,6 +215,13 @@ function joinTitle(title: string, value: string): string {
 
 const BUILDS = parseBuilds(buildsJson);
 
+/** The sizes a part is searched by: every build that lists it, its receiver included, else the one it fits. */
+function sizeNames(sku: string | null | undefined): string[] {
+  const listed = BUILDS.builds.filter((b) => b.parts.some((p) => p.sku === sku || p.alternatives?.includes(sku ?? ''))).map((b) => b.id);
+  const fits = fitsBuild(BUILDS, sku);
+  return listed.length ? listed : fits ? [fits] : [];
+}
+
 /**
  * Searches for things this shop does not sell, or sizes it does not make,
  * get a plain answer above the results instead of a bare "Nothing found".
@@ -224,7 +232,7 @@ const SEARCH_HELP: Array<{match: RegExp; copyId: string; surface?: string[]}> = 
   {
     match: /\b(?:whoops?|tinywhoops?|tiny|micro|1s|65\s*mm|75\s*mm|65mm|75mm)\b/,
     copyId: 'collections-all.help_whoop',
-    surface: ['openrx:Lite'],
+    surface: ['openrx:Lite-UFL'],
   },
   {
     match:
@@ -240,6 +248,7 @@ const SEARCH_HELP: Array<{match: RegExp; copyId: string; surface?: string[]}> = 
     copyId: 'collections-all.help_size',
   },
   {match: /\bgps\b/, copyId: 'collections-all.help_gps'},
+  {match: /\b(?:kits?|drones?|quads?|quadcopters?|builds?)\b/, copyId: 'collections-all.help_build'},
 ];
 
 function searchHelpFor(term: string) {
@@ -317,6 +326,7 @@ export default function ProductsIndex() {
           // A winding the catalog does not sell gets no card of its own.
           if (options.has(content?.secondAxis ?? '') && !sv) continue;
           const paused = Boolean(tier.paused);
+          const build = fitsBuild(BUILDS, sv?.sku);
           // The card shows the offer its cart button sells: an in-stock board
           // at its in-stock price; the cart moves it to the pre-order when the
           // order also holds a March item (settleOffers).
@@ -326,9 +336,9 @@ export default function ProductsIndex() {
             key: `${p.handle}:${value}`,
             product: p,
             title: joinTitle(p.title, variantDisplayName(p.handle, display)),
-            aliases: tier.aliases,
+            aliases: [...(tier.aliases ?? []), ...sizeNames(sv?.sku)],
             searchText,
-            build: buildOf(BUILDS, sv?.sku),
+            build,
             mount: mountOf(value),
             paidStock: datedOf(offer?.campaign),
             to: `/products/${p.handle}?${options}`,
@@ -360,8 +370,8 @@ export default function ProductsIndex() {
           product: p,
           title: p.title,
           searchText: searchTextFor(p),
-          // A prop set or strap named in a build belongs to that size.
-          build: firstVariant ? buildOf(BUILDS, firstVariant.sku) : null,
+          aliases: [...(ACCESSORY_SPECS[p.handle]?.keywords ?? []), ...sizeNames(firstVariant?.sku)],
+          build: fitsBuild(BUILDS, firstVariant?.sku),
           mount: null,
           paidStock: datedOf(p.variants.nodes.find((v) => v.campaign)?.campaign),
           to: `/products/${p.handle}`,
@@ -654,10 +664,10 @@ export default function ProductsIndex() {
               </div>
 
               <p className="catalog-count" role="status" aria-live="polite" aria-atomic="true">
-                {visible.length}{' '}
+                {shown.length}{' '}
                 <Txt
                   id={
-                    visible.length === 1
+                    shown.length === 1
                       ? 'collections-all.count_one'
                       : 'collections-all.count_other'
                   }

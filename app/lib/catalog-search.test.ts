@@ -22,6 +22,13 @@ describe('termWords', () => {
     assert.deepEqual(termWords('récepteur'), ['receiver']);
     assert.deepEqual(termWords('recepteurs'), ['receiver']);
   });
+  it('reads plurals, and Dutch and French words for the small parts', () => {
+    assert.deepEqual(termWords('props'), ['prop']);
+    assert.deepEqual(termWords('antennes'), ['antenna']);
+    assert.deepEqual(termWords('hélice'), ['propeller']);
+    assert.deepEqual(termWords('schroeven'), ['screw']);
+    assert.deepEqual(termWords('ELRS'), ['elrs']);
+  });
   it('reads châssis as frame', () => {
     assert.deepEqual(termWords('châssis'), ['frame']);
   });
@@ -71,6 +78,13 @@ describe('searchCards', () => {
       assert.deepEqual(found(term), ['OpenFrame 3F', 'HQProp T3x3x3 propeller set, 3 inch T-mount'], term);
     }
     assert.equal(termRelevance(cards[0], '5 inch'), 1);
+  });
+  it('finds each part of a build by its size, and frame parts by the word for them', () => {
+    const board = {...card('openfc-lite', 'OpenFC Lite', 'Flight controller', '20×20'), title: 'OpenFC Lite 20x20', aliases: ['20x20', '3-inch']};
+    assert.ok(searchCards([...cards, board], '3 inch').includes(board));
+    const spares = {...card('openframe-spares', 'OpenFrame spare parts', 'Accessory'), aliases: ['arm']};
+    for (const term of ['arm', 'arms', 'screws', 'broken arm']) assert.ok(searchCards([...cards, spares], term).includes(spares), term);
+    assert.deepEqual(found('props'), cards.slice(3).map((c) => c.title));
   });
   it('finds a frame by its new and old name, and a family word still narrows', () => {
     assert.deepEqual(found('5F frame'), ['OpenFrame 5F']);
