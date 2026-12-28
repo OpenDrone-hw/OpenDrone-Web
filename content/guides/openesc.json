@@ -17,15 +17,16 @@
   "safety": "Take all four props off first. The ESC runs on the battery, not on USB, so the motors can spin. Unplug the battery as soon as you are done.",
   "steps": [
     {
-      "title": "Props off, plug in USB",
+      "title": "Props off, plug in the battery",
       "text": [
-        "Plug the flight controller into the computer. Don't press BOOT, it has to run Betaflight. Close Betaflight Configurator, only one app can use the board."
+        "Keep your hands and the cables away from the motors. They beep as soon as the ESC has power.",
+        "Always plug in the battery before USB. On an OpenFC Lite before rev3.4, plugging in USB without a battery can break the voltage regulators."
       ]
     },
     {
-      "title": "Plug in the battery",
+      "title": "Plug in USB",
       "text": [
-        "Keep your hands and the cables away from the motors. They beep as soon as the ESC has power."
+        "Plug the flight controller into the computer. Don't press BOOT, it has to run Betaflight. Close Betaflight Configurator, only one app can use the board."
       ]
     },
     {
@@ -70,7 +71,7 @@
     {
       "problem": "No panels after Read",
       "fix": [
-        "The ESC had no power. Plug in the battery and read again. If that is not it, check the 8-pin cable at both ends."
+        "The ESC had no power. Unplug USB, plug in the battery, then USB, and read again. If that is not it, check the 8-pin cable at both ends."
       ]
     },
     {
@@ -82,7 +83,7 @@
     {
       "problem": "Betaflight Configurator won't connect anymore",
       "fix": [
-        "The flight controller is still in ESC passthrough: it is passing data on to the ESC. Unplug USB and the battery, wait five seconds and plug USB back in."
+        "The flight controller is still in ESC passthrough: it is passing data on to the ESC. Unplug USB and the battery and wait five seconds. Plug the battery back in, then USB."
       ]
     },
     {
