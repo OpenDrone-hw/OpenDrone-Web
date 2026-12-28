@@ -57,7 +57,7 @@ import {BuildWithThis} from '~/components/BuildWithThis';
 import {CartPlacementProvider, notSoldNote} from '~/components/AddToCartButton';
 import {parseBuilds} from '~/lib/build-recommendations';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
-import {boardExpressLines, buildAddonUrl, buildForPart, buildTotal, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
+import {boardExpressLines, buildAddonUrl, buildForPart, buildModes, buildTotal, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import buildsJson from '../../content/builds.json';
 import {FirmwareSupport} from '~/components/FirmwareSupport';
@@ -1952,8 +1952,8 @@ function ProductPage() {
   const totalLabel = stackOn ? say('product-chrome.offer_stack_total', 'Stack total') : say('product-chrome.build_total', 'Total');
   const total = parts && stepTotal(priceSteps, parts.map((part) => ({...part, price: part.price ?? 0, quantity: part.quantity * buyQuantity})));
   const totalSlot = !later && ((addonShown && partnerEver) || (!setOf && (steps.length > 0 || buyQuantity > 1)));
-  // What a whole build takes off, as the build card counts it.
-  const wholeBuild = rootData?.buildDiscount && build ? buildTotal(build.parts, 1, true) : null;
+  // What a whole build takes off, as the build card it links to counts it: all parts pre-ordered.
+  const wholeBuild = rootData?.buildDiscount && build ? buildTotal(buildModes(build).preorder.parts, 1, true) : null;
   const buildSaving = wholeBuild ? Math.round((wholeBuild.was - wholeBuild.now) * 100) / 100 : 0;
   const termsLink = later
     ? null
