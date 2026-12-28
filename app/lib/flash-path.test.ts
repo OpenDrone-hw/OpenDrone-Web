@@ -1,17 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
-import {
-  devicePolicyFor,
-  FLASH_PATH,
-  flashRedirectTarget,
-  isFlashHref,
-  LEGACY_FLASH_PATHS,
-} from './flash-path.ts';
+import {FLASH_PATH, flashRedirectTarget, LEGACY_FLASH_PATHS} from './flash-path.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
-describe('web flasher lives at /guides/flash', () => {
+describe('the firmware page lives at /guides/flash', () => {
   it('is a sibling of the guides', () => {
     assert.equal(FLASH_PATH, '/guides/flash');
   });
@@ -34,40 +28,9 @@ describe('web flasher lives at /guides/flash', () => {
   });
 });
 
-describe('USB/serial Permissions-Policy', () => {
-  it('is allowed on /guides/flash only', () => {
-    for (const p of ['/guides/flash', '/guides/flash/', '/guides/flash//']) {
-      assert.equal(devicePolicyFor(p), 'serial=(self), usb=(self)', p);
-    }
-    for (const p of [
-      '/',
-      '/flash',
-      '/flash/',
-      '/nl/flash',
-      '/guides',
-      '/guides/',
-      '/guides/flashx',
-      '/guides/flash/x',
-      '/guides/flash-openfc/flash',
-      '/guides/flash-openesc/flash',
-      '/support',
-      '/products/openfc-lite',
-    ]) {
-      assert.equal(devicePolicyFor(p), 'serial=(), usb=()', p);
-    }
-  });
-
-  it('entry.server.tsx uses devicePolicyFor, not a hard-coded path', () => {
-    const entry = read('../entry.server.tsx');
-    assert.match(entry, /const devicePolicy = devicePolicyFor\(new URL\(request\.url\)\.pathname\);/);
-    assert.doesNotMatch(entry, /=== '\/flash'/);
-  });
-});
-
-describe('links to the flasher', () => {
-  it('isFlashHref matches the page and its fragments/queries only', () => {
-    for (const h of ['/guides/flash', '/guides/flash#esc', '/guides/flash?x=1', '/guides/flash/']) assert.ok(isFlashHref(h), h);
-    for (const h of ['/flash', '/guides', '/guides/flash-openfc/flash', '/guides/flashx']) assert.ok(!isFlashHref(h), h);
+describe('links to the firmware page', () => {
+  it('no page may use USB or serial', () => {
+    assert.match(read('../entry.server.tsx'), /serial=\(\), usb=\(\)/);
   });
 
   const files = [
@@ -91,25 +54,23 @@ describe('links to the flasher', () => {
     }
   });
 
-  it('the footer, support tile, PDP and guides point at /guides/flash with a full document load', () => {
+  it('the footer, support tile and PDP point at /guides/flash', () => {
     // The header menu and phone drawer no longer list the firmware page (header-menu.test.ts).
     const footer = read('../components/Footer.tsx');
     assert.match(footer, /\{to: '\/guides\/flash', copy: 'nav_flash'\}/);
-    assert.match(footer, /reloadDocument=\{to === '\/guides\/flash'\}/);
     assert.match(footer, /\{to: '\/guides', copy: 'nav_guides'\}/, 'footer "Firmware guides" still points at the index');
-    assert.match(read('../routes/support.tsx'), /<Link to="\/guides\/flash" reloadDocument/);
-    assert.match(read('../routes/products.$handle.tsx'), /reloadDocument\s+to=\{`\/guides\/flash\$\{flashBoardKey\(/, 'the PDP opens /guides/flash on its board card');
-    assert.match(read('../components/GuideText.tsx'), /if \(isFlashHref\(n\.href\)\)/);
+    assert.match(read('../routes/support.tsx'), /to="\/guides\/flash"/);
+    assert.match(read('../routes/products.$handle.tsx'), /to=\{`\/guides\/flash\$\{flashBoardKey\(/, 'the PDP opens /guides/flash on its board card');
   });
 
-  it('the cards of the guides index open their guide with a full document load', () => {
+  it('the cards of the guides index open their guide', () => {
     const index = read('../routes/guides._index.tsx');
     assert.match(index, /title: 'OpenFC Lite', line: 'card_openfc', href: OPENFC_GUIDE\.path/);
     assert.match(index, /title: 'OpenESC', line: 'card_openesc', href: OPENESC_GUIDE\.path/);
     assert.match(index, /<a className="product-card-link" href=\{'slug' in card/);
   });
 
-  it('the flasher page carries the guide back link and breadcrumb', () => {
+  it('the firmware page carries the guide back link and breadcrumb', () => {
     const page = read('../routes/guides.flash.tsx');
     assert.match(page, /<Link prefetch="intent" to="\/guides">/);
     assert.match(page, /\{name: OPENFC_GUIDE\.title, path: OPENFC_GUIDE\.path\}/);

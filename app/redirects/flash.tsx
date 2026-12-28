@@ -3,7 +3,7 @@ import type {Route} from './+types/flash';
 import {flashRedirectTarget} from '~/lib/flash-path';
 
 /**
- * /flash and /en|nl|fr/flash: the web flasher moved under the firmware guides
+ * /flash and /en|nl|fr/flash: the firmware page moved under the firmware guides
  * (/guides/flash). Permanent redirect, query string kept. A full document load
  * follows a 301, so the new page gets its USB/serial Permissions-Policy.
  *

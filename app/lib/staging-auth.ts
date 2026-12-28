@@ -1,8 +1,7 @@
 /**
  * HTTP basic auth of the staging Worker (server.ts stagingGate): user
  * `opendrone`, password STAGING_PASSWORD (a secret or .dev.vars, never
- * committed). One implementation, so the site gate and the staging firmware
- * route (app/lib/flasher/staging-serve.ts) check exactly the same thing.
+ * committed).
  */
 
 export const STAGING_AUTH_USER = 'opendrone';

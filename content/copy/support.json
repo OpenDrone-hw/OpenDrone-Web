@@ -82,7 +82,6 @@
   "find_line": "Open a ticket you already sent.",
   "flash_title": "Flash firmware",
   "flash_line": "Update Betaflight on your OpenFC Lite.",
-  "flash_line_bench": "Update OpenFC Lite 30x30, OpenFC Lite 20x20 and OpenESC 20x20 and 30x30 from your browser.",
   "community_title": "Community on Discord",
   "topics_title": "Help",
   "topic_preorder": "Preorders",

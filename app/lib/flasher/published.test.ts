@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {FIRMWARE_MANIFEST, PINNED, pinToRelease, type FirmwarePin, type PinnedTarget} from './firmware-manifest.ts';
 import {isPublished} from './manifest.ts';
-import {firmwareIdText, tierFirmwarePublished, tierFirmwareTarget} from './published.ts';
+import {tierFirmwarePublished, tierFirmwareTarget} from './published.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
@@ -62,13 +62,6 @@ test('PDP route: link gated on tierFirmwarePublished, no hard-coded tier', () =>
   assert.match(src, /tierFirmwarePublished\(product\.handle, activeTier\) \?/);
   assert.doesNotMatch(src, /\/\^20\/\.test\(activeTier/);
   assert.match(src, /product-chrome\.firmware_flash_unavailable/);
-});
-
-test('firmwareIdText: version + 7-char SHA, each only when present', () => {
-  assert.equal(firmwareIdText({version: '2026.12.0-alpha', sha256: 'cf94838a'.padEnd(64, '0')}), '2026.12.0-alpha, SHA-256 cf94838');
-  assert.equal(firmwareIdText({version: '', sha256: 'ab'.repeat(32)}), 'SHA-256 abababa');
-  assert.equal(firmwareIdText({version: 'v1', sha256: ''}), 'v1');
-  assert.equal(firmwareIdText({version: '', sha256: 'nope'}), '');
 });
 
 test('flashBoardKey: the PDP link opens the matching /guides/flash board card', async () => {

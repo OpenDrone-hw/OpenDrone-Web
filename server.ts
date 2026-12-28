@@ -10,7 +10,6 @@ import {warmPaidCounts} from '~/lib/catalog-client';
 import {createAppLoadContext} from '~/lib/context';
 import {createTimings, loaderTimingName} from '~/lib/server-timing';
 import {httpsRedirect} from '~/lib/https-redirect';
-import {handleStagingFirmware} from '~/lib/flasher/staging-serve';
 import {stagingChallenge, stagingCredentialsOk} from '~/lib/staging-auth';
 import {NO_FRAMING_HEADERS, NO_FRAMING_PATH} from '~/lib/csp';
 import {refreshOwnerMap} from '~/lib/owner-map-data';
@@ -103,15 +102,6 @@ async function handleFetch(
   executionContext: ExecutionContext,
 ): Promise<Response> {
   try {
-    // Staging bench firmware (app/lib/flasher/staging-serve.ts): only in a
-    // VITE_FLASH_STAGING_GATES=1 build (dead code in production), only with the
-    // FIRMWARE_STAGING binding of wrangler.bench.toml and STAGING_PASSWORD set,
-    // and always behind the staging basic auth. `vite dev` answers 404 first (vite.config.ts).
-    if (import.meta.env.VITE_FLASH_STAGING_GATES === '1') {
-      const firmware = await handleStagingFirmware(request, {password: env.STAGING_PASSWORD, store: env.FIRMWARE_STAGING});
-      if (firmware) return firmware;
-    }
-
     // Plain HTTP on the production host moves to HTTPS before anything else
     // answers (app/lib/https-redirect.ts); dev and other hosts pass through.
     const upgrade = httpsRedirect(request);

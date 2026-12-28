@@ -69,7 +69,7 @@ if (isProd) {
   }
 }
 
-/** The web flasher moved to /guides/flash; the old URLs 301 there (app/redirects/flash.tsx). */
+/** The firmware page moved to /guides/flash; the old URLs 301 there (app/redirects/flash.tsx). */
 const flashRedirects = LEGACY_FLASH_PATHS.map((path) =>
   route(path, 'redirects/flash.tsx', {id: `flash-redirect${path.replaceAll('/', '-')}`}),
 );

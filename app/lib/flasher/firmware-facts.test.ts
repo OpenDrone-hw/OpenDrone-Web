@@ -5,7 +5,6 @@ import {
   BOARD_FIRMWARE,
   FIRMWARE_MANIFEST,
   PINNED,
-  STAGING_PINNED,
   boardFirmware,
   firmwareFacts,
   upstreamFileName,
@@ -79,7 +78,6 @@ test('an OpenFC shipped build names every build its QC record shows; the QC imag
     assert.ok(pinned, `${t}: the published file is one of the QC images`);
     assert.equal(`Betaflight ${pinned.version}`, pin.version);
     assert.equal(pinned.target, pin.source?.buildTarget);
-    assert.ok(qc.some((q) => q.sha256 === STAGING_PINNED[t]?.sha256), `${t}: the batch-1 bench image is a QC image`);
     assert.match(b.advice, /version in the Betaflight CLI/);
     assert.ok(b.advice.includes(`checked ${pin.version} file from /guides/flash`), t);
   }
