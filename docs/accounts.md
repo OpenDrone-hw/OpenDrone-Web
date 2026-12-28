@@ -129,8 +129,7 @@ eval or staging Worker it talks to.
 
 ### Enable order
 
-Accounts are on in production. To enable them on a new environment, or again
-after a rollback:
+To enable accounts on a new environment, or again after a rollback:
 
 1. Apply `migrations/0005_accounts.sql` and `0006_rights_requests.sql`:
    `npx wrangler d1 migrations apply SUPPORT_DB --remote --config wrangler.production.toml`.
@@ -189,7 +188,7 @@ Local development: `OWNER_MAP_FIXTURE=1` in `.env` shows fixture data through th
 
 ### Pilot map ("Find pilots near you")
 
-Optional part of the `/owners` card and map, off unless `PILOT_MAP_ENABLED` is `"1"` (and `ACCOUNTS_ENABLED`, `SUPPORT_DB`). Off in both wrangler files. Rules in `app/lib/pilot-map.ts`, storage and Discord in `app/lib/pilot-map-data.ts`, request glue in `app/lib/pilot-map-server.ts`, UI in `app/components/OwnersPilot.tsx` (the card block) and `app/components/OwnersMap.tsx` (the dots); all tested.
+Optional part of the `/owners` card and map, off unless `PILOT_MAP_ENABLED` is `"1"` (and `ACCOUNTS_ENABLED`, `SUPPORT_DB`). Rules in `app/lib/pilot-map.ts`, storage and Discord in `app/lib/pilot-map-data.ts`, request glue in `app/lib/pilot-map-server.ts`, UI in `app/components/OwnersPilot.tsx` (the card block) and `app/components/OwnersMap.tsx` (the dots); all tested.
 
 | Who | Sees |
 |---|---|

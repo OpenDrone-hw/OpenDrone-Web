@@ -11,7 +11,7 @@ The hold pass (`planPreorderHolds` in `app/lib/preorder-fulfilment.ts`, run by t
 | Order | Hold pass | To ship it |
 |---|---|---|
 | EU, in-stock boards only | `eu-stock` and `batch:<SKU>:1`, not held | label it in the bpost plugin like any order |
-| Anything with a March item, any country | `preorder` and batch tags, held | `scripts/release-batch.mjs` when the batch lands (`docs/selling.md` "Fulfil a batch") |
+| Anything with a pre-order item, any country | `preorder` and batch tags, held | `scripts/release-batch.mjs` when the batch lands (`docs/selling.md` "Fulfil a batch") |
 | Outside the EU, draft order | `preorder`, `international-review` and batch tags, held | release the hold by hand in Shopify admin. Ship it as `handbook/ship-orders.md` in the workspace says; import charges are the retailer's |
 | United Kingdom | also `uk-vat-review`, held | `release-batch.mjs` never releases it (it lists the order as waiting for `uk-vat-review`): keep the gross payment, currency and payment date for the accountant, then release the hold by hand in Shopify admin and ship as the row above |
 
@@ -19,11 +19,11 @@ Customs papers and the export declaration describe each product by its function 
 
 ## Invoice
 
-The company app makes the sales invoice of a paid order with an amount, for retailers and consumers, and one credit note for every refund on an invoiced order. Nobody types an invoice; an issued one never changes. Sending by mail and through Peppol is not switched on: a person sends the PDF when a retailer asks for it.
+The company app makes the sales invoice of a paid order with an amount, for retailers and consumers, and one credit note for every refund on an invoiced order. Nobody types an invoice; an issued one never changes. A person sends the PDF when a retailer asks for it.
 
 | Buyer | VAT on the invoice | Invoice |
 |---|---|---|
-| Belgium | Belgian VAT | with a Belgian VAT number: none yet, it waits until Peppol is switched on. A company without one: it can wait for that number |
+| Belgium | Belgian VAT | with a Belgian VAT number: only over Peppol. A company without one: it can wait for that number |
 | Other EU, VIES valid | none, reverse charge text, both VAT numbers | when the order ships; PDF on request |
 | Other EU, consumer or no valid VAT number | the VAT the order carried | after payment; PDF on request |
 | Outside the EU | none, export text | when the order ships; PDF on request |

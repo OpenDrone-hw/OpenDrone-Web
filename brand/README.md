@@ -2,9 +2,7 @@
 
 The logo files are not in this repo. They live in
 **[OpenDrone-Brand](https://github.com/OpenDrone-hw/OpenDrone-Brand)**, which is
-the only place they are generated and the only place to take them from. This
-folder used to hold a second copy of that package; it was deleted because two
-copies of a logo drift.
+the only place they are generated and the only place to take them from.
 
 Writing about OpenDrone, reviewing a board, listing us as a supplier? Take what
 you need from OpenDrone-Brand, and read the usage rules there before you do.
