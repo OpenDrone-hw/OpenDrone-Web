@@ -41,10 +41,10 @@ export function ProvenanceCard() {
       {/* The card states the facts; these carry the reader to the story
           behind them: the production page and how to join in. */}
       <p className="provenance-links">
-        <Link prefetch="viewport" to="/production">
+        <Link prefetch="viewport" to="/production" className="btn-secondary">
           <Txt id="product-chrome.provenance_link_production" />
         </Link>
-        <a href={CONTRIBUTING_URL} target="_blank" rel="noopener noreferrer">
+        <a href={CONTRIBUTING_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary">
           <Txt id="product-chrome.provenance_link_contribute" />
         </a>
       </p>

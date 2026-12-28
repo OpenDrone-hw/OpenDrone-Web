@@ -74,23 +74,6 @@
   line-height: 1.5;
   color: rgb(244 241 234 / 0.85)
 }
-.visit-launch-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.85rem 1.75rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease
-}
 .visit-launch-button::before {
   content: '';
   width: 0;
@@ -98,10 +81,6 @@
   border-left: 9px solid currentColor;
   border-top: 6px solid transparent;
   border-bottom: 6px solid transparent
-}
-.visit-launch-button:hover {
-  background: var(--color-gold-fill-hover);
-  transform: translateY(-1px)
 }
 .visit-launch-meta {
   margin: 0;

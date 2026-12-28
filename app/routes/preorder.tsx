@@ -301,7 +301,7 @@ export default function PreorderRoute() {
               turnstileSiteKey={rootData?.turnstileSiteKey ?? null}
               className="po-empty-newsletter"
             />
-            <Link to="/products" className="od-btn od-btn-secondary po-empty-products">
+            <Link to="/products" className="btn-secondary po-empty-products">
               {copyText('chrome.nav_all_products') ?? 'All products'} <span aria-hidden="true">→</span>
             </Link>
           </div>

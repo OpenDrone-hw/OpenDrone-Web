@@ -46,7 +46,7 @@ export function FirmwareSupport({
             href={partner.donationUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="firmware-support-donate"
+            className="text-link"
           >
             <Txt id="product-chrome.firmware_support_donate" />
           </a>
@@ -58,11 +58,11 @@ export function FirmwareSupport({
           />
         )}
         {sourceUrl ? (
-          <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+          <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="text-link">
             <Txt id="product-chrome.firmware_support_source" />
           </a>
         ) : null}
-        <Link prefetch="viewport" to="/firmware-partners">
+        <Link prefetch="viewport" to="/firmware-partners" className="text-link">
           <Txt id="product-chrome.firmware_support_all" />
         </Link>
       </p>

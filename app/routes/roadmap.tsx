@@ -334,7 +334,7 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
           href={CONTRIBUTING_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-primary"
+          className="btn-primary"
         >
           <Txt id="roadmap.cta_primary" />
         </a>
@@ -342,7 +342,7 @@ export default function RoadmapRoute({loaderData}: Route.ComponentProps) {
           href={DISCORD_INVITE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-secondary"
+          className="btn-secondary"
         >
           <Txt id="roadmap.cta_secondary" />
         </a>

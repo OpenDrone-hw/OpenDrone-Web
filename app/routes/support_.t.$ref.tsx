@@ -232,7 +232,7 @@ function ReplaceLink({onSubmit, busy}: {onSubmit: (e: FormEvent<HTMLFormElement>
   }, [asking]);
   if (!asking) {
     return (
-      <button type="button" className="od-btn od-btn-ghost od-btn-sm sp-reset" onClick={() => setAsking(true)}>
+      <button type="button" className="btn-ghost btn-sm sp-reset" onClick={() => setAsking(true)}>
         {t('reset')}
       </button>
     );
@@ -242,10 +242,10 @@ function ReplaceLink({onSubmit, busy}: {onSubmit: (e: FormEvent<HTMLFormElement>
       <input type="hidden" name="intent" value="reset" />
       <p>{t('reset_confirm')}</p>
       <div className="sp-actions">
-        <button ref={confirmRef} type="submit" className="od-btn od-btn-secondary od-btn-sm" disabled={busy}>
+        <button ref={confirmRef} type="submit" className="btn-secondary btn-sm" disabled={busy}>
           {t('reset_yes')}
         </button>
-        <button type="button" className="od-btn od-btn-ghost od-btn-sm" onClick={() => setAsking(false)}>
+        <button type="button" className="btn-ghost btn-sm" onClick={() => setAsking(false)}>
           {t('reset_no')}
         </button>
       </div>
@@ -387,7 +387,7 @@ function Ticket({ticket, messages: initial, link, notify}: Extract<Loaded, {foun
                 </div>
               ) : null}
               <p>{t('locked_body')}</p>
-              <Link to="/support" className="od-btn od-btn-primary">
+              <Link to="/support" className="btn-primary">
                 {t('find_new')}
               </Link>
             </div>
@@ -420,7 +420,7 @@ function Ticket({ticket, messages: initial, link, notify}: Extract<Loaded, {foun
                       if (result) setErrorDismissed(result.at);
                     }}
                   />
-                  <button type="submit" className="od-btn od-btn-primary" disabled={busyIntent === 'reply'}>
+                  <button type="submit" className="btn-primary" disabled={busyIntent === 'reply'}>
                     {busyIntent === 'reply' ? t('sending') : t('send')}
                   </button>
                 </div>
@@ -429,7 +429,7 @@ function Ticket({ticket, messages: initial, link, notify}: Extract<Loaded, {foun
               {status !== 'closed' ? (
                 <Form method="post" className="sp-solve" onSubmit={send('solve')}>
                   <input type="hidden" name="intent" value="solve" />
-                  <button type="submit" className="od-btn od-btn-ghost od-btn-sm" disabled={busyIntent === 'solve'}>
+                  <button type="submit" className="btn-ghost btn-sm" disabled={busyIntent === 'solve'}>
                     {t('solve')}
                   </button>
                 </Form>
@@ -499,10 +499,10 @@ export default function TicketRoute() {
           <p className="page-description">{t('gone_body')}</p>
         </header>
         <div className="sp-actions">
-          <Link to="/support/find" className="od-btn od-btn-primary">
+          <Link to="/support/find" className="btn-primary">
             {t('find_cta')}
           </Link>
-          <Link to="/support" className="od-btn od-btn-secondary">
+          <Link to="/support" className="btn-secondary">
             {t('find_new')}
           </Link>
         </div>

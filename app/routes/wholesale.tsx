@@ -173,7 +173,7 @@ function ApplicationForm() {
       </details>
       {rootData?.turnstileSiteKey && interacted ? <div ref={containerRef} /> : null}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
-        <button type="submit" disabled={busy || !ready} className="od-btn od-btn-primary">{busy ? t('submitting') : t('submit')} <ArrowUpRight size={15} aria-hidden="true" /></button>
+        <button type="submit" disabled={busy || !ready} className="btn-primary">{busy ? t('submitting') : t('submit')} <ArrowUpRight size={15} aria-hidden="true" /></button>
         <span className="text-[12px] text-[var(--color-text-muted)]">{t('no_obligation')}</span>
       </div>
       <p className="wholesale-privacy text-[var(--color-text-muted)]">{t('privacy_note')} <Link to="/privacy" className="underline underline-offset-2">{t('privacy_link')}</Link>.</p>

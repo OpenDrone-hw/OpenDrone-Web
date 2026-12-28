@@ -73,7 +73,7 @@ describe('pending Ship to (optimistic destination while a switch is in flight)',
     const dialog = read('../components/CartAddedDialog.tsx');
     assert.match(dialog, /const visitor = cartQuoteCountry\(pendingShipTo \?\? confirmed, confirmed,/);
     // Drawer Checkout and Add are disabled while switching.
-    assert.match(dialog, /className="cart-added-checkout cart-bar-checkout"\s+disabled=\{switching\}/);
+    assert.match(dialog, /className="btn-primary cart-bar-checkout"\s+disabled=\{switching\}/);
     assert.match(dialog, /disabled=\{inCart \|\| busy !== null \|\| switching\}/);
     assert.match(dialog, /if \(switching \|\| !beginCartAdd\(\)\) return;/);
   });

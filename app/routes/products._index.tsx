@@ -827,7 +827,7 @@ export default function ProductsIndex() {
               href="https://github.com/OpenDrone-hw"
               target="_blank"
               rel="noopener noreferrer"
-              className="hero-cta-secondary"
+              className="btn-secondary"
             >
               <Txt id="collections-all.empty_catalog_secondary" />
             </a>

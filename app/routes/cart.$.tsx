@@ -50,12 +50,13 @@ import {trackEvent} from '~/lib/growth/plausible';
 import {BuildBundle, bundleFields} from '~/components/BuildBundle';
 import {LineOffer} from '~/components/LineOffer';
 import {Price} from '~/components/Price';
+import {EmptyState} from '~/components/EmptyState';
 import {lineLimit} from '~/lib/line-limit';
 import {beatsBuildDiscount, lineOffers} from '~/lib/line-offer';
 import {loadPriceSteps} from '~/lib/price-steps';
 import {buildSeoMeta} from '~/lib/seo';
 import {copyText} from '~/lib/copy';
-import {cartQuoteCountry, countryName, geoCountryForRequest, isInternationalQuote, offersPickup, shipCountryForRequest, shippingQuote} from '~/lib/shipping-rates';
+import {cartQuoteCountry, countryName, geoCountryForRequest, isInternationalQuote, offersPickup, orderTotal, shipCountryForRequest, shippingQuote} from '~/lib/shipping-rates';
 import {internationalShippingFrom} from '~/lib/international-shipping';
 import '../styles/cart-checkout-bar.css';
 import {usSalesRate} from '~/lib/us-sales';
@@ -81,10 +82,6 @@ import '../styles/routes/cart.css';
 
 const CART_KEY = 'shopifyCartId';
 const BUILDS = parseBuilds(buildsJson);
-
-/** Props and extras are accessories, offered as add-ons; the rest of a
- *  build is offered apart. */
-const isAccessory = (part: {role: string}) => part.role === 'props' || part.role === 'extra';
 
 /** A copy string with `{name}` placeholders filled, or the fallback. */
 function t(key: string, fallback: string, vars: Record<string, string | number> = {}): string {
@@ -315,10 +312,11 @@ export default function CartPage() {
           country={cartQuoteCountry(pendingShipTo ?? country ?? cart.country, rootData?.visitorCountry ?? null, rootData?.usShippingRate ?? null)}
           usRate={rootData?.usShippingRate ?? null}
           shippingFrom={shippingFrom}
+          secondOrder={removed.length > 0}
           onSplit={(items) => updateRemoved([...removed.filter((r) => !items.some((i) => i.id === r.id)), ...items])}
         />
       ) : (
-        <div role="status"><EmptyCart /></div>
+        <EmptyState title={<Txt id="cart.empty_title" />} ctaLabel={<Txt id="cart.empty_cta" />} ctaTo="/products" />
       )}
     </div>
     </AnnounceContext.Provider>
@@ -378,17 +376,17 @@ function SplitReminder({
         {items.map((item, i) => (
           <span key={item.id}>
             {i ? ', ' : null}
-            <Link to={item.href}>{t('split_item', '{quantity}x {name}', {quantity: item.quantity, name: item.name})}</Link>
+            <Link to={item.href}>{t('split_item', '{quantity}× {name}', {quantity: item.quantity, name: item.name})}</Link>
           </span>
         ))}
       </p>
       <p className="cart-split-actions">
         {addable.length ? (
-          <button type="button" className="cart-split-link" disabled={busy} onClick={() => void addBack()}>
+          <button type="button" className="text-link" disabled={busy} onClick={() => void addBack()}>
             {busy ? t('split_adding', 'Adding…') : t('split_add_back', 'Add to cart')}
           </button>
         ) : null}
-        <button type="button" className="cart-split-link" disabled={busy} onClick={() => onChange([])}>
+        <button type="button" className="text-link" disabled={busy} onClick={() => onChange([])}>
           {t('split_dismiss', 'Clear')}
         </button>
       </p>
@@ -419,22 +417,17 @@ function CartSuggestions({cart, info, group}: {cart: ShopifyCart; info: Record<s
     cartSuggestionSpecs(BUILDS, cart.lines),
     sellable,
   );
-  // Props are an accessory, not a build part: they join the add-ons.
-  const build = parts.filter((p) => !isAccessory(p));
   const promises = cart.lines.map((l) => l.shipPromise);
   // A cheap add-on never holds the parcel back: one that ships later than
   // the cart is left out.
-  const extras = [
-    ...parts.filter(isAccessory),
-    ...resolveBuildSuggestions(
-      products,
-      extraSuggestionSpecs(BUILDS, cart.lines, parts.map((s) => s.sku)),
-      sellable,
-    ),
-  ]
+  const extras = resolveBuildSuggestions(
+    products,
+    extraSuggestionSpecs(BUILDS, cart.lines, parts.map((s) => s.sku)),
+    sellable,
+  )
     .filter((part) => !parcelDelay(promises, part.variant.shipPromise))
     .slice(0, 3);
-  if (!(group === 'build' ? build : extras).length) return null;
+  if (!(group === 'build' ? parts : extras).length) return null;
 
   const add = async (part: BuildSuggestion) => {
     if (busy) return;
@@ -471,7 +464,7 @@ function CartSuggestions({cart, info, group}: {cart: ShopifyCart; info: Record<s
         )}
         <div>
           <Link className="cart-added-suggestion-name" to={`/products/${part.product.handle}`} prefetch="intent">
-            {part.quantity > 1 ? `${part.quantity}x ` : ''}
+            {part.quantity > 1 ? `${part.quantity}× ` : ''}
             {part.variant.title !== 'Default Title'
               ? `${part.product.title} ${variantDisplayName(part.product.handle, part.variant.title)}`
               : part.product.title}
@@ -492,7 +485,7 @@ function CartSuggestions({cart, info, group}: {cart: ShopifyCart; info: Record<s
         </span>
         <button
           type="button"
-          className="cart-added-add"
+          className="btn-secondary btn-sm"
           disabled={busy !== null || revalidator.state !== 'idle'}
           onClick={() => void add(part)}
         >
@@ -517,9 +510,9 @@ function CartSuggestions({cart, info, group}: {cart: ShopifyCart; info: Record<s
     setBusy('bundle');
     setFailed(null);
     try {
-      await postCart('/api/shopify/cart', withCountry(bundleFields(build), visitor));
+      await postCart('/api/shopify/cart', withCountry(bundleFields(parts), visitor));
       trackEvent('Recommendation Add', {
-        props: {product: build.map((p) => p.handle).join(','), source_product: 'cart', role: 'bundle', strategy: 'compatibility'},
+        props: {product: parts.map((p) => p.handle).join(','), source_product: 'cart', role: 'bundle', strategy: 'compatibility'},
       });
       void revalidator.revalidate();
     } catch {
@@ -531,7 +524,7 @@ function CartSuggestions({cart, info, group}: {cart: ShopifyCart; info: Record<s
   return (
     <div className="cart-suggest">
       <BuildBundle
-        parts={build}
+        parts={parts}
         label={buildLabel}
         cartPromises={promises}
         discountLines={cart.discountCodes?.length || beatsBuildDiscount(cart.lines.map((line) => info[line.id]?.offer?.off)) ? undefined : cart.lines}
@@ -581,15 +574,6 @@ function ParcelPanel({lines}: {lines: ShopifyCartLine[]}) {
   );
 }
 
-function EmptyCart() {
-  return (
-    <section className="cart-empty">
-      <h2 className="cart-empty-title"><Txt id="cart.empty_title" /></h2>
-      <Link className="cart-empty-link" to="/products" prefetch="intent"><Txt id="cart.empty_cta" /></Link>
-    </section>
-  );
-}
-
 function lineName(line: ShopifyCartLine): string {
   return lineDisplayName(line.handle, line.title, line.variantTitle);
 }
@@ -615,13 +599,13 @@ function focusAfterRemove(sibling: Element | null) {
   target?.focus();
 }
 
-/** "OpenFrame 3F and 4x OpenMotor 3\" 4S": the parts a cart still misses, or null when one is not for sale. */
+/** "OpenFrame 3F and 4× OpenMotor 3\" 4S": the parts a cart still misses, or null when one is not for sale. */
 function listParts(parts: MissingPart[], products: readonly RootCard[]): string | null {
   const names = parts.map(({sku, quantity}) => {
     const product = products.find((p) => p.variants.nodes.some((v) => v.sku === sku));
     const variant = product?.variants.nodes.find((v) => v.sku === sku);
     if (!product || !variant?.availableForSale) return null;
-    return `${quantity > 1 ? `${quantity}x ` : ''}${lineDisplayName(product.handle, product.title, variant.title)}`;
+    return `${quantity > 1 ? `${quantity}× ` : ''}${lineDisplayName(product.handle, product.title, variant.title)}`;
   });
   if (names.some((name) => !name)) return null;
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('build_part_and', 'and')} ${names[names.length - 1]}` : names[0];
@@ -635,6 +619,7 @@ function PopulatedCart({
   usRate,
   shippingFrom,
   onSplit,
+  secondOrder,
   choice = false,
   buildDiscount = null,
 }: {
@@ -654,6 +639,8 @@ function PopulatedCart({
   /** The international charge Shopify checkout starts from, per country. */
   shippingFrom: {country: string; price: {amount: string; currencyCode: string} | null} | null;
   onSplit: (items: Removed) => void;
+  /** Lines wait for a second order: do not offer them right back. */
+  secondOrder: boolean;
 }) {
   const revalidator = useRevalidator();
   const [inFlight, setInFlight] = useState(0);
@@ -702,6 +689,7 @@ function PopulatedCart({
   // dollars, the EU in euro (VAT included).
   const shippingRate =
     quote?.kind === 'direct' && quote.rate !== null ? formatPrice(quote.rate, quote.zone === 'us' ? 'USD' : 'EUR') : null;
+  const total = orderTotal(cart.subtotal, quote);
   // A US buyer: every line carries the US delivery notice.
   const usBuyer = usRate != null && country === 'US';
   const international = quote?.kind === 'direct' && quote.zone === 'international';
@@ -740,7 +728,11 @@ function PopulatedCart({
                 <SplitButton
                   cart={cart}
                   later={stockLater}
-                  label={t('split_stock', 'Want the in-stock boards first? Order them separately.')}
+                  label={
+                    buildDiscount?.applied
+                      ? t('split_stock_build', 'Want the in-stock boards first? Order them separately: shipping twice, no {percent}% build discount.', {percent: buildDiscount.percent})
+                      : t('split_stock', 'Want the in-stock boards first? Order them separately: shipping twice.')
+                  }
                   onSplit={onSplit}
                 />
               ) : null}
@@ -783,9 +775,9 @@ function PopulatedCart({
                 </div>
               </>
             ) : null}
-            <div className="cart-register-row is-total">
+            <div className={`cart-register-row${total === null ? ' is-total' : ''}`}>
               <dt>
-                {vatIncluded
+                {vatIncluded && total === null
                   ? t('register_subtotal_vat', 'Subtotal (incl. VAT)')
                   : t('register_subtotal', 'Subtotal')}
               </dt>
@@ -804,8 +796,14 @@ function PopulatedCart({
                 </dd>
               </div>
             ) : null}
+            {total !== null ? (
+              <div className="cart-register-row is-total">
+                <dt>{vatIncluded ? t('register_total_vat', 'Total (incl. VAT)') : t('register_total', 'Total')}</dt>
+                <dd style={pendingStyle}>{formatPrice(total, cart.subtotal.currencyCode)}</dd>
+              </div>
+            ) : null}
           </dl>
-          {buildDiscount && missingParts ? (
+          {buildDiscount && missingParts && !secondOrder ? (
             <p className="cart-build-hint">
               {t('build_discount_hint', 'Add {parts} for {percent}% off the build.', {parts: missingParts, percent: buildDiscount.percent})}
             </p>
@@ -863,16 +861,16 @@ function PopulatedCart({
                   ? t('discount_code_applied', 'Code {code} applied.', {code: discount.code})
                   : t('discount_code_inactive', 'Code {code} does not apply to this cart.', {code: discount.code})}
               </p>
-              <button type="submit" className="mt-1 text-[13px] underline underline-offset-4">{t('discount_code_remove', 'Remove code')}</button>
+              <button type="submit" className="text-link">{t('discount_code_remove', 'Remove code')}</button>
             </Form>
             ) : (
             <Form method="post" action="/api/shopify/cart" className="cart-code">
               <input type="hidden" name="intent" value="discount" />
-              <label className="block text-[13px] text-[var(--color-text-muted)]">
-                {t('discount_code', 'Discount code')}
-                <span className="mt-1 flex gap-2">
-                  <input name="code" maxLength={40} autoComplete="off" spellCheck={false} className="block w-full rounded-[var(--r-xs)] border border-[var(--color-field-border)] bg-transparent px-3 py-2 text-[16px] uppercase text-[var(--color-text)]" />
-                  <button type="submit" className="shrink-0 rounded-[var(--r-xs)] border border-[var(--color-field-border)] px-3 text-[13px] text-[var(--color-text)]">{t('discount_code_apply', 'Apply')}</button>
+              <label>
+                <span className="field-label">{t('discount_code', 'Discount code')}</span>
+                <span className="flex gap-2">
+                  <input name="code" maxLength={40} autoComplete="off" spellCheck={false} className="field uppercase" />
+                  <button type="submit" className="btn-secondary shrink-0">{t('discount_code_apply', 'Apply')}</button>
                 </span>
               </label>
             </Form>
@@ -894,7 +892,7 @@ function PopulatedCart({
               {country ? <input type="hidden" name="country" value={country} /> : null}
               {/* This page shows the one-parcel line, so checkout may go on. */}
               {mixed ? <input type="hidden" name={DATES_SEEN_FIELD} value="1" /> : null}
-              <button ref={checkoutRef} className="cart-checkout-cta" type="submit" disabled={blocked || choiceOpen} aria-disabled={blocked || choiceOpen || undefined}>
+              <button ref={checkoutRef} className="btn-primary" type="submit" disabled={blocked || choiceOpen} aria-disabled={blocked || choiceOpen || undefined}>
                 {pending ? t('checkout_updating', 'Updating cart…') : <Txt id="cart.checkout_cta" />}
               </button>
             </Form>
@@ -903,13 +901,17 @@ function PopulatedCart({
           <PaymentMarks methods={payments} />
           <Txt id="cart.note_terms" as="p" className="cart-summary-note cart-terms [&_a]:underline! [&_a]:underline-offset-4" />
         </div>
-        <CartSuggestions cart={cart} info={info} group="build" />
+        {secondOrder ? null : <CartSuggestions cart={cart} info={info} group="build" />}
       </section>
       {shipBlocked || throughShops || closed ? null : (
         <CheckoutBar
           target={checkoutRef}
-          subtotal={formatPrice(cart.subtotal.amount, cart.subtotal.currencyCode)}
-          vatIncluded={vatIncluded}
+          amount={formatPrice(total ?? cart.subtotal.amount, cart.subtotal.currencyCode)}
+          label={
+            total !== null
+              ? vatIncluded ? t('register_total_vat', 'Total (incl. VAT)') : t('register_total', 'Total')
+              : vatIncluded ? t('register_subtotal_vat', 'Subtotal (incl. VAT)') : t('register_subtotal', 'Subtotal')
+          }
           blocked={blocked || choiceOpen}
           pending={pending}
         />
@@ -921,7 +923,7 @@ function PopulatedCart({
 const CHECKOUT_FORM_ID = 'cart-checkout';
 
 /**
- * The phone's checkout bar: subtotal and Checkout (what the parcel waits for
+ * The phone's checkout bar: what the order costs and Checkout (what the parcel waits for
  * is said once, in the summary's "Your parcel" row),
  * fixed to the bottom of the screen while the summary's own Checkout is out
  * of view. Its button submits the summary form, so the same checks and
@@ -929,14 +931,14 @@ const CHECKOUT_FORM_ID = 'cart-checkout';
  */
 function CheckoutBar({
   target,
-  subtotal,
-  vatIncluded,
+  amount,
+  label,
   blocked,
   pending,
 }: {
   target: React.RefObject<HTMLButtonElement | null>;
-  subtotal: string;
-  vatIncluded: boolean;
+  amount: string;
+  label: string;
   blocked: boolean;
   pending: boolean;
 }) {
@@ -953,11 +955,11 @@ function CheckoutBar({
     <div className={`cart-bar${hidden ? ' is-hidden' : ''}`} inert={hidden || undefined}>
       <div className="cart-bar-sum">
         <span className="cart-bar-total">
-          {subtotal}
-          <small>{vatIncluded ? t('register_subtotal_vat', 'Subtotal (incl. VAT)') : t('register_subtotal', 'Subtotal')}</small>
+          {amount}
+          <small>{label}</small>
         </span>
       </div>
-      <button className="cart-bar-checkout" type="submit" form={CHECKOUT_FORM_ID} disabled={blocked} aria-disabled={blocked || undefined}>
+      <button className="btn-primary cart-bar-checkout" type="submit" form={CHECKOUT_FORM_ID} disabled={blocked} aria-disabled={blocked || undefined}>
         {pending ? t('checkout_updating', 'Updating cart…') : <Txt id="cart.checkout_cta" />}
       </button>
     </div>
@@ -1024,7 +1026,7 @@ function MixedNote({
         <SplitButton
           cart={cart}
           later={plan.later}
-          label={t('split_link_plain', 'Want the earlier items sooner? Order them separately.')}
+          label={t('split_link_plain', 'Want the earlier items sooner? Order them separately: shipping twice.')}
           onSplit={onSplit}
         />
       ) : null}
@@ -1083,7 +1085,7 @@ function SplitButton({
       <Form method="post" action="/api/shopify/cart" onSubmit={(event) => void split(event)} className="cart-split-form">
         <input type="hidden" name="intent" value="remove" />
         {later.map((id) => <input key={id} type="hidden" name="lineId" value={id} />)}
-        <button type="submit" className="cart-split-link" disabled={busy}>
+        <button type="submit" className="text-link" disabled={busy}>
           {busy ? t('split_busy', 'Removing…') : label}
         </button>
       </Form>

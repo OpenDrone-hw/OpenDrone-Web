@@ -111,10 +111,10 @@ export default function FindRoute() {
             </label>
             <TurnstileBox siteKey={root?.turnstileSiteKey ?? null} active={touched} resetKey={result?.at} />
             <div className="sp-submit-row">
-              <button type="submit" className="od-btn od-btn-primary" disabled={busy}>
+              <button type="submit" className="btn-primary" disabled={busy}>
                 {busy ? t('finding') : t('find_submit')}
               </button>
-              <Link to="/support" className="od-btn od-btn-ghost">
+              <Link to="/support" className="btn-ghost">
                 {t('find_new')}
               </Link>
             </div>

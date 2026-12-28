@@ -88,7 +88,7 @@ export function BuildBundle({
               ) : (
                 <span className="cart-line-noimage" aria-hidden="true" />
               )}
-              <span className="build-bundle-name">{part.quantity > 1 ? `${part.quantity}x ${name}` : name}</span>
+              <span className="build-bundle-name">{part.quantity > 1 ? `${part.quantity}× ${name}` : name}</span>
               <span className="build-bundle-price">
                 <Price was={full(part)} now={now(part)} currency={part.variant.price.currencyCode} />
               </span>
@@ -98,15 +98,12 @@ export function BuildBundle({
       </ul>
       <div className="build-bundle-foot">
         <span className="build-bundle-total">
-          {total < was ? <><s className="price-was">{formatPrice(was, currency)}</s>{' '}</> : null}
-          {parts.length === 1
-            ? t('bundle_total_one', '1 part, {price}', {price: formatPrice(total, currency)})
-            : t('bundle_total', '{count} parts, {price}', {
-                count: String(parts.length),
-                price: formatPrice(total, currency),
-              })}
+          {parts.length === 1 ? t('bundle_total_one', '1 part') : t('bundle_total', '{count} parts', {count: String(parts.length)})}
+          <span className="build-bundle-price">
+            <Price was={was} now={total} currency={currency} />
+          </span>
         </span>
-        <button type="button" className="build-bundle-add" disabled={busy} aria-busy={busy || undefined} onClick={onAdd}>
+        <button type="button" className="btn-secondary" disabled={busy} aria-busy={busy || undefined} onClick={onAdd}>
           {busy ? (
             <span className="cart-action-label">
               <LoaderCircle className="cart-action-spinner" size={16} aria-hidden="true" />

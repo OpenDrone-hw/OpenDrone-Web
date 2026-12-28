@@ -2089,25 +2089,25 @@ function ProductPage() {
       <div className="buybox-meta">
         <span className="buybox-meta-links">
           {termsLink ? (
-            <Link prefetch="intent" to={termsLink.to} className="product-buy-terms-link">{termsLink.text}</Link>
+            <Link prefetch="intent" to={termsLink.to} className="text-link is-quiet">{termsLink.text}</Link>
           ) : null}
           {notDirect === 'blocked' ? (
-            <Link prefetch="intent" to="/end-use" className="product-buy-terms-link">
+            <Link prefetch="intent" to="/end-use" className="text-link is-quiet">
               {say('product-chrome.buy_blocked_link', 'End-Use Policy')}
             </Link>
           ) : null}
           {(later && state.reason === 'soon') || notDirect === 'shops' ? (
-            <Link prefetch="intent" to="/wholesale" className="product-buy-terms-link">
+            <Link prefetch="intent" to="/wholesale" className="text-link is-quiet">
               {say('product-chrome.buy_soon_wholesale_link', 'Request a wholesale quote')}
             </Link>
           ) : null}
           {status === 'idea' && content.repoUrl ? (
-            <a className="product-buy-terms-link" href={content.repoUrl} target="_blank" rel="noopener noreferrer">
+            <a className="text-link is-quiet" href={content.repoUrl} target="_blank" rel="noopener noreferrer">
               {copyText('product-chrome.buy_idea_repo_cta')}
             </a>
           ) : null}
           {!later && build ? (
-            <Link prefetch="intent" to={fullBuildHref(build.size, build.motorSku)} className="product-buy-terms-link" data-full-build-link>
+            <Link prefetch="intent" to={fullBuildHref(build.size, build.motorSku)} className="text-link is-quiet" data-full-build-link>
               {rootData?.buildDiscount
                 ? say('product-chrome.full_build_link_discount', 'Full {size}-inch build, {percent}% off', {size: build.size, percent: Math.round(BUILD_DISCOUNT_OFF * 100)})
                 : say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
@@ -2357,7 +2357,7 @@ function ProductPage() {
           <Link
             prefetch="intent"
             to={wit.chain ? `/#${wit.chain}` : '/'}
-            className="what-home-link"
+            className="text-link what-home-link"
           >
             <Txt id="product-chrome.what_is_this_link_home" />
           </Link>
@@ -2757,7 +2757,7 @@ function ProductPage() {
           ) : null}
           {!frameViewer && activeBoardArt?.inspectUrl ? (
             <a
-              className="board-art-inspect teardown-inspect"
+              className="text-link teardown-inspect"
               href={activeBoardArt.inspectUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -3061,7 +3061,7 @@ function ProductPage() {
             </p>
             {/* One link row, the same as the support card under it. */}
             <p className="firmware-support-links">
-              <Link prefetch="intent" to="/warranty">
+              <Link prefetch="intent" to="/warranty" className="text-link">
                 {say('product-chrome.firmware_freedom_link', 'Warranty')}
               </Link>
             {/* The guide of the board: FC and ESC only. The OpenESC links to its
@@ -3069,12 +3069,13 @@ function ProductPage() {
                 published in the manifest (tierFirmwarePublished); other tiers show
                 "not available yet". */}
             {product.handle === 'openesc' ? (
-              <Link prefetch="intent" to="/guides/openesc">
+              <Link prefetch="intent" to="/guides/openesc" className="text-link">
                 {say('product-chrome.firmware_esc_settings', 'Change ESC settings')}
               </Link>
             ) : product.handle === 'openfc-lite' ? (
               <Link
                 prefetch="intent"
+                className="text-link"
                 to={`/guides/flash${flashBoardKey(product.handle, activeTier) ? `?board=${flashBoardKey(product.handle, activeTier)}` : ''}`}
               >
                 {tierFirmwarePublished(product.handle, activeTier) ?
@@ -3125,7 +3126,7 @@ function ProductPage() {
               href={CONTRIBUTING_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="contributors-cta-btn"
+              className="btn-secondary"
             >
               <Txt id="product-chrome.contributors_link_contribute" />
             </a>

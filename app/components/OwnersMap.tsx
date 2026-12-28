@@ -411,13 +411,13 @@ export function OwnersMap({
       </div>
 
       <div className="owners-zoom owners-ui" role="group" aria-label={copyText('owners.zoom_label') ?? 'Zoom'}>
-        <button type="button" className="od-btn-icon" onClick={() => zoomBy(2)} aria-label={copyText('owners.pilot_zoom_in') ?? 'Zoom in'}>
+        <button type="button" className="btn-icon" onClick={() => zoomBy(2)} aria-label={copyText('owners.pilot_zoom_in') ?? 'Zoom in'}>
           +
         </button>
-        <button type="button" className="od-btn-icon" onClick={() => zoomBy(0.5)} aria-label={copyText('owners.pilot_zoom_out') ?? 'Zoom out'}>
+        <button type="button" className="btn-icon" onClick={() => zoomBy(0.5)} aria-label={copyText('owners.pilot_zoom_out') ?? 'Zoom out'}>
           -
         </button>
-        <button type="button" className="od-btn-icon" onClick={reset} aria-label={copyText('owners.pilot_zoom_reset') ?? 'Reset view'}>
+        <button type="button" className="btn-icon" onClick={reset} aria-label={copyText('owners.pilot_zoom_reset') ?? 'Reset view'}>
           &#8962;
         </button>
       </div>

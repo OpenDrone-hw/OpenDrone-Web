@@ -600,7 +600,7 @@ export function SchematicViewer({
           {inspectUrl ? (
             <div className="schematic-foot">
               <a
-                className="board-art-inspect"
+                className="text-link"
                 href={inspectUrl}
                 target="_blank"
                 rel="noopener noreferrer"

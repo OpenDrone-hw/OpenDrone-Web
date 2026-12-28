@@ -229,7 +229,7 @@ export default function EarlyBirdRoute({actionData}: Route.ComponentProps) {
                     {order.state === 'claim' ? (
                       <form method="post">
                         <input type="hidden" name="order" value={order.number} />
-                        <button type="submit" className="account-dashboard-cta">
+                        <button type="submit" className="btn-primary">
                           Claim on Discord
                         </button>
                       </form>
@@ -259,7 +259,7 @@ export default function EarlyBirdRoute({actionData}: Route.ComponentProps) {
                   </div>
                   <form method="post">
                     <input type="hidden" name="order" value={order.id} />
-                    <button type="submit" className="account-dashboard-cta">
+                    <button type="submit" className="btn-primary">
                       Claim on Discord
                     </button>
                   </form>
@@ -270,7 +270,7 @@ export default function EarlyBirdRoute({actionData}: Route.ComponentProps) {
         ) : accounts ? (
           <>
             <p className="account-dashboard-card-lede">Sign in with the email you ordered with, then pick the order.</p>
-            <a href="/account/login?return_to=%2Fearly-bird" className="account-dashboard-cta">
+            <a href="/account/login?return_to=%2Fearly-bird" className="btn-primary">
               Sign in to claim
             </a>
           </>

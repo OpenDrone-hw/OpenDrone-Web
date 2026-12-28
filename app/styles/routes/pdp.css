@@ -68,6 +68,11 @@
   padding: 0;
   list-style: none
 }
+/* Over the gold lead line, which runs on to the next chapter. */
+.download-links {
+  position: relative;
+  z-index: 1
+}
 .download-links a {
   display: inline-flex;
   align-items: center;
@@ -541,7 +546,8 @@
 }
 /* Inspect link in the teardown's left column - sits in the gap under the pins. */
 .teardown-inspect {
-  margin-top: 1.4rem
+  display: inline-block;
+  margin-top: var(--sp-3)
 }
 .frame-viewer[data-loaded='true'] {
   opacity: 1
@@ -739,31 +745,19 @@
 .open-source-cards {
   margin-top: var(--sp-8)
 }
-/* One quiet mono link under the card row, pointing at /open-source. Same
-   voice as .firmware-support-links: muted at rest, gold on hover. The repo
-   lead line (the next chapter's ::before) crosses this row on its way from
-   the GitHub card down to the scope outline: the label sits above the line
-   with its own background, so the line reads as passing behind a station
-   on the route rather than striking through the words. */
+/* The link under the card row. The repo lead line (the next chapter's
+   ::before) crosses this row: the link has its own background, so the line
+   passes behind the words. */
 .open-source-story-link {
-  margin: var(--sp-3) 0 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   position: relative;
-  z-index: 1
+  z-index: 1;
+  margin: var(--sp-3) 0 0
 }
 .open-source-story-link a {
   display: inline-block;
   padding: 0.3rem 0.6rem;
   margin-left: -0.6rem;
-  background: var(--color-bg);
-  color: var(--color-text-muted);
-  text-decoration: none
-}
-.open-source-story-link a:hover {
-  color: var(--color-gold-text)
+  background: var(--color-bg)
 }
 .open-source-card--github::after {
   -webkit-mask-image: url(/logos/github.svg);
@@ -858,14 +852,10 @@
   border-radius: var(--r-lg)
 }
 .provenance-links {
-  margin: 1rem 0 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase
+  margin: 1rem 0 0
 }
 /* Contributor grid + the join button on one line: the grid takes the room,
    the button holds the right edge. Wraps below the grid when the row runs
@@ -879,44 +869,6 @@
 .contributors-row > *:first-child {
   flex: 1 1 24rem;
   min-width: 0
-}
-.contributors-cta-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  padding: 0.75rem 1.5rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease
-}
-.contributors-cta-btn:hover {
-  background: var(--color-gold-fill);
-  border-color: var(--color-gold-fill);
-  color: var(--color-on-accent)
-}
-/* Same button treatment as the contributors CTA, one size down, so the two
-   story links read as actions instead of body-text asides. */
-.provenance-links a {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.55rem 1.1rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
-  border-radius: 999px;
-  font-weight: 600;
-  color: var(--color-gold);
-  text-decoration: none;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease
-}
-.provenance-links a:hover {
-  background: var(--color-gold-fill);
-  border-color: var(--color-gold-fill);
-  color: var(--color-on-accent)
 }
 .provenance-rows {
   list-style: none;
@@ -1152,36 +1104,10 @@
   color: var(--color-text-dim);
   font-size: 12px
 }
-.what-home-link {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--color-gold-text)
-}
-.what-home-link:hover {
-  color: var(--color-gold-text)
-}
 /* The phone home page has no walk through the drone to link to (MOBILE_HOME_QUERY). */
-@media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
-  .what-home-link {
-    display: none
-  }
-}
-.firmware-support-links a {
-  color: var(--color-text-muted);
-  text-decoration: none
-}
-.firmware-support-links a:hover {
-  color: var(--color-gold-text)
-}
-.firmware-support-links a.firmware-support-donate {
-  color: var(--color-gold-text)
-}
 .firmware-support-nodonate {
-  color: color-mix(in srgb, var(--color-text-muted) 75%, transparent);
-  text-transform: none;
-  letter-spacing: 0.04em
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted)
 }
 .product-buy-reviews:hover .product-buy-reviews-count {
   color: var(--color-text)
@@ -1398,17 +1324,6 @@
     margin-inline: 0
   }
 }
-.provenance-links a {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.55rem 1.1rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
-  border-radius: 999px;
-  font-weight: 600;
-  color: var(--color-gold-text);
-  text-decoration: none;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease
-}
 .board-art.is-swap-ready {
   transition: translate 0.55s cubic-bezier(0.2, 0.8, 0.2, 1)
 }
@@ -1555,36 +1470,6 @@
 .board-art-skeleton-label {
   font-size: 12px;
   color: var(--color-text-muted)
-}
-.provenance-links {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none
-}
-.provenance-links a {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--r-md);
-  font-weight: 600;
-  color: var(--color-text)
-}
-.provenance-links a:hover {
-  background: color-mix(in srgb, var(--color-text) 5%, transparent);
-  color: var(--color-text);
-  border-color: var(--color-text-muted)
-}
-.open-source-story-link, .open-source-story-link a {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none
-}
-.open-source-story-link a {
-  color: var(--color-gold-text);
-  text-decoration: underline;
-  text-underline-offset: 3px
 }
 .board-art-skeleton {
   justify-content: flex-end;

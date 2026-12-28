@@ -60,11 +60,11 @@ export default function ProductionRoute() {
         <Link
           prefetch="viewport"
           to="/open-source"
-          className="editorial-cta-primary"
+          className="btn-primary"
         >
           <Txt id="production.cta_primary" />
         </Link>
-        <Link prefetch="viewport" to="/roadmap" className="editorial-cta-secondary">
+        <Link prefetch="viewport" to="/roadmap" className="btn-secondary">
           <Txt id="production.cta_secondary" />
         </Link>
       </section>

@@ -77,7 +77,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
             <strong>{reason.title}</strong>
             <span>{reason.line}</span>
             {'link' in reason && reason.link ? (
-              <Link to={reason.link.to} prefetch="intent" className="product-buy-terms-link">{reason.link.text}</Link>
+              <Link to={reason.link.to} prefetch="intent" className="text-link">{reason.link.text}</Link>
             ) : null}
           </li>
         ))}
@@ -122,7 +122,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
       </div>
       <p className="ho-line is-muted ho-pay-line">
         {[say('pay_full', 'Pay in full when you order.'), priceLine ? priceLine.replace(/\.?$/, '.') : null].filter(Boolean).join(' ')}{' '}
-        <Link to="/en/algemene-voorwaarden#art-7bis" className="product-buy-terms-link">{say('pay_terms', 'Pre-order terms')}</Link>
+        <Link to="/en/algemene-voorwaarden#art-7bis" className="text-link">{say('pay_terms', 'Pre-order terms')}</Link>
       </p>
     </div>
   );

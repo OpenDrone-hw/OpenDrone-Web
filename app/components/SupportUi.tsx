@@ -105,7 +105,7 @@ export function FilePicker({
 
   return (
     <div className={`sp-files${compact ? ' sp-files-compact' : ''}`}>
-      <label ref={addRef} className="sp-files-add od-btn od-btn-secondary od-btn-sm" aria-disabled={disabled || files.length >= MAX_FILES}>
+      <label ref={addRef} className="sp-files-add btn-secondary btn-sm" aria-disabled={disabled || files.length >= MAX_FILES}>
         <Paperclip size={14} aria-hidden="true" />
         {t('files_add')}
         <input
@@ -240,7 +240,7 @@ export function CopyLink({url}: {url: string}) {
         aria-labelledby={labelId}
         onFocus={(e) => e.currentTarget.select()}
       />
-      <button type="button" className="od-btn od-btn-primary od-btn-sm sp-copy-btn" onClick={() => void copy()}>
+      <button type="button" className="btn-primary btn-sm sp-copy-btn" onClick={() => void copy()}>
         {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
         <span aria-live="polite">{copied ? t('copied') : t('copy')}</span>
       </button>
@@ -421,7 +421,7 @@ export function SupportError() {
         <p className="page-description">{t('error_body')}</p>
       </header>
       <div className="sp-actions">
-        <a href={typeof window === 'undefined' ? '/support' : window.location.pathname} className="od-btn od-btn-primary">
+        <a href={typeof window === 'undefined' ? '/support' : window.location.pathname} className="btn-primary">
           {t('error_retry')}
         </a>
       </div>

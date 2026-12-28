@@ -2288,29 +2288,6 @@ button.reset {
   background: var(--color-bg-elevated);
 }
 
-.cart-checkout-cta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.95rem 1.25rem;
-  margin-top: 0.75rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  border: 1px solid color-mix(in srgb, var(--color-gold-fill) 80%, transparent);
-  border-radius: var(--r-md);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.9rem;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: background-color 150ms ease, box-shadow 150ms ease,
-    border-color 150ms ease, transform 150ms ease;
-  box-shadow: 0 0 24px color-mix(in srgb, var(--color-gold-fill) 30%, transparent);
-}
-
 /* ============================================
    Product options
    ============================================ */
@@ -2328,10 +2305,6 @@ button.reset {
 }
 .product-options-item:hover {
   border-color: var(--color-accent-light);
-}
-.product-options-item[aria-checked="true"] {
-  border-color: var(--color-accent-light);
-  color: var(--color-gold-text);
 }
 
 /* ============================================
@@ -2461,7 +2434,6 @@ button.reset {
 .rich-content a.btn-primary,
 .rich-content a.btn-primary:hover {
   color: var(--color-on-accent);
-  text-decoration: none;
 }
 
 .rich-content h2,
@@ -2549,26 +2521,8 @@ button.reset {
 
 /* De-boxed: an order is a hairline list row, its fields flowing inline and
    wrapping, not a heavy card per order. */
-.order-card {
-  padding: var(--sp-4) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.order-card > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-2) var(--sp-4);
-}
 
 /* De-boxed: each fact is a hairline-separated row, not a tile. */
-
-.product-options-item[aria-pressed="true"],
-.product-options-item[aria-current="page"] {
-  border-color: var(--color-gold);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gold) 30%, transparent);
-  color: var(--color-text);
-}
 
 /* The only value an axis has for the chosen earlier option: a label, not a
    choice. */
@@ -2976,8 +2930,8 @@ button.reset {
     font-size: 0.85rem;
   }
   .catalog-filter.is-active {
-    border-color: var(--color-text);
-    color: var(--color-text);
+    border-color: var(--color-gold);
+    background: var(--color-gold-soft);
   }
 }
 
@@ -3421,82 +3375,6 @@ button.reset {
 
 .product-buy .product-form {
   margin: 0;
-}
-
-/* Primary CTA: full-width by default, used for Add-to-cart and any
-   page-level primary action. Inter (not mono) so it reads as a
-   confident shop button, not a terminal command. */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.85rem 1.25rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--fs-base);
-  letter-spacing: -0.005em;
-  text-transform: none;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.05s ease, box-shadow 0.2s ease;
-}
-
-.btn-primary:hover {
-  background: var(--color-gold-fill-hover);
-  box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--color-gold-fill) 55%, transparent);
-}
-
-.btn-primary:active {
-  transform: translateY(1px);
-}
-
-.btn-primary:disabled,
-.btn-primary[aria-disabled='true'] {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* Pending (submitting) state: keep the button bright so the spinner reads,
-   overriding the dimmed :disabled look. Source order matters: this must
-   follow :disabled to win at equal specificity. */
-.btn-primary[data-pending] {
-  opacity: 1;
-  cursor: progress;
-}
-
-/* Secondary CTA: outlined, used for Shop Pay express / cart drawer
-   secondary actions. */
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.75rem 1.25rem;
-  background: transparent;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--fs-sm);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--r-md);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.btn-secondary:hover {
-  border-color: var(--color-text-muted);
-  background: color-mix(in srgb, var(--color-text) 4%, transparent);
-}
-.btn-secondary:disabled:hover {
-  border-color: var(--color-border-strong);
-  background: transparent;
 }
 
 /* Stock indicator: green dot + label, replaces the awkward chip. */
@@ -4276,10 +4154,6 @@ th.is-active .spec-sheet-pick {
     font-size: var(--fs-xs);
     color: var(--color-text-muted);
   }
-  .spec-sheet-switch .spec-sheet-pick[aria-pressed='true'] {
-    border-color: var(--color-gold);
-    color: var(--color-text);
-  }
 }
 /* The Specs chapter: heading and table one centred block, so the board art
    behind it (centred on this column) sits in the middle of the page; the
@@ -4530,7 +4404,7 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   .chapter:has(.contributors-row) .chapter-body-col {
     position: relative;
   }
-  .chapter:has(.contributors-row) .contributors-cta-btn {
+  .chapter:has(.contributors-row) .contributors-row > .btn-secondary {
     position: absolute;
     top: 0;
     right: 0;
@@ -5010,13 +4884,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   color: var(--color-text);
   border-color: color-mix(in srgb, var(--color-gold) 40%, transparent);
 }
-.board-folder-tabs button.is-active,
-.schematic-rail-tabs button.is-active {
-  color: var(--color-on-accent);
-  background: var(--color-gold-fill);
-  border-color: var(--color-gold-fill);
-  box-shadow: 0 0 16px color-mix(in srgb, var(--color-gold-fill) 35%, transparent);
-}
 /* Layer buttons stack a name over a function blurb, left-aligned - so the
    centred via-spine would cut through the text; drop it on the board rail. */
 .board-folder-tabs::before {
@@ -5041,9 +4908,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 }
 .board-folder-tabs button:hover .board-folder-tab-fn {
   color: var(--color-text-muted);
-}
-.board-folder-tabs button.is-active .board-folder-tab-fn {
-  color: color-mix(in srgb, var(--color-on-accent) 72%, transparent);
 }
 @media (max-width: 1024px) {
   .board-folder-rail,
@@ -5164,18 +5028,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
   color: var(--color-text-dim);
-}
-.board-art-inspect {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-dim);
-  text-decoration: none;
-}
-.board-art-inspect:hover {
-  color: var(--color-gold-text);
 }
 .board-art-fallback {
   font-family: var(--font-mono);
@@ -5812,15 +5664,10 @@ a.what-chain-chip:hover {
 }
 
 .firmware-support-links {
-  margin: 0;
   display: flex;
-  flex-wrap: nowrap;
-  white-space: nowrap;
+  flex-wrap: wrap;
   gap: 0.5rem 1.1rem;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin: 0;
 }
 
 /* Buy-area aggregate line: stars + average + count, links to #reviews. */
@@ -5888,7 +5735,6 @@ a.what-chain-chip:hover {
 }
 
 @media (max-width: 1023px) {
-  .board-art-inspect,
   .board-folder-tabs button,
   .schematic-rail-tabs button {
     min-height: 44px;
@@ -5899,7 +5745,6 @@ a.what-chain-chip:hover {
   .teardown-pin-cost,
   .open-source-card-label,
   .open-source-card-sub,
-  .board-art-inspect,
   .board-art-skeleton-label,
   .provenance-label,
   .provenance-row-label,
@@ -5999,20 +5844,9 @@ a.what-chain-chip:hover {
   .specs-parts .teardown-pin-part {
     font-size: 0.85rem;
   }
-  .board-art-inspect,
   .schematic-foot {
     display: none;
   }
-}
-
-/* Cart empty */
-.cart-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 1.25rem 1.25rem 2rem;
-  gap: 0.85rem;
 }
 
 /* Route error */
@@ -6644,35 +6478,6 @@ a.what-chain-chip:hover {
   margin-left: 0.25rem;
 }
 
-.cart-summary-page button,
-.order-search-form button,
-.account-button {
-  border: 1px solid var(--color-border);
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  border-radius: var(--r-sm);
-  padding: 0.75rem 1rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease,
-    color 150ms ease;
-}
-
-.cart-summary-page button {
-  padding: 0.5rem 0.8rem;
-}
-
-.cart-summary-page button:hover,
-.order-search-form button:hover,
-.account-button:hover {
-  background: var(--color-gold-fill-hover);
-}
-
-.cart-summary-page input,
 .search-input,
 .order-search-input {
   width: 100%;
@@ -6684,7 +6489,6 @@ a.what-chain-chip:hover {
   font-family: var(--font-sans);
 }
 
-.cart-summary-page input::placeholder,
 .search-input::placeholder,
 .order-search-input::placeholder {
   color: color-mix(in srgb, var(--color-text-muted) 90%, transparent);
@@ -6692,45 +6496,6 @@ a.what-chain-chip:hover {
 
 /* De-boxed: account forms sit on the page with generous whitespace instead of
    a heavy panel. */
-
-.order-search-form {
-  display: grid;
-  gap: 1rem;
-}
-
-.order-search-fieldset {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.order-search-legend {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-}
-
-.order-search-buttons {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-top: 0.25rem;
-}
-
-.order-search-inputs {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.order-card {
-  padding: 1rem;
-}
-
-.order-card > div {
-  display: grid;
-  gap: 0.45rem;
-}
 
 .account-order th,
 .account-order td {
@@ -6753,7 +6518,7 @@ a.what-chain-chip:hover {
    itself is still guarded by the checkbox's `required` attribute (rights.ts
    owns that logic); this is a visual cue only, never pointer-events: none,
    so it stays reachable by keyboard and screen readers. */
-.account-chatfpv-delete:has(input[type='checkbox']:not(:checked)) .od-btn-danger {
+.account-chatfpv-delete:has(input[type='checkbox']:not(:checked)) .btn-danger {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -6774,35 +6539,15 @@ a.what-chain-chip:hover {
   transition: border-color 200ms ease, transform 200ms ease;
 }
 
+.account-dashboard-card > .btn-primary {
+  align-self: flex-start;
+}
+
 .account-dashboard-card-lede {
   color: var(--color-text-muted);
   line-height: 1.55;
   font-size: 0.9rem;
   margin: 0;
-}
-
-/* Primary card action: styled as an actual (soft-gold) button so it reads as
-   clickable, not as another line of text. Shared by the dashboard card CTAs and
-   the newsletter toggle. */
-.account-dashboard-cta {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  background: var(--color-gold-soft);
-  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
-  border-radius: var(--r-md);
-  padding: 0.5rem 0.85rem;
-  margin-top: auto;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 /* Card footer that pairs a primary button with a secondary text link. */
@@ -6813,42 +6558,15 @@ a.what-chain-chip:hover {
   gap: 0.5rem 1rem;
   margin-top: auto;
 }
-.account-dashboard-card-actions .account-dashboard-cta {
-  margin-top: 0;
-}
 
 /* ============================================
    polish/account: the /early-bird order list and the /account/login CTA.
    /account itself is .account-hub-* at the end of this file.
    ============================================ */
-.od-btn.account-login-submit {
-  width: 100%;
-  justify-content: center;
-  padding: 1rem 1.5rem;
-  font-size: 13px;
-}
 
 /* ============================================
    Account welcome / onboarding (account.welcome)
    ============================================ */
-
-.order-card a {
-  color: var(--color-gold-text);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-}
-
-.order-card a:hover {
-  color: var(--color-gold-text-hover);
-}
-
-.order-card p {
-  color: var(--color-text-muted);
-}
-
-.order-card strong {
-  font-family: var(--font-display);
-}
 
 /* ============================================
    Legal pages + language toggle
@@ -6879,13 +6597,6 @@ a.what-chain-chip:hover {
 .lang-toggle button + button,
 .lang-toggle a + a {
   border-left: 1px solid var(--color-border);
-}
-
-.lang-toggle button[aria-pressed="true"],
-.lang-toggle a[data-active="true"],
-.lang-toggle a[aria-current="page"] {
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
 }
 
 /* Compact variant used in the site header */
@@ -7050,12 +6761,6 @@ a.what-chain-chip:hover {
   overflow-x: auto;
   text-align: left;
   white-space: pre-wrap;
-}
-
-@media (min-width: 768px) {
-  .order-search-inputs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (min-width: 960px) {
@@ -7408,47 +7113,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-}
-
-.editorial-cta-primary {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.75rem 1.5rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  border-radius: 999px;
-  transition: background-color 0.2s ease;
-}
-
-.editorial-cta-primary:hover {
-  background: var(--color-gold-fill-hover);
-  color: var(--color-on-accent);
-}
-
-.editorial-cta-secondary {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.75rem 1.5rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
-  color: var(--color-gold-text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  border-radius: 999px;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-}
-
-.editorial-cta-secondary:hover {
-  background: var(--color-gold-fill);
-  border-color: var(--color-gold-fill);
-  color: var(--color-on-accent);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -7971,79 +7635,12 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   --od-pcb-copper: #b87333;
 }
 
-/* Buttons */
-.od-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
-  border-radius: var(--r-xs);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  border: 1.5px solid transparent;
-  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
-}
-.od-btn-primary {
-  background: var(--od-pcb-gold);
-  color: #1b1400;
-  border-color: var(--od-pcb-gold);
-}
-.od-btn-primary:hover {background: var(--od-pcb-gold-2);}
-.od-btn-secondary {
-  background: transparent;
-  color: var(--od-ink);
-  border-color: var(--od-line-strong);
-}
-.od-btn-secondary:hover {border-color: var(--od-ink-dim);}
-.od-btn-ghost {
-  background: transparent;
-  color: var(--od-ink-dim);
-  border-color: transparent;
-  padding: 10px 12px;
-}
-.od-btn-ghost:hover {color: var(--od-ink);}
-/* Visible at rest, not only on hover: a destructive action should read as
-   destructive before the pointer ever reaches it. */
-.od-btn-danger {
-  background: transparent;
-  color: var(--od-pcb-copper);
-  border-color: color-mix(in srgb, var(--od-pcb-copper) 55%, var(--od-line-strong));
-}
-.od-btn-danger:hover {
-  background: color-mix(in srgb, var(--od-pcb-copper) 12%, transparent);
-  border-color: var(--od-pcb-copper);
-  color: var(--od-pcb-copper);
-}
-.od-btn-sm {padding: 8px 12px; font-size: 11px; letter-spacing: var(--ls-label);}
-.od-btn[disabled] {opacity: 0.55; cursor: not-allowed;}
-.od-btn-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  background: transparent;
-  border: 1.5px solid var(--od-line-strong);
-  border-radius: var(--r-xs);
-  color: var(--od-ink-dim);
-  cursor: pointer;
-  font-size: 14px;
-}
-.od-btn-icon:hover {color: var(--od-ink); border-color: var(--od-ink-dim);}
-
 /* ---------- /contact (new design) ------------------------- */
 
 /* ---------- Mobile breakpoints --------------------------- */
 
 /* Focus rings */
-.od-btn:focus-visible,
-.od-btn-icon:focus-visible {
+.btn-icon:focus-visible {
   outline: 2px solid var(--od-pcb-gold);
   outline-offset: 2px;
 }
@@ -8622,11 +8219,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   color: var(--color-text);
   border-color: var(--color-text-dim);
 }
-.tl-filter.is-active {
-  color: var(--color-on-accent);
-  background: var(--color-gold);
-  border-color: var(--color-gold);
-}
 
 /* ---------------------------------------------------------------------------
    Homepage walkthrough (HeroDroneStage): the 3D drone, its caption panel and
@@ -8785,12 +8377,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-family: var(--font-mono);
   font-size: var(--fs-md);
   color: var(--color-text-dim);
-}
-@media (min-width: 768px) {
-  .cart-summary-page .cart-checkout-cta {
-    max-width: 360px;
-    margin-left: auto;
-  }
 }
 
 /* Header cart count: gold badge on the cart icon once the cart holds items. */
@@ -9060,27 +8646,16 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   border-top: 1px solid var(--color-border);
 }
 .build-bundle-total {
-  font-family: var(--font-mono);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
   font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
-.build-bundle-add {
-  min-height: 40px;
-  padding: 0 1.2rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--color-text);
+.build-bundle-total .build-bundle-price {
+  font-size: var(--fs-base);
   font-weight: 600;
-  cursor: pointer;
-}
-.build-bundle-add:hover:not(:disabled) {
-  border-color: var(--color-text-muted);
-}
-.build-bundle-add:disabled {
-  opacity: 0.6;
-  cursor: default;
+  color: var(--color-text);
 }
 .build-bundle-note {
   color: var(--color-text-muted);
@@ -9143,24 +8718,6 @@ a.cart-added-suggestion-name:hover {
   display: block;
   color: var(--color-text);
 }
-.cart-added-add {
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-.cart-added-add:hover:not(:disabled) {
-  border-color: var(--color-gold);
-}
-.cart-added-add:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
 .cart-added-foot {
   display: grid;
   gap: var(--sp-3);
@@ -9203,29 +8760,6 @@ a.cart-added-suggestion-name:hover {
 }
 .cart-added-foot form {
   margin: 0;
-}
-.cart-added-checkout {
-  width: 100%;
-  min-height: 48px;
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.cart-added-checkout:hover,
-.cart-added-checkout:focus-visible {
-  background: var(--color-gold-fill-hover);
-}
-.cart-added-viewcart {
-  justify-self: center;
-  font-size: var(--fs-sm);
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 @keyframes cart-added-in {
   from { transform: translateX(100%); }
@@ -9367,10 +8901,6 @@ a.cart-added-suggestion-name:hover {
     grid-column: 1;
     grid-row: 2;
     margin-top: 0;
-  }
-  .cart.page-shell .cart-summary-page .cart-checkout-cta {
-    max-width: none;
-    margin-left: 0;
   }
 }
 
@@ -9568,30 +9098,6 @@ html:root .trust-chip-oshwa-mark {
    the older per-page ones above.
    ================================================================== */
 
-/* --- Buttons: primary, secondary, and a text link ------------------ */
-.btn-primary {
-  min-height: 48px;
-  padding: 0 20px;
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0;
-  box-shadow: none;
-}
-.btn-primary:hover {
-  box-shadow: none;
-}
-.btn-secondary {
-  min-height: 48px;
-  padding: 0 20px;
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text);
-  text-transform: none;
-  letter-spacing: 0;
-}
-
 /* --- Sentences and controls are Inter in sentence case -------------- */
 .cart-sheet-item small,
 .product-card-quickadd-btn {
@@ -9765,11 +9271,6 @@ html:root .trust-chip-oshwa-mark {
   font-family: var(--font-sans);
   font-size: var(--fs-sm);
   letter-spacing: 0;
-}
-.product-buy-terms-link {
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* Pinned buy bar (main's): the variant chips, price and Pre-order, shown
@@ -10234,82 +9735,11 @@ html.hero-header-in .homepage-layout .site-header {
   gap: 0.75rem;
 }
 
-.home-mobile-ledger-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  align-self: flex-start;
-  min-height: 44px;
-  color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
-  text-underline-offset: 0.25em;
-}
-
-.home-mobile-browse {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--color-text);
-  padding-bottom: 0.35rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--color-gold) 55%, transparent);
-  transition: color 0.2s ease, border-color 0.2s ease;
-}
-
-.hero-cta-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 1.25rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  border-radius: var(--r-xs);
-  transition: background-color 150ms ease;
-}
-
-.hero-cta-primary:hover {
-  background: var(--color-gold-fill-hover);
-  color: var(--color-on-accent);
-}
-
-.hero-cta-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  border-radius: var(--r-xs);
-  transition: border-color 150ms ease, color 150ms ease;
-}
-
-.hero-cta-secondary:hover {
-  border-color: var(--color-text-muted);
-  color: var(--color-text);
-}
 @media (max-width: 1023px) {
   .catalog-filter,
   .collection-sort select,
   .trust-chip,
-  .home-mobile-browse,
-  .board-art-inspect,
   .product-gallery-arrow,
-  .hero-cta-primary,
   .board-folder-tabs button,
   .schematic-rail-tabs button {
     min-height: 44px;
@@ -10333,7 +9763,6 @@ html.hero-header-in .homepage-layout .site-header {
   .rn-version,
   .rn-tag,
   .partner-label,
-  .board-art-inspect,
   .board-art-skeleton-label,
   .provenance-label,
   .provenance-row-label,
@@ -10736,8 +10165,6 @@ html.hero-header-in .homepage-layout .site-header {
 }
 /* Touch screens: every support control is at least 44 px tall. */
 @media (pointer: coarse) {
-  .sp-page .od-btn,
-  .sp-page .od-btn-sm,
   .sp-file-remove {min-height: 44px;}
   .sp-links a {display: inline-flex; align-items: center; min-height: 44px;}
 }
@@ -10908,19 +10335,6 @@ html.hero-header-in .homepage-layout .site-header {
   color: var(--color-text-muted);
   flex: none;
 }
-.pdp-discord-link {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-gold) 60%, transparent);
-  text-underline-offset: 3px;
-}
-.pdp-discord-link:hover {
-  color: var(--color-gold-text);
-}
 
 /* Header: the Discord icon sits with the utility icons on desktop; phones
    carry it in the drawer (the 360px top bar has no room). */
@@ -11084,18 +10498,6 @@ summary,
    it already; a third copy inside the card only crowds it. */
 .pdp-build .hero-build-guide > .hero-build-ship {
   display: none;
-}
-
-.home-community-owners {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.home-community-owners:hover {
-  color: var(--color-text);
 }
 
 /* === Product-page testing entry: a small figure of the test report, no box === */
@@ -11387,9 +10789,6 @@ summary,
 .review-more {
   margin: 1.5rem 0 0;
   font-size: var(--fs-base);
-}
-.review-more a {
-  color: var(--color-gold-text);
 }
 .review-sort {
   display: flex;

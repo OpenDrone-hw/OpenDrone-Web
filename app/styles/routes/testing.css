@@ -58,14 +58,7 @@
 }
 .testing-card-link {
   display: inline-block;
-  margin-top: 8px;
-  font-size: 14px;
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 3px
-}
-.testing-card-link:hover {
-  color: var(--color-gold-text-hover)
+  margin-top: 8px
 }
 @media (max-width: 680px) {
   .testing-card-svg-wide {

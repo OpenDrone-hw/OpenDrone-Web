@@ -186,7 +186,7 @@ export default function WholesaleApprove() {
         ) : (
           <Form method="post" action={`?t=${encodeURIComponent(token)}`} className="mt-8">
             <input type="hidden" name="t" value={token} />
-            <button type="submit" disabled={blocked || busy} className="od-btn od-btn-primary">{busy ? 'Approving...' : 'Approve'}</button>
+            <button type="submit" disabled={blocked || busy} className="btn-primary">{busy ? 'Approving...' : 'Approve'}</button>
           </Form>
         )}
       </div>

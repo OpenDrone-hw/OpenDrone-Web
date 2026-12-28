@@ -571,10 +571,10 @@ export function ErrorBoundary() {
         </details>
       ) : null}
       <div className="route-error-actions">
-        <a href="/" className="hero-cta-primary">
+        <a href="/" className="btn-primary">
           <Txt id="not-found.error_cta_home" />
         </a>
-        <a href="/products" className="hero-cta-secondary">
+        <a href="/products" className="btn-secondary">
           <Txt id="not-found.error_cta_shop" />
         </a>
       </div>

@@ -40,7 +40,7 @@ export function ProductCard({card}: {card: CardData}) {
       <Plot fig={fig} />
       <Finding card={card} />
       {caveat && <p className="testing-card-note">{caveat}</p>}
-      <a className="testing-card-link" href={`/testing?figure=${id}`}>See setup and recordings</a>
+      <a className="text-link testing-card-link" href={`/testing?figure=${id}`}>See setup and recordings</a>
     </aside>
   );
 }

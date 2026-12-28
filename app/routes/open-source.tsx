@@ -90,14 +90,14 @@ export default function OpenSourceRoute() {
       </section>
 
       <section className="editorial-cta">
-        <Link prefetch="viewport" to="/roadmap" className="editorial-cta-primary">
+        <Link prefetch="viewport" to="/roadmap" className="btn-primary">
           <Txt id="open-source.cta_primary" />
         </Link>
         <a
           href="https://github.com/OpenDrone-hw"
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-secondary"
+          className="btn-secondary"
         >
           <Txt id="open-source.cta_secondary" />
         </a>

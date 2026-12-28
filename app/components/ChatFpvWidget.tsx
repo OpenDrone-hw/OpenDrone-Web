@@ -468,7 +468,7 @@ export function ChatFpvWidget({src, handoff = false}: {src: string | null | unde
                 {timedOut ? (
                   <>
                     <p style={{margin: 0}}>ChatFPV is not responding.</p>
-                    <a href="/support?ticket=1" className="od-btn od-btn-secondary">
+                    <a href="/support?ticket=1" className="btn-secondary">
                       Open a ticket instead
                     </a>
                   </>

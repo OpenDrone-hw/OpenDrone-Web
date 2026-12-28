@@ -225,7 +225,7 @@ export function MobileHome({
           href={GITHUB_ORG}
           target="_blank"
           rel="noopener noreferrer"
-          className="home-mobile-ledger-link"
+          className="text-link inline-flex items-center gap-2 self-start min-h-[44px]"
         >
           <Txt id="home.m_ledger_github" />
           <svg
@@ -246,7 +246,7 @@ export function MobileHome({
       <Link
         prefetch="intent"
         to="/products"
-        className="home-mobile-browse"
+        className="text-link inline-flex items-center gap-2 self-start"
       >
         <Txt id="home.m_browse" />
         <svg aria-hidden="true" focusable="false"

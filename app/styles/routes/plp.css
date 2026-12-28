@@ -1,14 +1,5 @@
 /* Route-only rules split out of app.css by scripts: loaded with the route module, so other pages do not pay for them. */
 
-/* De-boxed: an empty state is a moment for direction, not a card. Centered
-   text with intentional whitespace reads calmer than a bordered box. */
-.empty-state {
-  padding: var(--sp-7) var(--sp-4);
-  margin: 0 auto;
-  max-width: 32rem;
-  color: var(--color-text-muted);
-  text-align: center
-}
 @media (prefers-reduced-motion: no-preference) {
   .products-grid > * {
     animation: grid-card-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -74,37 +65,6 @@
 }
 .collection-sort[data-pending] select {
   cursor: progress
-}
-/* Empty state */
-.empty-state-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 1rem;
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--color-gold) 12%, transparent);
-  color: var(--color-gold-text)
-}
-.empty-state-title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.25rem;
-  letter-spacing: -0.01em;
-  margin: 0 0 0.5rem;
-  color: var(--color-text)
-}
-.empty-state-body {
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-  max-width: 32rem;
-  margin: 0 auto 1.25rem
-}
-.empty-state-actions {
-  display: inline-flex;
-  gap: 0.75rem;
-  justify-content: center
 }
 .search-input {
   flex: 1 1 18rem

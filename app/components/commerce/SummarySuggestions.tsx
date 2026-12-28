@@ -83,7 +83,7 @@ export function SummarySuggestions({skus}: {skus: string[]}) {
         <span className="cart-added-price">{formatPrice(Number(part.variant.price.amount) * part.quantity, part.variant.price.currencyCode)}</span>
         <button
           type="button"
-          className="cart-added-add"
+          className="btn-secondary btn-sm"
           disabled={disabled}
           onClick={() => void run(part.sku, [['sku', part.sku], ['qty', String(part.quantity)]], {product: part.handle, role: part.role, strategy: part.role === 'extra' ? 'accessory' : 'compatibility'})}
         >

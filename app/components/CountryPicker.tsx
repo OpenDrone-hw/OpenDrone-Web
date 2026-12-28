@@ -311,7 +311,7 @@ export function ChooseCountryLine() {
   return (
     <p className="product-buy-ship choose-country-line" data-choose-country>
       {t('product-chrome.choose_country_lead', 'In the EU?')}{' '}
-      <button type="button" className="product-buy-terms-link choose-country-link" onClick={onClick}>
+      <button type="button" className="text-link choose-country-link" onClick={onClick}>
         {t('product-chrome.choose_country_link', 'Choose your country to buy in stock')}
       </button>
     </p>

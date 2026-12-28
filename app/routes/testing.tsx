@@ -97,7 +97,7 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
     <main className="testing-main" id="main-content">
       <nav aria-label="Testing">
         <a href="/"><SiteWordmark className="testing-logo" /></a>
-        {result && <a className="testing-card-link" href="/testing">All results</a>}
+        {result && <a className="text-link testing-card-link" href="/testing">All results</a>}
       </nav>
       {card && result ? (
         <article>
@@ -126,8 +126,8 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
                 {card.fig.cite && <p className="testing-cite">{card.fig.cite}</p>}
                 <p>Figure exported <time dateTime={result.built}>{result.built}</time></p>
               </details>
-              <a className="testing-card-link" download href={`/testing/fig/${card.id}.json`}>Download figure data (JSON)</a>
-              <a className="testing-card-link" href={`/testing-explorer/index.html#/analyse/${card.id}`}>Explore raw recordings</a>
+              <a className="text-link testing-card-link" download href={`/testing/fig/${card.id}.json`}>Download figure data (JSON)</a>
+              <a className="text-link testing-card-link" href={`/testing-explorer/index.html#/analyse/${card.id}`}>Explore raw recordings</a>
               <p>Large download<noscript>, requires JavaScript</noscript>. The explorer can use different units, bins and time windows. Use the JSON for the values in this figure.</p>
             </div>
           </div>

@@ -281,7 +281,7 @@ function LabLauncher() {
           <Txt id="visit.scan_body" as="p" className="visit-launch-text" />
           <button
             type="button"
-            className="visit-launch-button"
+            className="btn-primary visit-launch-button"
             onClick={launch}
           >
             <Txt id="visit.scan_cta" />
@@ -394,7 +394,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
           href={MAP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-primary"
+          className="btn-primary"
         >
           <Txt id="visit.cta_primary" />
         </a>
@@ -402,7 +402,7 @@ export default function VisitRoute({loaderData}: Route.ComponentProps) {
           href={AGENDA_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-secondary"
+          className="btn-secondary"
         >
           <Txt id="visit.cta_secondary" />
         </a>

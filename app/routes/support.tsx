@@ -438,7 +438,7 @@ function TicketForm({onTryChatFpv}: {onTryChatFpv?: () => void}) {
           <TurnstileBox siteKey={root?.turnstileSiteKey ?? null} active={touched} resetKey={result?.at} />
 
           <div className="sp-submit-row">
-            <button type="submit" className="od-btn od-btn-primary" disabled={busy}>
+            <button type="submit" className="btn-primary" disabled={busy}>
               {busy ? t('submitting') : t('submit')}
             </button>
             <p className="sp-hint">

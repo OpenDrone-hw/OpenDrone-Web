@@ -370,7 +370,7 @@ export default function TimelineRoute() {
       </div>
 
       <section className="editorial-cta">
-        <Link prefetch="viewport" to="/roadmap" className="editorial-cta-primary">
+        <Link prefetch="viewport" to="/roadmap" className="btn-primary">
           <Txt id="timeline.cta_primary" />
         </Link>
         <a
@@ -379,7 +379,7 @@ export default function TimelineRoute() {
           href={CONTRIBUTING_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="editorial-cta-secondary"
+          className="btn-secondary"
         >
           <Txt id="timeline.cta_secondary" />
         </a>

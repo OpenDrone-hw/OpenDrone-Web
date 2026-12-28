@@ -343,7 +343,7 @@ export default function CookieSettingsRoute() {
           <button
             type="button"
             onClick={clearAll}
-            className="account-button"
+            className="btn-secondary"
           >
             {t.clearButton}
           </button>
