@@ -85,7 +85,7 @@ npm run build              # when routes, the server entry or the Vite config ch
 ```
 
 `npm test` is `node --test` over `app/**/*.test.ts`. CI on a pull request
-(`.github/workflows/ci.yml`) runs lint, typecheck, test, `check:registry`,
+(`.github/workflows/ci.yml`) runs lint, typecheck, test,
 `check:status` and a production build. The full command list is in
 [docs/development.md](docs/development.md).
 

@@ -13,7 +13,6 @@ Commands, layout, the studio and the test shop. Start with the [README](../READM
 | `npm test` | `node --test` over `app/**/*.test.ts`, no test framework |
 | `npm run build` | the production build into `dist/` |
 | `npm run preview` | build, then serve `dist/` locally with `wrangler dev` and the production Worker config |
-| `npm run check:registry` | the product registry's data invariants (CI runs it; lint and tsc never evaluate them) |
 | `npm run db:migrate:local` | apply `migrations/` to the local D1 the dev server uses |
 | `npm run support:sandbox`, `support:staff` | fake Discord and Shopify for local ticket runs, and the team's side of them ([support.md](support.md#test-support-locally)) |
 | `npm run check:status` | fails when a static roadmap status is ahead of its repo's `status-*` topic |
@@ -47,7 +46,7 @@ Commands, layout, the studio and the test shop. Start with the [README](../READM
 | `node scripts/launch-blast.mjs <handle>` | dry run of the product mail to the `notify-<handle>` Resend segment; `--create` drafts, `--send` sends |
 | `BASE=<url> node scripts/smoke.mjs` | GETs the main routes of any base URL and asserts status and content; passes with the shop open or closed (`SMOKE_AUTH=opendrone:<password>` for staging) |
 
-CI on a pull request (`.github/workflows/ci.yml`) runs lint, typecheck, test, `check:registry`,
+CI on a pull request (`.github/workflows/ci.yml`) runs lint, typecheck, test,
 `check:status` and a production build.
 
 ## Layout

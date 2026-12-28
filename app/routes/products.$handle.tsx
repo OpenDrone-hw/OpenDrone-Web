@@ -451,7 +451,7 @@ const IN_THE_BOX_ID = 'in-the-box';
 
 /**
  * Client-only loader for the exploded 3D frame viewer. The viewer pulls in
- * three.js + @react-three/fiber, so - like the homepage's HeroScene - we
+ * three.js + @react-three/fiber, so - like the homepage's HeroDroneScene - we
  * code-split it and import it in the browser only, keeping the r3f runtime
  * out of the server render and the PDP's initial chunk.
  */

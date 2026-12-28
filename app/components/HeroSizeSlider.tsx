@@ -4,8 +4,6 @@ import {animate, motion, useMotionValue, useReducedMotion} from 'motion/react';
 import {DEFAULT_HERO_SIZE, HERO_AIRFRAMES, airframeLabel, buildSizeFromSearch} from '~/lib/hero-airframes';
 import {copyText} from '~/lib/copy';
 
-// Sizes + labels come from the single hero registry (app/lib/hero-airframes.ts)
-// so adding an airframe is a config edit there, not a change here.
 type Size = string;
 const SIZES: Size[] = HERO_AIRFRAMES.map((a) => a.key);
 const sizeLabel = airframeLabel;
@@ -26,36 +24,25 @@ export function useHeroSize() {
 }
 
 const PAD = 5; // px - must match .hero-size-slider padding in app.css
-// The "other" side for the 2-position drag. NOTE: the drag-scrub gesture is
-// built for exactly two positions (the registry's first two). A 3rd+ size still
-// renders as a click-to-select button and swaps correctly; only the drag would
-// need a segmented rework.
+// The "other" side for the drag, which is built for exactly two sizes.
 const other = (s: Size): Size => SIZES.find((k) => k !== s) ?? s;
 
 /**
  * Airframe size control for the hero. A gold thumb you drag between 5″ and 3″.
  *
- * The drag is a true 1:1 scrub: on drag-start we commit the *target* size,
- * which sets up HeroScene's cross-slide swap; then each drag frame writes the
- * thumb's fraction into `scrubRef`, which HeroScene reads to position the
- * airframe - so the model tracks the thumb continuously. Release past the
- * midpoint keeps the target; short of it, it reverts (the model slides back).
+ * A drag commits the *target* size at its start, so its model loads at once.
+ * Release past the midpoint keeps the target; short of it, it reverts.
  *
  * The two labels are real buttons, so the control also works by click +
- * keyboard with no drag (those take the plain timed transition). Reduced-motion
- * snaps the thumb; the scrub still works but HeroScene's own reduced-motion
- * handling governs the 3D.
+ * keyboard with no drag. Reduced-motion snaps the thumb.
  */
 export function HeroSizeSlider({
   value,
   onChange,
-  scrubRef,
   busy = false,
 }: {
   value: Size;
   onChange: (v: Size) => void;
-  /** Shared ref the hero reads each frame for the live scrub fraction. */
-  scrubRef: React.RefObject<number | null>;
   /** True while the target size's model is still building (uncached toggle).
    *  Shows a small spinner in the thumb so the wait reads as loading, not a
    *  dead control. The toggle stays interactive throughout. */
@@ -102,9 +89,6 @@ export function HeroSizeSlider({
     targetRef.current = other(from);
     setDragging(true);
     setPreview(from);
-    // Commit the target now so HeroScene sets up the cross-slide swap; the
-    // scrub (starting at 0) holds it showing `from` until the thumb moves.
-    scrubRef.current = 0;
     onChange(targetRef.current);
   }
 
@@ -112,7 +96,6 @@ export function HeroSizeSlider({
     const t = travel();
     if (t <= 0) return;
     const frac = Math.min(1, Math.max(0, Math.abs(x.get() - slotX(fromRef.current)) / t));
-    scrubRef.current = frac;
     const side = frac > 0.5 ? targetRef.current : fromRef.current;
     setPreview((p) => (p === side ? p : side));
   }
@@ -121,7 +104,6 @@ export function HeroSizeSlider({
     const t = travel();
     const frac = t > 0 ? Math.abs(x.get() - slotX(fromRef.current)) / t : 0;
     const final = frac > 0.5 ? targetRef.current : fromRef.current;
-    scrubRef.current = null;
     setDragging(false);
     setPreview(null);
     onChange(final); // commit (no-op if already target) or revert (slides back)

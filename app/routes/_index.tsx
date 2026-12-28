@@ -199,8 +199,7 @@ function DesktopHome({
   const scrollRef = useRef(0);
   const rafId = useRef(0);
   const heroVarRef = useRef<HTMLDivElement | null>(null);
-  // Which airframe the hero shows - 5-inch or 3-inch. Toggling swaps the
-  // GLB trio loaded by HeroScene.
+  // Which airframe the hero shows, 5-inch or 3-inch.
   const [heroSize, setHeroSize] = useHeroSize();
   const [activePart, setActivePart] = useState<string | null>(null);
   // The new size's scene starts at its intro and never reports "no beat", so
@@ -216,10 +215,6 @@ function DesktopHome({
     setCanInspect(Boolean(seek));
   }, []);
   const handleBeat = useCallback((beat: {id: string} | null) => setActivePart(beat?.id.split(':')[0] ?? null), []);
-  // Live drag fraction (0→1) while the size slider is dragged, else null. A ref
-  // (not state) so dragging it 60×/s doesn't re-render the page - the render
-  // loop reads it each frame. The slider writes it; HeroScene reads it.
-  const heroScrubRef = useRef<number | null>(null);
   // Splash starts centered and large. It settles when the 3D scene has
   // finished loading AND a minimum wait has elapsed (so the wordmark
   // always gets a readable beat), or when a max timeout fires as a
@@ -737,7 +732,6 @@ function DesktopHome({
             <HeroSizeSlider
               value={heroSize}
               onChange={changeHeroSize}
-              scrubRef={heroScrubRef}
               busy={heroBuilding}
             />
           </div>
