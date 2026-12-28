@@ -223,8 +223,12 @@ export function StudioWords({file, path}: {file?: string; path?: string}) {
     scan();
     show();
   }, [index, own, scan, show]);
-  // Another page in the frame: its own file comes in the list.
+  // Another page in the frame: its own file comes in the list. Not when the tab
+  // opens: a text that stands on every page has no page of its own.
+  const shownRoute = useRef(route);
   useEffect(() => {
+    if (shownRoute.current === route) return;
+    shownRoute.current = route;
     if (own[0] && !own.includes(current)) open({tab: 'words', file: own[0]});
     // Only when the page changes; a file picked by hand stays.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -335,6 +339,7 @@ function Text({file, path, title, shown}: {file: string; path: string; title: st
   if (typeof value !== 'string') return <p className="studio-empty">This text is gone.</p>;
   const was = base ? spans(base).get(path)?.value : undefined;
   const note = NOTES[`${file} ${path}`] ?? (/\{\w+\}/.test(value) ? 'The shop fills in what stands in { }: leave that as it is.' : null);
+  const inBox = /(^|\.)inTheBox\./.test(path);
   const repo = FROM_README.test(`${file} ${path}`) ? (JSON.parse(text) as {repoUrl?: string}).repoUrl : null;
 
   /** Change the rows of a list and stay on the row that was moved. */
@@ -369,7 +374,8 @@ function Text({file, path, title, shown}: {file: string; path: string; title: st
           </button>
         </>
       ) : null}
-      {rowsOf(text, path).map(({list, index, length}) => (
+      {inBox ? <p className="studio-hint">The picture of the box points at these rows by their number. Adding, moving or taking out a row goes together with the picture.</p> : null}
+      {inBox ? null : rowsOf(text, path).map(({list, index, length}) => (
         <div key={list} className="studio-rows">
           <span>
             {leafLabel(list, text)}: {index + 1} of {length}
