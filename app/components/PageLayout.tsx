@@ -85,6 +85,7 @@ export function PageLayout({
               ordinary={Boolean(rootData?.ordinaryShop)}
               // A country the shop cannot sell to reads the buy box's own words, never a ship date.
               note={(shipGeo ?? geo)?.region === 'us' ? null : notSoldNote(shipGeo?.country ?? null, rootData?.usShippingRate ?? null)}
+              announcement={rootData?.announcement ?? null}
             /> : null}
           <Header
             commerceHandoff={commerceHandoff}

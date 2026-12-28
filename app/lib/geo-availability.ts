@@ -282,8 +282,21 @@ export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short:
   return offers === 'stock' ? null : words.preorder;
 }
 
-/** localStorage key of a dismissed banner; bump it when the lines change. */
+/** localStorage key of a dismissed banner; bump it when the lines change.
+ *  It holds '1', or the words of the announcement that was dismissed. */
 export const GEO_BANNER_DISMISSED_KEY = 'od-availability-bar-v2';
+
+export type Announcement = {text: string; link: string | null};
+
+/**
+ * One line of the shop's own in the bar (content/copy/site.json `announcement`),
+ * in place of the availability line up to and including its last day. Null while
+ * it is empty or that day has passed.
+ */
+export function announcementOn(today: string, text = '', link = '', until = ''): Announcement | null {
+  if (!text.trim() || (until.trim() && today > until.trim())) return null;
+  return {text: text.trim(), link: link.trim() || null};
+}
 
 /** Skip the banner on tools, guides and its own destination pages. Match whole segments, with or
  *  without a locale segment (the same en/nl/fr as i18n.ts LOCALES; that module is not

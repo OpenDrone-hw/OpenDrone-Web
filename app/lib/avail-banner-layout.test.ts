@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {availabilityBannerHiddenOn, geoBarText} from './geo-availability.ts';
+import {announcementOn, availabilityBannerHiddenOn, geoBarText} from './geo-availability.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
@@ -22,7 +22,7 @@ test('bar text: one availability line for the visitor, no market label or tax se
   assert.equal(geoBarText('eu', 'nl', false, 'mixed'), 'Boards op voorraad · Batch 2 open voor pre-order');
   assert.equal(geoBarText('eu', 'fr', false, 'mixed'), 'Cartes en stock · Lot 2 ouvert en précommande');
   const banner = read('../components/AvailabilityBanner.tsx');
-  assert.match(banner, /note \|\| geo\.region === 'us' \? MARKETS_PATH : ordinary \? '\/products' : '\/preorder'/);
+  assert.match(banner, /announcement\.link : note \|\| geo\.region === 'us' \? MARKETS_PATH : ordinary \? '\/products' : '\/preorder'/);
   for (const region of ['eu', 'import', 'intl'] as const) {
     for (const short of [false, true]) assert.equal(geoBarText(region, 'en', short, 'preorder'), 'Batch 2 is open for pre-order', region);
     assert.equal(geoBarText(region, 'en', false, null), null, region);
@@ -42,6 +42,16 @@ test('bar text: one availability line for the visitor, no market label or tax se
   assert.match(css, /\.avail-bar \.avail-bar-text \{\s+color: inherit;/, 'Keep dark text over gold on hover');
   assert.match(css, /\.avail-bar-short \{ display: none; \}/);
   assert.match(css, /@media \(max-width: 768px\) \{\s+\.avail-bar-long \{ display: none; \}\s+\.avail-bar-short \{ display: inline; \}/);
+});
+
+test('an announcement takes the bar until its last day, and shows again to who dismissed the bar before it', () => {
+  assert.equal(announcementOn('2026-12-28'), null);
+  assert.equal(announcementOn('2026-12-28', '  '), null);
+  assert.deepEqual(announcementOn('2026-12-28', 'Closed until 4 January', '/newsletter', '2026-12-28'), {text: 'Closed until 4 January', link: '/newsletter'});
+  assert.equal(announcementOn('2026-12-29', 'Closed until 4 January', '/newsletter', '2026-12-28'), null);
+  assert.deepEqual(announcementOn('2026-12-28', 'Closed until 4 January'), {text: 'Closed until 4 January', link: null});
+  assert.match(read('../components/AvailabilityBanner.tsx'), /const remembered = announcement\?\.text \?\? '1';/);
+  assert.match(read('../root.tsx'), /GEO_BANNER_DISMISSED_KEY\)\}\)===\$\{dismissedBar\}/);
 });
 
 test('a dismissed bar is never painted and reserves no height (pre-paint style)', () => {

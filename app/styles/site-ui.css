@@ -1730,6 +1730,7 @@ body:has(.test-banner) .avail-bar {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.avail-bar span.avail-bar-text { text-decoration: none; }
 .avail-bar-text:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 @media (max-width: 375px) {
   .avail-bar { font-size: 11px; letter-spacing: 0.02em; }
