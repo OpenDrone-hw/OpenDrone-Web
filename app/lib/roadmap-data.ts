@@ -27,7 +27,7 @@ export type ProductStatus =
   | 'planned';
 
 export type RoadmapItem = {
-  /** Copy key stem: `item_<id>_name` and `item_<id>_note`. */
+  /** Copy key stem: `item_<id>_name`. */
   id: string;
   status: ProductStatus;
   /** Product page on this site, when one exists. */

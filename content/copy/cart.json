@@ -81,8 +81,6 @@
   "check_us_eu_only": "An item in your cart ships to {{stock_scope}} addresses only. Remove it or choose an {{stock_scope}} delivery country.",
   "check_market": "Your cart moved to your delivery country's prices. Check the total below.",
   "checkout_shops_us": "Consumer checkout is not available for this destination.",
-  "us_reprice": "This cart was priced for the EU. Checkout moves it to US prices first.",
-  "ship_to_label": "Ship to",
   "ship_to_pick": "Choose a country",
   "ship_to_group_main": "Most orders",
   "ship_to_group_eu": "European Union",
