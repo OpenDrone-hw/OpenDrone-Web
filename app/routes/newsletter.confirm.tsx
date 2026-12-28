@@ -45,7 +45,7 @@ export async function action({request, context}: Route.ActionArgs) {
     {
       ok: false,
       message: failed
-        ? (copyText('newsletter.action_generic_failure') ?? "Couldn't confirm right now. Try again in a moment.")
+        ? (copyText('newsletter.confirm_failed') ?? "Couldn't confirm right now. Try again in a moment.")
         : (copyText('newsletter.confirm_invalid') ??
           'This confirm link is old or not valid. Sign up again on the newsletter page and we will send a new one.'),
     },

@@ -170,7 +170,7 @@
     ],
     [
       "Hardware",
-      "M3, M4"
+      "M2, M3, M4"
     ],
     [
       "Weight",
@@ -405,9 +405,6 @@
         "3in",
         "3-inch"
       ],
-      "placeholders": [
-        "Weight"
-      ],
       "inTheBox": [
         {
           "qty": "4×",
@@ -515,8 +512,5 @@
   "keywords": [
     "frame",
     "chassis"
-  ],
-  "placeholders": [
-    "Weight"
   ]
 }

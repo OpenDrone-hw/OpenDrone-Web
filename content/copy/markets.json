@@ -1,7 +1,7 @@
 {
   "$route": "/markets",
   "$title": "Where we ship",
-  "meta_title": "Where we ship: prices, taxes and shipping by country | OpenDrone",
+  "meta_title": "Where we ship: prices, taxes and shipping by country",
   "meta_description": "Shipping rates, currencies and taxes by destination.",
   "title": "Where we ship",
   "lead": "Choose your country to see local prices.",

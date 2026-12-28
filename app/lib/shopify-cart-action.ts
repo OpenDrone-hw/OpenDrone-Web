@@ -882,8 +882,7 @@ export function expressLines(
  * The wholesale codes of a retailer buying stock, in the EU or outside it, or
  * null for anyone else: the session cart must carry a wholesale main code
  * that Shopify applies. The Buy now checkout is a cart of its own, so without
- * this an EU retailer paid retail for in-stock boards. The US is left out
- * (its stock goes through the US partner).
+ * this an EU retailer paid retail for in-stock boards. The US is left out.
  */
 export async function wholesaleExpressCodes(
   region: Region,

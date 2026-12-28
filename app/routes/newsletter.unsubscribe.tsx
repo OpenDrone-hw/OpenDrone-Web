@@ -114,7 +114,7 @@ export async function action({request, context}: Route.ActionArgs) {
       {
         ok: false,
         message:
-          copyText('newsletter.action_generic_failure') ??
+          copyText('newsletter.unsub_failed') ??
           "Couldn't unsubscribe right now. Try again in a moment.",
       },
       {status: result === 'disabled' ? 404 : 502},

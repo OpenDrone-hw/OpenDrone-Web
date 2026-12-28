@@ -860,7 +860,7 @@ describe('decisions 2026-11-11: where stock ships, and who buys it outside the E
       }
     });
 
-    it('the US is left out (its stock goes through the US partner)', async () => {
+    it('the US is left out', async () => {
       const {response, made} = buy('US', [{code: 'WS25-FPV24', applicable: true}]);
       assert.match((await response).headers.get('Location') ?? '', /buy=eu-only$/);
       assert.deepEqual(made, []);

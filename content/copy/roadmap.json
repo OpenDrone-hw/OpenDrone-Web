@@ -57,7 +57,7 @@
   "status_launched_label": "Launched",
   "status_launched_legend": "In the shop and settled. The design has stopped moving; buy it and it will not change under you.",
   "status_beta_label": "Beta",
-  "status_beta_legend": "Launched, first production batch. You can buy it in the shop, early-batch pricing can be lower, and the design can still get updates between batches.",
+  "status_beta_legend": "Launched, first production batch. You can buy it in the shop, and the design can still get updates between batches.",
   "status_alpha_label": "Alpha",
   "status_alpha_legend": "The community tests prototypes. Check the product page for availability.",
   "status_in-progress_label": "In progress",

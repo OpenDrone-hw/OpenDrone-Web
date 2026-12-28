@@ -197,7 +197,7 @@ Every product page links the firmware project its board runs and that project's 
 
 Every product carries exactly one status flag: launched (buyable, design
 settled), beta (buyable first batch, design may still change between
-batches), alpha (coming soon, testing inside the project), in-progress
+batches), alpha (prototypes in testing, some can be pre-ordered), in-progress
 (first design exists, nothing tested), planned (no design yet). The flag
 is the only status carrier: it is set as a status-* topic on the product's
 GitHub repo and shown live on [the roadmap](${origin}/roadmap). Do not
