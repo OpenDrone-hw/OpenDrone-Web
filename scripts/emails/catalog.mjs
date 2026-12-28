@@ -195,10 +195,8 @@ function supportCards() {
 
 
 function preorderCards() {
-  const shipsBy = '2027-03-31';
-  const replyBy = addDays('2027-04-01', 30);
+  const replyBy = addDays(SUBMITTED.slice(0, 10), 30);
   const newDates = {en: 'early November 2026', nl: 'begin november 2026', fr: 'début novembre 2026'};
-  const missedDates = {en: 'by the end of June 2027', nl: 'tegen eind juni 2027', fr: 'd’ici fin juin 2027'};
   const cards = [];
   const add = (id, scenario, locale, mail) =>
     cards.push(
@@ -225,46 +223,12 @@ function preorderCards() {
         product: 'OpenFC Lite - 20x20',
         qty: 1,
         newDate: newDates[locale],
-        reason: locale === 'en' ? 'The connector supplier delivered two weeks late.' : null,
+        reason: locale === 'en' ? 'One sentence with the reason.' : null,
         email: 'test.pilot@example.com',
         locale,
       }),
     );
   }
-  for (const locale of ['en', 'nl', 'fr']) {
-    add(
-      `preorder-missed-${locale}`,
-      `Ship-by date missed, ${locale.toUpperCase()}, other items in the order`,
-      locale,
-      renderPreorderEmail('missed', {
-        order: '#9002',
-        product: 'OpenRX Lite',
-        qty: 1,
-        newDate: missedDates[locale],
-        deadline: formatDate(shipsBy, locale),
-        replyBy: formatDate(replyBy, locale),
-        others: true,
-        email: 'guest.buyer@example.com',
-        locale,
-      }),
-    );
-  }
-  add(
-    'preorder-missed-en-only',
-    'Ship-by date missed, EN, only item left to ship',
-    'en',
-    renderPreorderEmail('missed', {
-      order: '#9005',
-      product: 'OpenRX Lite',
-      qty: 2,
-      newDate: missedDates.en,
-      deadline: formatDate(shipsBy, 'en'),
-      replyBy: formatDate(replyBy, 'en'),
-      others: false,
-      email: 'test.pilot@example.com',
-      locale: 'en',
-    }),
-  );
   for (const locale of ['en', 'nl', 'fr']) {
     add(
       `preorder-cancelled-${locale}`,

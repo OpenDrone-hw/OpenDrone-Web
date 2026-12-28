@@ -89,7 +89,7 @@ type Row = {
   retail: {amount: string; currencyCode: string} | null;
 };
 
-const FAQ = ['pay', 'shops', 'risks'];
+const FAQ = ['pay', 'shops'];
 
 /** `/products/<handle>?Model=30%C3%9730`: the link selects the variant. */
 function variantUrl(handle: string, options: SelectedOption[]): string {
@@ -327,7 +327,6 @@ export default function PreorderRoute() {
               {shipChipText(targetRows[0].shipPromise, true)?.text}
             </span>
           </h2>
-          {data.confirmed ? null : <Txt id="preorder.target_missed" as="p" className="po-group-line" />}
           {stockNow ? <Txt id="preorder.targets_line_stock" as="p" className="po-group-line" /> : null}
           {data.usBatchNote ? <Txt id="preorder.us_batch_note_stock" as="p" className="po-group-line" /> : null}
           <Cards rows={targetRows} />

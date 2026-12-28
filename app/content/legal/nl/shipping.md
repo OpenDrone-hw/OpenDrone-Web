@@ -34,9 +34,9 @@ Voor leveringen naar de Verenigde Staten verkoopt Incutec BV rechtstreeks aan co
 - **Verkoopbelasting:** Geïnd waar de wet dit vereist en meegedeeld vóór de betaling
 - **Verzending:** Vast tarief van USD 9,95 per bestelling
 - **Verzonden vanuit:** Incutec of zijn fulfilmentpartner
-- **Verzenddatum:** Uiterlijk 31 maart 2027 (de batch van maart 2027 is bevestigd)
+- **Verzenddatum:** Staat bij uw bestelling aan de checkout en in uw orderbevestiging
 
-De verzenddatum op de productpagina en in uw orderbevestiging is die welke voor uw bestelling geldt. Terugbetalingen, vertraagde verzending en het recht om te annuleren bij leveringen naar de Verenigde Staten volgen [Artikel 7ter van de voorwaarden](/nl/algemene-voorwaarden#art-7ter).
+Zie [Artikel 7ter van de voorwaarden](/nl/algemene-voorwaarden#art-7ter).
 
 ### Buiten de Europese Unie en de Verenigde Staten
 
@@ -44,19 +44,17 @@ Consumenten kunnen pre-orders afrekenen voor de bestemmingen die aan de checkout
 
 Tenzij ze uitdrukkelijk vóór de betaling worden geïnd, betaalt de ontvanger invoerrechten, invoer-btw of GST, inklaringskosten en administratiekosten van de vervoerder. Die kosten komen boven op de productprijs en verzendkosten en hangen af van de bestemming, zending en vervoerder. Dezelfde belastingverplichting mag niet dubbel worden betaald; neem bij een dubbele aanslag contact op met Incutec BV voor correctie of terugbetaling.
 
-De batch van maart 2027 is bevestigd: goederen worden uiterlijk 31 maart 2027 verzonden en uiterlijk 30 april 2027 geleverd. Het aanbod vóór de betaling en uw orderbevestiging leggen de batch en termijnen voor uw bestelling vast. Levering vereist naleving van de toepasselijke product- en invoerregels. Kan Incutec BV een artikel niet rechtmatig leveren, dan betaalt zij alle daarvoor betaalde bedragen terug; wordt de volledige bestelling geannuleerd, dan worden ook de verzendkosten terugbetaald. Dwingende lokale consumentenbescherming blijft van toepassing. Zie [Artikel 7quater van de voorwaarden](/nl/algemene-voorwaarden#art-7quater).
+Zie [Artikel 7quater van de voorwaarden](/nl/algemene-voorwaarden#art-7quater).
 
 Winkels kunnen [een offerte aanvragen](/wholesale). Beschikbaarheid bij buitenlandse winkels wordt niet beloofd.
 
 ### Pre-orders
 
-Pre-orders worden volledig betaald. Het productaanbod en de orderbevestiging vermelden de batch en de uiterste verzenddatum. De batchdata staan op [/preorder](/preorder). Verzending is geen levering: levering betekent ontvangst van de goederen door u. De voorraad van batch 1 ligt in België en wordt binnen enkele werkdagen na de bestelling naar adressen in de EU verzonden; een bestelling waarvoor vóór de betaling een leverdatum van 30 november 2026 is vermeld, behoudt die datum. De batch van maart 2027 is bevestigd en hangt niet af van een financieringsdoel: zij wordt uiterlijk 31 maart 2027 verzonden en uiterlijk 15 april 2027 in de EU en uiterlijk 30 april 2027 in de Verenigde Staten en andere bestemmingen buiten de EU geleverd. De uiterste leverdatum die vóór de betaling en in uw orderbevestiging is vermeld, geldt voor uw bestelling (Artikel 7bis.2 van de voorwaarden).
-
-Annulering, gewijzigde verzenddata, terugbetalingen en bestellingen met meerdere batches volgen [Artikel 7bis van de voorwaarden](/nl/algemene-voorwaarden#art-7bis). U kunt vóór de levering herroepen en behoudt de wettelijke herroepingsrechten na ontvangst. Gebruik het [online herroepingsformulier](/nl/herroepingsrecht#withdraw). Voor leveringen naar de Verenigde Staten geldt daarnaast Artikel 7ter. Voor andere bestemmingen buiten de EU geldt daarnaast Artikel 7quater.
+Pre-orders worden volledig betaald. De verzenddatum en de uiterste leverdatum staan bij uw bestelling aan de checkout en in uw orderbevestiging. Zie [Artikel 7bis van de voorwaarden](/nl/algemene-voorwaarden#art-7bis).
 
 ### Leveringstermijn voor artikelen op voorraad
 
-Voor artikelen op voorraad gelden twee regels. Bevat de bestelling ook een pre-orderartikel, dan wordt de volledige bestelling samen verzonden zodra het laatste artikel klaar is (één levering per bestelling, Art. 7bis.5 Algemene Voorwaarden), tenzij u de artikelen op voorraad afzonderlijk bestelt: het winkelmandje biedt die splitsing aan. Wordt de bestelling buiten de EU verzonden, dan wordt het artikel op voorraad met de pre-orderbatch verzonden, omdat de voorraad in België uitsluitend naar adressen in de EU wordt verzonden. De uiterste leveringstermijn bedraagt 30 kalenderdagen na bestelling, tenzij expliciet anders overeengekomen (Art. VI.43 WER, Art. 7 Algemene Voorwaarden). Voor een bestelling die met een pre-orderbatch wordt verzonden, geldt de uiterste leverdatum die vóór de betaling en in de orderbevestiging is vermeld (Art. 7bis.2 Algemene Voorwaarden). Indien Incutec BV de uiterste leveringstermijn van 30 dagen niet haalt, kan de consument een redelijke aanvullende termijn voorstellen. Wordt ook deze niet gehaald, dan kan de consument de overeenkomst kosteloos ontbinden (Art. VI.43 §2 WER). Weigert Incutec BV te leveren, of was de leveringstermijn essentieel, dan kan de consument de overeenkomst onmiddellijk ontbinden.
+Voor artikelen op voorraad gelden twee regels. Bevat de bestelling ook een pre-orderartikel, dan wordt de volledige bestelling samen verzonden zodra het laatste artikel klaar is (één levering per bestelling, Art. 7bis.5 Algemene Voorwaarden), tenzij u de artikelen op voorraad afzonderlijk bestelt: het winkelmandje biedt die splitsing aan. Wordt de bestelling buiten de EU verzonden, dan wordt het artikel op voorraad met de pre-orderbatch verzonden, omdat de voorraad in België uitsluitend naar adressen in de EU wordt verzonden. Voor de leveringstermijn gelden Artikel 7 en 7bis van onze Algemene Voorwaarden.
 
 ### Risico bij verzending
 

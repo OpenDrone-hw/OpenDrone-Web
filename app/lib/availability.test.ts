@@ -13,6 +13,7 @@ import {campaignState, parseCampaignConfig, sellableUnits, shipsWithState, tiers
 import {serverPreorderWords as words} from './preorder-words.ts';
 import {lineAttributes} from './shopify-cart-action.ts';
 import type {CatalogVariant} from './catalog.ts';
+import {DATES as RUN} from '../../test/preorders-with-steps.ts';
 
 const REAL = parseCampaignConfig(JSON.parse(fs.readFileSync(new URL('../../content/preorders.json', import.meta.url), 'utf8')));
 const DATES = targetDates('15 December 2026');
@@ -246,6 +247,6 @@ describe('a batch name never carries a date (G6, G8)', () => {
     assert.equal(nov.Shipping, 'In stock in Belgium.');
     assert.match(nov._ship_promise, /^in stock in Belgium/);
     assert.equal(nov['Delivery by'], undefined);
-    assert.match(march.Preorder, /31 March 2027/);
+    assert.match(march.Preorder, new RegExp(RUN.ship));
   });
 });

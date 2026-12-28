@@ -47,7 +47,7 @@
         "title": "OpenRX Lite"
       },
       "properties": {
-        "Preorder": "ships by 31 March 2027"
+        "Preorder": "ships by %%SHIPBY%%"
       }
     },
     {
@@ -64,7 +64,7 @@
         "title": "OpenFC Lite"
       },
       "properties": {
-        "Preorder": "ships with the rest of this order by 31 March 2027"
+        "Preorder": "ships with the rest of this order by %%SHIPBY%%"
       }
     }
   ],

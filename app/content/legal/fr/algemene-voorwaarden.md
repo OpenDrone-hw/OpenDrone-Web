@@ -37,7 +37,7 @@
 
 4.1. Le contrat est conclu au moment où le consommateur accepte l’offre et se conforme aux conditions qui y sont énoncées.
 
-4.2. Incutec BV confirme sans délai par voie électronique la réception de l’acceptation de l’offre. Tant que la réception n’a pas été confirmée, le consommateur peut résoudre le contrat.
+4.2. Incutec BV confirme sans délai par voie électronique la réception de l’acceptation de l’offre.
 
 4.3. Le dernier bouton lors du passage en caisse indique sans ambiguïté que passer la commande implique une obligation de paiement, conformément à l’Art. VI.46 §2 du Code de droit économique belge (CDE).
 
@@ -63,9 +63,7 @@
 
 ### Article 6 : Exclusion du droit de rétractation
 
-6.1. Le droit de rétractation ne s’applique pas aux :
-- Produits qui, après livraison, sont mélangés de manière indissociable avec d’autres articles en raison de leur nature
-- Produits fabriqués selon les spécifications du consommateur ou clairement personnalisés
+6.1. Le droit de rétractation ne s’applique pas aux produits fabriqués selon les spécifications du consommateur ou clairement personnalisés.
 
 ### Article 7 : Livraison
 
@@ -79,45 +77,45 @@
 
 ### Article 7bis : Précommandes
 
-7bis.1. Certains produits sont vendus en précommande. Ils sont indiqués comme tels, avec leur date d’expédition, sur la page produit, lors du passage en caisse et sur la confirmation de commande. Le consommateur paie le prix intégral et les frais d’expédition affichés lors du passage en caisse au moment de la commande.
+7bis.1. Certains produits sont vendus en précommande. Ils sont indiqués comme tels sur la page produit, lors du passage en caisse et sur la confirmation de commande. Le consommateur paie le prix intégral et les frais d’expédition affichés lors du passage en caisse au moment de la commande.
 
-7bis.2. Les produits en précommande sont fabriqués par lots. L’offre avant le paiement et la confirmation de commande indiquent le lot, la date limite d’expédition et la date limite de livraison de la commande. Le lot de mars 2027 est confirmé et ne dépend pas d’un objectif de financement : ses articles sont expédiés au plus tard le 31 mars 2027 et livrés au plus tard le 15 avril 2027 dans l’UE ou le 30 avril 2027 aux États-Unis. Pour les autres destinations hors de l’UE et des États-Unis, ce lot est expédié au plus tard le 31 mars 2027 et livré au plus tard le 30 avril 2027 (article 7quater). Le stock du lot 1 se trouve en Belgique et est expédié vers les adresses de l’UE dans les quelques jours ouvrables suivant la commande ; l’article 7.1 régit son délai de livraison. Une commande du lot 1 pour laquelle une date de livraison au 30 novembre 2026 a été indiquée avant le paiement conserve cette date. La livraison signifie la réception des biens par le consommateur. Le consommateur et Incutec BV conviennent que la date limite de livraison indiquée avant le paiement et dans la confirmation de commande constitue le délai de livraison au sens de l’Art. VI.43 CDE, au lieu du délai par défaut de 30 jours prévu à l’article 7.1. Pour une commande combinée au titre de l’article 7bis.5, la date limite de livraison du dernier lot ne s’applique que si elle a été communiquée et convenue avant le paiement comme date limite de livraison de la commande. Un objectif de financement ou une échéance indiqués lors du passage en caisse pour une commande antérieure ne conditionnent plus cette commande (article 7bis.3bis). Cette clarification ne reporte aucune date limite d’expédition ou de livraison déjà convenue et ne limite pas les droits d’annulation des consommateurs ayant déjà passé commande.
+7bis.2. La date d’expédition et la date limite de livraison sont indiquées avec la commande lors du passage en caisse, avant le paiement, et dans la confirmation de commande. Cette date de livraison est le délai de livraison convenu, au lieu des 30 jours prévus à l’article 7.1. La livraison signifie la réception des biens par le consommateur.
 
-7bis.3. Si une date d’expédition change, Incutec BV en informe le consommateur par e-mail et indique la nouvelle date. Ceci est sans préjudice des droits du consommateur au titre de l’art. VI.43 §2 CDE. Une date d’expédition reportée ne prolonge pas la date limite d’expédition applicable à la commande, sauf si le consommateur conserve la commande pour une nouvelle date d’expédition en application de l’Article 7bis.3bis. Si Incutec BV n’a pas expédié l’article à cette date limite d’expédition, le consommateur peut résoudre immédiatement le contrat pour cet article, avec remboursement intégral dans les 14 jours.
+7bis.3. Si la date d’expédition change, Incutec BV en informe le consommateur par e-mail. Une autre date de livraison ne s’applique que si le consommateur l’accepte. Si la livraison est tardive, le consommateur dispose des droits prévus à l’art. VI.43 CDE ; tout remboursement au titre de cet article est effectué sans délai.
 
-7bis.3bis. Le lot de mars 2027 est confirmé : sa production ne dépend plus d’un objectif de financement. Une commande passée avant la version 2.9 des présentes conditions, lorsque ce lot était proposé sous réserve d’un objectif de financement, fait partie du lot confirmé et conserve son prix, sa date limite d’expédition et sa date limite de livraison. Le consommateur ayant passé une telle commande peut résoudre le contrat pour tout article de ce lot jusqu’à la livraison, et en tout cas jusqu’au 15 décembre 2026 inclus, avec le remboursement de tous les montants payés pour celui-ci dans les 14 jours. Si Incutec BV n’a pas expédié un article d’un lot de précommande à sa date limite d’expédition, elle en informe par e-mail chaque consommateur ayant commandé cet article. Le consommateur choisit alors soit de résoudre le contrat pour cet article, avec le remboursement de tous les montants payés pour celui-ci dans les 14 jours, soit de maintenir la commande pour la nouvelle date d’expédition indiquée dans cet e-mail. Si le consommateur ne répond pas dans les 30 jours suivant cet e-mail, le contrat pour cet article est résolu et Incutec BV rembourse tous les montants payés pour celui-ci dans les 14 jours suivant la fin de ce délai. Le consommateur qui maintient la commande peut toujours se rétracter à tout moment jusqu’à la livraison conformément à l’article 7bis.4, avec le remboursement de tous les paiements. Si, après le remboursement, aucun article de la commande ne reste à expédier, les frais d’expédition payés pour la commande sont également remboursés.
+7bis.4. Le droit de rétractation prévu à l’article 5 s’applique aux précommandes dès la commande, donc aussi avant la livraison.
 
-7bis.4. Le droit de rétractation prévu à l’article 5 s’applique aux précommandes. Le consommateur peut également l’exercer avant la livraison, via le formulaire en ligne sur opendrone.be/herroepingsrecht ou comme prévu à l’article 5.4. En cas de rétractation avant la livraison, Incutec BV rembourse tous les paiements dans les 14 jours suivant la réception de la rétractation.
-
-7bis.5. Une commande combinant des articles ayant des dates d’expédition différentes est expédiée en un seul colis, dès que chaque article est disponible (une seule livraison par commande). Si un article de la commande n’est pas expédié à sa date limite d’expédition, le reste de la commande est expédié dès qu’il est disponible, quel que soit le choix du consommateur au titre de l’article 7bis.3bis. Si le consommateur maintient la commande pour cet article, celui-ci est expédié séparément à sa nouvelle date d’expédition, sans frais d’expédition supplémentaires.
+7bis.5. Une commande combinant des articles ayant des dates d’expédition différentes est expédiée en un seul colis, dès que chaque article est disponible. La date limite de livraison indiquée avec la commande lors du passage en caisse s’applique à toute la commande.
 
 7bis.6. Un paiement de précommande est le paiement du prix d’achat du produit commandé. Il ne constitue pas un investissement, ne porte aucun intérêt et ne confère aucune participation ni aucun autre droit dans Incutec BV.
 
 7bis.7. Pour les livraisons dans l’UE, le consommateur ne doit à la livraison aucun droit d’importation, aucune TVA à l’importation ni aucuns frais de courtage en douane supplémentaires. Incutec BV prend en charge ces frais, le cas échéant, dans le prix convenu. Pour les livraisons vers les États-Unis, les droits d’importation restent inclus dans le prix (article 7ter.6).
 
-7bis.8. Le prix d’un produit en précommande augmente par paliers à mesure que les unités payées sont comptabilisées. Le prix affiché lors du paiement est le prix de la commande ; les paliers ultérieurs ne le modifient pas.
+7bis.8. Le prix affiché lors du paiement est le prix de la commande.
 
-7bis.9. Le produit livré correspond aux caractéristiques et spécifications figurant sur la page produit au moment de la commande. Toute modification substantielle de celles-ci est communiquée par e-mail avant l’expédition ; le consommateur peut alors résoudre sans frais le contrat pour cet article, avec remboursement dans les 14 jours.
+7bis.9. Le produit livré correspond aux caractéristiques et spécifications figurant sur la page produit au moment de la commande. Si une caractéristique essentielle change, Incutec BV ne livre le produit modifié que si le consommateur l’accepte.
 
 ### Article 7ter : Consommateurs ayant une adresse de livraison aux États-Unis
 
-7ter.1. **Champ d’application.** Le présent article s’applique aux consommateurs dont l’adresse de livraison se situe aux États-Unis d’Amérique. Tous les autres articles des présentes conditions leur sont également applicables. Lorsque le présent article diffère d’un autre article, le présent article prévaut pour ces commandes. Le droit belge régit le contrat comme prévu à l’article 14.1, sans préjudice de toute protection impérative du consommateur du lieu où il réside à laquelle il ne peut être dérogé par contrat.
+7ter.1. **Champ d’application.** Le présent article s’applique aux consommateurs dont l’adresse de livraison se situe aux États-Unis d’Amérique. Pour ces commandes, il remplace les articles 5, 6, 7bis.2 à 7bis.4 et 14, et le droit de l’État où réside le consommateur s’applique. Les autres articles des présentes conditions s’appliquent également.
 
-7ter.2. **Ce qui est vendu et à quel prix.** Pour les livraisons vers les États-Unis, Incutec BV ne vend que des produits en précommande. Les prix sont exprimés en dollars américains. L’expédition est un forfait de 9,95 USD par commande. Les articles sont expédiés par Incutec ou son partenaire logistique. La date d’expédition indiquée sur la page produit et dans la confirmation de commande s’applique à la commande. Le lot de mars 2027 est confirmé ; ses articles sont expédiés au plus tard le 31 mars 2027.
+7ter.2. **Prix et date d’expédition.** Les prix sont exprimés en dollars américains. Le prix, les frais d’expédition et la date d’expédition sont affichés avant le paiement. Le consommateur paie la totalité au moment de la commande.
 
-7ter.3. **Remboursements.** Incutec BV offre aux consommateurs des États-Unis le même droit de rétractation qu’aux consommateurs de l’Union européenne. Le consommateur peut se rétracter du contrat sans donner de motif avant la livraison, ou dans les 14 jours calendaires suivant la réception du produit, et reçoit le remboursement intégral du prix payé. L’article 5 et l’article 7bis.4 s’appliquent à l’exercice de ce droit, au retour du produit et au remboursement, en dollars américains et selon le moyen de paiement d’origine.
+7ter.3. **Annulation et retours.** Une fois passée, une précommande ne peut pas être annulée sans motif. Le consommateur peut retourner un article non utilisé dans les 14 jours suivant la livraison contre remboursement de son prix, et paie les frais de retour. Un article qui n’est pas celui commandé ou qui ne peut pas être livré est remboursé intégralement ; l’article 9 s’applique à un article défectueux. Cela vaut aussi pour les articles en promotion, et le numéro de commande est la preuve d’achat. Incutec BV rembourse par le moyen de paiement d’origine, sans frais, dans les 7 jours ouvrables suivant le moment où le remboursement est dû. Une copie écrite de ces règles peut être demandée à contact@opendrone.be.
 
-7ter.4. **Dates d’expédition et retards (16 CFR Part 435).** Incutec BV expédie au plus tard à la date indiquée lors de la commande du consommateur. Si Incutec BV ne peut pas expédier à cette date, elle en informe le consommateur dès qu’elle a connaissance du retard et au plus tard à cette date, indique une nouvelle date d’expédition et lui offre le choix d’accepter le retard ou d’annuler la commande avec remboursement intégral. Si aucune nouvelle date d’expédition précise ne peut raisonnablement être indiquée, la notification explique la raison du retard et le droit permanent d’annuler avant l’expédition. Incutec BV effectue le remboursement requis dans les 7 jours ouvrables à compter du moment où le droit du consommateur à ce remboursement naît. Pour les paiements par carte de crédit ou de débit, elle transmet dans ce délai les instructions de remboursement au prestataire de paiement et confirme au consommateur le montant du remboursement et la date de ces instructions. Si le retard dépasse 30 jours après la date indiquée et que le consommateur n’y a pas consenti, la commande non expédiée est annulée automatiquement et remboursée de la même manière. Si Incutec BV ne peut pas respecter une nouvelle date d’expédition précédemment convenue, elle envoie une nouvelle notification du retard dès qu’elle en a connaissance et au plus tard à cette date. Sans le consentement exprès du consommateur à un retard supplémentaire au plus tard à cette date, la commande non expédiée est annulée et remboursée de la même manière.
+7ter.4. **Expédition.** Si Incutec BV ne peut pas expédier au plus tard à la date indiquée, le consommateur dispose des droits prévus par 16 CFR Part 435.
 
-7ter.5. **Autorisation d’équipement de la FCC et dédouanement à l’importation.** Certains produits, tels que les contrôleurs de vol et les récepteurs, sont des équipements soumis aux règles de la Federal Communications Commission (FCC). La livraison de ces produits aux États-Unis dépend de l’autorisation d’équipement de la FCC et du dédouanement à l’importation aux États-Unis. Si nous ne pouvons pas vous livrer un article pour ce motif, nous vous remboursons cet article intégralement. La commande est donc subordonnée à cette autorisation (47 CFR 2.803(c)(2)). Les règles de la FCC ne régissent ni le présent contrat ni la protection des consommateurs ; les droits du consommateur sont ceux prévus par les présentes conditions et par le droit applicable.
+7ter.5. **Autorisation d’équipement de la FCC et dédouanement à l’importation.** Certains produits, tels que les contrôleurs de vol et les récepteurs, sont des équipements soumis aux règles de la Federal Communications Commission (FCC). Leur livraison aux États-Unis est subordonnée à l’aboutissement de la procédure d’autorisation d’équipement applicable de la FCC et au dédouanement à l’importation aux États-Unis. Si cela n’est pas obtenu, Incutec BV annule l’article et le rembourse intégralement (47 CFR 2.803(d)(2)). Les règles de la FCC ne traitent pas de l’applicabilité des dispositions relatives à la protection des consommateurs, aux contrats ou d’autres dispositions du droit fédéral ou du droit d’un État.
 
 7ter.6. **Droits d’importation et taxe de vente.** Les prix incluent les droits d’importation, et le consommateur ne doit à la livraison ni droit, ni frais de courtage en douane, ni taxe d’importation. Incutec BV ne perçoit pas de taxe de vente sur ces commandes, sauf si la loi l’exige. Dans ce cas, la taxe est indiquée avant le paiement.
 
+7ter.7. **Autres droits.** Rien dans les présentes conditions ne limite un droit dont le consommateur dispose en vertu du droit fédéral ou du droit de cet État.
+
 ### Article 7quater : Consommateurs avec une adresse de livraison hors de l’UE et des États-Unis
 
-7quater.1. **Champ d’application.** Cet article s’applique aux consommateurs dont l’adresse de livraison se situe hors de l’UE et des États-Unis, dans une destination proposée lors du passage en caisse. Les autres articles des présentes conditions restent applicables. Les protections impératives des consommateurs du lieu de résidence du consommateur demeurent applicables et ne peuvent être écartées par ces conditions.
+7quater.1. **Champ d’application.** Cet article s’applique aux consommateurs dont l’adresse de livraison se situe hors de l’UE et des États-Unis, dans une destination proposée lors du passage en caisse. Les autres articles des présentes conditions restent applicables, les articles 5, 7bis.3 et 7bis.4 uniquement dans la mesure prévue par le présent article. Les protections impératives des consommateurs du lieu de résidence du consommateur demeurent applicables et ne peuvent être écartées par ces conditions.
 
-7quater.2. **Lot de précommande et livraison.** Seuls les lots de précommande sont proposés pour ces destinations. Le stock payé dans l’UE (lot 1) ne leur est pas attribué. L’offre avant le paiement et la confirmation de commande indiquent le lot, la date limite d’expédition et la date limite de livraison de la commande. Le lot de mars 2027 est confirmé : les biens sont expédiés au plus tard le 31 mars 2027 et livrés au plus tard le 30 avril 2027. L’article 7bis s’applique aux retards, rétractations, remboursements et commandes combinées. Ces dates ne reportent aucun délai déjà convenu pour une commande antérieure.
+7quater.2. **Rétractation et droit applicable.** Les consommateurs au Royaume-Uni, en Norvège, en Islande, au Liechtenstein et en Turquie peuvent se rétracter sans donner de motif, de la commande jusqu’à 14 jours après la réception des biens, comme prévu à l’article 5. Dans les autres pays, le consommateur peut se rétracter ou annuler lorsque la loi locale lui donne ce droit ; Incutec BV rembourse alors comme cette loi le prévoit, au plus tard dans les 14 jours. Pour la rétractation et la livraison tardive, le droit du lieu où réside le consommateur s’applique à la place du droit belge. Pour les consommateurs au Québec et en Suisse, ce droit s’applique à toute la commande.
 
 7quater.3. **Prix et taxes à la vente.** Les prix sont affichés dans la devise de la destination de livraison sélectionnée. Le prix final, les frais de livraison et les taxes perçues par Incutec BV sont communiqués avant le paiement. Lorsque la TVA, la GST ou une autre taxe de vente doit être déclarée au moment de la vente ou du paiement, Incutec BV la comptabilise conformément à la loi. Elle est incluse dans le total à payer et détaillée lorsque la loi l’exige. Une confirmation de commande n’est pas une facture TVA, sauf si elle remplit les exigences légales applicables.
 
@@ -135,7 +133,7 @@
 
 9.1. Incutec BV garantit que ses produits sont conformes au contrat, aux spécifications indiquées dans l’offre et aux exigences raisonnables de fiabilité.
 
-9.2. **Garantie légale :** 2 ans conformément à la Directive (UE) 2019/771 (transposée en droit belge par la Loi du 20 mars 2022). Lorsqu’un défaut de conformité apparaît dans un délai de **2 ans** à compter de la livraison, le défaut est présumé avoir existé au moment de la livraison (renversement de la charge de la preuve). La Belgique applique le renversement intégral de la charge de la preuve sur 2 ans, et non le minimum UE d’un an.
+9.2. **Garantie légale :** 2 ans conformément à la Directive (UE) 2019/771 (transposée en droit belge par la Loi du 20 mars 2022). Si le consommateur choisit la réparation, ce délai est prolongé une fois d’un an (art. 1649quater §1 ancien Code civil). Lorsqu’un défaut de conformité apparaît dans un délai de **2 ans** à compter de la livraison, le défaut est présumé avoir existé au moment de la livraison (renversement de la charge de la preuve). La Belgique applique le renversement intégral de la charge de la preuve sur 2 ans, et non le minimum UE d’un an.
 
 9.2bis. **Biens comportant des éléments numériques :** Les produits d’Incutec BV contiennent un firmware (éléments numériques) nécessaire à leur fonctionnement, au sens de la Directive (UE) 2019/771 Art. 2(5b). Incutec BV veille à informer le consommateur des mises à jour de firmware disponibles nécessaires au maintien de la conformité du produit pendant la période de garantie de 2 ans. Les mises à jour de firmware sont mises à disposition via les projets Open Source sur lesquels les produits sont basés (Betaflight, AM32, ExpressLRS). Incutec BV maintient le support hardware spécifique (définitions de cibles) nécessaire à l’installation de ces mises à jour.
 
@@ -155,11 +153,11 @@
 
 10.1. Sauf dol ou faute lourde d’Incutec BV ou de ses préposés, et sauf inexécution d’une obligation essentielle autre que pour cause de force majeure, la responsabilité d’Incutec BV pour les dommages indirects ou consécutifs est limitée au montant facturé de la commande concernée, sans préjudice de la garantie légale (Art. 9) et de la responsabilité du fait des produits. Cette limitation n’affecte pas les droits du consommateur au titre de la garantie légale ni de toute autre disposition légale impérative.
 
-10.2. La limitation de l’art. 10.1 n’affecte pas la responsabilité légale du fabricant du fait des produits (loi du 25 février 1991 ; après transposition, Directive (UE) 2024/2853) ni les droits du consommateur au titre de la garantie légale (Directive (UE) 2019/771). La responsabilité en cas de décès ou de lésions corporelles ne peut être exclue ni limitée (art. VI.83, 25° CDE).
+10.2. La limitation de l’art. 10.1 n’affecte pas la responsabilité légale du fabricant du fait des produits ni les droits du consommateur au titre de la garantie légale (Directive (UE) 2019/771). La responsabilité en cas de décès ou de lésions corporelles ne peut être exclue ni limitée (art. VI.83, 25° CDE).
 
-10.3. Incutec BV n’est pas responsable des dommages résultant de l’utilisation du produit en violation du manuel d’utilisation ou en dehors des spécifications.
+10.3. Incutec BV n’est pas responsable dans la mesure où le dommage a été causé par une utilisation du produit en violation du manuel d’utilisation ou en dehors des spécifications.
 
-10.4. Les produits d’Incutec BV sont des composants destinés à être intégrés dans des systèmes assemblés par le client. Incutec BV n’est pas responsable du produit final du client.
+10.4. Les produits d’Incutec BV sont des composants destinés à être intégrés dans des systèmes assemblés par le client. Incutec BV répond de ses composants, mais pas du reste du produit final du client.
 
 ### Article 10bis : Auto-construction, drones et responsabilité de l’utilisateur
 
@@ -185,7 +183,7 @@
 
 ### Article 13 : Plaintes
 
-13.1. Le consommateur informe Incutec BV dans les deux mois suivant la constatation d’un défaut de conformité (art. 1649quater §2 ancien Code civil). La garantie légale court pendant 2 ans à compter de la livraison.
+13.1. Le consommateur informe Incutec BV dans les deux mois suivant la constatation d’un défaut de conformité (art. 1649quater §2 ancien Code civil).
 
 13.2. Incutec BV accuse réception d’une plainte dans les 5 jours ouvrables et y répond sur le fond dans un délai de **14 jours**.
 
@@ -193,7 +191,7 @@
 
 ### Article 14 : Litiges
 
-14.1. Le droit belge s’applique aux contrats entre Incutec BV et le consommateur, sans préjudice des dispositions impératives de la loi du pays de résidence habituelle du consommateur (Art. 6(2) Règlement (CE) n° 593/2008, Rome I).
+14.1. Le choix de loi suivant ne s’applique pas aux consommateurs aux États-Unis, au Québec et en Suisse ; pour les autres destinations hors de l’UE, il s’applique dans les limites de l’article 7quater.2. Le droit belge s’applique aux contrats entre Incutec BV et le consommateur, sans préjudice des dispositions impératives de la loi du pays de résidence habituelle du consommateur (Art. 6(2) Règlement (CE) n° 593/2008, Rome I).
 
 14.2. Le consommateur peut introduire une plainte auprès du Service de Médiation pour le Consommateur / *Consumentenombudsdienst* (https://consumentenombudsdienst.be).
 
@@ -201,25 +199,25 @@
 
 ### Article 15 : Modifications
 
-15.1. La version des présentes conditions fournie et acceptée avant le paiement régit la commande. Incutec BV peut publier une nouvelle version pour les nouvelles commandes à compter de la date d'entrée en vigueur indiquée dans cette version. Une version ultérieure ne modifie pas les conditions, les prix, les dates limites d'expédition ou de livraison déjà convenus pour une commande existante. Les droits impératifs des consommateurs s'appliquent dès leur date légale d'entrée en vigueur et ne sont pas reportés par la publication d'une nouvelle version. La version 2.9 s'applique aux nouvelles commandes dès sa publication le 11 novembre 2026 ; les commandes antérieures conservent les conditions acceptées et tous les droits impératifs. La version 2.9 supprime la condition de financement du lot de mars 2027 en faveur du consommateur (Articles 7bis.2 et 7bis.3bis) : elle ne retire aucune promesse antérieure, y compris une date de livraison au 30 novembre 2026 indiquée pour une commande du lot 1, et ne réduit les droits d'aucun consommateur. Les précisions concernant la livraison et le remboursement aux Articles 7bis.2, 7bis.7 et 7ter.4 ne retirent aucune promesse antérieure et ne réduisent pas les droits du consommateur.
+15.1. La version des présentes conditions fournie et acceptée avant le paiement régit la commande. Incutec BV peut publier une nouvelle version pour les nouvelles commandes. Une version ultérieure ne modifie pas les conditions, les prix, les dates limites d'expédition ou de livraison déjà convenus pour une commande existante. Les droits impératifs des consommateurs s'appliquent dès leur date légale d'entrée en vigueur et ne sont pas reportés par la publication d'une nouvelle version. La version 3.0 s'applique aux commandes passées à partir de sa publication ; une commande antérieure conserve les conditions acceptées avec elle, et ce que la version 2.9 y a ajouté.
 
 ### Article 16 : Clients professionnels (B2B)
 
-16.1. Pour les transactions avec des entreprises (clients professionnels agissant dans le cadre de leur activité professionnelle), les Articles 5, 6, 9 et 13 des présentes conditions ne s’appliquent pas. Dans ce cas, les dispositions du Code civil s’appliquent. Un client qui communique un numéro d’entreprise ou de TVA lors de la commande est réputé agir en tant qu’entreprise.
+16.1. Pour les transactions avec des entreprises (clients professionnels agissant dans le cadre de leur activité professionnelle), les Articles 5, 6, 7bis.3, 7bis.4, 9 et 13 des présentes conditions ne s’appliquent pas. Dans ce cas, les dispositions du Code civil s’appliquent. Un client qui communique un numéro d’entreprise ou de TVA lors de la commande est présumé agir en tant qu’entreprise, sauf preuve contraire apportée par le client.
 
 16.2. Pour les transactions B2B, le Tribunal de l’entreprise de Louvain est exclusivement compétent.
 
 16.3. Les factures aux clients professionnels sont émises via les canaux de facturation électronique structurée légalement requis là où le droit belge l’exige. Dans les autres cas, Incutec BV peut utiliser toute autre forme de facturation légalement autorisée.
 
-16.4. **Responsabilité B2B.** Sauf dol ou faute lourde d'Incutec BV, et sauf dommage résultant d'une atteinte à la vie ou à l'intégrité physique, la responsabilité d'Incutec BV envers les clients professionnels est limitée, par sinistre et au total, au montant facturé de la commande concernée ; la responsabilité pour les dommages indirects et consécutifs, y compris le manque à gagner, la perte de production et les dommages à d'autres équipements, est exclue. Les défauts apparents et les livraisons non conformes doivent être signalés par écrit dans les 8 jours de la livraison, à peine de déchéance ; les vices cachés dans les 14 jours de leur découverte et au plus tard 12 mois après la livraison (art. 1648 ancien Code civil). La réparation ou le remplacement s'effectue au choix d'Incutec BV.
+16.4. **Responsabilité B2B.** Sauf dol ou faute lourde d'Incutec BV, sauf inexécution d'une obligation essentielle, et sauf dommage résultant d'une atteinte à la vie ou à l'intégrité physique, la responsabilité d'Incutec BV envers les clients professionnels est limitée, par sinistre et au total, au montant facturé de la commande concernée ; la responsabilité pour les dommages indirects et consécutifs, y compris le manque à gagner, la perte de production et les dommages à d'autres équipements, est exclue. Les défauts apparents et les livraisons non conformes doivent être signalés par écrit dans les 8 jours de la livraison ; les vices cachés dans les 14 jours de leur découverte et au plus tard 12 mois après la livraison (art. 1648 ancien Code civil). La réparation ou le remplacement s'effectue au choix d'Incutec BV.
 
 16.5. **Preuve B2B.** Entre Incutec BV et les clients professionnels, les enregistrements électroniques (données de commande, fichiers journaux, données de production et de test) valent preuve, sauf preuve contraire.
 
 ### Article 17 : Force majeure
 
-17.1. Incutec BV n’est pas responsable du retard ou de l’inexécution causés par des circonstances indépendantes de sa volonté raisonnable, y compris mais non limités à : perturbations d’usine, pénuries de matières premières ou de composants, mesures gouvernementales, restrictions d’importation ou d’exportation, catastrophes naturelles, épidémies ou pandémies.
+17.1. À l’égard des consommateurs, les règles légales relatives à la force majeure s’appliquent.
 
-17.2. En cas de force majeure, Incutec BV en informe le client dans les meilleurs délais et propose, au choix du client, une date de livraison alternative ou un remboursement intégral.
+17.2. À l’égard des clients professionnels, Incutec BV n’est pas responsable du retard ou de l’inexécution causés par des circonstances indépendantes de sa volonté raisonnable, y compris mais non limités à : perturbations d’usine, pénuries de matières premières ou de composants, mesures gouvernementales, restrictions d’importation ou d’exportation, catastrophes naturelles, épidémies ou pandémies.
 
 ### Article 18 : Usage final acceptable
 
@@ -237,4 +235,4 @@
 
 ---
 
-*Version : 2.9, publiée le 2026-11-11 ; s'applique aux nouvelles commandes dès la publication. Les commandes antérieures conservent les conditions acceptées.*
+*Version : 3.0 ; s'applique aux nouvelles commandes dès la publication. Les commandes antérieures conservent les conditions acceptées.*

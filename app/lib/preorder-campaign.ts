@@ -125,12 +125,12 @@ export type CampaignBatch = {
    *  ("in stock in Belgium, ships to EU addresses") and the batch has no
    *  delivery date of its own (terms 7.1 govern). */
   inStock?: boolean;
-  /** Reviewed final customer delivery date, separate from dispatch. The ship promise names it; null leaves it out. */
+  /** Final customer delivery date for an EU buyer, separate from dispatch. A
+   *  pre-order batch that names none gets `shipsBy` plus `deliveryDays`. */
   deliveryBy?: string | null;
-  /** The same for a US buyer (shipped direct by the fulfilment partner, duties included); a US promise names only this one, and leaves the delivery
-   *  date out without it. */
+  /** The same for a US buyer. */
   deliveryByUS?: string | null;
-  /** A separately agreed international arrival deadline; never inherits EU or US dates. */
+  /** The same for every other buyer outside the EU. */
   deliveryByINT?: string | null;
   /** The regions this batch ships to; absent means every region, except a
    *  paid batch, which takes the campaign's `paidRegions`. A unit of another
@@ -161,6 +161,8 @@ function batchDeliveryDay(batch: CampaignBatch, region: Region): string | null {
   return (region === 'US' ? batch.deliveryByUS : region === 'INT' ? batch.deliveryByINT : batch.deliveryBy) ?? null;
 }
 
+export type DeliveryDays = {EU: number; US: number; INT: number};
+
 export type CampaignConfig = {
   /** First day whose paid Shopify orders count, YYYY-MM-DD. */
   countFrom: string;
@@ -180,8 +182,11 @@ export type CampaignConfig = {
   /** The one ship-by date of every funding-target unit, YYYY-MM-DD: a
    *  target reached early does not ship earlier than planned. */
   shipsBy: string;
-  /** Last day a funding target can be reached, YYYY-MM-DD. A buyer whose
-   *  target is missed by then chooses a refund or to keep waiting. */
+  /** The delivery deadline of a pre-order batch, in days after `shipsBy`, per
+   *  region. The parser writes it on every such batch without its own
+   *  dates, so a changed `shipsBy` moves them too. */
+  deliveryDays?: DeliveryDays;
+  /** Last day a funding target can be reached, YYYY-MM-DD. */
   endsOn: string;
   /** Price steps by paid units, in order: `upTo` is the last unit of the
    *  step and `off` its share off retail. Past the last step: retail. */
@@ -256,6 +261,8 @@ export function soldUnderEras(config: Pick<CampaignConfig, 'soldUnder'>): SoldUn
 export function configSoldUnder(config: CampaignConfig, createdAt: string | undefined): CampaignConfig {
   const old = createdAt ? soldUnderEras(config).find((era) => Date.parse(createdAt) < Date.parse(era.before)) : undefined;
   if (!old) return config;
+  // An entry with a ship-by date and no delivery dates had the usual days after it.
+  const delivery = old.shipsBy && !old.deliveryBy && config.deliveryDays ? deliveryDates(old.shipsBy, config.deliveryDays) : null;
   const skus: CampaignConfig['skus'] = {};
   for (const [sku, entry] of Object.entries(config.skus)) {
     skus[sku] = {
@@ -265,8 +272,9 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
           ? {...b, inStock: undefined, ships: old.paidShips, deliveryBy: old.paidDeliveryBy ?? b.deliveryBy}
           : {
               ...b,
-              deliveryBy: b.deliveryBy && old.deliveryBy ? old.deliveryBy : b.deliveryBy,
-              deliveryByUS: b.deliveryByUS && old.deliveryByUS ? old.deliveryByUS : b.deliveryByUS,
+              deliveryBy: (b.deliveryBy && (old.deliveryBy ?? delivery?.deliveryBy)) || b.deliveryBy,
+              deliveryByUS: (b.deliveryByUS && (old.deliveryByUS ?? delivery?.deliveryByUS)) || b.deliveryByUS,
+              deliveryByINT: (b.deliveryByINT && delivery?.deliveryByINT) || b.deliveryByINT,
             },
       ),
     };
@@ -469,6 +477,12 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
   if (!c.skus || typeof c.skus !== 'object' || Array.isArray(c.skus)) {
     throw new Error('preorders: skus must be an object');
   }
+  if (c.deliveryDays !== undefined) {
+    const days = c.deliveryDays as Partial<DeliveryDays> | null;
+    if (!days || (['EU', 'US', 'INT'] as const).some((r) => !Number.isSafeInteger(days[r]) || days[r]! < 0)) {
+      throw new Error('preorders: deliveryDays needs whole days for EU, US and INT');
+    }
+  }
   if (c.cancelled !== undefined) {
     if (!Array.isArray(c.cancelled) || c.cancelled.some((sku) => typeof sku !== 'string')) {
       throw new Error('preorders: cancelled must be a list of SKUs');
@@ -583,7 +597,35 @@ export function parseCampaignConfig(body: unknown): CampaignConfig {
     }
     if (!servesRegion(pinned, 'US')) throw new Error('preorders: usStock batch must serve the US');
   }
-  return {...c, pendingShips} as CampaignConfig;
+  const skus = c.deliveryDays ? withDeliveryDates(c.skus, c.shipsBy, c.deliveryDays) : c.skus;
+  return {...c, skus, pendingShips} as CampaignConfig;
+}
+
+type DeliveryDates = Required<Pick<CampaignBatch, 'deliveryBy' | 'deliveryByUS' | 'deliveryByINT'>>;
+
+function deliveryDates(shipsBy: string, days: DeliveryDays): DeliveryDates {
+  const [y, m, d] = shipsBy.split('-').map(Number);
+  const after = (n: number) => new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+  return {deliveryBy: after(days.EU), deliveryByUS: after(days.US), deliveryByINT: after(days.INT)};
+}
+
+/** The delivery dates on every pre-order batch: the days after `shipsBy`, or
+ *  after the batch's own date when its `ships` names a day ("ships by 31 May
+ *  2027"). A date the batch names itself wins; one that only names a month
+ *  needs its own. */
+function withDeliveryDates(skus: CampaignConfig['skus'], shipsBy: string, days: DeliveryDays): CampaignConfig['skus'] {
+  const datesOf = (batch: CampaignBatch): Partial<DeliveryDates> => {
+    if (batch.paid) return {};
+    if (!batch.ships?.trim()) return deliveryDates(shipsBy, days);
+    const own = fundingPromise(batch.ships)?.latestShip;
+    return own ? deliveryDates(new Date(`${own} UTC`).toISOString().slice(0, 10), days) : {};
+  };
+  return Object.fromEntries(
+    Object.entries(skus).map(([sku, entry]) => [
+      sku,
+      {...entry, batches: entry.batches.map((b) => ({...datesOf(b), ...b}))},
+    ]),
+  );
 }
 
 /** The shared non-EU accessory rule, stored under the existing `usStock` key.
@@ -655,7 +697,7 @@ export function campaignDate(isoDay: string): string {
 
 /**
  * The ship-by day of a funding target reached by the deadline, YYYY-MM-DD:
- * `shipsBy`, the date in terms 7bis.2. Every funding-target unit ships by
+ * `shipsBy`. Every funding-target unit ships by
  * it, however early its target is reached.
  */
 export function latestShipDay(config: Pick<CampaignConfig, 'shipsBy'>): string {
@@ -1356,7 +1398,7 @@ export function stockPromise(promise: string | null | undefined): boolean {
 
 /** Whether a promise read from its text alone still waits for a target: a
  *  conditional promise, unless the campaign is confirmed (then an order sold
- *  on a target is part of the confirmed batch, terms 7bis.3bis). */
+ *  on a target is part of the confirmed batch). */
 export function waitsForTarget(promise: string | null | undefined, confirmed: boolean = CAMPAIGN_CONFIRMED): boolean {
   const text = promise?.trim() ?? '';
   if (/\bafter its target\b/.test(text)) return !confirmed;

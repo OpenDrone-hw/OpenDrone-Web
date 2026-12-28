@@ -3,10 +3,11 @@ import fs from 'node:fs';
 import {describe, it} from 'node:test';
 import {EU_COUNTRY_CODES} from './eu-countries.ts';
 import {RETURN_WINDOW_DAYS, returnPolicies, returnPolicyRefs} from './offer-policies.ts';
-import {SHIPPING_ZONES, SHIP_COUNTRY_CODES, shippingQuote} from './shipping-rates.ts';
+import {SHIPPING_ZONES, shippingQuote} from './shipping-rates.ts';
 
 const usSales = JSON.parse(fs.readFileSync(new URL('../../content/us-sales.json', import.meta.url), 'utf8')) as {rate: number};
 const US_RATE = usSales.rate;
+const TERMS = fs.readFileSync(new URL('../content/legal/en/algemene-voorwaarden.md', import.meta.url), 'utf8');
 const ALL_OPEN = Object.fromEntries(EU_COUNTRY_CODES.map((c) => [c, {saleApproved: true, offerNeedsNumber: false}]));
 
 describe('SHIPPING_ZONES', () => {
@@ -18,15 +19,11 @@ describe('SHIPPING_ZONES', () => {
 });
 
 describe('returnPolicies', () => {
-  it('covers every destination sold direct exactly once, at most 50 per policy', () => {
-    const policies = returnPolicies(US_RATE, ALL_OPEN);
-    const listed = policies.flatMap((p) => p.applicableCountry);
-    assert.equal(new Set(listed).size, listed.length);
-    for (const p of policies) assert.ok(p.applicableCountry.length <= 50, p['@id']);
-    const direct = SHIP_COUNTRY_CODES.filter((c) => shippingQuote(c, ALL_OPEN, US_RATE)?.kind === 'direct');
-    assert.deepEqual([...listed].sort(), [...direct].sort());
-    for (const c of EU_COUNTRY_CODES) assert.ok(listed.includes(c), c);
-    assert.ok(listed.includes('US'));
+  it('covers the EU, the US and the countries Article 7quater.2 names, each once and sold direct', () => {
+    const listed = returnPolicies(US_RATE, ALL_OPEN).flatMap((p) => p.applicableCountry);
+    assert.deepEqual([...listed].sort(), [...EU_COUNTRY_CODES, 'US', 'GB', 'NO', 'IS', 'LI', 'TR'].sort());
+    for (const c of listed) assert.equal(shippingQuote(c, ALL_OPEN, US_RATE)?.kind, 'direct', c);
+    assert.match(TERMS, /7quater\.2\..*United Kingdom, Norway, Iceland, Liechtenstein and Turkey may withdraw/);
   });
 
   it('leaves the US out while US sales are closed', () => {
@@ -41,9 +38,9 @@ describe('returnPolicies', () => {
   });
 
   it('states the window and the return cost of the terms', () => {
-    const terms = fs.readFileSync(new URL('../content/legal/en/algemene-voorwaarden.md', import.meta.url), 'utf8');
-    assert.match(terms, new RegExp(`cooling-off period of \\*\\*${RETURN_WINDOW_DAYS} calendar days\\*\\*`));
-    assert.match(terms, /5\.5\. The costs of returning the product are borne by the consumer\./);
+    assert.match(TERMS, new RegExp(`cooling-off period of \\*\\*${RETURN_WINDOW_DAYS} calendar days\\*\\*`));
+    assert.match(TERMS, /5\.5\. The costs of returning the product are borne by the consumer\./);
+    assert.match(TERMS, new RegExp(`7ter\\.3\\..*unused item within ${RETURN_WINDOW_DAYS} days of delivery.*pays the return shipping`));
     for (const p of returnPolicies(US_RATE)) {
       assert.equal(p.merchantReturnDays, RETURN_WINDOW_DAYS);
       assert.equal(p.returnFees, 'https://schema.org/ReturnFeesCustomerResponsibility');

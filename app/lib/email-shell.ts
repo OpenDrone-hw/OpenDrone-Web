@@ -47,6 +47,7 @@ export const COLOR = {
 type EmailCampaign = {
   endsOn: string;
   shipsBy: string;
+  deliveryDays: {INT: number};
   skus: Record<string, {batches: Array<{paid?: boolean; ships?: string}>}>;
 };
 
@@ -69,6 +70,7 @@ const dateLabel = (iso: string, month: 'long' | 'short') => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) throw new Error('email-shell: invalid campaign date');
   return new Intl.DateTimeFormat('en-GB', {day: 'numeric', month, year: 'numeric', timeZone: 'UTC'}).format(new Date(`${iso}T00:00:00Z`));
 };
+const daysAfter = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const paidShip = Object.values(campaign.skus).flatMap((sku) => sku.batches).find((batch) => batch.paid && batch.ships)?.ships;
 if (!paidShip) throw new Error('email-shell: paid batch ship promise unavailable');
 
@@ -78,6 +80,7 @@ export const FACTS = {
   closeShort: dateLabel(campaign.endsOn, 'short'),
   shipBy: dateLabel(campaign.shipsBy, 'long'),
   shipByShort: dateLabel(campaign.shipsBy, 'short'),
+  deliveryInt: dateLabel(daysAfter(campaign.shipsBy, campaign.deliveryDays.INT), 'long'),
   batch1: paidShip.replace(/^ships\s+/, '').replace(/\s+\d{4}$/, ''),
 } as const;
 
@@ -86,6 +89,7 @@ const FACT_TOKENS: Record<string, string> = {
   '%%SHIPBY%%': FACTS.shipBy,
   '%%CLOSE_S%%': FACTS.closeShort,
   '%%SHIPBY_S%%': FACTS.shipByShort,
+  '%%DELIVERY_INT%%': FACTS.deliveryInt,
   '%%BATCH1%%': FACTS.batch1,
 };
 

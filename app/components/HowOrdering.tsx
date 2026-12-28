@@ -53,7 +53,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
         : null;
   // Reasons, each from a source the company owns (PR #818 lists them).
   const reasons = [
-    // Terms 2.9, art. 7bis.3bis; content/preorders.json `confirmed`.
+    // content/preorders.json `confirmed`.
     {key: 'confirmed', title: say('why_confirmed_title', 'Batch confirmed'), line: say('why_confirmed_line', 'It is made whatever the number of orders.')},
     // content/preorders.json `endsOn` and `afterEndsOn`.
     ...(earlyOpen && data.afterEndsOn === 'retail'

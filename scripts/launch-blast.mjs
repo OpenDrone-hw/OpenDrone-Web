@@ -36,7 +36,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
-import {COMPANY_LINE_TEXT, FACTS, button, card, escapeHtml, head, label, para, shell, text as textBlock} from '../app/lib/email-shell.ts';
+import {COMPANY_LINE_TEXT, button, card, escapeHtml, head, label, para, shell, text as textBlock} from '../app/lib/email-shell.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -158,7 +158,6 @@ async function listSegmentContacts(segmentId) {
 // One copy definition feeds three renderings: the Resend HTML and text mail
 // (renderBlast), the gallery cards, and the Shopify Email draft text
 // (renderShopifyEmailMd, written to scripts/emails/shopify-email-launch.md).
-// Dates come from FACTS in app/lib/email-shell.ts.
 
 const HERO = `${SITE_ORIGIN}/og-image.png`;
 
@@ -182,35 +181,33 @@ export const REGIONS = ['all', 'eu', 'us'];
 /** The launch copy for a region: `eu`, `us`, or `all` (both, for a list of unknown region). */
 export function launchCopy(region = 'all') {
   if (!REGIONS.includes(region)) throw new Error(`region must be one of ${REGIONS.join(', ')}`);
-  // The March 2027 batch is confirmed (terms 2.9): the date, no target.
-  const promise = `Ships by ${FACTS.shipBy}. The batch is confirmed.`;
   const eu = [
     {
       kicker: 'In stock, EU only',
       title: 'OpenFC Lite and OpenESC are in stock',
-      body: 'Ships from Belgium to EU addresses within a week.',
+      body: 'Ships from Belgium to EU addresses.',
     },
     {
-      kicker: 'March 2027 batch, confirmed',
+      kicker: 'Preorder',
       title: 'Receiver, frame, motors, and more FCs and ESCs',
-      body: promise,
+      body: 'Ships with the preorder run.',
     },
   ];
   const usOpen = {
     kicker: 'United States',
     title: 'Open for every product',
-    body: `Duties included, nothing to pay on delivery. Ships with the preorder run.${region === 'us' ? ` ${promise}` : ''}`,
+    body: 'Duties included, nothing to pay on delivery. Ships with the preorder run.',
   };
   const sections = region === 'eu' ? eu : region === 'us' ? [usOpen] : [...eu, usOpen];
   return {
     subject: 'Preorders are open',
     preheader: region === 'us'
-      ? `OpenDrone preorders are open in the US. Duties included. Ships by ${FACTS.shipBy}.`
-      : `FC and ESC are in stock in Belgium for the EU. Everything else ships by ${FACTS.shipBy}.`,
+      ? 'OpenDrone preorders are open in the US. Duties included.'
+      : 'FC and ESC are in stock in Belgium for the EU. Everything else ships with the preorder run.',
     headline: 'Preorders are open.',
     intro: 'You asked to hear when OpenDrone launches. It is live at opendrone.be.',
     sections,
-    refund: 'Paid in full at checkout. Cancel any time before delivery for a full refund.',
+    pay: 'Paid in full at checkout.',
     cta: 'See the hardware',
   };
 }
@@ -238,7 +235,7 @@ export function renderBlast(handle = 'all', region = 'all') {
     copy.intro,
     '',
     ...copy.sections.flatMap((sec) => [`${sec.kicker.toUpperCase()}`, sec.title, sec.body, '']),
-    copy.refund,
+    copy.pay,
     ...(handle === 'all' ? [] : ['', `You asked about ${productTitle(handle)}.`]),
     '',
     `${copy.cta}: ${url}`,
@@ -256,7 +253,7 @@ export function renderBlast(handle = 'all', region = 'all') {
         card(label(escapeHtml(sec.kicker), 'accent') + `<p style="margin: 0 0 8px 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; color: #e5e5e5;">${escapeHtml(sec.title)}</p>` + textBlock(escapeHtml(sec.body), {last: true}), {accent: sec.kicker.startsWith('First batch')}),
       )
       .join('') +
-    para(escapeHtml(copy.refund), {small: true, last: true}) +
+    para(escapeHtml(copy.pay), {small: true, last: true}) +
     (handle === 'all' ? '' : para(`You asked about <strong style="color: #e5e5e5;">${escapeHtml(productTitle(handle))}</strong>.`, {small: true, last: true})) +
     button(url, `${escapeHtml(copy.cta)} &rarr;`);
   const html = shell({
@@ -291,7 +288,7 @@ export function renderShopifyEmailMd() {
       copy.intro,
       '',
       ...copy.sections.flatMap((sec) => [`### ${sec.kicker}`, `**${sec.title}**`, '', sec.body, '']),
-      copy.refund,
+      copy.pay,
       '',
       `Button: ${copy.cta} -> ${url}`,
       '',

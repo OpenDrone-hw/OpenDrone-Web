@@ -213,7 +213,7 @@
       "rows": [
         [
           "Consumer orders",
-          "Stock ships to the EU only; outside the EU, March 2027 preorders"
+          "Stock ships to the EU only; outside the EU, preorders"
         ],
         [
           "Pickup",
@@ -233,7 +233,7 @@
         ],
         [
           "Preorders",
-          "Dates and conditions on the product offer"
+          "Ship date at checkout and in the order confirmation"
         ],
         [
           "EU and US retailers",
@@ -246,7 +246,7 @@
       "rows": [
         [
           "Consumenten",
-          "Voorraad alleen naar de EU; buiten de EU pre-orders voor maart 2027"
+          "Voorraad alleen naar de EU; buiten de EU pre-orders"
         ],
         [
           "Afhalen",
@@ -266,7 +266,7 @@
         ],
         [
           "Pre-orders",
-          "Data en voorwaarden in het productaanbod"
+          "Verzenddatum aan de checkout en in de orderbevestiging"
         ],
         [
           "Winkels in de EU en de VS",
@@ -279,7 +279,7 @@
       "rows": [
         [
           "Consommateurs",
-          "Stock expédié uniquement dans l’UE ; hors UE, précommandes pour mars 2027"
+          "Stock expédié uniquement dans l’UE ; hors UE, précommandes"
         ],
         [
           "Retrait",
@@ -299,7 +299,7 @@
         ],
         [
           "Précommandes",
-          "Dates et conditions dans l’offre"
+          "Date d’expédition lors du passage en caisse et dans la confirmation de commande"
         ],
         [
           "Revendeurs de l’UE et des États-Unis",

@@ -5,7 +5,7 @@ import type {Catalog} from './catalog.ts';
 import {applyCampaign, campaignState, internationalRegion, isInternationalRegion, parseCampaignConfig, regionOf, type Region} from './preorder-campaign.ts';
 import {withInternationalPrices} from './international-prices.ts';
 import {lineAttributes} from './shopify-cart-action.ts';
-import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {DATES, preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 const config = parseCampaignConfig(preordersWithSteps());
 const base: Catalog = {
@@ -37,8 +37,8 @@ test('NEAR destinations (GB, CH, NO) take the March batch, never batch 1 FC stoc
     assert.equal(variant.availability, 'preorder', variant.sku);
     assert.equal(variant.campaign?.batch, 2, variant.sku);
     assert.equal(variant.campaign?.paidStock, false, variant.sku);
-    assert.equal(variant.campaign?.deliveryByDay, '2027-04-30', variant.sku);
-    assert.match(variant.ship_promise ?? '', /31 March 2027/);
+    assert.equal(variant.campaign?.deliveryByDay, DATES.usDay, variant.sku);
+    assert.match(variant.ship_promise ?? '', new RegExp(DATES.ship));
     assert.doesNotMatch(variant.ship_promise ?? '', /late November|15 April|30 April/);
   }
 });
@@ -49,8 +49,8 @@ test('INT destinations take the March batch, never batch 1 FC stock or the Belgi
     assert.equal(variant.availability, 'preorder', variant.sku);
     assert.equal(variant.campaign?.batch, 2, variant.sku);
     assert.equal(variant.campaign?.paidStock, false, variant.sku);
-    assert.equal(variant.campaign?.deliveryByDay, '2027-04-30', variant.sku);
-    assert.match(variant.ship_promise ?? '', /31 March 2027/);
+    assert.equal(variant.campaign?.deliveryByDay, DATES.usDay, variant.sku);
+    assert.match(variant.ship_promise ?? '', new RegExp(DATES.ship));
     assert.doesNotMatch(variant.ship_promise ?? '', /late November|15 April|30 April/);
   }
 });
@@ -65,7 +65,7 @@ test('only EU units fill batch 1; NEAR, INT and US units go to the funding targe
     const state = campaignState(config.skus['OPENFC-LITE-2020'].batches, [...ordered], config.pendingShips, [], null, region);
     assert.equal(state.batch, 2, region);
     assert.equal(state.paidStock, false, region);
-    assert.equal(state.deliveryByDay, '2027-04-30', region);
+    assert.equal(state.deliveryByDay, DATES.usDay, region);
   }
 });
 
@@ -108,7 +108,7 @@ test('checkout states distinct paid-stock, EU funding and international arrival 
   const priced = {...base,products:base.products.map(p=>({...p,variants:p.variants.map(v=>({...v,price:25,availability:v.sku==='OPENFC-LITE-2020' ? 'preorder' as const : v.availability}))}))};
   // Batch 1 is EU only and Belgian stock: no delivery date and no Preorder line for it, the promise hidden.
   // NEAR and INT always take the March international date, however empty batch 1 is.
-  for (const [region, units, date] of [['EU',0,undefined],['EU',250,'15 April 2027'],['NEAR',0,'30 April 2027'],['NEAR',250,'30 April 2027'],['INT',0,'30 April 2027'],['INT',250,'30 April 2027']] as const) {
+  for (const [region, units, date] of [['EU',0,undefined],['EU',250,DATES.eu],['NEAR',0,DATES.us],['NEAR',250,DATES.us],['INT',0,DATES.us],['INT',250,DATES.us]] as const) {
     const catalog=applyCampaign(priced,config,{'OPENFC-LITE-2020':units},new Date('2026-10-01'),region);
     const variant=catalog.products.flatMap(p=>p.variants).find(v=>v.sku==='OPENFC-LITE-2020')!;
     const attributes=lineAttributes(variant,region)!;
@@ -143,20 +143,20 @@ test('EU batch 1 cart lines say in stock in Belgium with no preorder date; NEAR 
   // Batch 1 is EU only (paidRegions): INT and NEAR take the March batch.
   assert.deepEqual(attrs('INT'), [
     {key: 'Preorder', value: config.pendingShips},
-    {key: 'Delivery by', value: '30 April 2027'},
+    {key: 'Delivery by', value: DATES.us},
     {key: '_ship_region', value: 'INT'},
     {key: '_batch', value: 'OPENFC-LITE-2020:2'},
   ]);
   assert.deepEqual(attrs('NEAR'), [
     {key: 'Preorder', value: config.pendingShips},
-    {key: 'Delivery by', value: '30 April 2027'},
+    {key: 'Delivery by', value: DATES.us},
     {key: '_ship_region', value: 'NEAR'},
     {key: 'Import VAT and duties', value: 'Paid by you on delivery, unless collected at checkout'},
     {key: '_batch', value: 'OPENFC-LITE-2020:2'},
   ]);
   assert.deepEqual(attrs('US'), [
     {key: 'Preorder', value: config.pendingShips},
-    {key: 'Delivery by', value: '30 April 2027'},
+    {key: 'Delivery by', value: DATES.us},
     {key: '_ship_region', value: 'US'},
     {key: '_batch', value: 'OPENFC-LITE-2020:2'},
   ]);

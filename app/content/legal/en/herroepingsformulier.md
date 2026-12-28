@@ -4,6 +4,8 @@
 
 *The Dutch version prevails in case of conflict, except toward consumers, for whom the reading most favourable to them applies (Art. 19 of the Terms).*
 
+Orders delivered outside the EU: see [Article 7ter](/en/algemene-voorwaarden#art-7ter) (United States) or [Article 7quater](/en/algemene-voorwaarden#art-7quater) (other destinations) of the terms.
+
 ## MODEL WITHDRAWAL FORM
 
 *(Complete and return this form only if you wish to withdraw from the contract)*
@@ -41,17 +43,29 @@ ____________________
 
 ---
 
-## Instructions for the consumer
+## Right of withdrawal
 
-1. You have **14 calendar days** to withdraw starting from the day after you receive the product. If one order arrives in several parcels, the period starts on the day after you receive the last item.
-2. You can complete this form and return it by email to contact@opendrone.be or by post to the address above.
-3. You may also declare, in any other unambiguous manner, that you wish to withdraw from the contract.
-4. After withdrawal, you have **14 days** to return the product.
-5. **Return costs** are borne by you.
-6. Incutec BV refunds all payments, including standard delivery costs, no later than **14 days** after receiving your withdrawal. It may withhold the refund until it has received the product back or you have shown that it was sent back, whichever is earlier.
-7. Reimbursement is made using the same means of payment as your original purchase.
-8. You may unpack and test the product as you would in a shop; only the diminished value from handling beyond that is deducted. For electronics components, soldering, mounting, connecting battery power or motors and flight use go beyond that assessment; checking via USB does not (see Terms and Conditions Art. 5.8).
-9. **Pre-order not delivered yet?** You can withdraw from the order at any time until delivery, without giving a reason. Leave "Received on" empty. We refund all your payments within **14 days** of receiving your withdrawal (Terms and Conditions Art. 7bis.4).
+You have the right to withdraw from this contract within 14 days without giving any reason.
+
+The withdrawal period will expire after 14 days from the day on which you acquire, or a third party other than the carrier and indicated by you acquires, physical possession of the goods.
+
+To exercise the right of withdrawal, you must inform us (Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, +32 491 97 83 61, contact@opendrone.be) of your decision to withdraw from this contract by an unequivocal statement (e.g. a letter sent by post or email). You may use the attached model withdrawal form, but it is not obligatory.
+
+You can also exercise your right of withdrawal online at [opendrone.be/herroepingsrecht](/en/herroepingsrecht#withdraw). If you use this online feature, we will send you an acknowledgement of receipt of the withdrawal on a durable medium (e.g. by email), including its content and the date and time of its submission, without undue delay.
+
+To meet the withdrawal deadline, it is sufficient for you to send your communication concerning your exercise of the right of withdrawal before the withdrawal period has expired.
+
+### Effects of withdrawal
+
+If you withdraw from this contract, we shall reimburse to you all payments received from you, including the costs of delivery (with the exception of the supplementary costs resulting from your choice of a type of delivery other than the least expensive type of standard delivery offered by us), without undue delay and in any event not later than 14 days from the day on which we are informed about your decision to withdraw from this contract. We will carry out such reimbursement using the same means of payment as you used for the initial transaction, unless you have expressly agreed otherwise; in any event, you will not incur any fees as a result of such reimbursement.
+
+We may withhold reimbursement until we have received the goods back or you have supplied evidence of having sent back the goods, whichever is the earliest.
+
+You shall send back the goods or hand them over to us, without undue delay and in any event not later than 14 days from the day on which you communicate your withdrawal from this contract to us. The deadline is met if you send back the goods before the period of 14 days has expired.
+
+You will have to bear the direct cost of returning the goods.
+
+You are only liable for any diminished value of the goods resulting from the handling other than what is necessary to establish the nature, characteristics and functioning of the goods.
 
 ---
 
@@ -62,4 +76,4 @@ Stapelhuisstraat 15, 3000 Leuven, Belgium
 
 ---
 
-*This form is drawn up in accordance with Annex I, Part B, of Directive 2011/83/EU.*
+*The instructions and the form follow Annex I of Directive 2011/83/EU.*

@@ -4,6 +4,8 @@
 
 *La version néerlandaise prévaut en cas de contradiction, sauf à l’égard des consommateurs, pour lesquels l’interprétation la plus favorable s’applique (art. 19 des Conditions Générales de Vente).*
 
+Commandes livrées hors de l’UE : voir [l’article 7ter](/fr/algemene-voorwaarden#art-7ter) (États-Unis) ou [l’article 7quater](/fr/algemene-voorwaarden#art-7quater) (autres destinations) des conditions.
+
 ## FORMULAIRE TYPE DE RÉTRACTATION
 
 *(Ne compléter et renvoyer ce formulaire que si vous souhaitez vous rétracter du contrat)*
@@ -41,17 +43,29 @@ ____________________
 
 ---
 
-## Instructions pour le consommateur
+## Droit de rétractation
 
-1. Vous disposez de **14 jours calendrier** pour vous rétracter à compter du lendemain de la réception du produit. Si une même commande arrive en plusieurs colis, le délai commence le lendemain de la réception du dernier article.
-2. Vous pouvez compléter ce formulaire et le renvoyer par courriel à contact@opendrone.be ou par voie postale à l’adresse ci-dessus.
-3. Vous pouvez également déclarer, par toute autre manière non équivoque, que vous souhaitez vous rétracter du contrat.
-4. Après rétractation, vous disposez de **14 jours** pour retourner le produit.
-5. **Les frais de retour** sont à votre charge.
-6. Incutec BV rembourse tous les paiements, y compris les frais de livraison standard, au plus tard **14 jours** après avoir reçu votre rétractation. Elle peut différer le remboursement jusqu’à ce qu’elle ait récupéré le produit ou jusqu’à ce que vous ayez fourni la preuve de son renvoi, la date retenue étant celle du premier de ces faits.
-7. Le remboursement est effectué selon le même moyen de paiement que votre achat initial.
-8. Vous pouvez déballer et tester le produit comme en magasin ; seule la dépréciation résultant de manipulations allant au-delà est déduite. Pour des composants électroniques, souder, monter, raccorder une batterie ou des moteurs et utiliser en vol vont au-delà de cette évaluation ; vérifier par USB, non (voir Conditions Générales art. 5.8).
-9. **Précommande pas encore livrée ?** Vous pouvez vous rétracter de la commande à tout moment jusqu’à la livraison, sans justification. Laissez « Reçu le » vide. Nous vous remboursons tous vos paiements dans les **14 jours** suivant la réception de votre rétractation (Conditions Générales art. 7bis.4).
+Vous avez le droit de vous rétracter du présent contrat sans donner de motif dans un délai de quatorze jours.
+
+Le délai de rétractation expire quatorze jours après le jour où vous-même, ou un tiers autre que le transporteur et désigné par vous, prend physiquement possession du bien.
+
+Pour exercer le droit de rétractation, vous devez nous notifier (Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgique, +32 491 97 83 61, contact@opendrone.be) votre décision de rétractation du présent contrat au moyen d’une déclaration dénuée d’ambiguïté (par exemple, lettre envoyée par la poste ou courrier électronique). Vous pouvez utiliser le modèle de formulaire de rétractation mais ce n’est pas obligatoire.
+
+Vous pouvez également exercer votre droit de rétractation en ligne sur [opendrone.be/herroepingsrecht](/fr/herroepingsrecht#withdraw). Si vous utilisez cette fonctionnalité en ligne, nous vous enverrons, sans retard excessif, un accusé de réception de la rétractation sur un support durable (par exemple, par courriel), y compris son contenu ainsi que la date et l’heure de sa soumission.
+
+Pour que le délai de rétractation soit respecté, il suffit que vous transmettiez votre communication relative à l’exercice du droit de rétractation avant l’expiration du délai de rétractation.
+
+### Effets de la rétractation
+
+En cas de rétractation de votre part du présent contrat, nous vous rembourserons tous les paiements reçus de vous, y compris les frais de livraison (à l’exception des frais supplémentaires découlant du fait que vous avez choisi, le cas échéant, un mode de livraison autre que le mode moins coûteux de livraison standard proposé par nous) sans retard excessif et, en tout état de cause, au plus tard quatorze jours à compter du jour où nous sommes informés de votre décision de rétractation du présent contrat. Nous procéderons au remboursement en utilisant le même moyen de paiement que celui que vous aurez utilisé pour la transaction initiale, sauf si vous convenez expressément d’un moyen différent ; en tout état de cause, ce remboursement n’occasionnera pas de frais pour vous.
+
+Nous pouvons différer le remboursement jusqu’à ce que nous ayons reçu le bien ou jusqu’à ce que vous ayez fourni une preuve d’expédition du bien, la date retenue étant celle du premier de ces faits.
+
+Vous devrez renvoyer ou rendre le bien, à nous-mêmes, sans retard excessif et, en tout état de cause, au plus tard quatorze jours après que vous nous aurez communiqué votre décision de rétractation du présent contrat. Ce délai est réputé respecté si vous renvoyez le bien avant l’expiration du délai de quatorze jours.
+
+Vous devrez prendre en charge les frais directs de renvoi du bien.
+
+Votre responsabilité n’est engagée qu’à l’égard de la dépréciation du bien résultant de manipulations autres que celles nécessaires pour établir la nature, les caractéristiques et le bon fonctionnement de ce bien.
 
 ---
 
@@ -62,4 +76,4 @@ Stapelhuisstraat 15, 3000 Leuven, Belgique
 
 ---
 
-*Ce formulaire est établi conformément à l’Annexe I, Partie B, de la Directive 2011/83/UE.*
+*Les instructions et le formulaire suivent l’Annexe I de la Directive 2011/83/UE.*

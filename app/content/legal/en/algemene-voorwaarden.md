@@ -37,7 +37,7 @@
 
 4.1. The contract is concluded at the moment the consumer accepts the offer and complies with the conditions set out therein.
 
-4.2. Incutec BV confirms receipt of the acceptance of the offer electronically without delay. As long as receipt has not been confirmed, the consumer may rescind the contract.
+4.2. Incutec BV confirms receipt of the acceptance of the offer electronically without delay.
 
 4.3. The final button at checkout states unambiguously that placing the order involves an obligation to pay, in accordance with Art. VI.46 §2 of the Belgian Code of Economic Law (WER).
 
@@ -63,9 +63,7 @@
 
 ### Article 6: Exclusion of the right of withdrawal
 
-6.1. The right of withdrawal does not apply to:
-- Products which after delivery are inseparably mixed with other products by their nature
-- Products made to the consumer's specifications or clearly intended for a specific person
+6.1. The right of withdrawal does not apply to products made to the consumer's specifications or clearly intended for a specific person.
 
 ### Article 7: Delivery
 
@@ -79,45 +77,45 @@
 
 ### Article 7bis: Pre-orders
 
-7bis.1. Some products are sold as pre-orders. They are disclosed as such, with their ship date, on the product page, at checkout and on the order confirmation. The consumer pays the full price and the shipping costs shown at checkout when the order is placed.
+7bis.1. Some products are sold as pre-orders. They are disclosed as such on the product page, at checkout and on the order confirmation. The consumer pays the full price and the shipping costs shown at checkout when the order is placed.
 
-7bis.2. Pre-order products are produced in batches. The offer before payment and the order confirmation state the batch, the ship-by date and the delivery deadline for the order. The March 2027 batch is confirmed and does not depend on a funding target: its items ship by 31 March 2027 and are delivered by 15 April 2027 in the EU or 30 April 2027 in the United States. For other destinations outside the EU and the United States, that batch ships by 31 March 2027 and is delivered by 30 April 2027 (Article 7quater). Batch 1 stock is held in Belgium and is dispatched to EU addresses within a few working days of the order; Article 7.1 governs its delivery period. A Batch 1 order for which a delivery date of 30 November 2026 was stated before payment keeps that date. Delivery means receipt of the goods by the consumer. The consumer and Incutec BV agree that the delivery deadline disclosed before payment and in the order confirmation is the delivery period under Art. VI.43 WER, instead of the 30-day default in Article 7.1. For a combined order under Article 7bis.5, the latest batch's delivery deadline applies only if it was disclosed and agreed as the order's delivery deadline before payment. A funding target or deadline stated at checkout for an earlier order no longer conditions that order (Article 7bis.3bis). This clarification does not extend any previously agreed ship-by or delivery deadline or limit the cancellation rights of consumers who have already ordered.
+7bis.2. The ship date and the latest delivery date are stated with the order at checkout, before payment, and in the order confirmation. That delivery date is the agreed delivery time, instead of the 30 days of Article 7.1. Delivery means receipt of the goods by the consumer.
 
-7bis.3. If a ship date moves, Incutec BV informs the consumer by email and states the new date. This is without prejudice to the consumer's rights under Art. VI.43 §2 WER. A moved ship date does not extend the ship-by date that applies to the order, except where the consumer keeps the order for a new ship date under Article 7bis.3bis. If Incutec BV has not shipped the item by that ship-by date, the consumer may terminate the contract for that item immediately, with a full refund within 14 days.
+7bis.3. If the ship date moves, Incutec BV informs the consumer by email. A different delivery date applies only if the consumer agrees to it. If delivery is late, the consumer has the rights of Art. VI.43 WER; any refund under that article is paid without delay.
 
-7bis.3bis. The March 2027 batch is confirmed: its production no longer depends on a funding target. An order placed before version 2.9 of these terms, when that batch was offered subject to a funding target, is part of the confirmed batch and keeps its price, ship-by date and delivery deadline. The consumer who placed such an order may terminate the contract for any item of that batch until delivery, and in any case until 15 December 2026, with a refund of all amounts paid for it within 14 days. If Incutec BV has not shipped an item of a pre-order batch by its ship-by date, it informs every consumer who ordered that item by email. The consumer then chooses either to terminate the contract for that item, with a refund of all amounts paid for it within 14 days, or to keep the order for the new ship date stated in that email. If the consumer does not reply within 30 days of that email, the contract for that item is terminated and Incutec BV refunds all amounts paid for it within 14 days of the end of that period. A consumer who keeps the order may still withdraw at any time until delivery under Article 7bis.4, with a refund of all payments. If the refund leaves no item in the order still to ship, the shipping costs paid for the order are refunded as well.
+7bis.4. The right of withdrawal under Article 5 applies to pre-orders from the moment of the order, so also before delivery.
 
-7bis.4. The right of withdrawal under Article 5 applies to pre-orders. The consumer may also exercise it before delivery, through the online form at opendrone.be/herroepingsrecht or as set out in Article 5.4. If the consumer withdraws before delivery, Incutec BV refunds all payments within 14 days of receiving the withdrawal.
-
-7bis.5. An order that combines items with different ship dates ships as one parcel, once every item is available (one delivery per order). If an item in the order is not shipped by its ship-by date, the rest of the order ships as soon as it is available, whichever the consumer chooses under Article 7bis.3bis. If the consumer keeps the order for that item, it ships separately at its new ship date at no extra shipping cost.
+7bis.5. An order that combines items with different ship dates ships as one parcel, once every item is available. The latest delivery date stated with the order at checkout applies to the whole order.
 
 7bis.6. A pre-order payment is payment of the purchase price of the product ordered. It is not an investment, carries no interest and confers no share or other right in Incutec BV.
 
 7bis.7. For EU deliveries, the consumer owes no additional import duty, import VAT or customs brokerage charge on delivery. Incutec BV arranges those charges where applicable within the agreed price. For deliveries to the United States, import duties remain included in the price (Article 7ter.6).
 
-7bis.8. The price of a pre-order product rises in steps as paid units are counted. The price shown at checkout is the price of the order; later steps do not change it.
+7bis.8. The price shown at checkout is the price of the order.
 
-7bis.9. The delivered product matches the characteristics and specifications on the product page when the order was placed. Any material change is emailed before dispatch; the consumer may then terminate the contract for that item free of charge, with a refund within 14 days.
+7bis.9. The delivered product matches the characteristics and specifications on the product page when the order was placed. If an essential characteristic changes, Incutec BV delivers the changed product only if the consumer agrees to it.
 
 ### Article 7ter: Consumers with a delivery address in the United States
 
-7ter.1. **Scope.** This article applies to consumers whose delivery address is in the United States of America. All other articles of these terms apply to them too. Where this article differs from another article, this article prevails for those orders. Belgian law governs the contract as set out in Article 14.1, without prejudice to any mandatory consumer protection of the place where the consumer lives that cannot be waived by contract.
+7ter.1. **Scope.** This article applies to consumers with a delivery address in the United States of America. For these orders it replaces Articles 5, 6, 7bis.2 to 7bis.4 and 14, and the law of the state where the consumer lives applies. The other articles of these terms apply too.
 
-7ter.2. **What is sold and at what price.** For deliveries to the United States, Incutec BV sells preorder products only. Prices are in US dollars. Shipping is a flat USD 9.95 per order. Items ship from Incutec or its fulfilment partner. The ship date stated on the product page and in the order confirmation applies to the order. The March 2027 batch is confirmed; its items ship by 31 March 2027.
+7ter.2. **Price and ship date.** Prices are in US dollars. The price, the shipping charge and the ship date are shown before payment. The consumer pays in full when the order is placed.
 
-7ter.3. **Refunds.** Incutec BV offers consumers in the United States the same right of withdrawal as consumers in the European Union. The consumer may withdraw from the contract without giving any reason before delivery, or within 14 calendar days after receiving the product, and receives a full refund of the price paid. Article 5 and Article 7bis.4 apply to the exercise of that right, the return of the product and the refund, in US dollars and to the original means of payment.
+7ter.3. **Cancellation and returns.** Once placed, a pre-order cannot be cancelled without a reason. The consumer may return an unused item within 14 days of delivery for a refund of its price, and pays the return shipping. An item that is not what was ordered or that cannot be delivered is refunded in full; Article 9 applies to a faulty item. This also applies to sale items, and the order number is the proof of purchase. Incutec BV refunds to the original means of payment, without fees, within 7 working days after the refund is due. A written copy of this policy can be requested from contact@opendrone.be.
 
-7ter.4. **Shipping dates and delays (16 CFR Part 435).** Incutec BV ships by the date stated when the consumer orders. If Incutec BV cannot ship by that date, it notifies the consumer as soon as it becomes aware of the delay and no later than that date, states a revised shipping date, and offers the choice to consent to the delay or to cancel the order for a full refund. If no definite revised shipping date can reasonably be given, the notice explains the reason for the delay and the continuing right to cancel before shipment. Incutec BV issues the required refund within 7 working days after the consumer's right to that refund arises. For credit or debit card payments, it sends refund instructions to the payment provider and confirms the refund amount and the date of those instructions to the consumer within that period. If the delay goes beyond 30 days after the stated date and the consumer has not consented to it, the unshipped order is cancelled automatically and refunded in the same way. If Incutec BV cannot meet a previously agreed revised shipping date, it sends a renewed delay notice as soon as it becomes aware of that and no later than that date. Without the consumer's express consent to a further delay by that date, the unshipped order is cancelled and refunded in the same way.
+7ter.4. **Shipping.** If Incutec BV cannot ship by the stated date, the consumer has the rights of 16 CFR Part 435.
 
-7ter.5. **FCC equipment authorization and import clearance.** Some products, such as flight controllers and receivers, are equipment subject to the rules of the Federal Communications Commission (FCC). Delivery of those products to the United States depends on FCC equipment authorization and US import clearance. If we cannot deliver an item to you for that reason, we refund that item in full. The order is therefore conditional on that authorization (47 CFR 2.803(c)(2)). FCC rules do not govern this contract or consumer protection; the consumer's rights are those in these terms and in applicable law.
+7ter.5. **FCC equipment authorization and import clearance.** Some products, such as flight controllers and receivers, are equipment subject to the rules of the Federal Communications Commission (FCC). Their delivery to the United States is conditional upon successful completion of the applicable FCC equipment authorization process and upon US import clearance. If that is not obtained, Incutec BV cancels the item and refunds it in full (47 CFR 2.803(d)(2)). FCC rules do not address the applicability of consumer protection, contractual, or other provisions under federal or state law.
 
 7ter.6. **Import duties and sales tax.** Prices include import duties, and the consumer owes no duty, customs brokerage fee or import tax on delivery. Incutec BV does not collect sales tax on these orders unless the law requires it. If it does, the tax is shown before payment.
 
+7ter.7. **Other rights.** Nothing in these terms limits a right the consumer has under federal law or the law of that state.
+
 ### Article 7quater: Consumers with a delivery address outside the EU and the United States
 
-7quater.1. **Scope.** This article applies to consumers with a delivery address outside the EU and the United States in a destination offered at checkout. The other articles of these terms also apply. Mandatory consumer protections in the place where the consumer lives remain applicable and cannot be waived by these terms.
+7quater.1. **Scope.** This article applies to consumers with a delivery address outside the EU and the United States in a destination offered at checkout. The other articles of these terms also apply, Articles 5, 7bis.3 and 7bis.4 only as far as this article says. Mandatory consumer protections in the place where the consumer lives remain applicable and cannot be waived by these terms.
 
-7quater.2. **Preorder batch and delivery.** Only preorder batches are offered for these destinations. Paid EU stock (Batch 1) is not allocated to them. The product offer before payment and the order confirmation identify the batch, ship-by date and delivery deadline for the order. The March 2027 batch is confirmed: the goods ship by 31 March 2027 and are delivered by 30 April 2027. Article 7bis applies to delays, withdrawal, refunds and combined orders. These dates do not extend a deadline already agreed for an earlier order.
+7quater.2. **Withdrawal and applicable law.** Consumers in the United Kingdom, Norway, Iceland, Liechtenstein and Turkey may withdraw without giving a reason, from the order until 14 days after receiving the goods, as set out in Article 5. In other countries the consumer may withdraw or cancel where the law there gives that right; Incutec BV then refunds as that law provides, within 14 days at the latest. For withdrawal and late delivery the law of the place where the consumer lives applies instead of Belgian law. For consumers in Quebec and Switzerland that law applies to the whole order.
 
 7quater.3. **Prices and taxes collected at sale.** Prices use the currency for the selected delivery destination. The final price, shipping charge and taxes collected by Incutec BV are disclosed before payment. Where VAT, GST or another sales tax must be accounted for at the time of sale or payment, Incutec BV accounts for it as required by law. It is included in the checkout total and itemised where the law requires. An order confirmation is not a VAT invoice unless it meets the applicable legal requirements.
 
@@ -135,7 +133,7 @@
 
 9.1. Incutec BV warrants that its products conform to the contract, the specifications stated in the offer, and reasonable requirements of soundness.
 
-9.2. **Legal warranty:** 2 years in accordance with Directive (EU) 2019/771 (transposed into Belgian law by the Act of 20 March 2022). Where a lack of conformity becomes apparent within **2 years** of delivery, the defect is presumed to have existed at the time of delivery (reversal of the burden of proof). Belgium applies the full 2-year reversal of the burden of proof, not the EU minimum of 1 year.
+9.2. **Legal warranty:** 2 years in accordance with Directive (EU) 2019/771 (transposed into Belgian law by the Act of 20 March 2022). If the consumer chooses repair, that period is extended once by one year (Art. 1649quater §1 old Civil Code). Where a lack of conformity becomes apparent within **2 years** of delivery, the defect is presumed to have existed at the time of delivery (reversal of the burden of proof). Belgium applies the full 2-year reversal of the burden of proof, not the EU minimum of 1 year.
 
 9.2bis. **Goods with digital elements:** Incutec BV's products contain firmware (digital elements) which is necessary for their functioning, within the meaning of Directive (EU) 2019/771 Art. 2(5b). Incutec BV ensures that the consumer is informed of available firmware updates necessary to maintain the product's conformity during the 2-year warranty period. Firmware updates are made available through the Open Source projects on which the products are based (Betaflight, AM32, ExpressLRS). Incutec BV maintains the hardware-specific support (board target definitions) needed to install these updates.
 
@@ -155,11 +153,11 @@
 
 10.1. Except for intent or gross negligence of Incutec BV or its agents, and except for non-performance of an essential obligation other than through force majeure, Incutec BV's liability for indirect or consequential damage is limited to the invoice amount of the order in question, without prejudice to the legal warranty (Art. 9) and product liability. This limitation does not affect the consumer's rights under the legal warranty or any other mandatory legal provision.
 
-10.2. The limitation in Art. 10.1 does not affect the manufacturer's statutory product liability (Act of 25 February 1991; after transposition, Directive (EU) 2024/2853) nor the consumer's rights under the legal warranty (Directive (EU) 2019/771). Liability for death or personal injury cannot be excluded or limited (Art. VI.83, 25° WER).
+10.2. The limitation in Art. 10.1 does not affect the manufacturer's statutory product liability nor the consumer's rights under the legal warranty (Directive (EU) 2019/771). Liability for death or personal injury cannot be excluded or limited (Art. VI.83, 25° WER).
 
-10.3. Incutec BV is not liable for damage arising from the use of the product in breach of the user manual or outside the specifications.
+10.3. Incutec BV is not liable to the extent that damage was caused by use of the product in breach of the user manual or outside the specifications.
 
-10.4. Incutec BV's products are components intended to be integrated into systems assembled by the customer. Incutec BV is not liable for the customer's end product.
+10.4. Incutec BV's products are components intended to be integrated into systems assembled by the customer. Incutec BV is liable for its components, not for the rest of the customer's end product.
 
 ### Article 10bis: Self-builds, drones and user responsibility
 
@@ -185,7 +183,7 @@
 
 ### Article 13: Complaints
 
-13.1. The consumer notifies Incutec BV within two months of discovering a lack of conformity (Art. 1649quater §2 old Civil Code). The legal warranty runs for 2 years from delivery.
+13.1. The consumer notifies Incutec BV within two months of discovering a lack of conformity (Art. 1649quater §2 old Civil Code).
 
 13.2. Incutec BV acknowledges receipt of a complaint within 5 business days and responds substantively within **14 days**.
 
@@ -193,7 +191,7 @@
 
 ### Article 14: Disputes
 
-14.1. Belgian law applies to contracts between Incutec BV and the consumer, without prejudice to the mandatory provisions of the law of the country of the consumer's habitual residence (Art. 6(2) Regulation (EC) No 593/2008, Rome I).
+14.1. The following choice of law does not apply to consumers in the United States, Quebec and Switzerland; for other destinations outside the EU it applies within the limits of Article 7quater.2. Belgian law applies to contracts between Incutec BV and the consumer, without prejudice to the mandatory provisions of the law of the country of the consumer's habitual residence (Art. 6(2) Regulation (EC) No 593/2008, Rome I).
 
 14.2. The consumer may file a complaint with the Consumer Mediation Service / *Consumentenombudsdienst* (https://consumentenombudsdienst.be).
 
@@ -201,25 +199,25 @@
 
 ### Article 15: Amendments
 
-15.1. The version of these terms supplied and accepted before payment governs the order. Incutec BV may publish a new version for new orders from the effective date stated in that version. A later version does not change the terms, prices, ship-by dates or delivery deadlines already agreed for an existing order. Mandatory consumer rights apply from their statutory effective dates and are not postponed by publication of a new version. Version 2.9 applies to new orders from its publication on 11 November 2026; earlier orders retain their accepted terms and all mandatory rights. Version 2.9 removes the funding condition from the March 2027 batch in the consumer's favour (Articles 7bis.2 and 7bis.3bis): it withdraws no earlier promise, including a delivery date of 30 November 2026 stated for a Batch 1 order, and reduces no consumer's rights. The delivery and refund clarifications in Articles 7bis.2, 7bis.7 and 7ter.4 do not withdraw any earlier promise or reduce a consumer's rights.
+15.1. The version of these terms supplied and accepted before payment governs the order. Incutec BV may publish a new version for new orders. A later version does not change the terms, prices, ship-by dates or delivery deadlines already agreed for an existing order. Mandatory consumer rights apply from their statutory effective dates and are not postponed by publication of a new version. Version 3.0 applies to orders placed from its publication; an earlier order keeps the terms accepted with it, and what version 2.9 added for it.
 
 ### Article 16: Professional customers (B2B)
 
-16.1. For transactions with businesses (professional customers acting within the scope of their professional activity), Articles 5, 6, 9 and 13 of these terms do not apply. In that case the provisions of the Civil Code apply. A customer who provides a company number or VAT number when ordering is deemed to act as a business.
+16.1. For transactions with businesses (professional customers acting within the scope of their professional activity), Articles 5, 6, 7bis.3, 7bis.4, 9 and 13 of these terms do not apply. In that case the provisions of the Civil Code apply. A customer who provides a company number or VAT number when ordering is presumed to act as a business, unless the customer shows otherwise.
 
 16.2. For B2B transactions the Leuven Enterprise Court has exclusive jurisdiction.
 
 16.3. Invoices to professional customers are issued through the legally required structured electronic invoicing channels where Belgian law so requires. In other cases, Incutec BV may use any other legally permitted invoice form.
 
-16.4. **B2B liability.** Except for intent or gross negligence of Incutec BV, and except for damage from injury to life or physical integrity, Incutec BV's liability toward professional customers is limited per event and in aggregate to the invoice amount of the order concerned, and liability for indirect and consequential damage, including loss of profit, loss of production and damage to other equipment, is excluded. Visible defects and non-conforming delivery must be reported in writing within 8 days of delivery on pain of forfeiture; hidden defects within 14 days of discovery and no later than 12 months after delivery (Art. 1648 old Civil Code). Repair or replacement is at Incutec BV's option.
+16.4. **B2B liability.** Except for intent or gross negligence of Incutec BV, except for non-performance of an essential obligation, and except for damage from injury to life or physical integrity, Incutec BV's liability toward professional customers is limited per event and in aggregate to the invoice amount of the order concerned, and liability for indirect and consequential damage, including loss of profit, loss of production and damage to other equipment, is excluded. Visible defects and non-conforming delivery must be reported in writing within 8 days of delivery; hidden defects within 14 days of discovery and no later than 12 months after delivery (Art. 1648 old Civil Code). Repair or replacement is at Incutec BV's option.
 
 16.5. **B2B evidence.** Between Incutec BV and professional customers, electronic records (order data, log files, production and test records) serve as evidence, subject to proof to the contrary.
 
 ### Article 17: Force majeure
 
-17.1. Incutec BV is not liable for delay or non-performance caused by circumstances beyond its reasonable control, including but not limited to: factory disruptions, shortages of raw materials or components, governmental measures, import or export restrictions, natural disasters, epidemics or pandemics.
+17.1. Towards consumers, the statutory rules on force majeure apply.
 
-17.2. In the event of force majeure, Incutec BV notifies the customer as soon as possible and offers, at the customer's choice, an alternative delivery date or full reimbursement.
+17.2. Towards professional customers, Incutec BV is not liable for delay or non-performance caused by circumstances beyond its reasonable control, including but not limited to: factory disruptions, shortages of raw materials or components, governmental measures, import or export restrictions, natural disasters, epidemics or pandemics.
 
 ### Article 18: Acceptable End-Use
 
@@ -237,4 +235,4 @@
 
 ---
 
-*Version: 2.9, published 2026-11-11; applies to new orders from publication. Earlier orders retain their accepted terms.*
+*Version: 3.0; applies to new orders from publication. Earlier orders retain their accepted terms.*

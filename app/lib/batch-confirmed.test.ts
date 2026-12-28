@@ -18,7 +18,7 @@ import {lineAttributes} from './shopify-cart-action.ts';
 import {targetPrice} from './shopify-price-tier.ts';
 import {batchPromiseOf} from './accounts/customer-shopify.ts';
 import {orderStatus} from './accounts/order-display.ts';
-import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {DATES, preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 // The confirmed batch model (founder 2026-11-11, terms 2.9), on the committed
 // content/preorders.json: batch 1 is stock in Belgium for the EU, the March
@@ -54,12 +54,12 @@ describe('the March 2027 batch is confirmed', () => {
   it('sells a unit of it on an unconditional promise, with nothing left to reach', () => {
     const {rx} = read(REAL, BEFORE, 'EU', {'OPENRX-LITE': 3});
     assert.equal(rx.availability, 'preorder');
-    assert.equal(rx.ship_promise, 'ships by 31 March 2027');
+    assert.equal(rx.ship_promise, DATES.promise);
     assert.equal(rx.campaign?.confirmed, true);
     assert.equal(rx.campaign?.targetReached, true);
-    assert.equal(rx.campaign?.shipByDay, '2027-03-31');
-    assert.equal(shipLabel(rx.campaign!, 'short'), 'Ships by 31 Mar 2027');
-    assert.equal(shipLabel(rx.campaign!, 'long'), 'Ships by 31 March 2027.');
+    assert.equal(rx.campaign?.shipByDay, DATES.shipDay);
+    assert.equal(shipLabel(rx.campaign!, 'short'), `Ships by ${DATES.shipShort}`);
+    assert.equal(shipLabel(rx.campaign!, 'long'), `Ships by ${DATES.ship}.`);
     // The meter is a plain statement: confirmed, no count toward a target.
     const bar = stepBarView(rx.campaign!, tiersFor(REAL, 'OPENRX-LITE', BEFORE).map((t) => t.upTo));
     assert.equal(bar.confirmed, true);
@@ -70,8 +70,8 @@ describe('the March 2027 batch is confirmed', () => {
 
   it('puts every line of the batch in one ship group, apart from stock', () => {
     const {fc, rx} = read(REAL, BEFORE, 'US');
-    assert.equal(shipGroupKey(fc.sku, fc.ship_promise, fc.campaign), 'batch:2027-03-31');
-    assert.equal(shipGroupKey(rx.sku, rx.ship_promise, rx.campaign), 'batch:2027-03-31');
+    assert.equal(shipGroupKey(fc.sku, fc.ship_promise, fc.campaign), `batch:${DATES.shipDay}`);
+    assert.equal(shipGroupKey(rx.sku, rx.ship_promise, rx.campaign), `batch:${DATES.shipDay}`);
     const eu = read(REAL, BEFORE, 'EU');
     assert.equal(shipGroupKey(eu.fc.sku, eu.fc.ship_promise, eu.fc.campaign), `date:${eu.fc.ship_promise}`);
   });
@@ -79,8 +79,8 @@ describe('the March 2027 batch is confirmed', () => {
   it('writes the unconditional promise and the delivery date on the checkout line', () => {
     const {rx} = read(REAL, BEFORE);
     assert.deepEqual(lineAttributes(rx, 'EU'), [
-      {key: 'Preorder', value: 'ships by 31 March 2027'},
-      {key: 'Delivery by', value: '15 April 2027'},
+      {key: 'Preorder', value: DATES.promise},
+      {key: 'Delivery by', value: DATES.eu},
       {key: '_batch', value: 'OPENRX-LITE:1'},
     ]);
   });
@@ -119,7 +119,7 @@ describe('after 15 December 2026: one value, three modes', () => {
     const priced = catalog([variant('OPENFC-LITE-2020', 59, 59), variant('OPENRX-LITE', 19, 19)]);
     const rx = applyCampaign(priced, REAL, {}, AFTER, 'EU').products[0].variants[1];
     assert.equal(rx.availability, 'preorder');
-    assert.equal(rx.ship_promise, 'ships by 31 March 2027');
+    assert.equal(rx.ship_promise, DATES.promise);
     assert.equal(rx.campaign?.earlyPrice, false);
     assert.equal(rx.campaign?.price, 19);
   });
@@ -179,7 +179,7 @@ describe('batch 1 is stock in Belgium for the EU', () => {
   it('gives a US buyer the March batch, never the stock', () => {
     const {fc} = read(REAL, BEFORE, 'US');
     assert.equal(fc.campaign?.paidStock, false);
-    assert.equal(fc.ship_promise, 'ships by 31 March 2027');
+    assert.equal(fc.ship_promise, DATES.promise);
   });
 
   it('reads an order from stock as processing on the account page, not as a pre-order', () => {
@@ -188,6 +188,6 @@ describe('batch 1 is stock in Belgium for the EU', () => {
     const status = orderStatus({cancelled: false, financialStatus: 'PAID', fulfillmentStatus: 'UNFULFILLED', isPreorder: true, promise} as Parameters<typeof orderStatus>[0]);
     assert.deepEqual(status, {tone: 'processing', label: 'Processing', note: 'Ships from stock.'});
     const march = batchPromiseOf(REAL.skus['OPENFC-LITE-2020'].batches[1], REAL);
-    assert.deepEqual(march, {kind: 'target', day: '2027-03-31', text: 'ships by 31 Mar 2027'});
+    assert.deepEqual(march, {kind: 'target', day: DATES.shipDay, text: `ships by ${DATES.shipShort}`});
   });
 });

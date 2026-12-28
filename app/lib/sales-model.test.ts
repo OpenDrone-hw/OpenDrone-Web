@@ -27,7 +27,7 @@ import {
   salesTokens,
 } from './sales-model.ts';
 import {mapShopifyCatalog} from './shopify-storefront.ts';
-import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {DATES, preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 /**
  * The point of the sales model: every everyday change to what the shop sells
@@ -132,7 +132,7 @@ describe('sales model: a product moves from preorder to in stock', () => {
 
   it('before: a pre-order everywhere', () => {
     const now = surfaces(RAW, MOTOR);
-    assert.equal(now.promise, 'ships by 31 March 2027');
+    assert.equal(now.promise, DATES.promise);
     assert.equal(now.inStock, false);
     assert.equal(now.cartPreorderLine, true);
   });
@@ -151,7 +151,7 @@ describe('sales model: a product moves from preorder to in stock', () => {
 
   it('after: outside the stock region the same motor stays a pre-order', () => {
     const now = surfaces(flipped, MOTOR, 'US');
-    assert.equal(now.promise, 'ships by 31 March 2027');
+    assert.equal(now.promise, DATES.promise);
     assert.equal(now.rows[0].state, 'other_region');
   });
 
@@ -244,7 +244,7 @@ describe('sales model: a preorder gets a new ship date', () => {
   it('one product line on its own date: checkout names it on its lines only', () => {
     const own = edited((raw) => { raw.skus[MOTOR].batches[0].ships = 'ships by 30 June 2027'; });
     assert.equal(surfaces(own, MOTOR).promise, 'ships by 30 June 2027');
-    assert.equal(surfaces(own, OTHER).promise, 'ships by 31 March 2027');
+    assert.equal(surfaces(own, OTHER).promise, DATES.promise);
   });
 });
 
@@ -278,7 +278,7 @@ describe('sales model: a product with no ship-by date', () => {
   });
 
   it('elsewhere it is a pre-order with its date', () => {
-    assert.deepEqual(laneShipping(strapCatalog('US').campaign), {kind: 'date', date: '31 March 2027'});
+    assert.deepEqual(laneShipping(strapCatalog('US').campaign), {kind: 'date', date: DATES.ship});
   });
 
   it('a lane with neither a date nor stock says the next batch, never an empty date', () => {

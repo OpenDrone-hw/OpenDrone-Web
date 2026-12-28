@@ -1066,7 +1066,7 @@ export function specSheet(
 export type ShortShipPromise = {kind: 'target' | 'date'; label: string | null; text: string};
 
 /**
- * `kind: 'target'` is a unit of a funding batch (the March 2027 batch),
+ * `kind: 'target'` is a unit of a pre-order batch,
  * `date` anything with its own date or stock on hand. A confirmed campaign
  * (`CAMPAIGN_CONFIRMED`) has no condition: its promise, and the one an order
  * placed before the confirmation carries, both read "ships by <shipsBy>".

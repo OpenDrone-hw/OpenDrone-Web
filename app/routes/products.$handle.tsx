@@ -1895,11 +1895,6 @@ function ProductPage() {
   // A board with the two offer cards says where and when on the cards.
   const showAvailability = Boolean(!offerChoice && !choiceOn && campaign && ((tiers.length && stepBarState) || accessoryBatches));
   const usEuOnly = usBuyer && !isBundle && !selectedVariant?.campaign && Boolean(selectedVariant?.availableForSale);
-  // A unit that waits for a funding target: what happens if it is missed.
-  const waitsForTarget = Boolean(campaign && !campaign.targetReached && currentBatch(campaign) && !currentBatch(campaign)!.paid);
-  const targetMissed = waitsForTarget
-    ? say('preorder.target_missed', 'Target not reached? We email you with your options.')
-    : null;
   const usNotice = usBuyer && buyAvailable ? (
     <>
       {usEuOnly ? (
@@ -2128,9 +2123,6 @@ function ProductPage() {
       ) : null}
       {!later && preorder && !isBundle && showAvailability && campaign ? (
         <Availability campaign={campaign} region={usBuyer ? 'US' : internationalBuyer ? 'INT' : 'EU'} countShown={Boolean(stepBar)} />
-      ) : null}
-      {!later && preorder && !isBundle && !choiceOn && !offerChoice && !geoInStock && targetMissed ? (
-        <p className="product-buy-ship">{targetMissed}</p>
       ) : null}
       {later ? null : usNotice}
       {/* No known country: pre-order only, and one quiet way to say where (founder 2026-11-11). */}

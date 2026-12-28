@@ -141,7 +141,7 @@ const TIMING = /\bcharg|\bpay(?:ment|s|ing)?\b|\bship|\bwhen\b/i;
 export function matchPreorderInfo(message: string): FixedInfo | null {
   if (!PREORDER.test(message) || !TIMING.test(message)) return null;
   return {
-    text: 'When a preorder is charged and when it ships are on the preorder page and in the terms of sale; the dates there are the current ones.',
+    text: 'A preorder is paid in full at checkout. Its ship date is on the order line at checkout and in the order confirmation.',
     citations: [
       {n: 1, title: 'Preorder', url: '/preorder#questions', source: 'OpenDrone storefront', kind: 'doc'},
       {n: 2, title: 'Terms of sale', url: '/algemene-voorwaarden', source: 'OpenDrone storefront', kind: 'doc'},

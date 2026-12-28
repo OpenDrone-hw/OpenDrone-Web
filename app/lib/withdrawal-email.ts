@@ -1,6 +1,6 @@
 /**
- * Transactional email for the online withdrawal function (CRD Art. 11 bis /
- * Art. VI.49/1 WER): one notice to the shop, one receipt confirmation to the
+ * Transactional email for the online withdrawal function (CRD Art. 11a,
+ * Art. VI.61/2 WER): one notice to the shop, one receipt confirmation to the
  * consumer on a durable medium. Sent via Resend. Without RESEND_API_KEY
  * nothing is sent and both results are false, so the form never tells a
  * consumer their withdrawal reached the shop when it did not.
@@ -38,9 +38,9 @@ const CONFIRM_SUBJECT: Record<WithdrawalNotice['locale'], string> = {
 };
 
 const CONFIRM_BODY: Record<WithdrawalNotice['locale'], string> = {
-  nl: 'Wij hebben uw herroeping ontvangen en behandelen ze binnen 14 dagen. Stuur de producten terug naar het adres in de algemene voorwaarden; de terugbetaling volgt uiterlijk 14 dagen na ontvangst van de producten of het bewijs van terugzending.',
-  en: 'We have received your withdrawal and will process it within 14 days. Return the products to the address in the terms and conditions; the refund follows at the latest 14 days after we receive the products or proof of return shipment.',
-  fr: 'Nous avons bien reçu votre rétractation et la traiterons sous 14 jours. Renvoyez les produits à l’adresse indiquée dans les conditions générales ; le remboursement intervient au plus tard 14 jours après réception des produits ou de la preuve de leur renvoi.',
+  nl: 'Wij hebben uw herroeping ontvangen. Hebt u de producten al, stuur ze dan binnen 14 dagen terug naar het adres in de algemene voorwaarden. Wij betalen terug binnen 14 dagen na vandaag, maar mogen wachten tot wij de producten hebben of u aantoont dat u ze hebt teruggestuurd. Voor een bestelling die buiten de EU wordt geleverd, geldt Artikel 7ter of 7quater van de voorwaarden.',
+  en: 'We have received your withdrawal. If you already have the products, send them back within 14 days to the address in the terms and conditions. We refund within 14 days of today, but may wait until we have the products or you show that you sent them back. For an order delivered outside the EU, Article 7ter or 7quater of the terms applies.',
+  fr: 'Nous avons bien reçu votre rétractation. Si vous avez déjà les produits, renvoyez-les dans les 14 jours à l’adresse indiquée dans les conditions générales. Nous remboursons dans les 14 jours à compter d’aujourd’hui, mais pouvons attendre d’avoir reçu les produits ou la preuve de leur renvoi. Pour une commande livrée hors de l’UE, l’article 7ter ou 7quater des conditions s’applique.',
 };
 
 export type WithdrawalSendResult = {
@@ -105,7 +105,7 @@ export async function sendWithdrawalNotice(
     `Naam:         ${notice.name}`,
     `E-mail:       ${notice.email}`,
     `Bestelnummer: ${notice.orderNumber}`,
-    `Producten:    ${notice.products}`,
+    `Producten:    ${notice.products || '(hele bestelling)'}`,
     `Ontvangen op: ${notice.receivedOn}`,
     `Opmerkingen:  ${notice.remarks || '(geen)'}`,
     '',
@@ -136,7 +136,7 @@ export async function sendWithdrawalNotice(
         `Name: ${notice.name}`,
         `Email: ${notice.email}`,
         `Order: ${notice.orderNumber}`,
-        `Products: ${notice.products}`,
+        `Products: ${notice.products || '-'}`,
         `Received on: ${notice.receivedOn || '-'}`,
         `Remarks: ${notice.remarks || '-'}`,
         '',

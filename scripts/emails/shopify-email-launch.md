@@ -7,7 +7,7 @@ Create it as a DRAFT in Shopify admin, Marketing, Create campaign, Shopify Email
 ## Version for a list of unknown region (default)
 
 Subject line: Preorders are open
-Preview text: FC and ESC are in stock in Belgium for the EU. Everything else ships by 31 March 2027.
+Preview text: FC and ESC are in stock in Belgium for the EU. Everything else ships with the preorder run.
 
 Hero image: https://opendrone.be/og-image.png (alt text: OpenDrone flight controller, ESC and receiver boards)
 
@@ -18,26 +18,26 @@ You asked to hear when OpenDrone launches. It is live at opendrone.be.
 ### In stock, EU only
 **OpenFC Lite and OpenESC are in stock**
 
-Ships from Belgium to EU addresses within a week.
+Ships from Belgium to EU addresses.
 
-### March 2027 batch, confirmed
+### Preorder
 **Receiver, frame, motors, and more FCs and ESCs**
 
-Ships by 31 March 2027. The batch is confirmed.
+Ships with the preorder run.
 
 ### United States
 **Open for every product**
 
 Duties included, nothing to pay on delivery. Ships with the preorder run.
 
-Paid in full at checkout. Cancel any time before delivery for a full refund.
+Paid in full at checkout.
 
 Button: See the hardware -> https://opendrone.be/products?utm_source=shopify-email&utm_medium=email&utm_campaign=launch-all
 
 ## EU-only version
 
 Subject line: Preorders are open
-Preview text: FC and ESC are in stock in Belgium for the EU. Everything else ships by 31 March 2027.
+Preview text: FC and ESC are in stock in Belgium for the EU. Everything else ships with the preorder run.
 
 Hero image: https://opendrone.be/og-image.png (alt text: OpenDrone flight controller, ESC and receiver boards)
 
@@ -48,21 +48,21 @@ You asked to hear when OpenDrone launches. It is live at opendrone.be.
 ### In stock, EU only
 **OpenFC Lite and OpenESC are in stock**
 
-Ships from Belgium to EU addresses within a week.
+Ships from Belgium to EU addresses.
 
-### March 2027 batch, confirmed
+### Preorder
 **Receiver, frame, motors, and more FCs and ESCs**
 
-Ships by 31 March 2027. The batch is confirmed.
+Ships with the preorder run.
 
-Paid in full at checkout. Cancel any time before delivery for a full refund.
+Paid in full at checkout.
 
 Button: See the hardware -> https://opendrone.be/products?utm_source=shopify-email&utm_medium=email&utm_campaign=launch-all
 
 ## US-only version
 
 Subject line: Preorders are open
-Preview text: OpenDrone preorders are open in the US. Duties included. Ships by 31 March 2027.
+Preview text: OpenDrone preorders are open in the US. Duties included.
 
 Hero image: https://opendrone.be/og-image.png (alt text: OpenDrone flight controller, ESC and receiver boards)
 
@@ -73,9 +73,9 @@ You asked to hear when OpenDrone launches. It is live at opendrone.be.
 ### United States
 **Open for every product**
 
-Duties included, nothing to pay on delivery. Ships with the preorder run. Ships by 31 March 2027. The batch is confirmed.
+Duties included, nothing to pay on delivery. Ships with the preorder run.
 
-Paid in full at checkout. Cancel any time before delivery for a full refund.
+Paid in full at checkout.
 
 Button: See the hardware -> https://opendrone.be/products?utm_source=shopify-email&utm_medium=email&utm_campaign=launch-all
 

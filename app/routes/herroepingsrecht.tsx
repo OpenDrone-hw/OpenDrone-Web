@@ -37,10 +37,8 @@ type WithdrawResult = {
 };
 
 /**
- * Online withdrawal function (Directive (EU) 2023/2673, new CRD Art. 11a,
- * applicable from 19 June 2026 to all distance contracts with a statutory
- * withdrawal right; Belgian transposition pending, so no WER article is cited
- * here). The action records the statement, emails the shop and sends the
+ * Online withdrawal function (CRD Art. 11a, Art. VI.61/2 WER). The action
+ * records the statement, emails the shop and sends the
  * consumer an acknowledgement of receipt with the full content and timestamp.
  * The shop notice is the record: if it cannot be sent, the page says the
  * withdrawal did not reach the shop and asks the consumer to email it,
@@ -87,9 +85,9 @@ export async function action({request, context}: Route.ActionArgs) {
     submittedAt: new Date().toISOString(),
   };
 
-  if (!notice.name || !notice.email.includes('@') || !notice.orderNumber || !notice.products) {
+  if (!notice.name || !notice.email.includes('@') || !notice.orderNumber) {
     return data<WithdrawResult>(
-      {ok: false, message: 'Please fill in name, email, order number and products.'},
+      {ok: false, message: 'Please fill in name, email and order number.'},
       {status: 400},
     );
   }
@@ -121,7 +119,7 @@ const FORM_COPY = {
     name: 'Naam',
     email: 'E-mailadres',
     order: 'Bestelnummer',
-    products: 'Product(en) waarop de herroeping betrekking heeft',
+    products: 'Product(en) waarop de herroeping betrekking heeft (optioneel)',
     received: 'Ontvangen op (datum)',
     remarks: 'Opmerkingen (optioneel)',
     submit: 'Herroeping bevestigen',
@@ -137,7 +135,7 @@ const FORM_COPY = {
     name: 'Name',
     email: 'Email address',
     order: 'Order number',
-    products: 'Product(s) the withdrawal concerns',
+    products: 'Product(s) the withdrawal concerns (optional)',
     received: 'Received on (date)',
     remarks: 'Remarks (optional)',
     submit: 'Confirm withdrawal',
@@ -153,7 +151,7 @@ const FORM_COPY = {
     name: 'Nom',
     email: 'Adresse électronique',
     order: 'Numéro de commande',
-    products: 'Produit(s) concerné(s) par la rétractation',
+    products: 'Produit(s) concerné(s) par la rétractation (facultatif)',
     received: 'Reçu le (date)',
     remarks: 'Remarques (facultatif)',
     submit: 'Confirmer la rétractation',
@@ -213,7 +211,7 @@ function WithdrawalForm({locale}: {locale: 'nl' | 'en' | 'fr'}) {
       </label>
       <label className="block text-sm">
         {copy.products}
-        <input required name="products" className={field} />
+        <input name="products" className={field} />
       </label>
       <label className="block text-sm">
         {copy.received}

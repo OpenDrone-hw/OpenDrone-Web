@@ -35,11 +35,11 @@ function order(name: string, lines: Line[], extra: Record<string, unknown> = {})
 
 describe('preorder-notify', () => {
   it('parses a dry run and refuses a send without a new date', () => {
-    const opts = parseArgs(['--kind', 'missed', '--sku', 'OPENRX-LITE', '--batch', '1', '--new-date', 'by the end of June 2027'], SKUS);
+    const opts = parseArgs(['--kind', 'moved', '--sku', 'OPENRX-LITE', '--batch', '1', '--new-date', 'mid November 2026'], SKUS);
     assert.equal(opts.send, false);
     assert.equal(opts.batch, 1);
     assert.throws(() => parseArgs(['--kind', 'moved', '--sku', 'OPENRX-LITE', '--send'], SKUS), /--new-date is required/);
-    assert.throws(() => parseArgs(['--kind', 'late', '--sku', 'OPENRX-LITE', '--new-date', 'x'], SKUS), /moved, missed, cancelled or replaced/);
+    assert.throws(() => parseArgs(['--kind', 'late', '--sku', 'OPENRX-LITE', '--new-date', 'x'], SKUS), /moved, cancelled or replaced/);
     assert.throws(() => parseArgs(['--kind', 'moved', '--sku', 'NOPE', '--new-date', 'x'], SKUS), /campaign SKU/);
     assert.throws(() => parseArgs(['--record', '1001', '--sku', 'OPENRX-LITE'], SKUS), /--choice/);
   });
@@ -51,16 +51,16 @@ describe('preorder-notify', () => {
       order('#1001', [rx]),
       order('#1002', [rx, fc]),
       order('#1003', [{...rx, currentQuantity: 0}, fc]),
-      order('#1004', [rx], {tags: ['notified-missed:OPENRX-LITE:1']}),
+      order('#1004', [rx], {tags: ['notified-moved:OPENRX-LITE:1']}),
       order('#1005', [rx], {cancelledAt: '2026-10-01T00:00:00Z'}),
       order('#1006', [rx]),
     ];
     const batchesOf = (o: {name: string}) => (o.name === '#1006' ? [2] : [1]);
-    const picked = selectRecipients(orders, {sku: 'OPENRX-LITE', batch: 1, kind: 'missed', again: false, isCounted: isCountedOrder, batchesOf});
+    const picked = selectRecipients(orders, {sku: 'OPENRX-LITE', batch: 1, kind: 'moved', again: false, isCounted: isCountedOrder, batchesOf});
     assert.deepEqual(picked.map((r: {order: {name: string}}) => r.order.name), ['#1001', '#1002']);
     assert.equal(picked[0].others, false);
     assert.equal(picked[1].others, true);
-    const again = selectRecipients(orders, {sku: 'OPENRX-LITE', batch: 1, kind: 'missed', again: true, isCounted: isCountedOrder, batchesOf});
+    const again = selectRecipients(orders, {sku: 'OPENRX-LITE', batch: 1, kind: 'moved', again: true, isCounted: isCountedOrder, batchesOf});
     assert.equal(again.length, 3);
   });
 
@@ -86,35 +86,14 @@ describe('preorder-notify', () => {
     ]);
   });
 
-  it('renders the missed ship-by date email with both choices and the reply deadline', () => {
-    const mail = renderEmail('missed', {
-      order: '#1001',
-      product: 'OpenRX Lite',
-      qty: 2,
-      newDate: 'by the end of June 2027',
-      deadline: formatDate('2027-03-31', 'en'),
-      replyBy: formatDate(addDays('2027-01-02', 30), 'en'),
-      others: false,
-      email: 'buyer@example.com',
-      locale: 'en',
-    });
-    assert.equal(mail.to, 'buyer@example.com');
-    assert.match(mail.subject, /#1001/);
-    assert.match(mail.text, /has not shipped by its ship-by date, 31 March 2027/);
-    assert.doesNotMatch(`${mail.subject} ${mail.text}`, /funding target/);
-    assert.match(mail.text, /REFUND/);
-    assert.match(mail.text, /WAIT: .*ships by the end of June 2027/);
-    assert.match(mail.text, /by 1 February 2027/);
-    assert.match(mail.text, /refund includes the shipping costs/);
-    assert.doesNotMatch(mail.text, /\u2014/);
-  });
-
   it('renders the moved email in the buyer language', () => {
     const nl = renderEmail('moved', {order: '#1002', product: 'OpenFC Lite', qty: 1, newDate: 'half november 2026', email: 'b@example.com', locale: localeOf('nl-BE')});
     assert.match(nl.subject, /nieuwe verzenddatum/);
     assert.match(nl.text, /half november 2026/);
     const fr = renderEmail('moved', {order: '#1002', product: 'OpenFC Lite', qty: 1, newDate: 'mi-novembre 2026', email: 'b@example.com', locale: localeOf('fr')});
     assert.match(fr.text, /mi-novembre 2026/);
+    // The new date, and nothing the buyer has to choose.
+    for (const mail of [nl, fr]) assert.doesNotMatch(mail.text, /annul|terugbeta|rembours|herroepingsrecht/i);
     assert.equal(localeOf(null), 'en');
   });
 
@@ -124,7 +103,7 @@ describe('preorder-notify', () => {
     assert.throws(() => parseArgs(['--kind', 'cancelled', '--sku', 'OPENRX-GEMINI'], SKUS), /--switch-to/);
     assert.throws(() => parseArgs(['--kind', 'cancelled', '--sku', 'OPENRX-GEMINI', '--switch-to', 'OPENRX-GEMINI'], SKUS), /--switch-to/);
     assert.throws(() => parseArgs(['--kind', 'cancelled', '--sku', 'OPENRX-GEMINI', '--switch-to', 'OPENRX-MONO', '--new-date', 'x'], SKUS), /not for cancelled/);
-    assert.throws(() => parseArgs(['--kind', 'missed', '--sku', 'OPENRX-LITE', '--new-date', 'x', '--switch-to', 'OPENRX-MONO'], SKUS), /cancelled emails only/);
+    assert.throws(() => parseArgs(['--kind', 'moved', '--sku', 'OPENRX-LITE', '--new-date', 'x', '--switch-to', 'OPENRX-MONO'], SKUS), /cancelled emails only/);
     assert.equal(parseArgs(['--record', '#1001', '--sku', 'OPENRX-GEMINI', '--choice', 'switch'], SKUS).choice, 'switch');
   });
 
