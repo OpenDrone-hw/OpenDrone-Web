@@ -408,7 +408,8 @@
   "optionAxis": "Model",
   "variants": {
     "20×20": {
-      "subtitle": "4in1, AM32, 40A, 2-6S, 20x20",
+      "note": "3-inch",
+      "subtitle": "4-in-1 ESC for four motors, AM32, 40A, 2-6S",
       "oshwaUid": "BE000028",
       "highlights": [
         [
@@ -523,7 +524,8 @@
       }
     },
     "30×30": {
-      "subtitle": "4in1, AM32, 60A, 2-8S, 30x30",
+      "note": "5-inch",
+      "subtitle": "4-in-1 ESC for four motors, AM32, 60A, 2-8S",
       "oshwaUid": "BE000029",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenESC-30x30",
       "highlights": [

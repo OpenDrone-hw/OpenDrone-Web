@@ -182,7 +182,7 @@
     "Ceci n'est pas un jouet. Interdit aux moins de 14 ans ; mineurs uniquement sous surveillance d'un adulte.",
     "Composant pour aéronefs sans équipage auto-construits : le constructeur est responsable de l'appareil assemblé et de son utilisation licite."
   ],
-  "buy_terms_link": "Pre-order terms",
+  "buy_terms_link": "Why pre-order?",
   "compare_spec": "Spec",
   "gpsr_warnings_electronics_en": [
     "LiPo batteries can ignite when damaged, shorted or overcharged; never charge unattended.",
@@ -593,6 +593,7 @@
   "connectors_title": "Plugs and pin order",
   "plugs_jst_sh": "JST-SH {n}-pin",
   "plugs_rails": "Regulated outputs",
+  "plugs_all_pads": "All pads and ports ↗",
   "plugs_pin1": "Pin 1",
   "plugs_legend_power": "Power",
   "plugs_legend_ground": "Ground",
@@ -621,7 +622,7 @@
   "ch_build_title": "What you need to fly",
   "build_intro": "This part is one piece of a self-built quad. It does not fly on its own and nothing arrives assembled: a build takes soldering, wiring and setup on a computer. Not a toy. Not for persons under 14; minors only under adult supervision. The card lists every part of the build we sell, added to the cart in one go.",
   "build_bring_label": "You also need (not sold here)",
-  "build_bring_radio": "A radio controller (the handset you fly with) with ExpressLRS 2.4 GHz, built in or as a plug-in module. With a DJI air unit, a DJI remote controller works too, without the OpenRX.",
+  "build_bring_radio": "A radio controller (the handset you fly with) with ExpressLRS 2.4 GHz, built in or as a plug-in module. It must run ExpressLRS 4.x; 3.x does not connect. With a DJI air unit, a DJI remote controller works too, without the OpenRX.",
   "build_bring_video": "An FPV camera and video transmitter on the quad, plus goggles of the same video system (DJI goggles with a DJI air unit, analog goggles with an analog camera and transmitter), to see from the quad",
   "build_bring_power": "LiPo batteries with the same cell count (the S number, 4S or 6S) as your motors, and a LiPo balance charger. LiPo batteries can ignite when damaged, shorted or overcharged; never charge unattended.",
   "build_bring_tools": "A soldering iron, solder and the skill to use them: the motors and the battery lead are soldered to the ESC pads",

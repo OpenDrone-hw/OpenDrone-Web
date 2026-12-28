@@ -306,6 +306,16 @@ export function availabilityToAvailableForSale(
   return availability !== 'sold_out';
 }
 
+/** An add link for `quantity` pieces of its SKU; a link for several SKUs passes through. */
+export function withQuantity(href: string, quantity: number): string {
+  if (!href || quantity === 1) return href;
+  const [path, query = ''] = href.split('?');
+  const params = new URLSearchParams(query);
+  if (!params.has('sku')) return href;
+  params.set('qty', String(quantity));
+  return `${path}?${params.toString()}`;
+}
+
 /**
  * Build the action and fields for the cart POST hand-off form: the cart
  * action rejects state-changing GETs so crawlers and link previewers cannot

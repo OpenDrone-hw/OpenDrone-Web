@@ -94,7 +94,7 @@ export default function MarketsRoute() {
         </li>
         {dispatch?.preorder ? (
           <li>
-            <Link prefetch="intent" to="/preorder">{t('preorder_terms_link', 'Pre-order terms')}</Link>
+            <Link prefetch="intent" to="/preorder">{t('preorder_terms_link', 'Why pre-order?')}</Link>
           </li>
         ) : null}
       </ul>

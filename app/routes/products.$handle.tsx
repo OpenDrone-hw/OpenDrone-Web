@@ -81,7 +81,7 @@ import {CONTRIBUTING_URL} from '~/lib/company';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {variantRedirect} from '~/lib/legacy-urls';
 import {copy, copyText, editAttrs} from '~/lib/copy';
-import {fillSalesTokens} from '~/lib/sales-model';
+import {fillSalesTokens, salesBatch} from '~/lib/sales-model';
 import {
   resolveChapters,
   type ChapterEntry,
@@ -409,18 +409,29 @@ function loadDeferredData({context, params}: Route.LoaderArgs) {
 
 /** The selected design's files, under the open-source cards. When the
  *  in-stock and pre-order batches are different revisions, each file names
- *  its revision. */
-function DownloadLinks({downloads}: {downloads: DownloadAsset[]}) {
+ *  its revision and batch, the chosen board's first. */
+function DownloadLinks({
+  downloads,
+  chosen,
+  batchOf,
+}: {
+  downloads: DownloadAsset[];
+  /** The revision of the board in the buy box. */
+  chosen: string | null;
+  /** "in stock" or "batch 2" for a revision, null when unknown. */
+  batchOf: (revision: string) => string | null;
+}) {
   if (downloads.length === 0) return null;
   const revisions = new Set(downloads.map((d) => d.revision).filter(Boolean));
+  const ordered = [...downloads].sort((a, b) => Number(b.revision === chosen) - Number(a.revision === chosen));
   return (
     <ul className="download-links">
-      {downloads.map((d) => (
+      {ordered.map((d) => (
         <li key={d.href}>
           <a href={d.href} target="_blank" rel="noopener noreferrer">
             <Download size={16} aria-hidden="true" />
             {copyText(`product-chrome.download_${d.kind}`) ?? d.label}
-            {revisions.size > 1 && d.revision ? <span className="download-rev">{d.revision}</span> : null}
+            {revisions.size > 1 && d.revision ? <span className="download-rev">{[d.revision, batchOf(d.revision)].filter(Boolean).join(', ')}</span> : null}
             {d.size ? <span className="download-size">{d.size}</span> : null}
           </a>
         </li>
@@ -753,9 +764,9 @@ function ProductPage() {
       if (c && h > 8 && h < 400 && x > 0 && x < s.width) {
         scope.style.setProperty('--repo-lead-x', `${Math.round(x)}px`);
         scope.style.setProperty('--repo-lead-h', `${Math.round(h)}px`);
-        // The "Open source at OpenDrone" link sits in the line's path: break
-        // the line around the link text instead of striking through it.
-        const link = document.querySelector<HTMLElement>('.open-source-story-link a');
+        // The link and the downloads sit in the line's path: break the line
+        // around them instead of striking through the words.
+        const link = document.querySelector<HTMLElement>('.open-source-foot');
         const l = link ? layoutBox(link) : null;
         const lineX = s.left + x;
         const lineTop = c.top + c.height;
@@ -1734,6 +1745,7 @@ function ProductPage() {
         productOptions={productOptions}
         activeValue={activeTier}
         onSelect={selectTier}
+        compact
       />
     ) : null;
   const isBundle = Boolean(content.bundle);
@@ -1951,16 +1963,16 @@ function ProductPage() {
     : null;
   // The total beside the terms link: its slot is kept whenever a partner
   // board can be ticked or the product has quantity steps, so a change
-  // moves a number, not the layout. A set's total is on its button.
+  // moves a number, not the layout. It shows from two pieces on. A set's total is on its button.
   const own = {handle: product.handle, sku: pickedVariant?.sku, price: Number(buyPrice?.amount ?? 0), quantity: 1};
-  const parts = stackOn && stack ? stack.parts : buildAdd && partner ? [own, partner] : step && !setOf ? [own] : null;
+  const parts = stackOn && stack ? stack.parts : buildAdd && partner ? [own, partner] : buyQuantity > 1 && !setOf ? [own] : null;
   const totalLabel = stackOn ? say('product-chrome.offer_stack_total', 'Stack total') : say('product-chrome.build_total', 'Total');
   const total = parts && stepTotal(priceSteps, parts.map((part) => ({...part, price: part.price ?? 0, quantity: part.quantity * buyQuantity})));
-  const totalSlot = !later && ((addonShown && partnerEver) || (steps.length > 0 && !setOf));
+  const totalSlot = !later && ((addonShown && partnerEver) || (!setOf && (steps.length > 0 || buyQuantity > 1)));
   const termsLink = later
     ? null
     : state.kind === 'preorder'
-      ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Pre-order terms')}
+      ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Why pre-order?')}
       : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'Terms of sale')};
   const railBuyModule = alternatives && !soon && !isBundle ? (
     <fieldset className="product-options">
@@ -2600,7 +2612,16 @@ function ProductPage() {
               <Txt id="product-chrome.os_link_story" />
             </Link>
           </p>
-          <DownloadLinks downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))} />
+          <DownloadLinks
+            downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))}
+            chosen={statusRevision}
+            batchOf={(revision) =>
+              revision === boardRevision(preorders, revisionsJson, pickedVariant?.sku, 'stock')
+                ? say('product-chrome.offer_in_stock', 'In stock').toLowerCase()
+                : revision === boardRevision(preorders, revisionsJson, pickedVariant?.sku, 'preorder')
+                  ? salesBatch()
+                  : null}
+          />
         </div>
       </Chapter>
     ),
@@ -2794,6 +2815,7 @@ function ProductPage() {
           noMedia
           centered
         >
+          {!content.whatIsThis && product.description ? <p className="chapter-body">{product.description}</p> : null}
           <div
             className={`product-specs${frameViewer ? ' product-specs--drawing' : ''}`}
             data-drawing={frameViewer?.kind}
@@ -2912,6 +2934,7 @@ function ProductPage() {
           </div>
           {activePlugs.length ? (
             <PlugDiagrams
+              allPads={content.padsAnchor ? `${activeRepoUrl}#${content.padsAnchor}` : null}
               plugs={activePlugs}
               editBase={plugsEditBase}
               edit={prodEdit}

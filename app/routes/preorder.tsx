@@ -15,7 +15,7 @@ import {AddToCartButton} from '~/components/AddToCartButton';
 import {NewsletterSignup} from '~/components/NewsletterSignup';
 import {Txt} from '~/components/Txt';
 import {copy, copyText} from '~/lib/copy';
-import {catalogHasPreorders, formatPrice, toCards} from '~/lib/catalog';
+import {catalogHasPreorders, formatPrice, toCards, withQuantity} from '~/lib/catalog';
 import {comingSoonFlag} from '~/lib/coming-soon';
 import {
   isPurchasableStatus,
@@ -102,12 +102,6 @@ function variantUrl(handle: string, options: SelectedOption[]): string {
 }
 
 /** An add-to-cart link with its `qty` set. */
-function withQuantity(href: string, quantity: number): string {
-  const url = new URL(href, 'https://opendrone.be');
-  if (!url.searchParams.has('qty')) return href;
-  url.searchParams.set('qty', String(quantity));
-  return href.startsWith('http') ? url.toString() : `${url.pathname}${url.search}`;
-}
 
 export async function loader({context}: Route.LoaderArgs) {
   // ChatFPV widget iframe address; null unless CHATFPV_WIDGET_ENABLED is "1".

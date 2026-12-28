@@ -216,7 +216,8 @@
   "optionAxis": "Model",
   "variants": {
     "Lite-UFL": {
-      "subtitle": "ELRS 2.4GHz, SX1281, U.FL, CRSF",
+      "note": "2.4 GHz",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz, antenna included",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL",
       "oshwaUid": "BE000031",
       "highlights": [
@@ -401,7 +402,8 @@
       }
     },
     "Mono": {
-      "subtitle": "ELRS 2.4GHz + sub-GHz, LR1121, U.FL, CRSF",
+      "note": "2.4 GHz + 900 MHz",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz and 868/915 MHz, antenna included",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Mono",
       "oshwaUid": "BE000032",
       "highlights": [
@@ -597,7 +599,7 @@
       }
     },
     "Lite": {
-      "subtitle": "ELRS 2.4GHz, SX1281, ceramic antenna, CRSF",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz, antenna on the board",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite",
       "oshwaUid": "BE000030",
       "highlights": [
@@ -752,7 +754,7 @@
       "paused": true
     },
     "Gemini": {
-      "subtitle": "ELRS Gemini Xrossband, 2x LR1121, 2x U.FL, CRSF",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz and 868/915 MHz at once, antennas included",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Gemini",
       "oshwaUid": "BE000033",
       "highlights": [

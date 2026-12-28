@@ -1233,7 +1233,6 @@ a.hero-build-add { text-decoration: none; }
   .provenance-label,
   .provenance-row-label,
   .plug-meta,
-  .related-card-file,
   .footer-copyright,
   .footer-sheet-heading,
   .footer-detail-label,
@@ -2848,6 +2847,7 @@ textarea.field { padding-block: 0.625rem; line-height: 1.5; resize: vertical; }
   white-space: nowrap;
   color: var(--color-text-muted);
 }
+.mark.render-chip { border-color: transparent; color: #fff; }
 
 /* One table: a thin line per row, the head in grey, no box. The spec sheet on
    the product pages has its own columns. */

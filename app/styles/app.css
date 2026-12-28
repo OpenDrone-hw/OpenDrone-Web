@@ -2711,32 +2711,6 @@ button.reset {
   }
 }
 
-/* Spotlight on pointer devices only ((hover: hover)): on touch, :hover
-   sticks after a tap and would pin a phantom glow. Same gate as
-   .product-card::after. */
-
-/* Reduced-motion twin of the .product-card block: kill the spotlight fade
-   and the media zoom, keep the border-color cue. */
-
-.related-card-quickadd .product-card-quickadd-btn {
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.related-card.has-quickadd:hover .product-card-quickadd-btn,
-.related-card.has-quickadd:focus-within .product-card-quickadd-btn {
-  opacity: 1;
-  transform: none;
-}
-
-@media (hover: none) {
-  .related-card-quickadd .product-card-quickadd-btn {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* Collection header + sort: horizontal layout so the right-side
    whitespace isn't wasted. Eyebrow sits on its own row; title,
    description, and sort share a single row when there's horizontal
@@ -3297,8 +3271,7 @@ button.reset {
 
 /* Card prices: "from" on multi-variant cards, the unit after the price. */
 .product-card-price-from,
-.product-card-price-unit,
-.related-card-unit {
+.product-card-price-unit {
   font-family: var(--font-sans);
   font-size: var(--fs-label);
   font-weight: 400;
@@ -3806,6 +3779,14 @@ button.reset {
   color: var(--color-text);
 }
 
+.variant-tier-note {
+  flex-basis: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  line-height: 1.2;
+  color: var(--color-text-muted);
+}
+
 .variant-tier-flag {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
@@ -4206,99 +4187,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   font-feature-settings: "tnum" 1, "cv11" 1, "ss01" 1;
 }
 
-.related-card {
-  --spot-x: 50%;
-  --spot-y: 0px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  transition: border-color 0.2s ease;
-}
-@media (hover: hover) {
-  .related-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      240px circle at var(--spot-x) var(--spot-y),
-      var(--color-gold-soft),
-      transparent 70%
-    );
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    pointer-events: none;
-  }
-
-  .related-card:hover::after {
-    opacity: 1;
-  }
-}
-
-.related-card:hover {
-  border-color: var(--color-border-strong);
-}
-
-.related-card-link {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  color: inherit;
-  text-decoration: none;
-}
-
-.related-card-media {
-  position: relative;
-  aspect-ratio: 1 / 1;
-  background: var(--color-bg-elevated);
-  overflow: hidden;
-}
-
-.related-card-media.is-empty {
-  display: grid;
-  place-items: center;
-}
-
-.related-card-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.related-card:hover .related-card-media img {
-  transform: scale(1.04);
-}
-@media (prefers-reduced-motion: reduce) {
-  .related-card,
-  .related-card::after,
-  .related-card-media img {
-    transition: none;
-  }
-
-  .related-card:hover .related-card-media img {
-    transform: none;
-  }
-}
-
-.related-card-title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--fs-md);
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  color: var(--color-text);
-  margin: 0;
-  transition: color 0.15s ease;
-}
-
-.related-card:hover .related-card-title {
-  color: var(--color-gold-text);
-}
-
 .product-hero-eyebrow {
   font-family: var(--font-mono);
   font-weight: 500;
@@ -4428,7 +4316,7 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
       color-mix(in srgb, var(--color-gold) 50%, transparent),
       color-mix(in srgb, var(--color-gold) 30%, transparent)
     );
-    /* A gap where the open-source link crosses the line (measured in JS). */
+    /* A gap where the link and the downloads cross the line (measured in JS). */
     mask-image: linear-gradient(
       180deg,
       #000 0 var(--repo-gap-a, 0px),
@@ -7515,9 +7403,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    Tokens: existing --od-* aliases; only fonts on the page (no Caveat).
    ========================================================= */
 
-:root {
-}
-
 /* /releases archive ----------------------------------------------- */
 .rn-archive-head {
   display: grid;
@@ -8775,9 +8660,7 @@ button[data-waiting] {
   left: 0.6rem;
   bottom: 0.6rem;
   z-index: 2;
-  border-color: transparent;
   background: rgba(20, 20, 20, 0.72);
-  color: #fff;
   pointer-events: none;
 }
 
@@ -8915,8 +8798,7 @@ html:root .trust-chip-oshwa-mark {
 .product-card-media {
   background: #ece9e3;
 }
-.product-card-media .smooth-media-cover,
-.related-card-media .smooth-media-cover {
+.product-card-media .smooth-media-cover {
   background: #ece9e3;
 }
 /* Quick add: an opaque pill that stays readable on a light photo. */
@@ -9011,7 +8893,7 @@ html:root .trust-chip-oshwa-mark {
   justify-content: space-between;
   gap: var(--sp-2);
   min-height: 48px;
-  padding: 0 var(--sp-3);
+  padding: 4px var(--sp-3);
   background: transparent;
 }
 .product-hero-copy .variant-tier-price {
@@ -9826,8 +9708,7 @@ html.hero-header-in .homepage-layout .site-header {
    ink was 2.79:1 (1.76:1 with the ghost's opacity). #55555b on #ece9e3 is
    6.11:1 (WCAG 1.4.3). */
 .product-card-media.is-empty .ghost-tile,
-.product-card-media.is-empty .product-card-media-ghost,
-.related-card-media.is-empty .product-card-media-ghost {
+.product-card-media.is-empty .product-card-media-ghost {
   color: #55555b;
   opacity: 1;
 }
@@ -10167,8 +10048,7 @@ summary,
 
 /* A busy or failed card pill stays visible when the pointer leaves,
    instead of fading out mid-add or hiding its error. */
-.product-card-quickadd .product-card-quickadd-btn:is([aria-busy="true"], [data-state="error"]),
-.related-card-quickadd .product-card-quickadd-btn:is([aria-busy="true"], [data-state="error"]) {
+.product-card-quickadd .product-card-quickadd-btn:is([aria-busy="true"], [data-state="error"]) {
   opacity: 1;
   transform: none;
 }

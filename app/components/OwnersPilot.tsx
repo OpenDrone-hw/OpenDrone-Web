@@ -175,7 +175,7 @@ export function PilotBlock({
       ) : null}
 
       {!panel.signedIn ? (
-        <Link to="/account/login?return_to=%2Fowners" className="visit-card-link">
+        <Link to="/account/login?return_to=%2Fowners" className="text-link">
           {copyText('owners.pilot_signin_cta') ?? 'Sign in to find pilots near you'} ↗
         </Link>
       ) : !panel.owner ? (

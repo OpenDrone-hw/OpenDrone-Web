@@ -3,7 +3,7 @@ import {RetailPrice, retailFor} from '~/components/EarlyPriceCue';
 import {Link} from 'react-router';
 import {SmoothImage} from './SmoothImage';
 import {ProductGhostTile} from './ProductGhostTile';
-import {formatPrice} from '~/lib/catalog';
+import {formatPrice, withQuantity} from '~/lib/catalog';
 import type {
   MoneyV2,
   ProductCardFragment,
@@ -15,13 +15,16 @@ import {PRODUCT_CONTENT, imagesAreRenders, isPurchasableStatus} from '~/lib/prod
 import {AddToCartButton} from './AddToCartButton';
 import {plausibleRevenue} from '~/lib/growth/plausible';
 import {ShipChip, useGeoInStock} from './ShipChip';
-import {copyText} from '~/lib/copy';
+import {copyFill, copyText} from '~/lib/copy';
+import type {CartPlacement} from '~/lib/cart-placement';
 
 /** Hover quick-add for catalog cards: the card's own hand-off link, so
  *  ordering never requires opening the PDP. */
 export type ProductQuickAdd = {
   href: string;
   available: boolean;
+  /** How many one add takes: four motors for a quad. */
+  quantity?: number;
 };
 
 /**
@@ -54,8 +57,14 @@ export function ProductItem({
   comingSoon,
   paused = false,
   quickAdd,
+  heading: Heading = 'h2',
+  placement = 'catalog',
 }: {
   product: ProductCardFragment;
+  /** h3 where the cards stand under a heading of their own. */
+  heading?: 'h2' | 'h3';
+  /** The surface the card's add button is counted under. */
+  placement?: CartPlacement;
   loading?: 'eager' | 'lazy';
   /** The card image's rendered width, for the srcset; defaults to a
    *  full-width card on phones. */
@@ -97,7 +106,7 @@ export function ProductItem({
 }) {
   const variantUrl = useVariantUrl(product.handle);
 
-  // Cursor-tracked gold spotlight (same recipe as .related-card): write the
+  // Cursor-tracked gold spotlight: write the
   // pointer position into CSS vars the card's ::after radial reads. Mouse
   // only - touch/pen never hover - and the ::after itself is gated behind
   // @media (hover: hover) in app.css, so this is a no-op on touch devices.
@@ -148,6 +157,12 @@ export function ProductItem({
   const quickAddVariant = quickAdd ? offers.find((v) => v.cartAddUrl === quickAdd.href) : undefined;
   const quickAddInStock = useGeoInStock(quickAddVariant?.campaign, quickAddVariant?.shipPromise);
 
+  const quantity = quickAdd?.quantity ?? 1;
+  const addLabel =
+    status === 'preorder' && !quickAddInStock
+      ? (copyText('product-chrome.buy_cta_preorder') ?? 'Pre-order')
+      : (copyText('product-chrome.card_add_to_cart') ?? 'Add to cart');
+
   // Quick-add overlay: revealed on card hover (always visible on touch).
   // Rendered as a SIBLING of the card link, never inside it - a form inside
   // an anchor is invalid HTML and hijacks the navigation click.
@@ -157,17 +172,17 @@ export function ProductItem({
           <AddToCartButton
             className="product-card-quickadd-btn"
             compactError
-            placement="catalog"
-            href={quickAdd.href}
+            placement={placement}
+            href={withQuantity(quickAdd.href, quantity)}
             product={product.handle}
-            revenue={plausibleRevenue(quickAddVariant?.price)}
+            revenue={plausibleRevenue(quickAddVariant?.price, quantity)}
             disabled={!quickAdd.available}
           >
             {!quickAdd.available
               ? (copyText('product-chrome.buy_stock_out') ?? 'Sold out')
-              : status === 'preorder' && !quickAddInStock
-                ? (copyText('product-chrome.buy_cta_preorder') ?? 'Pre-order')
-                : copyText('product-chrome.card_add_to_cart')}
+              : quantity > 1
+                ? copyFill('product-chrome.related_add_quantity', '{cta} {quantity}', {cta: addLabel, quantity})
+                : addLabel}
           </AddToCartButton>
       </div>
     ) : null;
@@ -343,7 +358,7 @@ export function ProductItem({
       </div>
       <div className="product-card-body">
         <div className="product-card-row">
-          <h2 className="product-card-title">{displayTitle}</h2>
+          <Heading className="product-card-title">{displayTitle}</Heading>
           {showPrice ? priceLabel(price.amount, price.currencyCode, fromPrice) : (
             // No price to show: an empty price line of the same height, so the
             // status line below sits level with the neighbouring cards'.

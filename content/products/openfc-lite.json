@@ -385,7 +385,8 @@
   "optionAxis": "Model",
   "variants": {
     "20×20": {
-      "subtitle": "RP2354, BMI270, Betaflight, 3-6S, 20x20",
+      "note": "3-inch",
+      "subtitle": "Flight controller, Betaflight, 3-6S",
       "oshwaUid": "BE000027",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini",
       "highlights": [
@@ -805,7 +806,8 @@
       }
     },
     "30×30": {
-      "subtitle": "RP2354, BMI270, Betaflight, 3-8S, 30x30",
+      "note": "5-inch",
+      "subtitle": "Flight controller, Betaflight, 3-8S",
       "oshwaUid": "BE000026",
       "highlights": [
         [
@@ -925,10 +927,15 @@
     ],
     "matchOption": "Model"
   },
+  "padsAnchor": "connectors",
   "specsExtra": [
     [
+      "RX",
+      "CRSF or SBUS, on pads RX1 and TX1"
+    ],
+    [
       "Connectors",
-      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, GPS 4-pin (6-pin on rev3.3)"
+      "JST-SH: ESC 8-pin, VTX 6-pin, serial 4-pin, camera 3-pin, GPS 4-pin (6-pin on rev3.3)"
     ],
     [
       "Weight",

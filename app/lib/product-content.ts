@@ -252,6 +252,9 @@ export type VariantContent = {
    *  what the catalog matches against); set this when the shown name should differ
    *  from the matched key (e.g. key "20×20" shown as "20×20 (mini)"). */
   label?: string;
+  /** Small words under the name on its button: what tells a newcomer which one
+   *  to pick (the drone size of a board, the band of a receiver). */
+  note?: string;
   /** Per-tier GitHub repo, when a line splits its boards across separate repos
    *  (OpenFC-Lite vs OpenFC-Lite-Mini, OpenESC-20x20 vs OpenESC-30x30, or the
    *  four OpenRX boards). The PDP
@@ -517,6 +520,8 @@ export type ProductContent = {
   /** The mono line under the product name, for a product without
    *  versions or as the default for versions without their own. */
   subtitle?: string;
+  /** The heading in the board's README that lists every pad and port ("connectors"). */
+  padsAnchor?: string;
   /** Plugs, solder-pad groups and power rails drawn under the spec
    *  table, pin order checked against the board schematic. Not part of the
    *  README-mirrored `specs`. */

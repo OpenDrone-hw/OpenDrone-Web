@@ -36,9 +36,6 @@
     animation: pdp-hero-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both
   }
 }
-.related-card-unit {
-  margin-left: 0.35em
-}
 /* The table's footnote, right under it on the table's edge. */
 .chapter .specs-note {
   margin: var(--sp-3) 0 0;
@@ -68,10 +65,12 @@
   padding: 0;
   list-style: none
 }
-/* Over the gold lead line, which runs on to the next chapter. */
-.download-links {
-  position: relative;
-  z-index: 1
+/* Two revisions: one row each, PDF and STEP side by side. */
+@media (min-width: 640px) {
+  .download-links:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, max-content)
+  }
 }
 .download-links a {
   display: inline-flex;
@@ -127,9 +126,7 @@
   padding-bottom: 0;
   border-top: 1px solid var(--color-border)
 }
-/* Related cards - spec-forward tiles (board render, catalog-file eyebrow,
-   one-line spec, mono price) with a pointer-following gold spotlight on
-   hover. All tokens. */
+/* "Goes with it": the catalog's cards. */
 .related-grid {
   /* Same rhythm as .products-grid so the strip reads as one catalog. */
   display: grid;
@@ -143,75 +140,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--sp-3)
   }
-  .related-card-body {
-    padding: var(--sp-3)
-  }
-  .related-card-title {
-    font-size: 15px;
-    line-height: 1.25
-  }
-  /* A compact add button, 44 px tall, at the image corner. */
-  .related-grid .related-card-quickadd .product-card-quickadd-btn {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 0.75rem;
-    font-size: 13px
-  }
-}
-.related-card-body {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 0.3rem;
-  padding: var(--sp-3) var(--sp-4) var(--sp-4);
-  border-top: 1px solid var(--color-border)
-}
-.related-card-spec {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--color-text-muted);
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-  margin: 0
-}
-.related-card-price {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  margin: auto 0 0;
-  padding-top: 0.4rem;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--fs-base);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text)
-}
-.related-card-from {
-  font-size: var(--fs-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-dim)
-}
-/* Quick-add overlay - same reveal recipe as the browse cards; sibling of
-   the card link (a form can't nest inside an anchor). */
-.related-card-quickadd {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  padding: 0.6rem;
-  pointer-events: none;
-  z-index: 4
-}
-.related-card-quickadd > * {
-  pointer-events: auto
-}
-.related-card-skeleton {
-  pointer-events: none
 }
 @media (prefers-reduced-motion: no-preference) {
   .product-hero-eyebrow,
@@ -1480,9 +1408,6 @@
   border-radius: var(--r-pill);
   background: var(--pod-bg-strong);
   border: 1px solid var(--pod-border)
-}
-.related-card-media {
-  background: #ece9e3
 }
 /* The product page's "What you need to fly" chapter: the homepage build
    card (HeroBuildGuide) with, for a part that fits more than one build, the

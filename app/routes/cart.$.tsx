@@ -567,7 +567,7 @@ function ParcelPanel({lines}: {lines: ShopifyCartLine[]}) {
         ) : null}
         <p>
           {t('parcel_rule', 'Pre-orders ship with their batch.')}{' '}
-          <Link prefetch="intent" to="/preorder">{copyText('product-chrome.buy_terms_link') ?? 'Pre-order terms'}</Link>
+          <Link prefetch="intent" to="/preorder">{copyText('product-chrome.buy_terms_link') ?? 'Why pre-order?'}</Link>
         </p>
       </div>
     </details>
