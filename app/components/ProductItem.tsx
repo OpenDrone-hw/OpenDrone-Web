@@ -163,7 +163,7 @@ export function ProductItem({
       ? (copyText('product-chrome.buy_cta_preorder') ?? 'Pre-order')
       : (copyText('product-chrome.card_add_to_cart') ?? 'Add to cart');
 
-  // Quick-add overlay: revealed on card hover (always visible on touch).
+  // Quick-add overlay: revealed on card hover; on touch only "Goes with it" shows it.
   // Rendered as a SIBLING of the card link, never inside it - a form inside
   // an anchor is invalid HTML and hijacks the navigation click.
   const quickAddNode =

@@ -8790,10 +8790,18 @@ html:root .trust-chip-oshwa-mark {
   background: var(--color-gold-fill);
   box-shadow: 0 0 0 2px var(--color-bg-card), var(--pod-shadow);
 }
-/* Touch: no quick add, the card itself opens the product page. */
+/* Touch: no quick add, the card itself opens the product page. "Goes with
+   it" keeps the button: those parts go in the cart from the page they fit. */
 @media (hover: none) {
   .product-card-quickadd {
     display: none;
+  }
+  .related-grid .product-card-quickadd {
+    display: flex;
+  }
+  .related-grid .product-card-quickadd .product-card-quickadd-btn {
+    opacity: 1;
+    transform: none;
   }
 }
 

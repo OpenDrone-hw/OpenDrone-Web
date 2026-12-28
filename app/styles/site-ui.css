@@ -1099,6 +1099,7 @@ a.hero-build-add { text-decoration: none; }
 .home-mobile-build { padding: 0; }
 .hero-build-sizes { display: flex; gap: 6px; margin-bottom: 12px; }
 .hero-build-sizes button { flex: 1; padding: 10px; border-radius: 999px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text); font-size: 12px; cursor: pointer; }
+.hero-build-sizes button[aria-pressed="true"] { background: var(--color-gold-fill); color: var(--color-on-accent); border-color: var(--color-gold-fill); }
 /* The beat copy is the build card's width and inset, so its text starts on the card's text edge for every part. */
 .homepage:has(.hero-build-guide) .hp-copy { right: 24px; width: 370px; max-width: calc(100vw - 40px); box-sizing: border-box; padding-inline: 16px; top: 135px; }
 .homepage:has(.hero-build-guide) .hp-title { font-size: 28px; }
@@ -2832,7 +2833,6 @@ textarea.field { padding-block: 0.625rem; line-height: 1.5; resize: vertical; }
 
 /* What is chosen: a soft gold fill with a gold edge. Full gold is a button. */
 .catalog-chip[aria-pressed='true'],
-.hero-build-sizes button[aria-pressed='true'],
 .tl-filter.is-active,
 .spec-sheet-switch .spec-sheet-pick[aria-pressed='true'],
 .product-options-item:is([aria-checked='true'], [aria-pressed='true'], [aria-current='page']),
