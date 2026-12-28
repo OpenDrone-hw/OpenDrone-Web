@@ -1188,6 +1188,13 @@ describe('non-EU lines sold batch 1 before it became EU only keep it (recorded _
     made.shippingAddress = {countryCodeV2: 'US'};
     assert.ok(!planPreorderHolds([made], NOW)[0].tags.includes('batch:OPENFC-LITE-2020:1'));
   });
+  it('a Buy now board from an EU cart, sent outside the EU at checkout, takes no stock and is reviewed', () => {
+    const moved = order({country: 'CH', promise: 'ships late November 2026', batch: 'OPENFC-LITE-2020:1', lines: [['OPENFC-LITE-2020', 1]]});
+    moved.lineItems.nodes[0].variantTitle = '20×20 / Buy now';
+    const plan = planPreorderHolds([moved], NOW)[0];
+    assert.ok(plan.tags.includes('batch:OPENFC-LITE-2020:2'), plan.tags.join(','));
+    assert.ok(plan.tags.includes(INT_REVIEW_TAG));
+  });
   it('a grandfathered unit fills batch 1 ahead of later EU units', () => {
     const old = order({country: 'GB', intPromise: true, promise: 'ships late November 2026', batch: 'OPENFC-LITE-2020:1', lines: [['OPENFC-LITE-2020', 200]]});
     const eu = order({lines: [['OPENFC-LITE-2020', 1]]});

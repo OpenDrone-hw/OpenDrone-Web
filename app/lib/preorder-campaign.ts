@@ -68,12 +68,13 @@ const attr = (line: RecordedLine, key: string) => line.attributes?.find((a) => a
  * EU line shipped abroad records no non-EU region, so neither is kept.
  * Read from the order itself, so it does not depend on when a deploy happens.
  *
- * A board's `Buy now` variant is stock as well: outside the EU only an order made by hand
- * holds one (a draft order, docs/wholesale.md), and it carries no attributes.
+ * A board's `Buy now` variant in an order made by hand (a draft order, docs/wholesale.md) is
+ * stock as well; such a line carries none of the cart's attributes.
  */
 export function grandfatheredPaidLine(config: Pick<CampaignConfig, 'skus' | 'soldUnder'>, line: RecordedLine): boolean {
-  if ((line.variantTitle ?? '').split(' / ').some((part) => part.trim() === 'Buy now')) return true;
   const recorded = attr(line, '_ship_region');
+  const fromCart = Boolean(recorded || attr(line, '_batch') || attr(line, 'Preorder') || attr(line, '_ship_promise'));
+  if (!fromCart && (line.variantTitle ?? '').split(' / ').some((part) => part.trim() === 'Buy now')) return true;
   if (recorded !== 'INT' && recorded !== 'NEAR') return false;
   const batch = attr(line, '_batch');
   const match = batch ? /^([A-Za-z0-9-]+):(\d+)$/.exec(batch) : null;
