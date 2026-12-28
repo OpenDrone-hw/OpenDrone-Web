@@ -264,7 +264,7 @@ export const OPENESC_GUIDE: Guide = {
     },
     {
       problem: 'No panels after Read',
-      fix: ['The ESC had no power. Unplug USB, plug in the battery, then USB, and read again. If that is not it, check the 8-pin cable at both ends.'],
+      fix: ['The ESC had no power. Unplug USB, plug in the battery, then USB, and do steps 3 and 4 again. If that is not it, check the 8-pin cable at both ends.'],
     },
     {
       problem: "The motors don't beep when I plug in the battery",
