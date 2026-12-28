@@ -29,7 +29,7 @@ Commands, layout, the studio and the test shop. Start with the [README](../READM
 | `npm run studio:keys` | fails when code uses a copy id missing from `content/copy/` |
 | `npm run sync:testing` / `sync:testing:check` | export the published bench figures into `public/testing/`, or diff |
 | `npm run tokens:check` | fails when `app/styles/opendrone-tokens.css` no longer matches the hash on its first line |
-| `npm run studio:tokens`, `studio:products` | regenerate the studio's token catalogue from `@theme`; rewrite `content/products/*.json` in normal form |
+| `npm run studio:tokens` | regenerate the studio's token catalogue from `@theme` |
 | `npm run goals:update` | move the auto-mode goals in `content/goals.json` from the shop's order totals |
 | `npm run check:reach` | read-only: Shopify markets and shipping zones against `NO_SHOPIFY_ROUTE` in `app/lib/shipping-rates.ts`; exits 1 when they differ |
 | `BASE=<url> npm run e2e:region` | drives the header region control in Chrome (pick a market, page currency, cookie, next page, a `?country` link); IP cases only against a local server |
@@ -43,7 +43,6 @@ Commands, layout, the studio and the test shop. Start with the [README](../READM
 | `npm run emails:hash` | sha256 of every pasteable `out/*.html` (`-- --json` for the paste list with notification name and subject) |
 | `node --experimental-strip-types scripts/release-batch.mjs --sku <SKU>` | dry run: the held orders of a batch; `--apply` releases their holds ([selling.md](selling.md#fulfil-a-batch)) |
 | `node --experimental-strip-types scripts/preorder-notify.mjs --kind moved\|missed --sku <SKU> --new-date <text>` | dry run: renders the moved ship date or missed ship-by date email per order; `--send` sends through Resend ([selling.md](selling.md#tell-buyers)) |
-| `node scripts/launch-blast.mjs <handle>` | dry run of the product mail to the `notify-<handle>` Resend segment; `--create` drafts, `--send` sends |
 | `BASE=<url> node scripts/smoke.mjs` | GETs the main routes of any base URL and asserts status and content; passes with the shop open or closed (`SMOKE_AUTH=opendrone:<password>` for staging) |
 
 CI on a pull request (`.github/workflows/ci.yml`) runs lint, typecheck, test,

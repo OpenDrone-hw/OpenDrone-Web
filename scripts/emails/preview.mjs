@@ -31,7 +31,7 @@ const WATCH = [
   {dir: 'scripts/shopify-templates', recursive: true},
   {dir: 'scripts/emails', recursive: true},
   {dir: 'app/lib', recursive: true},
-  {dir: 'scripts', recursive: false, files: ['preorder-notify.mjs', 'launch-blast.mjs']},
+  {dir: 'scripts', recursive: false, files: ['preorder-notify.mjs']},
 ];
 
 function parseArgs(argv) {

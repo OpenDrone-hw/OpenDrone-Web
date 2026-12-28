@@ -205,7 +205,7 @@ do after `endsOn`:
 
 | `afterEndsOn` | From the day after `endsOn` |
 |---|---|
-| `closed` | ordering stops (run `scripts/close-preorder-run.mjs --apply` so Shopify stops too) |
+| `closed` | ordering stops here; set the variants to deny in Shopify too, or an old checkout link still sells |
 | `retail` (default) | ordering stays open at the retail price: `tiersFor` returns no step, the price writer sets retail |
 | `earlyBird` | ordering stays open and the price steps keep running |
 
@@ -252,22 +252,6 @@ fails when the committed copy and legal text drift from it. A producer
 number alone does not open a destination; `saleApproved` does, after its
 evidence is reviewed. The strategy behind a campaign lives in
 the team's private knowledge base, not here.
-
-**Close the run at `endsOn`.** Only when `afterEndsOn` is `closed`, or the
-campaign is not `confirmed` (otherwise the script reports nothing to close).
-The storefront stops selling a funding-batch
-unit after `endsOn`, but Shopify does not: an old checkout link or an
-abandoned-checkout recovery mail can still complete an order. After the end
-of `endsOn` (Europe/Brussels):
-
-1. `node --experimental-strip-types scripts/close-preorder-run.mjs` lists the
-   SKUs whose next EU unit waits for a funding target, with each variant's
-   Shopify inventory policy, and the SKUs that keep selling paid stock or a
-   dated batch. It names any variant that DENY cannot stop (inventory not
-   tracked, or stock on hand).
-2. Run it again with `--apply`: it sets those
-   variants' inventory policy to DENY. It refuses `--apply` before `endsOn`
-   has ended and writes nothing else.
 
 ## Buy now or pre-order
 
@@ -376,7 +360,7 @@ Shopify admin.
 |---|---|---|
 | Shopify notifications (21 templates with a body: order, shipping, status, payment, account, return, staff new order) | `scripts/shopify-templates/`, built on the one shell `app/lib/email-shell.ts` (`<od-*>` macros in the bodies) | `scripts/emails/fixtures/*.json`, each merged over `_base.json` |
 | Newsletter welcome, withdrawal receipt and shop notice, support reply notice | `app/lib/` builders | inline in `scripts/emails/catalog.mjs` |
-| Preorder buyer update, launch broadcast ("Preorders are open", EU, US and combined copy; the same copy renders `scripts/emails/shopify-email-launch.md` for the Shopify Email draft) | `scripts/preorder-notify.mjs`, `scripts/launch-blast.mjs` | inline in `scripts/emails/catalog.mjs` |
+| Preorder buyer update | `scripts/preorder-notify.mjs` | inline in `scripts/emails/catalog.mjs` |
 
 Nothing is sent: the gallery calls the builders directly, and the withdrawal
 mail gets a fetch stub. Each card shows the subject and preheader; a red

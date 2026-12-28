@@ -4,7 +4,6 @@ import {describe, it} from 'node:test';
 
 import {FACTS, SITE, WORDMARK, applyFacts, expandMacros, shell} from './email-shell.ts';
 import {parseCampaignConfig, stockWords} from './preorder-campaign.ts';
-import {launchCopy, renderBlast, renderShopifyEmailMd} from '../../scripts/launch-blast.mjs';
 import {pasteList} from '../../scripts/emails/hash.mjs';
 
 describe('email shell', () => {
@@ -62,28 +61,6 @@ describe('email shell', () => {
         assert.ok(labels.includes(m[1]), `${f}: unknown arrival deadline`);
       }
     }
-  });
-});
-
-describe('launch mail', () => {
-  it('says preorders are open, with batch 1 in stock for the EU and the confirmed March batch', () => {
-    for (const region of ['all', 'eu', 'us']) {
-      const {subject, text, html} = renderBlast('all', region);
-      assert.equal(subject, 'Preorders are open');
-      assert.match(text, /31 March 2027/);
-      assert.ok(!/target|15 December/i.test(text), 'no funding target or deadline: the batch is confirmed');
-      assert.match(html, /RESEND_UNSUBSCRIBE_URL/);
-      assert.ok(!/warehouse|Belgian QC/i.test(text));
-    }
-    assert.match(renderBlast('all', 'eu').text, /EU addresses/);
-    assert.ok(!/first production batch/.test(renderBlast('all', 'us').text));
-    assert.ok(!/FCC|2\.803/.test(renderBlast('all', 'us').text));
-    assert.equal(launchCopy('eu').sections.length, 2);
-  });
-
-  it('keeps the Shopify Email draft in step with the copy', () => {
-    const md = readFileSync(new URL('../../scripts/emails/shopify-email-launch.md', import.meta.url), 'utf8');
-    assert.equal(md, `${renderShopifyEmailMd()}\n`, 'run node scripts/launch-blast.mjs --shopify-email-md');
   });
 });
 
