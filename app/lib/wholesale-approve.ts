@@ -152,7 +152,7 @@ export async function planOnboarding(admin: Admin, app: Application, {fetcher, n
   const plan: OnboardPlan = {
     application: {...app, email, country: cc}, vies, exempt, why, refusal: null, customer: null, customerInput: null, metafields: [],
     priceBase: '', divisor: 1, main, slots: [], groupCount: 0, mailCase: kind,
-    mail: {to: email, ...welcomeMail({...app, email, country: cc, code: main, kind, vatShown: vies?.kind === 'answer' ? vies.queried : app.vat})},
+    mail: {to: email, ...welcomeMail({...app, email, country: cc, kind, vatShown: vies?.kind === 'answer' ? vies.queried : app.vat})},
   };
   if (vies?.kind === 'error') return {...plan, refusal: `${vies.error}. Nothing written; approve again when VIES answers.`};
 
@@ -322,38 +322,36 @@ function countryName(cc: string): string {
 
 /** The welcome mail, plain text, in English for every retailer (Belgium alone has three languages). */
 export function welcomeMail(m: {
-  kind: MailCase; email: string; contact: string; company: string; country: string; code: string; vatShown: string;
+  kind: MailCase; email: string; contact: string; company: string; country: string; vatShown: string;
 }): {subject: string; text: string} {
   const land = countryName(m.country);
   const rate = EU_VAT[m.country];
   const company = m.company || 'your company';
+  const stock = m.kind !== 'us' && m.kind !== 'non-eu'; // Buy now is EU only
   const vat: Record<MailCase, string> = {
     be: 'You pay 21% Belgian VAT, included in the price.',
-    'reverse-charge': `Your VAT number ${m.vatShown} is valid in VIES, so you pay no VAT: reverse charge, you account for the VAT in ${land}. Your prices are 75% of net retail, the retail price without the ${rate}% VAT of ${land}. Checkout shows no VAT line.`,
-    'eu-vat': `${m.vatShown ? `We could not confirm your VAT number ${m.vatShown} in VIES` : 'You did not give a VAT number'}, so you pay the VAT of ${land} (${rate}%), as on any order to ${land}. Send us a valid VAT number and we switch you to reverse charge: no VAT, priced at 75% of net retail.`,
-    us: 'Orders to the United States carry no EU VAT: you pay 75% of our US price in USD, import duties included.',
-    'non-eu': 'Orders outside the EU carry no EU VAT: you pay 75% of our International price, which is without EU VAT. Import duties and local taxes are yours.',
+    'reverse-charge': `Your VAT number ${m.vatShown} is valid in VIES, so you pay no VAT: reverse charge, you account for the VAT in ${land}. Checkout shows no VAT line.`,
+    'eu-vat': `${m.vatShown ? `We could not confirm your VAT number ${m.vatShown} in VIES` : 'You did not give a VAT number'}, so you pay the VAT of ${land} (${rate}%), as on any order to ${land}. Send us a valid VAT number and we switch you to reverse charge.`,
+    us: 'Orders to the United States carry no EU VAT: you pay our US price in USD, import duties included.',
+    'non-eu': 'Orders outside the EU carry no EU VAT: you pay our International price, which is without EU VAT. Import duties and local taxes are yours.',
   };
   return {
-    subject: `Your OpenDrone wholesale code: ${m.code}`,
+    subject: 'Your OpenDrone wholesale account is ready',
     text: [
       `Hello ${m.contact},`,
       '',
-      `Your wholesale account for ${company} at OpenDrone is ready. You get 25% off retail on all OpenDrone products, with no minimum order.`,
-      '',
-      `Your wholesale code: ${m.code}`,
+      `Your wholesale account for ${company} at OpenDrone is ready. There is no minimum order.`,
       '',
       'How to order',
       `1. Put the products in your cart at ${SHOP}.`,
-      `2. Open your cart at ${SHOP}/cart and enter ${m.code} in the Discount code field. Each line shows the discount.`,
-      `3. At checkout, sign in with exactly this email address: ${m.email}. Shopify mails you a sign-in code. The code only works for this address: if Shop Pay signs you in with another address, the code drops and you see full price. Then sign out of Shop Pay there and sign in with ${m.email}.`,
-      `4. Fill in your company name (${company}) at checkout and pay. Shipping is charged as usual.`,
+      `2. At checkout, sign in with exactly this email address: ${m.email}. Shopify mails you a sign-in code. Your VAT is set for this address only: if Shop Pay signs you in with another address, sign out of Shop Pay there and sign in with ${m.email}.`,
+      `3. Fill in your company name (${company}) at checkout and pay. Shipping is charged as usual.`,
       '',
       'What ships when',
-      m.kind === 'us'
-        ? 'Everything ships with the batch shown on its product page.'
-        : `Flight controllers and ESCs are in stock in Belgium${m.kind === 'non-eu' ? ' and ship by courier' : ''}. Everything else ships with the batch shown on its product page.`,
-      `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits.${m.kind === 'us' ? '' : ' Order the flight controllers and ESCs on their own to get them first.'}`,
+      stock
+        ? 'Flight controllers and ESCs are in stock in Belgium. Everything else ships with the batch shown on its product page.'
+        : 'Everything ships with the batch shown on its product page.',
+      `One order ships as one parcel: if it holds an item that waits for a batch, the whole order waits.${stock ? ' Order the flight controllers and ESCs on their own to get them first.' : ''}`,
       '',
       'VAT',
       vat[m.kind],

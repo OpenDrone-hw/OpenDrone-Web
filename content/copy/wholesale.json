@@ -7,11 +7,10 @@
   "lead": "Stock OpenDrone in your shop. Retailers and distributors in any country can apply.",
   "how_title": "How wholesale works",
   "how_1": "Apply below. We review each application and reply by email.",
-  "how_2": "Approved shops get a personal code for 25% off retail.",
-  "how_3": "Order in the shop. Enter your code in the cart, then sign in with the email we approved at checkout.",
-  "how_4": "Belgian shops pay 21% VAT. Shops in another EU country with a VAT number we can confirm pay no Belgian VAT.",
-  "how_5": "Outside the EU we confirm VAT and shipping per country.",
-  "how_6": "You pay at checkout. Every order ships with its batch.",
+  "how_2": "Order in the shop. At checkout, sign in with the email we approved.",
+  "how_3": "Belgian shops pay 21% VAT. Shops in another EU country with a VAT number we can confirm pay no Belgian VAT.",
+  "how_4": "Outside the EU we confirm VAT and shipping per country.",
+  "how_5": "You pay at checkout. Every order ships with its batch.",
   "company": "Company name",
   "contact_name": "Your name",
   "email": "Work email",
@@ -53,6 +52,5 @@
   "turnstile_failed": "Please complete the security check and try again. You can also contact",
   "not_configured": "Applications are unavailable. Please contact",
   "unavailable": "We could not confirm your application was saved. Try again later, or contact",
-  "offline": "For wholesale enquiries, email",
-  "code_link": "Have a wholesale code?"
+  "offline": "For wholesale enquiries, email"
 }
