@@ -207,6 +207,12 @@ describe('one file changed on two sides', () => {
     assert.equal((await mergeFile('content/a.json', text(box), text(more), text(other))).text, text([more[0]!, box[1]!, other[2]!]));
   });
 
+  it('sees a row that has no text in it yet', async () => {
+    const text = (rows: unknown[], name: string) => `${JSON.stringify({name, note: 'n', more: 'm', rows}, null, 2)}\n`;
+    const {text: merged, conflicts} = await mergeFile('content/a.json', text(['a'], 'x'), text(['a', {}], 'x'), text(['a'], 'theirs'));
+    assert.deepEqual([JSON.parse(merged), conflicts], [JSON.parse(text(['a', {}], 'theirs')), []]);
+  });
+
   it('takes rows from both sides, and stops when a file is gone', async () => {
     const base = `${JSON.stringify({a: ['1', '2', '3', '4', '5', '6'], b: 'x'}, null, 2)}\n`;
     const {text, conflicts} = await mergeFile('content/a.json', base, base.replace('"1"', '"0",\n    "1"'), base.replace('"x"', '"y"'));

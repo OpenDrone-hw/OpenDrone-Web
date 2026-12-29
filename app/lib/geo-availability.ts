@@ -252,19 +252,25 @@ export function barOffers(products: readonly RootCard[], handle?: string): BarOf
   return stock ? (preorder ? 'mixed' : 'stock') : preorder ? 'preorder' : null;
 }
 
-/** The bar's words; `batch` is the pre-order batch ("batch 2", "lot 2"). No line names a date. */
+const BOARDS = {'openfc-lite': 'FC', openesc: 'ESC'};
+/** The boards the bar may call in stock. */
+export function boardsInStock(products: readonly RootCard[]): string[] {
+  return Object.entries(BOARDS).filter(([handle]) => ['stock', 'mixed'].includes(barOffers(products, handle) ?? '')).map(([, name]) => name);
+}
+
+/** The bar's words; `batch` is the pre-order batch ("batch 2", "lot 2") and `boards` what is in stock. No line names a date. */
 const BAR = {
-  en: (batch: string, short: boolean) => ({
+  en: (batch: string, short: boolean, boards: string[]) => ({
     preorder: `${capital(batch)} is open for pre-order`,
-    mixed: short ? `FC and ESC in stock, pre-order ${batch}` : `FC and ESC in stock, ${batch} open for pre-order`,
+    mixed: `${boards.length ? `${boards.join(' and ')} in stock` : IN_STOCK.en}, ${short ? `pre-order ${batch}` : `${batch} open for pre-order`}`,
   }),
-  nl: (batch: string, short: boolean) => ({
+  nl: (batch: string, short: boolean, boards: string[]) => ({
     preorder: `${capital(batch)} is open voor pre-order`,
-    mixed: short ? `FC en ESC op voorraad, pre-order ${batch}` : `FC en ESC op voorraad, ${batch} open voor pre-order`,
+    mixed: `${boards.length ? `${boards.join(' en ')} op voorraad` : IN_STOCK.nl}, ${short ? `pre-order ${batch}` : `${batch} open voor pre-order`}`,
   }),
-  fr: (batch: string, short: boolean) => ({
+  fr: (batch: string, short: boolean, boards: string[]) => ({
     preorder: `Le ${batch} est ouvert en précommande`,
-    mixed: short ? `En stock, ${batch} en précommande` : `FC et ESC en stock, ${batch} ouvert en précommande`,
+    mixed: short ? `${IN_STOCK.fr}, ${batch} en précommande` : `${boards.length ? `${boards.join(' et ')} en stock` : IN_STOCK.fr}, ${batch} ouvert en précommande`,
   }),
 };
 
@@ -274,9 +280,9 @@ function capital(text: string): string {
 
 /** Stock requires both a sellable offer and a destination that can receive it; null when there is nothing to say.
  *  `ordinary`: no campaign is running, so stock ships to every served destination. */
-export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, offers: BarOffers, model: SalesModel = SALES, ordinary = false): string | null {
+export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, offers: BarOffers, model: SalesModel = SALES, ordinary = false, boards: string[] = Object.values(BOARDS)): string | null {
   if (region === 'us') return (short ? GEO_BAR_SHORT[locale].us : GEO_AVAILABILITY_COPY[locale].us).replace(/\.$/, '');
-  const words = {...BAR[locale](salesBatch(locale, model), short), stock: `${IN_STOCK[locale]} ${stockIn(locale, model)}`};
+  const words = {...BAR[locale](salesBatch(locale, model), short, boards), stock: `${IN_STOCK[locale]} ${stockIn(locale, model)}`};
   if (!offers || region === 'fallback') return null;
   if (ordinary || stockRegionIn(region, model)) return words[offers];
   return offers === 'stock' ? null : words.preorder;

@@ -20,7 +20,7 @@ import {useShipGeo} from '~/components/ShipChip';
 import {reconcilePendingShipTo} from '~/lib/pending-ship-to';
 import type {RootLoader} from '~/root';
 import {isPurchasableStatus} from '~/lib/product-content';
-import {availabilityBannerHiddenOn, barOffers, type GeoAvailabilityRegion} from '~/lib/geo-availability';
+import {availabilityBannerHiddenOn, barOffers, boardsInStock, type GeoAvailabilityRegion} from '~/lib/geo-availability';
 import type {Locale} from '~/lib/i18n';
 
 interface PageLayoutProps {
@@ -54,9 +54,9 @@ export function PageLayout({
   const rootData = useRouteLoaderData<RootLoader>('root');
   const handle = useMatch('/products/:handle')?.params.handle;
   // The cart says itself what its parcel waits for.
-  const offers = rootData?.geo?.country && !/^\/(shop\/)?cart(\/|$)/.test(pathname)
-    ? barOffers(rootData.familyProducts.filter((p) => isPurchasableStatus(rootData.productStatuses[p.handle])), handle)
-    : null;
+  const sold = rootData?.geo?.country && !/^\/(shop\/)?cart(\/|$)/.test(pathname)
+    ? rootData.familyProducts.filter((p) => isPurchasableStatus(rootData.productStatuses[p.handle]))
+    : [];
   useEffect(() => reconcilePendingShipTo(rootData), [rootData]);
 
   return (
@@ -81,7 +81,8 @@ export function PageLayout({
           {/* Keep the shipping link below the staging strip. */}
           {shopOpen && !availabilityBannerHiddenOn(pathname) ? <AvailabilityBar
               geo={shipGeo ?? geo}
-              offers={offers}
+              offers={barOffers(sold, handle)}
+              boards={boardsInStock(sold)}
               ordinary={Boolean(rootData?.ordinaryShop)}
               // A country the shop cannot sell to reads the buy box's own words, never a ship date.
               note={(shipGeo ?? geo)?.region === 'us' ? null : notSoldNote(shipGeo?.country ?? null, rootData?.usShippingRate ?? null)}

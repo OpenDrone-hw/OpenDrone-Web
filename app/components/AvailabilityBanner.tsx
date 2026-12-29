@@ -15,7 +15,7 @@ import {MARKETS_PATH} from '~/lib/country-picker';
  * in localStorage; the inline script in root.tsx hides it (and zeroes its height) before the first
  * paint for a visitor who dismissed it, so a dismissed bar is never painted.
  */
-export function AvailabilityBar({geo, offers, ordinary = false, note = null, announcement = null}: {geo: {region: GeoAvailabilityRegion; locale: Locale} | null | undefined; offers: BarOffers; ordinary?: boolean; note?: string | null; announcement?: Announcement | null}) {
+export function AvailabilityBar({geo, offers, boards, ordinary = false, note = null, announcement = null}: {geo: {region: GeoAvailabilityRegion; locale: Locale} | null | undefined; offers: BarOffers; boards: string[]; ordinary?: boolean; note?: string | null; announcement?: Announcement | null}) {
   const {close} = useAside();
   const [dismissed, setDismissed] = useState(false);
   const remembered = announcement?.text ?? '1';
@@ -28,7 +28,7 @@ export function AvailabilityBar({geo, offers, ordinary = false, note = null, ann
   }, [remembered]);
   if (!geo || dismissed) return null;
   const words = GEO_BANNER_COPY[geo.locale];
-  const line = (short: boolean) => announcement?.text ?? note ?? geoBarText(geo.region, geo.locale, short, offers, undefined, ordinary);
+  const line = (short: boolean) => announcement?.text ?? note ?? geoBarText(geo.region, geo.locale, short, offers, undefined, ordinary, boards);
   if (!line(false)) return null;
   // A destination without orders reads where we do ship; the rest how ordering works.
   const to = announcement ? announcement.link : note || geo.region === 'us' ? MARKETS_PATH : ordinary ? '/products' : '/preorder';

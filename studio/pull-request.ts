@@ -8,7 +8,7 @@
  */
 import {execFile} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {promisify} from 'node:util';
 import {changesIn, inWords} from '../app/studio/leaves.ts';
@@ -122,6 +122,11 @@ async function moveToMain(root: string, merged: boolean): Promise<{conflicts: st
   await git(root, 'switch', '-q', '--discard-changes', '--detach', MAIN);
   for (const {file, text} of kept) {
     if (text === (await versionAt(root, MAIN, file))) continue;
+    // A file that was taken away stays away.
+    if (!text) {
+      await rm(path.join(root, file), {force: true});
+      continue;
+    }
     await mkdir(path.dirname(path.join(root, file)), {recursive: true});
     await writeFile(path.join(root, file), text);
   }
@@ -202,7 +207,8 @@ export async function toSend(root: string, draft: boolean, approved: Record<stri
 export async function send(root: string, title: string, draft: boolean, {pr, files, fresh}: Parcel, now = new Date()): Promise<PullRequest> {
   const branch = await inTurn(async () => {
     if (JSON.stringify(await changedFiles(root, 'HEAD')) !== JSON.stringify(fresh)) throw new Error('A text changed while the tests ran, so nothing was sent. Send it again.');
-    if (!(await branchOf(root))) {
+    // Never on main, whatever folder this is: a push there puts it live.
+    if (['', 'main'].includes(await branchOf(root))) {
       const stamp = now.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');
       await git(root, 'switch', '-q', '-c', `studio-${stamp}`);
     }
