@@ -7,7 +7,7 @@ import {mapShopifyCatalog} from './shopify-storefront.ts';
 import {choiceCatalogData, CHOICE_IDS, CHOICE_POLICY} from './batch-choice-fixture.ts';
 import {regionFor} from './region.ts';
 import {paidBatchMessage} from './shopify-cart-action.ts';
-import {barOffers, geoBarText, type GeoAvailabilityRegion} from './geo-availability.ts';
+import {barOffers, boardsInStock, geoBarText, type GeoAvailabilityRegion} from './geo-availability.ts';
 import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 /**
@@ -85,6 +85,17 @@ describe('availability bar follows the offers the buyer can see', () => {
     assert.equal(barOffers([rx], 'openrx'), 'preorder');
     assert.equal(barOffers(toRootCards(withoutBuyNow(live()))), 'preorder');
     assert.equal(barOffers(cards, 'unknown'), null);
+  });
+
+  it('names only the boards that are in stock', () => {
+    const cards = toRootCards(live());
+    const line = (products: typeof cards, short = false) => geoBarText('eu', 'en', short, 'mixed', undefined, false, boardsInStock(products));
+    assert.match(line(cards)!, /^FC and ESC in stock, /);
+    for (const variant of cards.find((p) => p.handle === 'openesc')!.variants.nodes) variant.availableForSale = false;
+    assert.equal(barOffers(cards), 'mixed');
+    assert.match(line(cards)!, /^FC in stock, /);
+    assert.match(line(cards, true)!, /^FC in stock, /);
+    assert.match(line(cards.filter((p) => p.handle !== 'openfc-lite'))!, /^In stock, /);
   });
 
   it('never promotes an unavailable variant or an empty catalog', () => {

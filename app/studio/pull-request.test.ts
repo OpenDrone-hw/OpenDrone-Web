@@ -170,6 +170,22 @@ describe('the pull request of the studio', () => {
     assert.match(read(HOME), /"new": "four"/);
   });
 
+  it('leaves a file away that was taken away', async () => {
+    const file = 'content/copy/site.json';
+    fs.rmSync(path.join(work!, file));
+    assert.deepEqual(await toNewestMain(work!, false), {conflicts: []});
+    assert.equal(fs.existsSync(path.join(work!, file)), false);
+    git(work!, 'checkout', '-q', '--', file);
+  });
+
+  it('makes a branch of its own in a folder that stands on main', async () => {
+    git(work!, 'switch', '-q', '-C', 'main');
+    const main = git(remote!, 'rev-parse', 'main');
+    await push('From main', new Date('2026-12-29T10:00:00Z'));
+    assert.equal(git(remote!, 'rev-parse', 'main'), main);
+    assert.equal(pr().head, 'studio-20261229-1000');
+  });
+
   it('writes the old and new text of every change', () => {
     assert.equal(
       changeTable([{file: 'app/content/legal/en/privacy.md', base: 'a', head: 'a', disk: 'b'}]).split('\n').at(-1),

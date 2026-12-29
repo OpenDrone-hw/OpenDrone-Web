@@ -22,8 +22,8 @@ export const headers: Route.HeadersFunction = () => ({'Cache-Control': 'private,
 /** The shop's terms from Shopify and the live catalog's SKUs at its price; the
  *  action validates against the same list, so only real products reach the
  *  application mail. Without the terms there is no price and no form. */
-async function loadOffer(context: Route.LoaderArgs['context']): Promise<{terms: ShopTerms | null; products: TradeProductGroup[]}> {
-  const terms = await loadShopTerms(context.env as unknown as Partial<AdminEnv>);
+async function loadOffer(context: Route.LoaderArgs['context'], fresh = false): Promise<{terms: ShopTerms | null; products: TradeProductGroup[]}> {
+  const terms = await loadShopTerms(context.env as unknown as Partial<AdminEnv>, undefined, undefined, undefined, fresh);
   try {
     // The EU catalog, whatever the visitor's country: the shop price comes off the euro retail price.
     return {terms, products: terms ? tradeProducts(await context.catalog.get(), terms.off) : []};
@@ -50,7 +50,8 @@ export async function action({request, context}: Route.ActionArgs) {
   if (String(form.get('website') || '')) return data<TradeResult>({ok: false, failure: 'rejected'}, {status: 400});
   const ip = clientIp(request);
   if (!checkRateLimit(`trade:${ip}`, 5, 60 * 60 * 1000).allowed) return data<TradeResult>({ok: false, failure: 'rate_limited'}, {status: 429});
-  const {terms, products} = await loadOffer(context);
+  // The terms of this moment, not the kept ones: the draft order gets those.
+  const {terms, products} = await loadOffer(context, true);
   if (!terms || !products.length) return data<TradeResult>({ok: false, failure: 'unavailable'}, {status: 503});
   // Not an error status: after one of those the page keeps the old prices.
   if (form.get('shown') !== shownPrices(products)) return data<TradeResult>({ok: false, failure: 'changed'});

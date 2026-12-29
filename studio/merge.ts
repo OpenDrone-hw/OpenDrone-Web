@@ -42,7 +42,9 @@ function mergeValues(base: string, mine: string, theirs: string, keep: Keep): Me
   const [b, m, t] = [spans(base), spans(mine), spans(theirs)];
   const isValue = (v: unknown) => v === null || typeof v !== 'object';
   const fields = (side: typeof b) => [...side].filter(([, s]) => isValue(s.value)).map(([p]) => p);
-  if (fields(b).join('\n') !== fields(m).join('\n')) return null;
+  // Lists and records count too: an empty one has no text in it.
+  const shape = (side: typeof b) => [...side].map(([p, s]) => p + (isValue(s.value) ? '' : Array.isArray(s.value) ? '[]' : '{}')).join('\n');
+  if (shape(b) !== shape(m)) return null;
   let text = theirs;
   const conflicts: Conflict[] = [];
   for (const at of fields(b)) {

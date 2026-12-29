@@ -51,6 +51,16 @@ describe('shop terms', () => {
     }
   });
 
+  it('asks Shopify again for an order, whatever is kept, and keeps that answer for the page', async () => {
+    const fresh = (fetcher: typeof fetch) => loadShopTerms(env, null, fetcher, 1000, true);
+    await loadShopTerms(env, null, shopify().fetcher, 0);
+    assert.equal(await fresh(shopify({status: 'DRAFT'}).fetcher), null);
+    assert.equal(await fresh(down), null);
+    const later = {off: 30, minimum: 340};
+    assert.deepEqual(await fresh(shopify({off: '30', percent: priceListPercent(30)}).fetcher), later);
+    assert.deepEqual(await loadShopTerms(env, null, down, 2000), later);
+  });
+
   it('has none, never an old number, when Shopify does not answer after ten minutes', async () => {
     const terms = await loadShopTerms(env, null, shopify().fetcher, 0);
     assert.deepEqual(terms, {off: 40, minimum: 340});

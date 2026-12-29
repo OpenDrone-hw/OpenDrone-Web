@@ -16,19 +16,20 @@ export function shopifyCopy<D, T>(name: string, query: string, parse: (data: D) 
     reset(): void {
       memo = null;
     },
-    /** Never throws: null with no answer and no recent copy. */
+    /** Never throws: null with no answer and no recent copy. `fresh` asks Shopify whatever is kept, and is null without an answer. */
     async load(
       env: Partial<AdminEnv>,
       cache: Cache | null = (globalThis as {caches?: {default?: Cache}}).caches?.default ?? null,
       fetcher: typeof fetch = fetch,
       now = Date.now(),
+      fresh = false,
     ): Promise<T | null> {
       const age = (copy: Copy<T> | null) => (copy ? now - copy.at : Infinity);
-      if (memo && age(memo) < FRESH_SECONDS * 1000) return memo.value;
+      if (!fresh && memo && age(memo) < FRESH_SECONDS * 1000) return memo.value;
       const key = new Request(`https://${name}.invalid/v2`);
-      const hit = cache ? ((await cache.match(key).then((r) => r?.json()).catch(() => null)) as Copy<T> | null) : null;
+      const hit = cache && !fresh ? ((await cache.match(key).then((r) => r?.json()).catch(() => null)) as Copy<T> | null) : null;
       if (age(hit) < age(memo)) memo = hit;
-      if (memo && age(memo) < FRESH_SECONDS * 1000) return memo.value;
+      if (!fresh && memo && age(memo) < FRESH_SECONDS * 1000) return memo.value;
       if (!env.SHOPIFY_STORE_DOMAIN?.trim() || !env.SHOPIFY_ADMIN_API_TOKEN?.trim()) return null;
       try {
         memo = {at: now, value: parse(await adminGraphql<D>(env as AdminEnv, query, {}, fetcher))};
@@ -40,7 +41,7 @@ export function shopifyCopy<D, T>(name: string, query: string, parse: (data: D) 
         return memo.value;
       } catch (error) {
         console.error(`[${name}]`, error instanceof Error ? error.message : 'error');
-        return memo && age(memo) < staleSeconds * 1000 ? memo.value : null;
+        return !fresh && memo && age(memo) < staleSeconds * 1000 ? memo.value : null;
       }
     },
   };
