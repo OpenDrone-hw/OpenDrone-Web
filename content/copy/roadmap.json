@@ -6,7 +6,9 @@
   "title": "What we're building.",
   "lead": "The goal is to cover the whole FPV drone, starting with the basics: flight controller, ESC, receiver, frame, motors and video. This page shows where each product stands.",
   "s1_title": "How this works",
-  "s1_body": ["Everything starts on [the OpenDrone Discord](@discord). We agree there before anyone draws, so nobody makes the same thing twice."],
+  "s1_body": [
+    "It all starts on [our Discord](@discord). We talk it through there before anyone starts drawing, so two people don’t end up making the same thing."
+  ],
   "s2_title": "Where every product stands",
   "s2_body": [
     "Each product has one status, explained below. It is the same status as the status-* topic on the product's GitHub repo."
@@ -47,7 +49,7 @@
   "gate_in-progress": "design iterations",
   "gate_planned": "design requirements",
   "votes_title": "What you want next",
-  "votes_body": "Tell us on Discord. We follow what most of you ask for, and when we can’t make it we say why.",
+  "votes_body": "Let us know on Discord. We try to make what most people ask for, and if we can’t, we’ll tell you why.",
   "votes_empty": "Tell us what OpenDrone should design next: [vote on Discord](@discord).",
   "votes_ballots_label": "ballots counted",
   "votes_count_label": "votes",
@@ -56,5 +58,5 @@
   "votes_method": "Ranked choice: 3 points for a first pick, 2 for a second, 1 for a third.",
   "cta_primary": "How contributing works →",
   "cta_secondary": "Join the Discord ↗",
-  "series_hook": "What we have, what we're working on, and what you want next."
+  "series_hook": "What we have, what we’re working on, and what you’d like next."
 }

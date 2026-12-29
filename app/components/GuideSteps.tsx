@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {BatteryArt, DrawnFlow, PropsOffArt, UsbArt} from '~/components/Drawn';
+import {DrawnFlow} from '~/components/Drawn';
 import {GuideText} from '~/components/GuideText';
 import {copyText} from '~/lib/copy';
 import {BOARD_NAMES, type Guide, type GuideStep, type Trouble} from '~/lib/guides';
@@ -173,9 +173,9 @@ export function GuideNeeds({guide}: {guide: Guide}) {
         <DrawnFlow
           small
           steps={[
-            {key: 'props', art: <PropsOffArt />, title: t('safety_props')},
-            {key: 'battery', art: <BatteryArt />, title: t('safety_battery')},
-            {key: 'usb', art: <UsbArt />, title: t('safety_usb')},
+            {key: 'props', title: t('safety_props')},
+            {key: 'battery', title: t('safety_battery')},
+            {key: 'usb', title: t('safety_usb')},
           ]}
         />
         <p><GuideText value={guide.safety} /></p>

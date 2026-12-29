@@ -26,7 +26,7 @@
     ],
     "fit": "The ESC drives the motor, the motor spins the propeller.",
     "chain": "motors",
-    "hero": "Brushless, sold per motor, four per quad."
+    "hero": "You need four of these. We sell them per motor, so you can also get a spare."
   },
   "firmware": {
     "project": "-"
@@ -160,11 +160,11 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "Motor screws, M2 × 6"
+          "item": "Mounting screws, M2 × 6 mm"
         },
         {
           "qty": "2×",
-          "item": "Prop screws, M2 × 7"
+          "item": "Prop screws, M2 × 7 mm"
         }
       ],
       "bySecond": {
@@ -330,15 +330,15 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "Motor screws, M3 × 8"
+          "item": "Mounting screws, M3 × 8 mm"
         },
         {
           "qty": "4×",
-          "item": "Motor screws, M3 × 9"
+          "item": "Mounting screws, M3 × 9 mm"
         },
         {
           "qty": "1×",
-          "item": "Prop nut"
+          "item": "Prop nut, M5"
         }
       ],
       "bySecond": {

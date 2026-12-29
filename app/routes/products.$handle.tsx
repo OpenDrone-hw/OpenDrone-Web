@@ -2959,11 +2959,11 @@ function ProductPage() {
                       {...prodEdit(`${boxBase}.item`)}
                     >
                       {it.item}
+                      {/* Only the box of a newer revision has it. */}
+                      {it.from && statusRevision && it.from !== statusRevision ? (
+                        <span className="in-the-box-from">{it.from}</span>
+                      ) : null}
                     </span>
-                    {/* Only the box of a newer revision has it. */}
-                    {it.from && statusRevision && it.from !== statusRevision ? (
-                      <span className="in-the-box-from">{it.from}</span>
-                    ) : null}
                   </>
                 );
               }}

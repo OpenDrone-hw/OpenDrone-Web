@@ -967,7 +967,8 @@
   box-sizing: border-box
 }
 .in-the-box-from {
-  margin-left: auto;
+  margin-left: 0.6rem;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
@@ -1018,7 +1019,7 @@
 }
 @media (min-width: 880px) {
   .in-the-box-layout {
-    grid-template-columns: 17rem minmax(0, 1fr);
+    grid-template-columns: 19.5rem minmax(0, 1fr);
     column-gap: clamp(var(--sp-5), 3vw, var(--sp-6))
   }
   .in-the-box-layout .in-the-box-figure {

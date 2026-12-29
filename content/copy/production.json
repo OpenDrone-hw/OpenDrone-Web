@@ -3,23 +3,23 @@
   "$title": "Production",
   "meta_title": "Production: Where FCs and ESCs are made",
   "meta_description": "OpenDrone FCs and ESCs are designed in the open, fabricated and assembled in China, then tested and inspected before they ship to you.",
-  "title": "Made where we say it's made.",
+  "title": "How we make it",
   "lead": "As Incutec we aim to be as transparent as possible, so that you know who and what you are supporting when buying the products.",
   "s2_title": "Today",
   "s2_body": [
-    "Designed in Leuven, made in China. Making, testing and selling is our side of the project: the things a community cannot do alone.",
-    "Every part on an FC or ESC is one you can order, so you can also build your own."
+    "We design everything in Leuven and have it made in China. Making, testing and selling it is what we do as a company, because a community can’t really do that part on its own.",
+    "We only use parts you can order yourself, so you can also build your own."
   ],
-  "s3_title": "The future",
+  "s3_title": "What we want to make ourselves",
   "s3_body": [
-    "We want more of this made in-house, closer to home. Shop profit goes to R&D and manufacturing: one step at a time, cheapest and most useful first."
+    "We want to make more of this ourselves, closer to home. The profit from the shop goes into that and into R&D, so we start with what costs the least and helps the most."
   ],
-  "stair_now_line": "In Leuven.",
-  "stair_pcba_line": "A new revision takes days instead of weeks.",
-  "stair_carbon_line": "Cutting is easy. The dust is not.",
-  "stair_alu_line": "A 5-axis machine, and a line to anodise.",
-  "stair_motor_line": "Stamp, wind, glue magnets, balance.",
-  "cta_primary": "Why the files are public →",
+  "stair_now_line": "We do this in Leuven.",
+  "stair_pcba_line": "Then a new revision takes days instead of weeks.",
+  "stair_carbon_line": "The cutting is the easy part, the dust is the hard part.",
+  "stair_alu_line": "For this we need a 5-axis machine and a way to anodise.",
+  "stair_motor_line": "Stamping, winding, gluing magnets and balancing.",
+  "cta_primary": "Why our designs are open →",
   "cta_secondary": "See the roadmap →",
-  "series_hook": "Where FCs and ESCs are made today, and what we intend to make ourselves."
+  "series_hook": "Where our FCs and ESCs are made, and what we want to make ourselves."
 }

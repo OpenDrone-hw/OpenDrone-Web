@@ -6,23 +6,7 @@ import {EditorialShell} from '~/components/EditorialShell';
 import {TeamStrip} from '~/components/TeamStrip';
 import {Txt} from '~/components/Txt';
 import {copy, copyText} from '~/lib/copy';
-import {
-  BranchArt,
-  ClassArt,
-  CopiesArt,
-  DrawnFlow,
-  DrawnPair,
-  DrawnPanels,
-  DrawnParts,
-  EditArt,
-  ForkArt,
-  OpenBoxArt,
-  PassOnArt,
-  RecordArt,
-  SheetArt,
-  ShipArt,
-  TestArt,
-} from '~/components/Drawn';
+import {DrawnFamily, DrawnFlow, DrawnPair, DrawnPanels, DrawnParts, type DrawnPicture} from '~/components/Drawn';
 
 /**
  * Every word on this page comes from `content/copy/open-source.json`, edited in
@@ -46,7 +30,7 @@ export async function loader(_args: Route.LoaderArgs) {
 const say = (key: string) => copyText(`open-source.${key}`) ?? '';
 const parts = copy('open-source.s3_parts');
 const PARTS = Array.isArray(parts) ? parts : [];
-const step = (key: string, art: ReactNode) => ({key, art, title: say(`${key}_title`), line: say(`${key}_line`)});
+const step = (key: string, art?: DrawnPicture) => ({key, art, title: say(`${key}_title`), line: say(`${key}_line`)});
 
 function Section({n, children, after}: {n: number; children?: ReactNode; after?: ReactNode}) {
   return (
@@ -66,46 +50,35 @@ export default function OpenSourceRoute() {
         <Txt id="open-source.title" as="h1" className="page-title" />
         <Txt id="open-source.lead" as="p" className="editorial-lead" />
       </header>
+      <DrawnFamily />
 
       <Section n={1}>
         <DrawnPair
-          left={step('s1_left', <BranchArt />)}
-          right={step('s1_right', <TestArt />)}
+          left={step('s1_left', 'layers')}
+          right={step('s1_right', 'bag')}
           over={say('s1_over')}
           back={say('s1_return')}
         />
       </Section>
       <Section n={2} after={<TeamStrip />} />
       <Section n={3}>
-        <DrawnParts art={<OpenBoxArt />} parts={PARTS} />
+        <DrawnParts art="box-esc" parts={PARTS} />
       </Section>
       <Section n={4}>
         <DrawnFlow
-          steps={[
-            step('s4_step1', <SheetArt />),
-            step('s4_step2', <EditArt />),
-            step('s4_step3', <PassOnArt />),
-          ]}
+          steps={[step('s4_step1'), step('s4_step2'), step('s4_step3')]}
         />
       </Section>
       <Section n={5}>
         <DrawnPanels
           panels={[
-            step('s5_a', <CopiesArt />),
-            step('s5_b', <ForkArt />),
-            step('s5_c', <ClassArt />),
+            step('s5_a', 'carbon'),
+            step('s5_b', 'two-sizes'),
+            step('s5_c', 'class'),
           ]}
         />
       </Section>
-      <Section n={6}>
-        <DrawnFlow
-          steps={[
-            step('s6_step1', <SheetArt up />),
-            step('s6_step2', <RecordArt />),
-            step('s6_step3', <ShipArt />),
-          ]}
-        />
-      </Section>
+      <Section n={6} />
 
       <section className="editorial-cta">
         <Link prefetch="viewport" to="/roadmap" className="btn-primary">

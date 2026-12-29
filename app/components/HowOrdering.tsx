@@ -5,7 +5,6 @@ import {copyFill, copyText} from '~/lib/copy';
 import {formatPrice} from '~/lib/catalog';
 import {paysEuVat} from '~/lib/visitor-country';
 import {campaignDate} from '~/lib/preorder-campaign';
-import {PartsArt} from '~/components/Drawn';
 import {MakingFlow} from '~/components/MakingFlow';
 import {CapabilityStairs} from '~/components/CapabilityStairs';
 
@@ -69,7 +68,6 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
       <div className={`ho-lanes${data.stacks.length ? '' : ' is-single'}`}>
         {data.stacks.length ? (
           <section className="ho-lane" aria-labelledby="ho-stock">
-            <PartsArt show="stack" />
             <h3 id="ho-stock" className="ho-lane-title">{say('lane_stock_title', 'In stock: the {{stock_lines}} stack')}</h3>
             <p className="ho-line is-stock">{say('lane_stock_line', 'Ships from {{stock_from}}, {{stock_scope}} only')}</p>
             <div className="ho-actions">
@@ -86,7 +84,6 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
           </section>
         ) : null}
         <section className="ho-lane" aria-labelledby="ho-preorder">
-          <PartsArt show={data.stacks.length ? 'rest' : 'all'} />
           {/* With an in-stock lane beside it, an FC or ESC ordered alone ships
               from stock; with anything else in the order it ships with it. */}
           <h3 id="ho-preorder" className="ho-lane-title">

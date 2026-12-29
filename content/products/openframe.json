@@ -26,7 +26,7 @@
     ],
     "fit": "Match the stack to the frame size.",
     "chain": "frame",
-    "hero": "T700 carbon with four individually replaceable arms."
+    "hero": "The frame is T700 carbon. If you break an arm, you only replace that arm."
   },
   "firmware": {
     "project": "-"
@@ -94,7 +94,7 @@
     },
     {
       "qty": "1×",
-      "item": "Camera mounts"
+      "item": "Aluminium camera mounts"
     },
     {
       "qty": "1×",
@@ -102,7 +102,7 @@
     },
     {
       "qty": "2×",
-      "item": "Battery pads"
+      "item": "Anti-slip battery pads"
     },
     {
       "qty": "1×",
@@ -110,7 +110,7 @@
     },
     {
       "qty": "1×",
-      "item": "Guide"
+      "item": "Printed guide"
     }
   ],
   "downloads": [
@@ -204,11 +204,11 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "Carbon arms"
+          "item": "Carbon arms, 6 mm"
         },
         {
           "qty": "2×",
-          "item": "Battery straps"
+          "item": "Battery straps, 220 mm"
         }
       ],
       "inTheBoxImage": {
@@ -408,11 +408,11 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "Carbon arms"
+          "item": "Carbon arms, 4 mm"
         },
         {
           "qty": "2×",
-          "item": "Battery straps"
+          "item": "Battery straps, 200 mm"
         }
       ],
       "inTheBoxImage": {

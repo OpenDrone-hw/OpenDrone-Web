@@ -34,6 +34,7 @@
     "audit:lh": "node scripts/lh-audit.mjs",
     "gen:board-art": "node scripts/export-board-art.mjs --all",
     "gen:box-art": "node scripts/in-the-box/render.mjs --all",
+    "gen:drawn": "node scripts/gen-drawn.mjs",
     "gen:shopify-templates": "node scripts/shopify-templates/gen.mjs",
     "emails:preview": "node scripts/emails/preview.mjs",
     "emails:build": "node scripts/emails/preview.mjs --build",

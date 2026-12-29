@@ -1,38 +1,13 @@
-/* The site's drawings (components/Drawn.tsx): gold ink, hairline frames, mono words. */
-/* What a wire or signal carries: the same colours as the plug drawings. */
+/* How the site explains things with pictures (components/Drawn.tsx): the real
+   parts, gold hairline frames, mono numbers. */
 .drawn-art {
-  --pin-power: var(--color-error);
-  --pin-ground: var(--color-text-dim);
-  --pin-motor: var(--color-green);
   display: block;
   width: 100%;
   height: auto;
-  overflow: visible;
+  object-fit: contain;
 }
-.drawn-art :is(.ink, .ink-ok) {
-  fill: none;
-  stroke: var(--color-gold);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.drawn-art .ink-ok { stroke: var(--pin-motor, #4fae6b); stroke-width: 2; }
-.drawn-art :is(.ink-power, .ink-ground, .ink-cut, .ink-on-fill) { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.drawn-art .ink-power { stroke: var(--pin-power); }
-.drawn-art .ink-ground { stroke: var(--pin-ground); }
-.drawn-art .ink-cut { stroke: var(--color-text); }
-.drawn-art .ink-on-fill { stroke: var(--color-bg); }
-.drawn-art .thin { stroke-width: 1; opacity: 0.55; }
-.drawn-art .dash { stroke-dasharray: 3 4; }
-.drawn-art .ink-fill { fill: var(--color-gold); }
-.drawn-art .ink-word {
-  fill: var(--color-gold);
-  font: 10px var(--font-mono);
-  letter-spacing: 0.06em;
-}
-.mini > * { fill: none; stroke: color-mix(in srgb, var(--color-gold) 45%, transparent); stroke-width: 1; }
-.mini.is-filled .mini-body { fill: var(--color-gold); stroke: var(--color-gold); }
-.mini.is-filled :is(.mini-hole, .mini-chip) { fill: var(--color-bg); stroke: none; }
+.drawn-art.is-photo { object-fit: cover; }
+.drawn-family { display: block; margin: clamp(1.5rem, 3vw, 2.5rem) 0 clamp(2rem, 4vw, 3rem); }
 
 /* Every drawing stacks by the width of its own column. */
 .drawn { container-type: inline-size; min-width: 0; }
@@ -74,6 +49,7 @@
   border-left: 9px solid var(--color-gold);
 }
 .drawn-n {
+  z-index: 1;
   position: absolute;
   top: -9px;
   left: 12px;
@@ -82,6 +58,8 @@
   color: var(--color-gold-text);
   font: 12px/18px var(--font-mono);
 }
+.drawn-step .drawn-art { height: 10.5rem; margin: 4px 0 8px; }
+.drawn-step .drawn-art.is-photo { width: calc(100% + 28px); max-width: none; margin: -14px -14px 8px; height: calc(10.5rem + 18px); }
 .drawn-title { margin: 6px 0 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 .drawn-line { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; line-height: 1.45; }
 .drawn-back {
@@ -125,11 +103,8 @@
 }
 .drawn-rev.is-now { background: var(--color-gold); border-color: var(--color-gold); color: var(--color-bg); }
 
-.drawn-parts { height: 72px; width: auto; max-width: 100%; margin-bottom: 4px; }
-
 @container (min-width: 701px) {
   .drawn-steps[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .drawn-steps[data-n='3'] .drawn-art, .drawn-panels .drawn-art { width: 78%; margin: 0 auto; }
 }
 .drawn-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .drawn-flow, .drawn-pair, .drawn-panels, .drawn-made-of { --line: color-mix(in srgb, var(--color-gold) 45%, transparent); }
@@ -138,7 +113,7 @@
 
 /* Two sides with an arrow each way. */
 .drawn-pair { display: grid; grid-template-columns: minmax(0, 1fr) 11rem minmax(0, 1fr); align-items: stretch; }
-.drawn-pair .drawn-art { width: 72%; margin: 0 auto; }
+.drawn-pair .drawn-art { height: 16rem; }
 .drawn-between { display: grid; align-content: center; gap: 2.25rem; padding: 0 10px; color: var(--color-gold-text); font: 11px/1.4 var(--font-mono); letter-spacing: 0.08em; text-align: center; text-transform: uppercase; }
 .drawn-between > span { position: relative; padding-bottom: 12px; border-bottom: 1px solid var(--color-gold); }
 .drawn-between > span::after { content: ''; position: absolute; bottom: -5px; border: 5px solid transparent; }
@@ -146,7 +121,7 @@
 .drawn-between > .drawn-return::after { left: -5px; border-left: 0; border-right: 9px solid var(--color-gold); }
 
 /* One thing and what is in it. */
-.drawn-made-of { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; align-items: center; padding: 20px 24px; border: 1px solid var(--line); }
+.drawn-made-of { display: grid; grid-template-columns: 24rem minmax(0, 1fr); gap: 2rem; align-items: center; padding: 20px 24px; border: 1px solid var(--line); }
 .drawn-made-of ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .drawn-made-of li { margin: 0; padding: 8px 14px; border: 1px solid var(--line); color: var(--color-text); font-size: 1rem; }
 .drawn-made-of li:last-child { background: var(--color-gold); border-color: var(--color-gold); color: var(--color-bg); }
@@ -164,7 +139,7 @@
 .drawn-stair { display: grid; margin: 0; }
 .drawn-stair-line { color: var(--color-text-muted); font-size: 0.85rem; line-height: 1.4; }
 .drawn-stair[data-state='now'] .drawn-stair-line { color: inherit; }
-.drawn-stair .drawn-art { width: 72%; margin: 0 auto 12px; }
+.drawn-stair .drawn-art { width: 76%; height: 8.5rem; margin: 0 auto 14px; object-position: center bottom; }
 .drawn-stair-box {
   display: grid;
   align-content: start;
@@ -183,15 +158,17 @@
 .drawn-stair[data-state='now'] .drawn-stair-box { background: var(--color-gold); color: var(--color-bg); }
 .drawn-stair[data-state='now'] :is(.drawn-tag, strong) { color: inherit; }
 .drawn-stair[data-state='later'] .drawn-stair-box { border-style: dashed; }
-.drawn-stair[data-state='later'] .drawn-art { opacity: 0.6; }
+.drawn-stair[data-state='later'] .drawn-art { opacity: 0.75; }
 
 @container (max-width: 700px) {
   .drawn-steps { grid-template-columns: minmax(0, 1fr); }
   .drawn-step { grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 16px; align-items: center; }
-  .drawn-step .drawn-art { grid-row: 1 / span 2; }
+  .drawn-step .drawn-art { grid-row: 1 / span 2; height: 6.5rem; margin: 0; }
+  .drawn-step .drawn-art.is-photo { width: calc(100% + 14px); height: calc(100% + 30px); min-height: 7.5rem; margin: -14px 0 -16px -14px; }
+  .is-words .drawn-step { grid-template-columns: minmax(0, 1fr); }
   .drawn-title { margin: 0; align-self: end; }
   .drawn-line { align-self: start; }
-  .drawn-step:not(:has(.drawn-line)) .drawn-title { grid-row: 1 / span 2; align-self: center; }
+  .drawn-step:has(.drawn-art):not(:has(.drawn-line)) .drawn-title { grid-row: 1 / span 2; align-self: center; }
   .drawn-step:not(:last-child)::after {
     top: 100%;
     left: 4.8rem;
@@ -209,7 +186,6 @@
   }
   .drawn-panels { grid-template-columns: minmax(0, 1fr); }
   .drawn-pair { grid-template-columns: minmax(0, 1fr); }
-  .drawn-pair .drawn-art { width: 100%; }
   /* One arrow down, one back up. */
   .drawn-between { grid-template-columns: 1fr 1fr; gap: 0; padding: 0; }
   .drawn-between > span { padding: 14px 8px 14px 22px; border: 0; text-align: left; }
@@ -223,7 +199,7 @@
   .drawn-back > * { position: static; padding: 0; line-height: 1.5; }
   .drawn-stairs { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .drawn-stair { grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; order: calc(10 - var(--at, 0)); padding-left: calc(var(--at, 0) * 0.6rem); }
-  .drawn-stair .drawn-art { width: 100%; margin: 0; padding: 8px 14px 8px 0; }
+  .drawn-stair .drawn-art { width: 100%; height: 5rem; margin: 0; padding: 6px 14px 6px 0; object-position: center; }
   .drawn-stair-box { min-height: 0; padding: 14px; border-width: 1px 0 0 1px; }
   .drawn-stair:nth-child(1) { --at: 0; }
   .drawn-stair:nth-child(2) { --at: 1; }

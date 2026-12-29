@@ -25,7 +25,7 @@
     ],
     "fit": "It sits between the flight controller and the battery and powers the motors.",
     "chain": "esc",
-    "hero": "Turns battery power into motor speed. 4in1: all four motor drivers in one, stacked under the FC."
+    "hero": "The ESC takes power from the battery and drives all four motors. It sits right under the FC."
   },
   "install": "Solder",
   "firmware": {
@@ -438,28 +438,28 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "XT30 plug"
+          "item": "XT30 connector"
         },
         {
           "qty": "2×",
-          "item": "Power wires"
+          "item": "Power wires, 16 AWG"
         },
         {
           "qty": "1×",
-          "item": "Capacitor"
+          "item": "Capacitor, 470 µF 35 V"
         },
         {
           "qty": "4×",
-          "item": "Soft mounts"
+          "item": "Soft-mount grommets, M2"
         },
         {
           "qty": "4×",
-          "item": "O-rings",
+          "item": "O-rings, M2, 1 mm",
           "from": "rev3.4"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -840,28 +840,28 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "XT60 plug"
+          "item": "XT60 connector"
         },
         {
           "qty": "2×",
-          "item": "Power wires"
+          "item": "Power wires, 12 AWG"
         },
         {
           "qty": "1×",
-          "item": "Capacitor"
+          "item": "Capacitor, 470 µF 50 V"
         },
         {
           "qty": "4×",
-          "item": "Soft mounts"
+          "item": "Soft-mount grommets, M3"
         },
         {
           "qty": "4×",
-          "item": "O-rings",
+          "item": "O-rings, M3, 2 mm",
           "from": "rev3.4"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",

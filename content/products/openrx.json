@@ -27,7 +27,7 @@
     ],
     "fit": "It is the link between your radio and the drone.",
     "chain": "rx",
-    "hero": "Picks up your radio. ExpressLRS, one UART to the FC."
+    "hero": "The receiver picks up your radio and passes your sticks on to the FC. It runs ExpressLRS."
   },
   "firmware": {
     "project": "ExpressLRS",
@@ -118,15 +118,15 @@
   "inTheBox": [
     {
       "qty": "1×",
-      "item": "OpenRX"
+      "item": "OpenRX receiver"
     },
     {
       "qty": "4×",
-      "item": "Wires"
+      "item": "Silicone wires, 28 AWG"
     },
     {
       "qty": "3×",
-      "item": "Heat shrink"
+      "item": "Clear heat shrink"
     }
   ],
   "downloads": [
@@ -255,11 +255,11 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "Antenna"
+          "item": "2.4 GHz antenna, U.FL"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -443,11 +443,11 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "Antenna"
+          "item": "Dual-band antenna, U.FL"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -691,7 +691,7 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -802,11 +802,11 @@
       "inTheBox": [
         {
           "qty": "2×",
-          "item": "Antenna"
+          "item": "Dual-band antennas, U.FL"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",

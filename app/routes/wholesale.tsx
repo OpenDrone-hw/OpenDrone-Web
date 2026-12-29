@@ -1,4 +1,4 @@
-import {DrawnFlow, ListArt, PayLinkArt, ShipArt} from '~/components/Drawn';
+import {DrawnFlow} from '~/components/Drawn';
 import {useEffect, useRef, useState} from 'react';
 import {data, Form, Link, useActionData, useLoaderData, useNavigation, useRouteLoaderData} from 'react-router';
 import {Check, ArrowUpRight, ChevronDown} from 'lucide-react';
@@ -187,9 +187,9 @@ export default function WholesaleRoute() {
             <div className="mt-5">
               <DrawnFlow
                 steps={[
-                  {key: 'list', art: <ListArt />, title: t('step_list_title'), line: t('step_list_line')},
-                  {key: 'pay', art: <PayLinkArt />, title: t('step_pay_title'), line: t('step_pay_line')},
-                  {key: 'ship', art: <ShipArt />, title: t('step_ship_title')},
+                  {key: 'list', title: t('step_list_title'), line: t('step_list_line')},
+                  {key: 'pay', title: t('step_pay_title'), line: t('step_pay_line')},
+                  {key: 'ship', title: t('step_ship_title')},
                 ]}
               />
             </div>

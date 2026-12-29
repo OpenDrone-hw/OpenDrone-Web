@@ -3,23 +3,23 @@
   "$title": "Open Source",
   "meta_title": "Open Source: OpenDrone and Incutec",
   "meta_description": "Where to find OpenDrone designs on GitHub, how to contribute and what Incutec does when you order a part.",
-  "title": "We sell hardware. The designs are yours.",
-  "lead": "You can download the FC, ESC, receiver and frame designs from GitHub. Incutec, the Belgian company that started OpenDrone, runs this shop.",
-  "s1_title": "Two jobs",
+  "title": "What open source means for us",
+  "lead": "You can download the FC, ESC, receiver and frame designs from GitHub. We’re Incutec, the Belgian company that started OpenDrone, and we run this shop.",
+  "s1_title": "Who does what",
   "s1_left_title": "The community designs it",
-  "s1_left_line": "Design, review, test, and decide where OpenDrone goes.",
-  "s1_right_title": "Incutec brings it to you",
-  "s1_right_line": "Make it, check it, ship it, and answer for what is sold.",
-  "s1_over": "The design",
+  "s1_left_line": "People design, review and test together, and decide what comes next.",
+  "s1_right_title": "We make it and sell it",
+  "s1_right_line": "We have it made, check it, ship it and help you when something is wrong.",
+  "s1_over": "Designs",
   "s1_return": "What we learn",
   "s1_body": [
-    "The hardware works without a shop account, a paid app or a firmware key. Want to help? [Here is how](/contributing)."
+    "You don’t need an account, a paid app or a key to use any of it. If you’d like to help, [here’s how](/contributing)."
   ],
   "s2_title": "Who is Incutec",
   "s2_body": [
-    "A company in Leuven, Belgium, founded in June 2026. FPV code is mostly open already. The hardware comes more and more from Chinese companies, and we think they should not be the only players."
+    "We started the company in Leuven, Belgium, in June 2026. Most of the code in FPV is already open, but the hardware comes more and more from Chinese companies, and we think there should be others too."
   ],
-  "s3_title": "What the price covers",
+  "s3_title": "What you pay for",
   "s3_parts": [
     "Parts",
     "Assembly",
@@ -27,39 +27,34 @@
     "Packaging",
     "VAT",
     "Support",
-    "The next revision"
+    "Work on the next revision"
   ],
   "s3_body": [
-    "Shipping is a flat rate per country: [see the rates](/en/shipping)."
+    "Shipping is a fixed price per country, [you can find it here](/en/shipping)."
   ],
-  "s4_title": "The licence: CERN-OHL-S",
-  "s4_step1_title": "Take the files",
-  "s4_step1_line": "They are on GitHub.",
-  "s4_step2_title": "Change it",
-  "s4_step2_line": "And sell it if you want.",
-  "s4_step3_title": "Pass it on",
-  "s4_step3_line": "Your files, on the same terms.",
+  "s4_title": "What the licence says",
+  "s4_step1_title": "You can take the files",
+  "s4_step1_line": "They’re all on GitHub.",
+  "s4_step2_title": "You can change them",
+  "s4_step2_line": "You can sell your version too.",
+  "s4_step3_title": "You share your changes",
+  "s4_step3_line": "Under the same licence, so the next person can use them.",
   "s4_body": [
-    "Eight designs are OSHWA certified, BE000026 to BE000033. Each product page links to its own."
+    "The licence is called CERN-OHL-S. Eight of our designs are also OSHWA certified (BE000026 to BE000033), and you’ll find the certificate on each product page."
   ],
-  "s5_title": "What this means for you",
-  "s5_a_title": "You keep the files",
-  "s5_a_line": "If Incutec disappears, the community keeps the project.",
+  "s5_title": "What you can do with it",
+  "s5_a_title": "Keep using it",
+  "s5_a_line": "If we ever disappear, you still have the files and the community can go on.",
   "s5_b_title": "Make your own version",
-  "s5_b_line": "4 inch, 3S only, heavier copper: fork it and have it made.",
-  "s5_c_title": "Teach with it",
-  "s5_c_line": "Teachers and clubs are welcome to copy the design.",
-  "s6_title": "A record label for hardware",
-  "s6_step1_title": "You bring a design",
-  "s6_step1_line": "It works, and people want it.",
-  "s6_step2_title": "We take it to market",
-  "s6_step2_line": "Certification, making, sales and support.",
-  "s6_step3_title": "It ships",
-  "s6_step3_line": "OpenDrone is the first. The next one uses the same path.",
+  "s5_b_line": "Want a 4 inch, 3S only or heavier copper? Fork it, change it and have it made.",
+  "s5_c_title": "Use it in class",
+  "s5_c_line": "Teachers and clubs can copy everything.",
+  "s6_title": "Have a design yourself?",
   "s6_body": [
-    "This website is open too: [OpenDrone-hw/OpenDrone-Web](https://github.com/OpenDrone-hw/OpenDrone-Web)."
+    "We’d like to work like a record label, but for hardware. You bring a design that works and that people want, and we do the certification, production, sales and support. OpenDrone is the first one we do this with.",
+    "This website is open source too, [the code is here](https://github.com/OpenDrone-hw/OpenDrone-Web)."
   ],
-  "cta_primary": "Help design the hardware →",
-  "cta_secondary": "Browse the repos on GitHub ↗",
-  "series_hook": "Who designs the products, who sells them, and why those are two different jobs."
+  "cta_primary": "Help us design →",
+  "cta_secondary": "See everything on GitHub ↗",
+  "series_hook": "Who designs it, who sells it, and what you can do with the files."
 }

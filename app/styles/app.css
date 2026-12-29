@@ -5365,21 +5365,21 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 }
 .in-the-box-row-hit {
   display: grid;
-  grid-template-columns: 1.4rem auto 1fr;
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto;
   column-gap: 0.9rem;
   align-items: center;
   position: relative;
-  padding: 0.75rem 0.1rem 0.75rem 0.5rem;
+  padding: 0.75rem 0.5rem;
   cursor: pointer;
   border-radius: var(--r-sm);
   transition: background 0.12s ease, opacity 0.18s ease;
 }
 .in-the-box[data-numbered] .in-the-box-qty {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1;
 }
 .in-the-box[data-numbered] .in-the-box-item {
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1;
 }
 .in-the-box-num {
