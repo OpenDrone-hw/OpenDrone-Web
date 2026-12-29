@@ -93,10 +93,10 @@ test('OpenFC: the whole update is on the page, for both sizes', () => {
   assert.match(t, new RegExp(FC_VERSION.replaceAll('.', '\\.')));
   assert.match(OPENFC_GUIDE.lead.join(' '), /wipes your settings/);
   assert.match(OPENFC_GUIDE.steps[0].title, /Back up/, 'the backup comes before the update');
-  assert.match(OPENFC_GUIDE.steps[2].text.join(' '), /Leave the cable in until the drive disappears/);
-  assert.match(OPENFC_GUIDE.steps[3].text.join(' '), /board name or manufacturer ID/);
+  assert.match(OPENFC_GUIDE.steps[2].text.join(' '), /Leave the cable and the battery in until the drive disappears/);
+  assert.match(OPENFC_GUIDE.steps[3].text.join(' '), /`board_name` or `manufacturer_id`/);
   assert.match(OPENFC_GUIDE.steps[4].text.join(' '), /receiver and your motor direction/);
-  assert.match(fix(OPENFC_GUIDE, /cable came out/), /isn't broken.*ROM.*Hold BOOT/);
+  assert.match(fix(OPENFC_GUIDE, /cable came out/), /isn't broken.*ROM.*hold BOOT/);
   assert.doesNotMatch(t, /not published yet|comes later|switched off|one button|\bbeta\b|alpha|bench|pending|Betaflight app/i);
 });
 
@@ -136,10 +136,29 @@ test('OpenESC: no step flashes, and nobody is told to use a file from elsewhere'
   assert.match(fix(OPENESC_GUIDE, /did not respond/), /Don't flash files from somewhere else/);
 });
 
+/** Every time a line lets USB go in, the last thing said about the battery is that it goes in. */
+const batteryFirst = (line: string) => {
+  const words = plainText(line);
+  return [...words.matchAll(/(?<!un)plug (?:in )?USB|then USB|USB after that/gi)].every((m) => {
+    const last = [...words.slice(0, m.index).matchAll(/(un)?plug (?:in )?(?:the battery|both)|battery in\b/gi)].at(-1);
+    return Boolean(last) && !last![1];
+  });
+};
+
+test('USB never goes in before the battery: without one it can break an FC before rev3.4', () => {
+  for (const g of GUIDES) {
+    assert.match(plainText([g.safety, ...g.steps[0].text].join(' ')), /plug in the battery first, then USB/i, g.path);
+    for (const line of [...g.steps.flatMap((s) => [s.text.join(' '), s.noDrive ?? '']), ...g.trouble.map((t) => t.fix.join(' '))]) assert.ok(batteryFirst(line), `${g.path}: ${line}`);
+  }
+  for (const wrong of ['Plug in USB, open Betaflight.', 'Unplug USB and the battery, wait five seconds and plug USB back in.', 'Hold BOOT, plug in USB, then the battery.', 'Unplug the battery, then plug in USB.', 'Plug in the battery. Unplug the battery, then plug in USB.']) assert.ok(!batteryFirst(wrong), wrong);
+  // The chip looks at BOOT when it gets power, and that is the battery now.
+  assert.match(OPENFC_GUIDE.steps[1].noDrive!, /Hold the BOOT button, plug in the battery and let go\. Then plug in USB/);
+});
+
 test('OpenESC: the battery goes in only when a step says so, and the reader gets out of passthrough', () => {
   const at = (re: RegExp) => OPENESC_GUIDE.steps.findIndex((s) => re.test(`${s.title} ${s.text.join(' ')}`));
-  assert.equal(at(/Props off/), 0);
-  assert.equal(at(/Plug in the battery/), 1);
+  assert.equal(at(/^Props off, plug in the battery/), 0);
+  assert.equal(at(/^Plug in USB/), 1);
   assert.match(OPENESC_GUIDE.steps.at(-1)!.text.join(' '), /Disconnect.*unplug the battery/s);
   assert.match(fix(OPENESC_GUIDE, /won't connect anymore/), /still in ESC passthrough.*wait five seconds/);
   assert.match(fix(OPENESC_GUIDE, /don't beep/), /Unplug the battery right away/);
