@@ -11,6 +11,7 @@
 // Needs Chrome (playwright channel "chrome"). ONLY=<substring> runs the matching cases.
 
 import {chromium} from 'playwright';
+import {readFileSync} from 'node:fs';
 
 const BASE = (process.env.BASE ?? 'http://localhost:3111').replace(/\/+$/, '');
 const CONTROL = process.env.CONTROL ?? null;
@@ -28,6 +29,9 @@ const WIDTHS = [390, 1280, 1440, 1728];
 /** Words no customer may read (founder 2026-11-11). */
 const FORBIDDEN = [/\btarget\b/i, /if the target is reached/i, /EU, US and more/i, /Lite Mini/i];
 const BUY_NOW = new Set(['BE', 'DE']);
+/** The month the pre-order batch ships, as text would name it. */
+const SHIP_MONTH = new Date(JSON.parse(readFileSync(new URL('../content/preorders.json', import.meta.url), 'utf8')).shipsBy)
+  .toLocaleDateString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'});
 
 async function control(body) {
   if (!CONTROL) return;
@@ -450,7 +454,7 @@ add('SEO: canonical has no ?country, product page is not publicly cached', async
 // 18. The ordinary shop (nothing is pre-order): no pre-order or batch wording anywhere, /preorder
 // redirects, and an in-stock item goes into the cart and to checkout like in any shop.
 for (const country of ['BE', 'GB', 'US', null]) {
-  add(`ordinary shop ${country ?? 'unknown'}: no pre-order, March 2027 or batch wording; cart works`, async () => {
+  add(`ordinary shop ${country ?? 'unknown'}: no pre-order, ship date or batch wording; cart works`, async () => {
     const context = await browser.newContext({viewport: {width: 1440, height: 900}, extraHTTPHeaders: country ? {'CF-IPCountry': country} : {}});
     const page = await context.newPage();
     page.setDefaultTimeout(45000);
@@ -461,7 +465,7 @@ for (const country of ['BE', 'GB', 'US', null]) {
         if (path === '/preorder' && !new URL(page.url()).pathname.startsWith('/products')) throw new Error('/preorder did not redirect');
         const text = await visibleText(page);
         // No pre-order perk either: the footer's "Early bird role on Discord" is gone (founder 2026-11-11).
-        const hit = text.match(/pre-?order|March 2027|31 Mar|\bbatch\b|early bird/i);
+        const hit = text.match(new RegExp(`pre-?order|${SHIP_MONTH}|\\bbatch\\b|early bird`, 'i'));
         if (hit) throw new Error(`${path}: reads "${hit[0]}"`);
         if (currencies(text).length > 1) throw new Error(`${path}: two currencies`);
       }

@@ -249,7 +249,14 @@ export function HeroBuildChoice({
           </div>
         )}
         {refusal && mode === 'buy_now' ? <p className="hero-build-ship cart-line-error" role="alert">{refusal}</p> : null}
-        {!selection.notify && statusLine ? <p className="hero-build-ship hero-build-status" role="status">{statusLine}</p> : null}
+        {!selection.notify && (statusLine || mode === 'buy_now') ? (
+          <p className="hero-build-ship hero-build-status" role="status">
+            {statusLine}
+            {mode === 'buy_now' ? (
+              <>{' '}<Link to="/en/algemene-voorwaarden" className="text-link is-quiet">{copyText('product-chrome.offer_terms_buy_now') ?? 'By ordering you accept the terms'}</Link></>
+            ) : null}
+          </p>
+        ) : null}
       </div>
     </section>
   );

@@ -13,18 +13,20 @@
 
 import {EU_COUNTRY_CODES} from './eu-countries.ts';
 import {REGISTRATIONS, euSaleOpen, type RegistrationsFile} from './registrations.ts';
-import {SHIP_COUNTRY_CODES, shippingQuote} from './shipping-rates.ts';
+import {shippingQuote} from './shipping-rates.ts';
 
 const SITE_ORIGIN = 'https://opendrone.be';
 
-/** The withdrawal period of the terms (Art. 5.1, 14 calendar days from
- *  receipt, Art. 5.2); the buyer pays the return (Art. 5.5). The same
- *  article applies to US (Art. 7ter.3) and other non-EU deliveries
- *  (Art. 7quater.1). `offer-policies.test.ts` reads the terms to check. */
+/** The withdrawal period of the terms (Art. 5.1); the buyer pays the return
+ *  (withdrawal instructions). US orders have their own 14 days after
+ *  delivery (Art. 7ter.3).
+ *  `offer-policies.test.ts` reads the terms to check. */
 export const RETURN_WINDOW_DAYS = 14;
 
-/** Google reads at most 50 countries per policy. */
-const MAX_COUNTRIES_PER_POLICY = 50;
+/** The countries outside the EU where Art. 7quater.2 of the terms gives the
+ *  same 14 days. The other destinations follow their own law, so no policy
+ *  is published for them. */
+export const WITHDRAWAL_COUNTRIES = ['GB', 'NO', 'IS', 'LI', 'TR'];
 
 export type ReturnPolicy = {
   '@type': 'MerchantReturnPolicy';
@@ -37,7 +39,7 @@ export type ReturnPolicy = {
   merchantReturnLink: string;
 };
 
-function policy(id: string, countries: string[]): ReturnPolicy {
+function policy(id: string, countries: string[], page: string): ReturnPolicy {
   return {
     '@type': 'MerchantReturnPolicy',
     '@id': `${SITE_ORIGIN}/#return-policy-${id}`,
@@ -46,7 +48,7 @@ function policy(id: string, countries: string[]): ReturnPolicy {
     merchantReturnDays: RETURN_WINDOW_DAYS,
     returnMethod: 'https://schema.org/ReturnByMail',
     returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
-    merchantReturnLink: `${SITE_ORIGIN}/en/herroepingsrecht`,
+    merchantReturnLink: `${SITE_ORIGIN}${page}`,
   };
 }
 
@@ -55,23 +57,19 @@ function openEuCountries(registrations: RegistrationsFile): string[] {
   return EU_COUNTRY_CODES.filter((c) => euSaleOpen(c, registrations));
 }
 
-/**
- * Every country sold direct, one policy per region (EU, US, the other
- * checkout destinations in chunks of 50): the same terms everywhere.
- */
+/** One policy per region whose buyers have the 14 days: EU, US, and the
+ *  countries of Art. 7quater.2 sold direct. */
 export function returnPolicies(
   usRate: number | null,
   registrations: RegistrationsFile = REGISTRATIONS,
 ): ReturnPolicy[] {
-  const policies = [policy('eu', openEuCountries(registrations))];
-  if (usRate != null) policies.push(policy('us', ['US']));
-  const intl = SHIP_COUNTRY_CODES.filter((c) => {
+  const policies = [policy('eu', openEuCountries(registrations), '/en/herroepingsrecht')];
+  if (usRate != null) policies.push(policy('us', ['US'], '/en/algemene-voorwaarden#art-7ter'));
+  const intl = WITHDRAWAL_COUNTRIES.filter((c) => {
     const q = shippingQuote(c, registrations, usRate);
     return q?.kind === 'direct' && q.zone === 'international';
   });
-  for (let i = 0; i * MAX_COUNTRIES_PER_POLICY < intl.length; i++) {
-    policies.push(policy(`intl-${i + 1}`, intl.slice(i * MAX_COUNTRIES_PER_POLICY, (i + 1) * MAX_COUNTRIES_PER_POLICY)));
-  }
+  policies.push(policy('intl', intl, '/en/herroepingsrecht'));
   return policies.filter((p) => p.applicableCountry.length > 0);
 }
 

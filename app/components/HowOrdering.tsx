@@ -56,8 +56,8 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
   return (
     <div className="ho">
       <header className="ho-head">
-        <h1 className="page-title">{say('why_title', 'Why pre-order?')}</h1>
-        <p className="ho-lead">{say('why_lead', 'OpenDrone is open-source hardware, made in production batches. A pre-order is your place in the next batch.')}</p>
+        <h1 className="page-title">{say('why_title', 'Open hardware, one batch at a time.')}</h1>
+        <p className="ho-lead">{say('why_lead', 'Drone software has been open source for years. The hardware never was. Now it is, and you can buy it.')}</p>
       </header>
       <h2 className="section-title ho-section-title">{say('how_we_title', 'How it works')}</h2>
       <MakingFlow />
@@ -82,6 +82,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
               ))}
             </div>
             {refusal ? <p className="cart-line-error" role="alert">{refusal}</p> : null}
+            <p className="ho-line is-muted"><Link to="/en/algemene-voorwaarden" className="text-link is-quiet">{copyText('product-chrome.offer_terms_buy_now') ?? 'By ordering you accept the terms'}</Link></p>
           </section>
         ) : null}
         <section className="ho-lane" aria-labelledby="ho-preorder">

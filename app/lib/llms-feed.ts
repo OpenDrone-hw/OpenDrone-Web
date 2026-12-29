@@ -177,14 +177,14 @@ destinations see their own price on the product page and at checkout.${
 
 ${catalog}
 
-## Shipping and returns
+## Shipping
 
 ${usRate != null ? 'EU and US' : 'EU'}: one flat shipping rate per order. Other destinations offered
 at checkout: the charge is calculated at checkout.
 
 ${shippingLines(usRate).map((l) => `- ${l}`).join('\n')}
 
-Details: ${origin}/en/shipping and ${origin}/en/herroepingsrecht
+Details: ${origin}/en/shipping
 
 ## Design sources
 

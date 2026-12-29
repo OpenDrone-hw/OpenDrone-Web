@@ -550,7 +550,7 @@
     "Varikliai naudojant įkaista; prieš liesdami leiskite jiems atvėsti."
   ],
   "firmware_freedom_title": "Flash what you want",
-  "firmware_freedom_body": "Ships with {project}, no activation, no locked bootloader. Flashing other firmware does not by itself void the 2-year warranty.",
+  "firmware_freedom_body": "Ships with {project}, no activation, no locked bootloader. Flashing other firmware does not by itself void the warranty.",
   "firmware_freedom_link": "Warranty",
   "firmware_flash_link": "Flash firmware",
   "firmware_flash_unavailable": "Firmware download: not available yet",
@@ -621,7 +621,7 @@
   "buy_cta_buy_now": "Buy now",
   "offer_stack_total": "Stack total",
   "build_total": "Total",
-  "offer_terms_buy_now": "Terms of sale",
+  "offer_terms_buy_now": "By ordering you accept the terms",
   "choose_option": "Choose an option",
   "steps_title": "Quantity prices",
   "steps_pieces": "Pieces",

@@ -18,7 +18,7 @@ import {mapShopifyCatalog, type CartLineInput, type ShopifyCart} from './shopify
 import {US_SALES, usSalesRate, usdBand, usdLadder, usdOf, withMarketPrices} from './us-sales.ts';
 import {findOtherLists, findUsList, fixedInput, intlPrice, nameWithUplift, planAll, planFixedBy, planUplift, readRule, ukPrice, withEnding} from '../../scripts/us-prices.mjs';
 import {priceNote} from './visitor-country.ts';
-import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {DATES, preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 const REAL = parseCampaignConfig(preordersWithSteps());
 const OPEN = new Date('2026-10-01T12:00:00Z');
@@ -103,7 +103,7 @@ describe('batch regions', () => {
     assert.equal(us.batch, 2);
     assert.equal(us.paidStock, false);
     assert.equal(us.paidLeft, null);
-    assert.match(us.shipPromise, /31 March 2027/);
+    assert.equal(us.shipPromise, PENDING);
     assert.equal(promiseBatchMonth(us.shipPromise), 'March 2027');
     assert.deepEqual(us.batches.map((b) => b.status), ['other_region', 'current']);
     // The price step counts every region.
@@ -202,7 +202,7 @@ describe('US market prices', () => {
     assert.equal(v.price, 53);
     assert.equal(v.currency, 'USD');
     assert.equal(v.availability, 'preorder');
-    assert.match(v.ship_promise ?? '', /31 March 2027/);
+    assert.match(v.ship_promise ?? '', new RegExp(DATES.ship));
     assert.equal(v.campaign?.batch, 2);
     assert.equal(v.campaign?.paidStock, false);
     // Shopify's US price, and no derived next step.
@@ -295,7 +295,7 @@ describe('US cart with the gate on', () => {
     assert.equal(country, 'US');
     assert.equal(added[0].quantity, 2);
     const attrs = Object.fromEntries((added[0].attributes ?? []).map((a) => [a.key, a.value]));
-    assert.match(attrs.Preorder, /31 March 2027/);
+    assert.match(attrs.Preorder, new RegExp(DATES.ship));
     assert.equal(attrs._ship_region, 'US');
   });
 
@@ -306,7 +306,7 @@ describe('US cart with the gate on', () => {
       createCart: async (lines) => { added = lines; return emptyCart(); },
     });
     const attrs = Object.fromEntries((added[0].attributes ?? []).map((a) => [a.key, a.value]));
-    assert.match(attrs.Preorder, /31 March 2027/);
+    assert.match(attrs.Preorder, new RegExp(DATES.ship));
     assert.doesNotMatch(attrs.Preorder, /delivered/i);
     assert.equal(attrs._ship_region, 'US');
   });
@@ -356,7 +356,7 @@ describe('US cart with the gate on', () => {
       updateCartLines: async (_id, lines) => { calls.push(`update:${lines[0].attributes?.map((a) => a.key).join('+')}`); return emptyCart(); },
     });
     assert.equal(response.headers.get('Location'), '/cart?check=market');
-    assert.deepEqual(calls, ['country:US', 'update:Preorder+Delivery by+_ship_region+_batch']);
+    assert.deepEqual(calls, ['country:US', 'update:Preorder+_ship_region+_batch']);
   });
 
   it('puts the US on the cart from the cart country picker', async () => {
@@ -553,7 +553,7 @@ describe('every product is purchasable by a US ship-to', () => {
         assert.equal(v.availability, 'preorder', v.sku);
         assert.ok(usSellable(v), `${v.sku} must stay purchasable for a US ship-to`);
         assert.equal(v.currency, 'USD', v.sku);
-        assert.match(v.ship_promise ?? '', /31 March 2027/, v.sku);
+        assert.match(v.ship_promise ?? '', new RegExp(DATES.ship), v.sku);
         assert.doesNotMatch(v.ship_promise ?? '', /delivered/i);
         assert.ok(v.campaign && !v.campaign.paidStock, v.sku);
       }

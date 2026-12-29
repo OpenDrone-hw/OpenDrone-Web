@@ -12,6 +12,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Liquid} from 'liquidjs';
 
+import {applyFacts} from '../../app/lib/email-shell.ts';
 import {BODIES_DIR, MAPPINGS_PATH, OUT_DIR, composeTemplate} from '../shopify-templates/gen.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -45,7 +46,8 @@ export function merge(base, over) {
   return out;
 }
 
-/** Fixtures as {id, file, meta, context}: each scenario merged over _base.json. */
+/** Fixtures as {id, file, meta, context}: each scenario merged over _base.json. Campaign dates in them are
+ *  the %%TOKENS%% of email-shell.ts. */
 export async function loadFixtures() {
   const files = (await fs.readdir(FIXTURES_DIR)).filter((f) => f.endsWith('.json')).sort();
   const base = JSON.parse(await fs.readFile(path.join(FIXTURES_DIR, '_base.json'), 'utf8'));
@@ -53,7 +55,7 @@ export async function loadFixtures() {
   const out = [];
   for (const file of files) {
     if (file.startsWith('_')) continue;
-    const raw = JSON.parse(await fs.readFile(path.join(FIXTURES_DIR, file), 'utf8'));
+    const raw = JSON.parse(applyFacts(await fs.readFile(path.join(FIXTURES_DIR, file), 'utf8')));
     const {_scenario: meta, ...context} = raw;
     if (!meta?.title || !Array.isArray(meta.templates)) {
       throw new Error(`fixtures/${file}: needs "_scenario": {"title", "templates": [...]}`);

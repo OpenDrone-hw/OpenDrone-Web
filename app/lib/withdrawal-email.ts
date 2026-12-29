@@ -1,6 +1,6 @@
 /**
- * Transactional email for the online withdrawal function (CRD Art. 11 bis /
- * Art. VI.49/1 WER): one notice to the shop, one receipt confirmation to the
+ * Transactional email for the online withdrawal function (CRD Art. 11a,
+ * Art. VI.61/2 WER): one notice to the shop, one receipt confirmation to the
  * consumer on a durable medium. Sent via Resend. Without RESEND_API_KEY
  * nothing is sent and both results are false, so the form never tells a
  * consumer their withdrawal reached the shop when it did not.
@@ -38,9 +38,9 @@ const CONFIRM_SUBJECT: Record<WithdrawalNotice['locale'], string> = {
 };
 
 const CONFIRM_BODY: Record<WithdrawalNotice['locale'], string> = {
-  nl: 'Wij hebben uw herroeping ontvangen en behandelen ze binnen 14 dagen. Stuur de producten terug naar het adres in de algemene voorwaarden; de terugbetaling volgt uiterlijk 14 dagen na ontvangst van de producten of het bewijs van terugzending.',
-  en: 'We have received your withdrawal and will process it within 14 days. Return the products to the address in the terms and conditions; the refund follows at the latest 14 days after we receive the products or proof of return shipment.',
-  fr: 'Nous avons bien reçu votre rétractation et la traiterons sous 14 jours. Renvoyez les produits à l’adresse indiquée dans les conditions générales ; le remboursement intervient au plus tard 14 jours après réception des produits ou de la preuve de leur renvoi.',
+  nl: 'Wij hebben uw herroeping ontvangen op het tijdstip hieronder. Wat nu volgt, staat in de voorwaarden van uw bestelling.',
+  en: 'We received your withdrawal at the time below. What happens next is in the terms of your order.',
+  fr: 'Nous avons reçu votre rétractation à l’heure indiquée ci-dessous. La suite est décrite dans les conditions de votre commande.',
 };
 
 export type WithdrawalSendResult = {
@@ -105,7 +105,7 @@ export async function sendWithdrawalNotice(
     `Naam:         ${notice.name}`,
     `E-mail:       ${notice.email}`,
     `Bestelnummer: ${notice.orderNumber}`,
-    `Producten:    ${notice.products}`,
+    `Producten:    ${notice.products || '(hele bestelling)'}`,
     `Ontvangen op: ${notice.receivedOn}`,
     `Opmerkingen:  ${notice.remarks || '(geen)'}`,
     '',
@@ -136,7 +136,7 @@ export async function sendWithdrawalNotice(
         `Name: ${notice.name}`,
         `Email: ${notice.email}`,
         `Order: ${notice.orderNumber}`,
-        `Products: ${notice.products}`,
+        `Products: ${notice.products || 'whole order'}`,
         `Received on: ${notice.receivedOn || '-'}`,
         `Remarks: ${notice.remarks || '-'}`,
         '',
