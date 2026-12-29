@@ -104,7 +104,7 @@ Legal text lives in `app/content/legal/`: only approved text, in one PR.
 
 A merge to `main` deploys production (`.github/workflows/cloudflare-production.yml`,
 Worker `opendrone-web` on opendrone.be). So every merge to `main` needs Stan's
-yes (workspace `AGENTS.md`, "Ask Stan first"), as do changes to the shop gates,
+yes (workspace `AGENTS.md`, "Ask first"), as do changes to the shop gates,
 prices, tax, shipping and inventory policy. To preview a branch, push it to
 `staging`: `git push --force origin HEAD:staging` (Worker
 `opendrone-web-preview`, basic auth). Details: [docs/deploy.md](docs/deploy.md).

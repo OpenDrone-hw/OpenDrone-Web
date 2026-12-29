@@ -30,8 +30,7 @@ an empty diff.
 [screen tokens](https://github.com/OpenDrone-hw/OpenDrone-Brand/tree/main/tokens)
 in OpenDrone-Brand. Physical colour specifications have a separate owner:
 [`standards/production.json`](https://github.com/OpenDrone-hw/OpenDrone-Brand/blob/main/standards/production.json).
-Use its [brand rules](https://github.com/OpenDrone-hw/OpenDrone-Brand/blob/main/BRAND.md)
-and [retired values](https://github.com/OpenDrone-hw/OpenDrone-Brand/blob/main/standards/deprecations.json);
+Use its [brand rules](https://github.com/OpenDrone-hw/OpenDrone-Brand/blob/main/BRAND.md);
 do not infer a physical production colour from a screen token.
 
 What is true *here*, and nowhere else, is how the site consumes it:
