@@ -27,7 +27,7 @@
     ],
     "fit": "It is the link between your radio and the drone.",
     "chain": "rx",
-    "hero": "Picks up your radio. ExpressLRS, one UART to the FC."
+    "hero": "The receiver picks up your radio and passes your sticks on to the FC. It runs ExpressLRS."
   },
   "firmware": {
     "project": "ExpressLRS",
@@ -118,7 +118,7 @@
   "inTheBox": [
     {
       "qty": "1×",
-      "item": "OpenRX board"
+      "item": "OpenRX receiver"
     },
     {
       "qty": "4×",
@@ -126,13 +126,13 @@
     },
     {
       "qty": "3×",
-      "item": "Heat-shrink sleeves, clear"
+      "item": "Clear heat shrink"
     }
   ],
   "downloads": [
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · Lite-UFL",
+      "label": "Schematic (PDF), Lite-UFL",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.4/OpenRX-Lite-UFL-rev2.4-schematic.pdf",
       "note": "OpenRX-Lite-UFL rev2.4",
       "revision": "rev2.4",
@@ -141,7 +141,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · Lite-UFL",
+      "label": "STEP model, Lite-UFL",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.4/OpenRX-Lite-UFL-rev2.4.step",
       "note": "OpenRX-Lite-UFL rev2.4",
       "revision": "rev2.4",
@@ -150,7 +150,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · Mono",
+      "label": "Schematic (PDF), Mono",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.3/OpenRX-Mono-rev2.3-schematic.pdf",
       "note": "OpenRX-Mono rev2.3",
       "revision": "rev2.3",
@@ -159,7 +159,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · Mono",
+      "label": "STEP model, Mono",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.3/OpenRX-Mono-rev2.3.step",
       "note": "OpenRX-Mono rev2.3",
       "revision": "rev2.3",
@@ -178,7 +178,7 @@
     ],
     [
       "Antenna",
-      "On-board ceramic"
+      "Built-in ceramic"
     ],
     [
       "Telemetry power",
@@ -216,7 +216,8 @@
   "optionAxis": "Model",
   "variants": {
     "Lite-UFL": {
-      "subtitle": "ELRS 2.4GHz, SX1281, U.FL, CRSF",
+      "note": "2.4 GHz",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz, antenna included",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL",
       "oshwaUid": "BE000031",
       "highlights": [
@@ -234,7 +235,7 @@
         ],
         [
           "Telemetry power",
-          "Fixed in EU firmware"
+          "13 dBm (20 mW)"
         ],
         [
           "Dimensions",
@@ -247,28 +248,18 @@
           "U.FL (ELRS), ceramic (Wi-Fi)"
         ],
         [
-          "Telemetry power",
-          "13 dBm SX1281 setting (no PA), 5 dBm in EU firmware"
-        ],
-        [
           "Dimensions",
           "10.6 × 11.8 mm"
-        ]
-      ],
-      "specsExtra": [
-        [
-          "Telemetry power",
-          "Fixed in EU firmware"
         ]
       ],
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "2.4 GHz U.FL T-dipole antenna"
+          "item": "2.4 GHz antenna, U.FL"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -401,7 +392,8 @@
       }
     },
     "Mono": {
-      "subtitle": "ELRS 2.4GHz + sub-GHz, LR1121, U.FL, CRSF",
+      "note": "2.4 GHz + 900 MHz",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz and 868/915 MHz, antenna included",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Mono",
       "oshwaUid": "BE000032",
       "highlights": [
@@ -419,7 +411,7 @@
         ],
         [
           "Telemetry power",
-          "Fixed per band in EU firmware"
+          "10 mW (the maximum in the EU)"
         ],
         [
           "Dimensions",
@@ -441,7 +433,7 @@
         ],
         [
           "Telemetry power",
-          "Fixed per band in EU firmware"
+          "10 mW (the maximum in the EU)"
         ],
         [
           "Dimensions",
@@ -451,11 +443,11 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "2.4 GHz + 900 MHz U.FL T-dipole antenna"
+          "item": "Dual-band antenna, U.FL"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -597,7 +589,7 @@
       }
     },
     "Lite": {
-      "subtitle": "ELRS 2.4GHz, SX1281, ceramic antenna, CRSF",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz, built-in antenna",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite",
       "oshwaUid": "BE000030",
       "highlights": [
@@ -699,7 +691,7 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -752,7 +744,7 @@
       "paused": true
     },
     "Gemini": {
-      "subtitle": "ELRS Gemini Xrossband, 2x LR1121, 2x U.FL, CRSF",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz and 868/915 MHz at once, antennas included",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Gemini",
       "oshwaUid": "BE000033",
       "highlights": [
@@ -810,11 +802,11 @@
       "inTheBox": [
         {
           "qty": "2×",
-          "item": "2.4 GHz + 900 MHz U.FL T-dipole antenna"
+          "item": "Dual-band antennas, U.FL"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",

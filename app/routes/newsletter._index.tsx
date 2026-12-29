@@ -47,7 +47,7 @@ export const meta: Route.MetaFunction = () => {
       tagName: 'link',
       rel: 'alternate',
       type: 'application/rss+xml',
-      title: copyText('newsletter.rss_link_title') ?? 'OpenDrone · Newsletter',
+      title: copyText('newsletter.rss_link_title') ?? 'OpenDrone newsletter',
       href: '/newsletter.rss',
     },
   ];
@@ -82,16 +82,15 @@ export default function NewsletterPage() {
     <div className="page-shell">
       <header className="rn-archive-head">
         <div>
-          <p className="rn-eyebrow">
-            <Txt id="newsletter.eyebrow" />
-            <a href="#newsletter-signup" className="rn-rss">
+          <Txt id="newsletter.title" as="h1" className="page-title" />
+          <p className="flex gap-4">
+            <a href="#newsletter-signup" className="text-link is-quiet">
               <Txt id="newsletter.subscribe_jump" />
             </a>
-            <a href="/newsletter.rss" className="rn-rss" rel="alternate">
+            <a href="/newsletter.rss" className="text-link is-quiet" rel="alternate">
               <Txt id="newsletter.rss_label" />
             </a>
           </p>
-          <Txt id="newsletter.title" as="h1" />
         </div>
       </header>
 

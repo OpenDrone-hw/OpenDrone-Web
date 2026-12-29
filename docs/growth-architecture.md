@@ -68,14 +68,6 @@ statistics" below), off unless the Worker variable `VISIT_STATS_ENABLED` is
 - `scripts/attribution-report.mjs`: read-only report of paid orders since a
   date, by `_ref` and `_utm_source`; the count of record for sales per
   creator.
-- `scripts/launch-blast.mjs`: product mail to the `notify-<handle>` Resend
-  segment collected before the signup moved to Shopify. Dry run by default;
-  `--send` is the only path that mails anyone.
-
-Removed with the Upstash Redis migration, because nothing read or wrote them
-any more: the signup ledger, the order-attribution record, the checkout-click
-counter and its `/api/track/checkout` route, the notify-signup micro-survey,
-and the back-in-stock broadcast.
 
 ## Plausible events
 

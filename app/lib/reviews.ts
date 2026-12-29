@@ -94,7 +94,8 @@ function toReview(raw: RawReview, handle: string | null): Review | null {
     id: raw.uuid,
     rating,
     title: (raw.title ?? '').trim(),
-    body: (raw.body ?? '').trim(),
+    // A lone full stop is no text: stars, name and date say it all.
+    body: /[\p{L}\p{N}]/u.test(raw.body ?? '') ? raw.body!.trim() : '',
     name: shortName(raw.reviewer_name, raw.is_anonymous_reviewer),
     verified: raw.verified_buyer === true,
     date: raw.created_at,

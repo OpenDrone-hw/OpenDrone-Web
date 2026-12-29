@@ -160,7 +160,6 @@ const PAGES: PageEntry[] = [
 const CHROME = {
   en: {
     pageTitle: 'Legal',
-    eyebrow: 'Legal · Imprint',
     seller: 'Seller',
     pages: 'Pages',
     shopNote: null,
@@ -169,7 +168,6 @@ const CHROME = {
   },
   nl: {
     pageTitle: 'Juridisch',
-    eyebrow: 'Juridisch · Colofon',
     seller: 'Verkoper',
     pages: 'Pagina’s',
     shopNote: {
@@ -181,7 +179,6 @@ const CHROME = {
   },
   fr: {
     pageTitle: 'Mentions légales',
-    eyebrow: 'Juridique · Mentions',
     seller: 'Vendeur',
     pages: 'Pages',
     shopNote: {
@@ -199,7 +196,6 @@ export default function LegalIndex() {
   return (
     <div className="legal-index page-shell">
       <header className="page-header">
-        <p className="page-eyebrow">{t.eyebrow}</p>
         <h1 className="page-title">{t.pageTitle}</h1>
         <p className="page-description">{t.intro(company.name)}</p>
         {t.shopNote ? (

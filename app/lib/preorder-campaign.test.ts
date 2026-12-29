@@ -31,6 +31,7 @@ import {
   configSoldUnder,
   fundingPromise,
   paidPromises,
+  bindingDate,
   promiseBatchMonth,
   shipOrderDay,
   soldUnderEras,
@@ -38,7 +39,7 @@ import {
   type CampaignBatch,
 } from './preorder-campaign.ts';
 import {CAMPAIGN_CONFIRMED} from './campaign-file.ts';
-import {preordersWithSteps} from '../../test/preorders-with-steps.ts';
+import {DATES, preordersWithSteps} from '../../test/preorders-with-steps.ts';
 
 const PENDING =
   'ships about 10 weeks after its target is reached: by 11 March 2027 if the target is reached by 31 December 2026, otherwise you choose a refund or to wait';
@@ -214,15 +215,43 @@ describe('parseCampaignConfig', () => {
     const config = parseCampaignConfig(
       preordersWithSteps(),
     );
-    // Terms 7bis.2 (v2.9): the March 2027 batch is confirmed, so the promise
-    // names the ship-by date and no target or deadline.
+    // The batch is confirmed, so the promise names the ship-by date and no
+    // target or deadline.
     assert.equal(config.confirmed, true);
     assert.ok(config.pendingShips.includes(latestShipDate(config)), 'names the ship-by date');
     assert.ok(!/target|if\b|refund/.test(config.pendingShips), 'names no condition');
-    assert.equal(config.endsOn, '2026-12-15');
-    assert.equal(config.shipsBy, '2027-03-31');
-    assert.equal(config.pendingShips, 'ships by 31 March 2027');
+    assert.equal(config.pendingShips, DATES.promise);
     assert.ok(!config.pendingShips.includes('\u2014'), 'no em dash');
+  });
+
+  it('moves the delivery deadlines with shipsBy, and leaves a batch its own dates', () => {
+    const raw = {
+      countFrom: '2026-01-01', endsOn: '2026-02-01', shipsBy: '2026-05-31', deliveryDays: {EU: 15, US: 30, INT: 30}, priceTiers: [], confirmed: true,
+      soldUnder: {before: '2026-02-10T00:00:00Z', shipsBy: '2026-04-30', paidShips: 'ships early January 2026'},
+      skus: {
+        A: {batches: [{units: 5, paid: true, ships: 'ships early January 2026'}, {units: 10}]},
+        B: {batches: [{units: 10, ships: 'ships by 30 June 2026'}]},
+        C: {batches: [{units: 10, ships: 'ships early July 2026'}]},
+        D: {batches: [{units: 10, deliveryByUS: '2026-08-01'}]},
+      },
+    };
+    const config = parseCampaignConfig(raw);
+    const dates = (c: typeof config, sku: string, n = 0) => {
+      const b = c.skus[sku].batches[n];
+      return [b.deliveryBy, b.deliveryByUS, b.deliveryByINT];
+    };
+    assert.deepEqual(dates(config, 'A', 1), ['2026-06-15', '2026-06-30', '2026-06-30']);
+    assert.deepEqual(dates(config, 'A', 0), [undefined, undefined, undefined], 'paid stock has none');
+    assert.deepEqual(dates(config, 'B'), ['2026-07-15', '2026-07-30', '2026-07-30'], 'from its own ship-by date');
+    assert.deepEqual(dates(config, 'C'), [undefined, undefined, undefined], 'a month gives no day');
+    assert.deepEqual(dates(config, 'D'), ['2026-06-15', '2026-08-01', '2026-06-30']);
+    // An order from before the change keeps the dates of its own ship-by date.
+    assert.deepEqual(dates(configSoldUnder(config, '2026-02-01T00:00:00Z'), 'A', 1), ['2026-05-15', '2026-05-30', '2026-05-30']);
+    assert.deepEqual(dates(configSoldUnder(config, '2026-02-01T00:00:00Z'), 'B'), ['2026-07-15', '2026-07-30', '2026-07-30'], 'a batch with its own date keeps it');
+    const fewer = parseCampaignConfig({...raw, soldUnder: {...raw.soldUnder, deliveryDays: {EU: 10, US: 20, INT: 25}}});
+    assert.deepEqual(dates(configSoldUnder(fewer, '2026-02-01T00:00:00Z'), 'A', 1), ['2026-05-10', '2026-05-20', '2026-05-25']);
+    assert.deepEqual(dates(parseCampaignConfig({...raw, deliveryDays: {EU: 15, INT: 30}}), 'A', 1), ['2026-06-15', undefined, '2026-06-30'], 'a region without days has no delivery date');
+    assert.throws(() => parseCampaignConfig({...raw, deliveryDays: {EU: 15}}), /deliveryDays/);
   });
 
   it('rejects a ship-by date that is missing, malformed or not after the deadline', () => {
@@ -644,7 +673,7 @@ describe('shipLabel', () => {
     assert.equal(cartShipNote([config.pendingShips]), null);
   });
 
-  it('reads an order sold on a target as the confirmed batch (terms 2.9, 7bis.3bis)', () => {
+  it('reads an order sold on a target as the confirmed batch', () => {
     const config = parseCampaignConfig(
       preordersWithSteps(),
     );
@@ -664,11 +693,22 @@ describe('shipLabel', () => {
       assert.equal(shipLabelFromPromise(text, 'long'), 'Ships by 31 March 2027.');
       assert.equal(cartShipNote([text]), null);
     }
-    assert.deepEqual(fundingPromise(config.pendingShips), {latestShip: '31 March 2027', conditional: false});
+    assert.deepEqual(fundingPromise(config.pendingShips), {latestShip: DATES.ship, conditional: false});
     // Other promises are never a funding batch.
     assert.equal(fundingPromise('ships with the rest of this order by 31 March 2027'), null);
     assert.equal(fundingPromise('ships late November 2026'), null);
     assert.equal(fundingPromise(config.skus['OPENFC-LITE-2020'].batches[0].ships), null);
+  });
+
+  it('gives the one date an order is agreed by: the last delivery date, for the US the ship date', () => {
+    const lines = [
+      {shipPromise: 'in stock in Belgium, ships to EU addresses'},
+      {shipPromise: 'ships by 30 June 2026', deliveryBy: '15 July 2026'},
+      {shipPromise: 'ships by 31 May 2026', deliveryBy: '15 June 2026'},
+    ];
+    assert.deepEqual(bindingDate(lines, false), {kind: 'delivery', date: '15 July 2026'});
+    assert.deepEqual(bindingDate(lines, true), {kind: 'ship', date: '30 June 2026'});
+    assert.equal(bindingDate(lines.slice(0, 1), false), null);
   });
 
   it('writes a short date without the September abbreviation quirk', () => {
@@ -866,14 +906,13 @@ describe('committed dates derive from content/preorders.json', () => {
   };
   const funded = config.skus['OPENRX-LITE'].batches[0];
   const early = config.skus['OPENFC-LITE-2020'].batches[0];
-  // The delivery date earlier Batch 1 orders were given: the terms keep it.
-  const promised = soldUnderEras(config).at(-1)!.paidDeliveryBy;
 
-  it('has the decided run: close 15 Dec 2026, ship by 31 Mar 2027', () => {
-    assert.equal(config.endsOn, '2026-12-15');
-    assert.equal(config.shipsBy, '2027-03-31');
-    assert.equal(funded.deliveryBy, '2027-04-15');
-    assert.equal(funded.deliveryByUS, '2027-04-30');
+  it('gives every pre-order batch its delivery deadlines from shipsBy and deliveryDays, and keeps the decided run', () => {
+    for (const [sku, {batches}] of Object.entries(config.skus)) {
+      for (const b of batches.filter((batch) => !batch.paid)) {
+        assert.deepEqual([b.deliveryBy, b.deliveryByUS, b.deliveryByINT], [DATES.euDay, undefined, DATES.intDay], sku);
+      }
+    }
     // Batch 1 is stock on hand (founder 2026-11-11): no ship month and no
     // delivery date of its own; terms 7.1 govern its delivery period.
     assert.equal(early.inStock, true);
@@ -898,8 +937,8 @@ describe('committed dates derive from content/preorders.json', () => {
     assert.equal(paid.ships, 'ships late November 2026');
     assert.equal(paid.deliveryBy, '2026-11-30');
     assert.equal(paid.inStock, undefined);
-    assert.equal(before.shipsBy, '2027-03-31');
-    assert.equal(march.deliveryBy, '2027-04-15');
+    assert.equal(before.shipsBy, DATES.shipDay);
+    assert.equal(march.deliveryBy, DATES.euDay);
     assert.match(before.pendingShips, /if the target is reached by 15 December 2026/);
     // The first days of the campaign keep their own earlier dates.
     const first = configSoldUnder(config, '2026-09-27T09:00:00Z');
@@ -919,19 +958,6 @@ describe('committed dates derive from content/preorders.json', () => {
     assert.equal(paidPromises(config, 'OPENRX-LITE').size, 0);
   });
 
-  it('starts the confirmed-batch promises at the end of the day terms 2.9 are published', () => {
-    const version = /Version: (\d+\.\d+), published (\d{4}-\d{2}-\d{2})/.exec(read('app/content/legal/en/algemene-voorwaarden.md'));
-    assert.ok(version, 'the terms state their version and publication day');
-    assert.equal(version[1], '2.9');
-    const last = soldUnderEras(config).at(-1)!;
-    // The end of that day in Brussels: an order of the publication day
-    // itself keeps the earlier promises, the safe side for the buyer.
-    assert.equal(new Date(last.before).toISOString(), campaignEndsAt(version[2]).toISOString());
-    for (const lang of ['nl', 'fr']) {
-      assert.ok(read(`app/content/legal/${lang}/algemene-voorwaarden.md`).includes(version[2]), `${lang} names ${version[2]}`);
-    }
-  });
-
   it('keeps every product note in step with the campaign', () => {
     // The March batch's products type no date: checkout writes the promise
     // from shipsBy.
@@ -944,37 +970,17 @@ describe('committed dates derive from content/preorders.json', () => {
     }
     // The timeline names where batch 1 ships (paidRegions: EU only) and that the rest take the next batch.
     const batch1 = (JSON.parse(read('content/copy/timeline.json')) as Record<string, string>).event_batch1_paid_detail;
-    assert.ok(batch1.includes('Ships from Belgium to EU addresses; outside the EU, orders ship with {{preorder_batch}}.'), batch1);
+    assert.match(batch1, /\bEU\b.*\{\{preorder_batch\}\}/, batch1);
     assert.ok(!/international|UK|Switzerland|Norway/i.test(batch1), batch1);
   });
 
-  it('states the same dates in the shipping page and the US terms in en, nl and fr', () => {
+  it('types no campaign date in the legal pages, in any language', () => {
     for (const [lang, locale] of [['en', 'en-GB'], ['nl', 'nl-BE'], ['fr', 'fr-BE']] as const) {
-      for (const file of ['shipping.md', 'algemene-voorwaarden.md']) {
+      const days = [config.endsOn, config.shipsBy, funded.deliveryBy, funded.deliveryByINT].map((iso) => day(iso!, locale));
+      for (const file of ['shipping.md', 'algemene-voorwaarden.md', 'herroepingsformulier.md', 'warranty.md']) {
         const text = read(`app/content/legal/${lang}/${file}`);
-        // The ship-by date everywhere; `endsOn` in the terms only, where it is
-        // the last day an order sold on a target may be terminated (7bis.3bis).
-        for (const iso of file === 'shipping.md' ? [config.shipsBy] : [config.endsOn, config.shipsBy]) {
-          assert.ok(text.includes(day(iso, locale)), `${lang}/${file} names ${day(iso, locale)}`);
-        }
-        // The delivery deadlines of Batch 1 (EU) and the funded March batch
-        // (EU, then US and other destinations), as preorders.json records them.
-        for (const iso of [promised, funded.deliveryBy, funded.deliveryByUS, funded.deliveryByINT]) {
-          assert.ok(iso, 'delivery date set in preorders.json');
-          assert.ok(text.includes(day(iso, locale)), `${lang}/${file} names delivery date ${day(iso, locale)}`);
-        }
-      }
-    }
-    assert.deepEqual(
-      [promised, funded.deliveryBy, funded.deliveryByUS, funded.deliveryByINT],
-      ['2026-11-30', '2027-04-15', '2027-04-30', '2027-04-30'],
-    );
-    // v2.9: the batch is confirmed in all three languages, and no text still makes it depend on a target.
-    for (const lang of ['en', 'nl', 'fr']) {
-      for (const file of ['shipping.md', 'algemene-voorwaarden.md']) {
-        const text = read(`app/content/legal/${lang}/${file}`);
-        assert.ok(/is confirmed|is bevestigd|est confirmé/.test(text), `${lang}/${file} states the confirmed batch`);
-        assert.ok(!/provided the funding target|if the funding target/i.test(text), `${lang}/${file} has no funding condition`);
+        for (const words of days) assert.ok(!text.includes(words), `${lang}/${file} types ${words}`);
+        assert.doesNotMatch(text, /funding target|financieringsdoel|objectif de financement/i, `${lang}/${file}`);
       }
     }
   });

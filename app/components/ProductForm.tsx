@@ -5,7 +5,7 @@ import {ExpressBuy} from './ExpressBuy';
 import {useGeoInStock} from './ShipChip';
 import {useComingSoon, useProductStatus} from '~/lib/coming-soon';
 import {copyFill, copyText} from '~/lib/copy';
-import {cartAddUrl, formatPrice} from '~/lib/catalog';
+import {cartAddUrl, formatPrice, withQuantity} from '~/lib/catalog';
 import {lineLimit} from '~/lib/line-limit';
 import {trackEvent} from '~/lib/growth/plausible';
 import {attributionProps} from '~/lib/growth/attribution';
@@ -302,14 +302,4 @@ export function ProductForm({
       )}
     </div>
   );
-}
-
-/** The hand-off link with its `qty` field set; other links pass through. */
-function withQuantity(href: string, qty: number): string {
-  if (!href || qty === 1) return href;
-  const [path, query = ''] = href.split('?');
-  const params = new URLSearchParams(query);
-  if (!params.has('sku')) return href;
-  params.set('qty', String(qty));
-  return `${path}?${params.toString()}`;
 }

@@ -3,7 +3,8 @@ import type {KeyboardEvent} from 'react';
 import {Form, useLocation, useRouteLoaderData} from 'react-router';
 import {Link, NavLink} from '~/components/nav';
 import {AnimatePresence} from 'motion/react';
-import {MOBILE_DRAWER_ID, useAside} from '~/components/Aside';
+import {MOBILE_DRAWER_ID} from '~/components/Aside';
+import {useAside} from '~/lib/aside-context';
 import {LangToggle} from '~/components/LangToggle';
 import {useHeaderPopover} from '~/components/header-popover';
 import {CountryPicker} from '~/components/CountryPicker';
@@ -133,7 +134,7 @@ function selfShortFor(type: string): string {
   const label = CATEGORY_LINKS.find((c) => c.type === type)?.label;
   return label
     ? familyShort(type, label)
-    : (copyText('chrome.family_fallback_short') ?? 'board');
+    : (copyText('chrome.family_fallback_short') ?? 'product');
 }
 
 export function Header({
@@ -523,6 +524,7 @@ function FamilyNav({
       <NavLink
         prefetch="intent"
         to="/products"
+        end
         className="site-header-cat-all"
       >
         <Txt id="chrome.nav_all_products" />

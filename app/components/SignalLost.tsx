@@ -108,7 +108,7 @@ export function SignalLost() {
       </div>
 
       <div className="signal-lost-actions">
-        <Link to="/products" prefetch="intent" className="hero-cta-primary">
+        <Link to="/products" prefetch="intent" className="btn-primary">
           <Txt id="not-found.cta_shop" />
         </Link>
         <Link to="/">

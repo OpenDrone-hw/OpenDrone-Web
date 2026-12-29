@@ -3,7 +3,6 @@
   "$title": "Visit",
   "meta_title": "Visit us: the OpenDrone workshop at maakleerplek, Leuven",
   "meta_description": "OpenDrone is prototyped in the High Tech Lab at maakleerplek, a public makerspace in Leuven, Belgium. Walk through the lab in 3D, then come and see it during open lab hours.",
-  "eyebrow": "Visit",
   "title": "Come see the lab.",
   "lead": "Incutec works from a room inside maakleerplek, a public makerspace in Leuven. We prototype in its High Tech Lab, on the same machines any member can use. The lab is open to everyone during open lab hours, so come by.",
   "scan_kicker": "3D walkthrough",
@@ -14,7 +13,6 @@
   "scan_cta": "Enter the lab",
   "scan_meta": "35 MB download. Keyboard and mouse, or touch.",
   "scan_close": "Leave the lab",
-  "scan_note": "Early version, made from one walk through the room with a phone. Parts of one wall and the ceiling were not scanned.",
   "scan_title_attr": "3D walkthrough of the High Tech Lab at maakleerplek",
   "s1_title": "maakleerplek and us",
   "s1_body": [
@@ -24,7 +22,7 @@
   "s2_title": "Why a makerspace",
   "s2_body": [
     "Open hardware is more than published files. Someone has to be able to pick up the design and make it, with tools they can actually get to. Working in a public lab keeps us honest about that: if we can prototype it here, so can you.",
-    "It also means you can walk in and ask. Bring a board, a broken frame or a question: the Incutec team works in the same building as the lab. For how the company and the community split the work, read [Open Source](/open-source)."
+    "It also means you can walk in and ask. Bring an FC, a broken frame or a question: the Incutec team works in the same building as the lab. For how the company and the community split the work, read [Open Source](/open-source)."
   ],
   "hours_title": "Open hours",
   "hours_rows": [
@@ -55,5 +53,6 @@
     "3D printing"
   ],
   "cta_primary": "Directions ↗",
-  "cta_secondary": "maakleerplek agenda ↗"
+  "cta_secondary": "maakleerplek agenda ↗",
+  "series_hook": "The makerspace we work from, in 3D and in person."
 }

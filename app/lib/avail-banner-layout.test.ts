@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {availabilityBannerHiddenOn, geoBarText} from './geo-availability.ts';
+import {announcementOn, availabilityBannerHiddenOn, geoBarText, isDay} from './geo-availability.ts';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
@@ -17,32 +17,45 @@ test('the availability bar skips tools, guides and its own destination pages', (
 test('bar text: one availability line for the visitor, no market label or tax sentence, a shorter phone line', () => {
   assert.equal(geoBarText('eu', 'en', false, 'stock'), 'In stock in Belgium');
   assert.equal(geoBarText('eu', 'en', true, 'stock'), 'In stock in Belgium');
-  assert.equal(geoBarText('eu', 'en', false, 'mixed'), 'Boards in stock · Batch 2 open for pre-order');
-  assert.equal(geoBarText('eu', 'en', true, 'mixed'), 'Boards in stock · Pre-order batch 2');
-  assert.equal(geoBarText('eu', 'nl', false, 'mixed'), 'Boards op voorraad · Batch 2 open voor pre-order');
-  assert.equal(geoBarText('eu', 'fr', false, 'mixed'), 'Cartes en stock · Lot 2 ouvert en précommande');
+  assert.equal(geoBarText('eu', 'en', false, 'mixed'), 'FC and ESC in stock, batch 2 open for pre-order');
+  assert.equal(geoBarText('eu', 'en', true, 'mixed'), 'FC and ESC in stock, pre-order batch 2');
+  assert.equal(geoBarText('eu', 'nl', false, 'mixed'), 'FC en ESC op voorraad, batch 2 open voor pre-order');
+  assert.equal(geoBarText('eu', 'fr', false, 'mixed'), 'FC et ESC en stock, lot 2 ouvert en précommande');
   const banner = read('../components/AvailabilityBanner.tsx');
-  assert.match(banner, /<Link [^>]*to=\{shipping\}/);
-  assert.match(banner, /MARKETS_PATH .*\{geo.locale\}\/shipping/);
+  assert.match(banner, /announcement\.link : note \|\| geo\.region === 'us' \? MARKETS_PATH : ordinary \? '\/products' : '\/preorder'/);
   for (const region of ['eu', 'import', 'intl'] as const) {
     for (const short of [false, true]) assert.equal(geoBarText(region, 'en', short, 'preorder'), 'Batch 2 is open for pre-order', region);
-    assert.equal(geoBarText(region, 'en', false, null), 'Shipping by destination', region);
+    assert.equal(geoBarText(region, 'en', false, null), null, region);
   }
   for (const region of ['import', 'intl', 'fallback'] as const) {
-    assert.equal(geoBarText(region, 'en', false, 'stock'), 'Shipping by destination', region);
-    assert.doesNotMatch(geoBarText(region, 'en', false, 'mixed'), /stock|duties|VAT|UK, CH, NO|:/i);
+    assert.equal(geoBarText(region, 'en', false, 'stock'), null, region);
+    assert.doesNotMatch(geoBarText(region, 'en', false, 'mixed') ?? '', /stock|duties|VAT|UK, CH, NO|:/i);
   }
   // Outside a campaign (ordinary shop) stock ships to every served destination.
   for (const region of ['import', 'intl'] as const) assert.equal(geoBarText(region, 'en', false, 'stock', undefined, true), 'In stock in Belgium', region);
-  assert.equal(geoBarText('fallback', 'en', false, 'stock', undefined, true), 'Shipping by destination');
+  assert.equal(geoBarText('fallback', 'en', false, 'stock', undefined, true), null);
   for (const region of ['eu', 'import', 'intl', 'us', 'fallback'] as const) for (const locale of ['en', 'nl', 'fr'] as const) for (const short of [false, true]) for (const offers of ['stock', 'mixed', 'preorder', null] as const) {
-    assert.doesNotMatch(geoBarText(region, locale, short, offers), /20\d\d|days|dagen|jours|week|semaine/i, `no date or time: ${region} ${locale} ${offers}`);
+    assert.doesNotMatch(geoBarText(region, locale, short, offers) ?? '', /20\d\d|days|dagen|jours|week|semaine/i, `no date or time: ${region} ${locale} ${offers}`);
   }
-  assert.match(banner, /to=\{shipping\} onClick=\{close\}/, 'the link closes the mobile menu');
+  assert.match(banner, /to=\{to\} onClick=\{close\}/, 'the link closes the mobile menu');
   const css = read('../styles/site-ui.css');
   assert.match(css, /\.avail-bar \.avail-bar-text \{\s+color: inherit;/, 'Keep dark text over gold on hover');
   assert.match(css, /\.avail-bar-short \{ display: none; \}/);
   assert.match(css, /@media \(max-width: 768px\) \{\s+\.avail-bar-long \{ display: none; \}\s+\.avail-bar-short \{ display: inline; \}/);
+});
+
+test('an announcement takes the bar until its last day, and shows again to who dismissed the bar before it', () => {
+  assert.equal(announcementOn('2026-12-28'), null);
+  assert.equal(announcementOn('2026-12-28', '  '), null);
+  assert.deepEqual(announcementOn('2026-12-28', 'Closed until 4 January', '/newsletter', '2026-12-28'), {text: 'Closed until 4 January', link: '/newsletter'});
+  assert.equal(announcementOn('2026-12-29', 'Closed until 4 January', '/newsletter', '2026-12-28'), null);
+  assert.deepEqual(announcementOn('2026-12-28', 'Closed until 4 January'), {text: 'Closed until 4 January', link: null});
+  // A last day nobody can compare never shows a line that would not end.
+  for (const until of ['31 Jan 2027', '2027-02-31']) assert.equal(announcementOn('2026-12-28', 'Closed', '', until), null, until);
+  const {announcement_until: until} = JSON.parse(read('../../content/copy/site.json')) as {announcement_until: string};
+  assert.ok(!until || isDay(until), 'content/copy/site.json: announcement_until is written like 2027-01-31');
+  assert.match(read('../components/AvailabilityBanner.tsx'), /const remembered = announcement\?\.text \?\? '1';/);
+  assert.match(read('../root.tsx'), /GEO_BANNER_DISMISSED_KEY\)\}\)===\$\{dismissedBar\}/);
 });
 
 test('a dismissed bar is never painted and reserves no height (pre-paint style)', () => {

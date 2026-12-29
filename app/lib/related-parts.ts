@@ -8,6 +8,7 @@
  */
 
 import {partHandle, type BuildRole, type BuildsConfig} from './build-recommendations.ts';
+import {COMPAT_PARTS} from './cart-compat-data.ts';
 
 /** What a page of each role shows first, in this order. */
 export const COMPLEMENTS: Record<BuildRole, BuildRole[]> = {
@@ -97,6 +98,10 @@ export function relatedParts(
     if (out.length === before && fallback) add({handle: fallback, sku: null, quantity: 1});
   }
   for (const e of forSku) add({handle: e.handle, sku: e.sku, quantity: e.quantity});
-  for (const handle of otherHandles) add({handle, sku: null, quantity: 1});
+  // A capacitor for fewer cells than this board takes is no match for it.
+  const board = COMPAT_PARTS[page.sku ?? ''];
+  const maxCells = board?.kind === 'fc' || board?.kind === 'esc' ? board.cells[1] : 0;
+  const tooLow = new Set(Object.values(COMPAT_PARTS).filter((p) => p.kind === 'capacitor' && p.maxCells < maxCells).map((p) => p.handle));
+  for (const handle of otherHandles) if (!tooLow.has(handle)) add({handle, sku: null, quantity: 1});
   return out;
 }

@@ -6,16 +6,18 @@
  * A guide is data, not free prose: numbered steps, each with what the reader
  * sees when it worked, and a list of things that can go wrong. The routes render
  * that shape and derive the HowTo JSON-LD from it, so the visible steps and the
- * structured data can never disagree.
+ * structured data can never disagree. The words stand in `content/guides/<page>.json`.
  *
  * Strings use the site's inline markup (`app/lib/rich-text.ts`: `[label](/path)`,
- * `**strong**`, `*em*`) plus backticks for code. Firmware versions come from the
- * pinned manifest (firmware-manifest.ts), so the guides and the download cannot
- * disagree.
+ * `**strong**`, `*em*`) plus backticks for code. Firmware versions and board names
+ * are `{{tokens}}` filled from the pinned manifest (firmware-manifest.ts), so the
+ * guides and the download cannot disagree.
  *
  * Pure module (no `~/` imports, no Vite globals) so `node --test` can load it.
  */
 
+import flashJson from '../../content/guides/flash.json' with {type: 'json'};
+import openescJson from '../../content/guides/openesc.json' with {type: 'json'};
 import {boardFirmware, LITE_PIN, MINI_PIN, publishedBuild} from './flasher/firmware-manifest.ts';
 import {FLASH_PATH} from './flash-path.ts';
 
@@ -65,13 +67,6 @@ export const FC_VERSION = publishedBuild(LITE_PIN, 'OPENFC_LITE_RP2350B').versio
 export const ESC_FIRMWARE = `AM32 ${boardFirmware('OPENESC_20_F421').shipped.version}`;
 /** What am32.ca shows for every motor, on both sizes: the name and version compiled into that build. */
 export const {target: ESC_NAME, version: ESC_VERSION} = boardFirmware('OPENESC_20_F421').shipped;
-export const ESC_UPDATE_NOTE = `No. You can change settings without updating the firmware. Keep the ${ESC_FIRMWARE} build your ESC came with. If you do flash, leave "Ignore current mcu layout" off.`;
-
-const UDEV = `# /etc/udev/rules.d/99-rp2350-bootsel.rules
-SUBSYSTEM=="usb", ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="000f", MODE="0660", TAG+="uaccess"
-
-sudo udevadm control --reload-rules && sudo udevadm trigger`;
-
 /** The names a board can report, for a backup or `version` that does not match. */
 export const BOARD_NAMES = [
   {size: '30x30', from: 'Our file', name: LITE_TARGET, maker: 'ODRO'},
@@ -80,228 +75,25 @@ export const BOARD_NAMES = [
   {size: '20x20', from: "Betaflight's own config", name: 'OPENFC_LITE_MINI', maker: 'ODRO'},
 ] as const;
 
-const STUCK: Trouble = {
-  problem: 'Still stuck',
-  fix: ['Open a [support ticket](/support) and tell us which product you have, what you tried and what you saw. Or ask on our [Discord](@discord).'],
+const TOKENS: Record<string, string> = {
+  betaflight_version: FC_VERSION,
+  board_30: LITE_TARGET,
+  board_20: MINI_TARGET,
+  esc_firmware: ESC_FIRMWARE,
+  esc_name: ESC_NAME,
+  esc_version: ESC_VERSION,
 };
 
-export const OPENFC_GUIDE: Guide = {
-  path: FLASH_PATH,
-  title: 'Update Betaflight',
-  sub: `OpenFC Lite, Betaflight ${FC_VERSION}`,
-  description: `Update an OpenFC Lite 20x20 or 30x30 to Betaflight ${FC_VERSION}: back up your settings, copy one file onto the FC, put your settings back.`,
-  lead: [
-    'Pick your FC. Not sure which size? Measure between two mounting holes: 20 mm or 30.5 mm.',
-    'The update wipes your settings, so back them up in step 1.',
-  ],
-  need: [
-    'A computer with Windows, macOS or Linux',
-    'A USB-C cable that carries data. Many only charge',
-    'A charged battery, with the FC connected to your ESC',
-    'About five minutes',
-  ],
-  safety: 'Props off. Plug in the battery first, then USB. USB alone can break an FC before rev3.4.',
-  steps: [
-    {
-      title: 'Back up your settings',
-      text: [
-        'Plug in the battery, then USB. Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab, type `diff all`, press Enter and click **Save to File**.',
-        'New FC? Connect the same way and skip the backup.',
-      ],
-      code: 'diff all',
-      see: 'A text file with your settings in your downloads folder.',
-    },
-    {
-      title: 'Put the FC in boot mode',
-      text: [
-        'Still in the CLI, type `bl rom` and press Enter. The FC shows up on your computer as a USB drive called **RP2350**.',
-      ],
-      code: 'bl rom',
-      see: 'A drive called **RP2350** with `INDEX.HTM` and `INFO_UF2.TXT` on it.',
-      noDrive: '**No drive?** Unplug both. Hold the BOOT button, plug in the battery and let go. Then plug in USB.',
-    },
-    {
-      title: 'Copy the file onto the drive',
-      text: ['Drag the `.uf2` file you downloaded onto the RP2350 drive. Leave the cable and the battery in until the drive disappears by itself.'],
-      see: 'After a few seconds the drive is gone and the FC restarts. A "disk not ejected" warning is normal.',
-    },
-    {
-      title: 'Put your settings back',
-      text: [
-        'Connect in Betaflight Configurator again, paste your backup into the CLI and type `save`. Only use a backup from this same FC.',
-        'If `board_name` or `manufacturer_id` changed between builds, leave out both lines.',
-      ],
-      see: 'The FC restarts.',
-    },
-    {
-      title: 'Check it before you fly',
-      text: [
-        'Type `version` in the CLI, then `diff`. Then check your receiver and your motor direction.',
-      ],
-      code: 'version',
-      see: `Betaflight ${FC_VERSION} and \`${LITE_TARGET}\` on a 30x30 or \`${MINI_TARGET}\` on a 20x20. \`diff\` lists your ports, modes and rates.`,
-    },
-  ],
-  trouble: [
-    {
-      problem: 'No RP2350 drive shows up',
-      fix: [
-        "Try another cable first, many only charge. Plug straight into the computer, not into a hub, and hold BOOT before the battery goes in.",
-        'On Windows the drive is under This PC. On macOS it is in the Finder sidebar under Locations, and you have to click Allow if macOS asks about a new accessory. On Linux it is under `/media` or `/run/media`, and `lsusb` lists it as `2e8a:000f`.',
-      ],
-    },
-    {
-      problem: 'The FC starts Betaflight instead of showing the drive',
-      fix: ['It started normally. Unplug both, hold BOOT, plug in the battery, then USB.'],
-    },
-    {
-      problem: 'Is this drive really my flight controller?',
-      fix: ["Open `INFO_UF2.TXT` on it. It says `Board-ID: RP2350`. If it doesn't, don't copy the firmware onto it."],
-    },
-    {
-      problem: 'The cable came out, or the RP2350 drive comes back after the copy',
-      fix: [
-        "Your FC isn't broken. Boot mode sits in the chip's ROM and no update touches it, so you can always start again.",
-        'Unplug both, hold BOOT, plug in the battery, then USB. Download the file again and copy it again.',
-      ],
-    },
-    {
-      problem: 'I copied the file for the other size',
-      fix: ['The two sizes have different pins. Measure between two mounting holes, 20 mm or 30.5 mm, then do steps 2 and 3 again with the file for that size.'],
-    },
-    {
-      problem: 'The page says the file failed its check',
-      fix: ["Don't use that file. Reload the page and download it again."],
-    },
-    {
-      problem: '`version` shows another name, or my settings are gone after `save`',
-      fix: [
-        'The name can change between builds. Compare yours with this table, and read any errors in the CLI before you try again.',
-        "If you installed the other size's firmware, download the file for your size and do steps 2 and 3 again.",
-      ],
-      names: true,
-    },
-    {
-      problem: "I don't have a backup",
-      fix: ['Set the FC up again in Betaflight Configurator. Then save a `diff all`, so next time you only have to paste it.'],
-    },
-    {
-      problem: "Betaflight Configurator doesn't see the FC",
-      fix: [
-        'Use Chrome or Edge, try another cable and USB port, and close any other tab or app that uses the FC.',
-        'On Linux, add your user to the `dialout` group (`uucp` on Arch) and log in again. A tool that opens the RP2350 itself also needs this rule once. Then unplug USB and plug it in again, with the battery still in:',
-      ],
-      code: UDEV,
-    },
-    STUCK,
-  ],
-};
+/** A guide file with its tokens filled; an unknown token stays as written, so a typo shows on the page. */
+function guide(file: object, path: string): Guide {
+  const words = JSON.parse(JSON.stringify(file), (_key, value: unknown) =>
+    typeof value === 'string' ? value.replace(/\{\{(\w+)\}\}/g, (match, name: string) => TOKENS[name] ?? match) : value,
+  ) as Omit<Guide, 'path'>;
+  return {...words, path};
+}
 
-export const OPENESC_GUIDE: Guide = {
-  path: '/guides/openesc',
-  title: 'Change your ESC settings',
-  sub: `OpenESC 20x20 and 30x30, ${ESC_FIRMWARE}`,
-  description: `Turn a motor the other way or change other ${ESC_FIRMWARE} settings of an OpenESC, over USB through your flight controller. No firmware update needed.`,
-  lead: [
-    "A motor turns the wrong way? You don't have to swap its wires, you can change it here. Beeps and the other AM32 settings are in the same place.",
-    "You don't need to update the firmware for this.",
-  ],
-  need: [
-    'A computer with Chrome or Edge',
-    'A USB-C cable that carries data',
-    'Your OpenESC, plugged into a flight controller that runs Betaflight',
-    'A charged battery',
-  ],
-  safety: 'Props off, the motors can spin. Plug in the battery first, then USB. Unplug the battery as soon as you are done.',
-  steps: [
-    {
-      title: 'Props off, plug in the battery',
-      text: [
-        'Keep your hands and the cables away from the motors. They beep as soon as the ESC has power.',
-      ],
-    },
-    {
-      title: 'Plug in USB',
-      text: [
-        "Plug the flight controller into the computer. Don't press BOOT, it has to run Betaflight. Close Betaflight Configurator, only one app can use the FC.",
-      ],
-    },
-    {
-      title: 'Connect on am32.ca',
-      text: [
-        'Open [am32.ca](https://am32.ca) and click **Port select**. Pick your flight controller in the window that opens and click **Connect**. Then click the red **Connect** on am32.ca.',
-        'The ESC has a processor for each motor. The website talks to them through your flight controller.',
-      ],
-      see: 'A **Read** button.',
-    },
-    {
-      title: 'Read the ESC',
-      text: ['Click **Read**.'],
-      see: `One panel per motor. Under Firmware it says \`${ESC_NAME}\` and version ${ESC_VERSION}. That name is right for both sizes.`,
-    },
-    {
-      title: 'Change it and save',
-      text: [
-        'To turn a motor the other way, tick or untick **Reversed** in its panel. The panels have the same numbers as the motors in the Motors tab of Betaflight. The other settings are below the panels, only change one if you know what it does.',
-        'Click the blue **Save**, then **Read** again.',
-      ],
-      see: 'Your change is still there.',
-    },
-    {
-      title: 'Disconnect and test the motors',
-      text: [
-        'Click **Disconnect** and leave the battery in. Open the **Motors** tab in Betaflight Configurator, accept the safety notice and spin each motor for a moment at low speed.',
-        'Then unplug the battery and USB.',
-      ],
-      see: 'Every motor runs smoothly and turns the way the picture in the Motors tab shows.',
-    },
-  ],
-  trouble: [
-    {
-      problem: 'There is no port in the list',
-      fix: ['The flight controller has to run Betaflight, not boot mode. Close Betaflight Configurator and any other tab that uses the FC, and try another cable.'],
-    },
-    {
-      problem: 'No panels after Read',
-      fix: ['The ESC had no power. Unplug USB, plug in the battery, then USB, and do steps 3 and 4 again. If that is not it, check the 8-pin cable at both ends.'],
-    },
-    {
-      problem: "The motors don't beep when I plug in the battery",
-      fix: ['Unplug the battery right away and check your wiring and the connector. Still silent? Open a [support ticket](/support).'],
-    },
-    {
-      problem: "Betaflight Configurator won't connect anymore",
-      fix: ['The flight controller is still in ESC passthrough: it is passing data on to the ESC. Unplug USB and the battery and wait five seconds. Plug the battery back in, then USB.'],
-    },
-    {
-      problem: 'A motor stutters or does not spin',
-      fix: ["Unplug the battery and check that motor's wires and solder joints. If you can't find it, open a [support ticket](/support)."],
-    },
-    {
-      problem: 'One panel is missing, shows another version or says "ESC did not respond!"',
-      fix: [
-        "This can happen after flashing with another tool. That motor won't spin until its processor has firmware again. It's almost always fixable, because AM32's bootloader sits in its own memory.",
-        "Unplug the battery and USB, wait five seconds and do steps 1 to 4 again. Check the 8-pin cable and that motor's signal solder joint.",
-        "Still the same? Unplug the battery and open a [support ticket](/support) with your ESC size, the number of the panel and what am32.ca shows. Don't flash files from somewhere else onto it.",
-      ],
-    },
-    {
-      problem: "My change isn't saved",
-      fix: ['Click the blue **Save**, then **Read** again. If it goes back every time, open a [support ticket](/support).'],
-    },
-    {
-      problem: 'Do I need the Flash firmware button on am32.ca?',
-      fix: [ESC_UPDATE_NOTE],
-    },
-    {
-      problem: 'I pressed Write Settings or Restore Default Settings on esc-configurator.com',
-      fix: [
-        'Fix it like this, also if it said Failed. Do steps 1 to 4, click **Send default config**, select 1 to 4 and click **Apply**. Then do step 5 for every motor that has to turn the other way, and finish with step 6.',
-      ],
-    },
-    STUCK,
-  ],
-};
+export const OPENFC_GUIDE: Guide = guide(flashJson, FLASH_PATH);
+export const OPENESC_GUIDE: Guide = guide(openescJson, '/guides/openesc');
 
 export const GUIDES: readonly Guide[] = [OPENFC_GUIDE, OPENESC_GUIDE];
 

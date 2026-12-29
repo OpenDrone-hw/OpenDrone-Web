@@ -225,7 +225,7 @@ export const COMPAT_RULES: readonly CompatRule[] = [
     id: 'motor-cells',
     ...pair(['motor'] as const, ['esc', 'fc'] as const, (a, b) => (a.ratedCells == null ? undefined : within(b.cells, a.ratedCells)), (a, b) => ({aValue: cells(a.ratedCells ?? 0), bValue: cellRange(b.cells)})),
     messages: {
-      en: {problem: 'The {a} is wound for {aValue}, but the {b} is rated {bValue}.', fix: 'Choose motors and boards rated for the same pack.'},
+      en: {problem: 'The {a} is wound for {aValue}, but the {b} is rated {bValue}.', fix: 'Choose motors and an FC and ESC rated for the same pack.'},
       nl: {problem: '{a} is gewikkeld voor {aValue}, maar {b} is geschikt voor {bValue}.', fix: 'Kies motoren en borden voor hetzelfde aantal cellen.'},
       fr: {problem: '{a} est bobiné pour du {aValue}, mais {b} est prévu pour {bValue}.', fix: 'Choisissez des moteurs et des cartes pour le même nombre de cellules.'},
     },

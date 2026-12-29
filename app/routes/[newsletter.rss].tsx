@@ -75,7 +75,7 @@ function renderFeed({
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${esc(copyText('newsletter.rss_title') ?? 'OpenDrone · Newsletter')}</title>
+    <title>${esc(copyText('newsletter.rss_title') ?? 'OpenDrone newsletter')}</title>
     <link>${esc(origin)}/newsletter</link>
     <atom:link href="${esc(origin)}/newsletter.rss" rel="self" type="application/rss+xml" />
     <description>${esc(copyText('newsletter.rss_description') ?? 'Engineering notes, hardware releases, and write-ups from OpenDrone.')}</description>

@@ -1,14 +1,7 @@
-import {useRouteLoaderData} from 'react-router';
-import type {RootLoader} from '~/root';
+import {Txt} from '~/components/Txt';
 import {formatPrice} from '~/lib/catalog';
-import type {Locale} from '~/lib/i18n';
+import {copyText} from '~/lib/copy';
 import {stepPrice, type PriceStep} from '~/lib/price-steps';
-
-const COPY: Record<Locale, {title: string; pieces: string; each: string; off: string; percent: string}> = {
-  en: {title: 'Quantity prices', pieces: 'Pieces', each: 'Each', off: 'Off', percent: '%'},
-  nl: {title: 'Staffelprijzen', pieces: 'Stuks', each: 'Per stuk', off: 'Korting', percent: '%'},
-  fr: {title: 'Prix par quantité', pieces: 'Pièces', each: 'À l’unité', off: 'Remise', percent: ' %'},
-};
 
 /** The price per piece at each quantity step (app/lib/price-steps.ts), with the step the chosen quantity reaches marked. */
 export function PriceSteps({
@@ -20,15 +13,13 @@ export function PriceSteps({
   current: PriceStep | null;
   price: {amount: string; currencyCode: string};
 }) {
-  const locale = useRouteLoaderData<RootLoader>('root')?.geo?.locale ?? 'en';
   if (!steps.length) return null;
-  const words = COPY[locale];
   const mark = (step: PriceStep) => (step === current ? 'is-current' : undefined);
   return (
-    <table className="price-steps" lang={locale} aria-label={words.title}>
+    <table className="price-steps" aria-label={copyText('product-chrome.steps_title') ?? 'Quantity prices'}>
       <thead>
         <tr>
-          <th scope="row">{words.pieces}</th>
+          <th scope="row"><Txt id="product-chrome.steps_pieces" fallback="Pieces" /></th>
           {steps.map((step) => (
             <th key={step.from} scope="col" className={mark(step)} aria-current={step === current || undefined}>{step.from}+</th>
           ))}
@@ -36,14 +27,14 @@ export function PriceSteps({
       </thead>
       <tbody>
         <tr>
-          <th scope="row">{words.each}</th>
+          <th scope="row"><Txt id="product-chrome.steps_each" fallback="Each" /></th>
           {steps.map((step) => (
             <td key={step.from} className={mark(step)}>{formatPrice(stepPrice(Number(price.amount), step.off), price.currencyCode)}</td>
           ))}
         </tr>
         <tr className="price-steps-off">
-          <th scope="row">{words.off}</th>
-          {steps.map((step) => <td key={step.from} className={mark(step)}>{step.off}{words.percent}</td>)}
+          <th scope="row"><Txt id="product-chrome.steps_off" fallback="Off" /></th>
+          {steps.map((step) => <td key={step.from} className={mark(step)}>{step.off}%</td>)}
         </tr>
       </tbody>
     </table>

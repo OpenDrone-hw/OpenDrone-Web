@@ -38,9 +38,10 @@ const GITHUB_ORG = 'https://github.com/OpenDrone-hw';
  * spec-table language. Every row is a fact already published elsewhere on
  * the site (open-source page, PDP downloads); the design count is derived
  * from the product-content registry so it can't drift. */
-const OPEN_DESIGN_COUNT = Object.values(PRODUCT_CONTENT).filter(
-  (c) => c.fileNumber !== '-' && c.editorial !== false,
-).length;
+const OPEN_DESIGN_COUNT = Object.values(PRODUCT_CONTENT).reduce(
+  (n, c) => n + (c.oshwaUid ? 1 : 0) + Object.values(c.variants ?? {}).filter((v) => v.oshwaUid).length,
+  0,
+);
 
 /* Row order and which row is derived. Labels are copy
  * (`home.m_ledger_<key>_label`), and so is every value EXCEPT the design
@@ -225,7 +226,7 @@ export function MobileHome({
           href={GITHUB_ORG}
           target="_blank"
           rel="noopener noreferrer"
-          className="home-mobile-ledger-link"
+          className="text-link inline-flex items-center gap-2 self-start min-h-[44px]"
         >
           <Txt id="home.m_ledger_github" />
           <svg
@@ -246,7 +247,7 @@ export function MobileHome({
       <Link
         prefetch="intent"
         to="/products"
-        className="home-mobile-browse"
+        className="text-link inline-flex items-center gap-2 self-start"
       >
         <Txt id="home.m_browse" />
         <svg aria-hidden="true" focusable="false"
@@ -276,7 +277,7 @@ function FeaturedGrid({items: all}: {items: CollectionItemFragment[]}) {
   if (items.length === 0) return null;
   return (
     <section className="home-mobile-featured">
-      <Txt id="home.m_featured_label" as="p" className="section-label" />
+      <Txt id="home.what" as="p" className="home-what" />
       <EarlyBirdNote show={anyEarlyPrice(items)} className="home-mobile-early-note" />
       <div className="home-mobile-grid">
         {items.map((product) => (

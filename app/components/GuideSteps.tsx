@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {DrawnFlow} from '~/components/Drawn';
 import {GuideText} from '~/components/GuideText';
 import {copyText} from '~/lib/copy';
 import {BOARD_NAMES, type Guide, type GuideStep, type Trouble} from '~/lib/guides';
@@ -101,7 +102,7 @@ function Answer({item}: {item: Trouble}) {
       ))}
       {item.names ? (
         <div className="gd-names">
-          <table>
+          <table className="data-table">
             <thead>
               <tr>
                 <th scope="col">{t('names_size')}</th>
@@ -168,9 +169,17 @@ export function GuideSteps({guide}: {guide: Guide}) {
 export function GuideNeeds({guide}: {guide: Guide}) {
   return (
     <>
-      <p className="gd-safety">
-        <GuideText value={guide.safety} />
-      </p>
+      <div className="gd-safety">
+        <DrawnFlow
+          small
+          steps={[
+            {key: 'props', title: t('safety_props')},
+            {key: 'battery', title: t('safety_battery')},
+            {key: 'usb', title: t('safety_usb')},
+          ]}
+        />
+        <p><GuideText value={guide.safety} /></p>
+      </div>
       <div className="gd-need">
         <p>{t('you_need_heading')}</p>
         <ul>

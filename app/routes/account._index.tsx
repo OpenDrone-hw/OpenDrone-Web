@@ -8,7 +8,7 @@ import {shipCountries} from '~/lib/commerce/app-account-manage';
 import {chatFpvConnected} from '~/lib/commerce/app-chatfpv';
 import {HISTORY_NOTICES, type HistoryNotice} from '~/lib/accounts/rights';
 import {clearSessionCookie, hasSessionCookie, readSession} from '~/lib/accounts/sessions';
-import {readCustomerAccount, type AccountOrder, type AccountShopifyData} from '~/lib/accounts/customer-shopify';
+import {batchPromiseOf, readCustomerAccount, type AccountOrder, type AccountShopifyData} from '~/lib/accounts/customer-shopify';
 import {formatOrderDate, formatOrderMoney, orderItems, orderStatus} from '~/lib/accounts/order-display';
 import {subscribeWithShopify, unsubscribeWithShopify} from '~/lib/growth/shopify-newsletter';
 import {customerAccountUrl} from '~/lib/shop-links';
@@ -83,7 +83,7 @@ function devMockAccount(shopifyGid: string): AccountShopifyData | null {
           isPreorder: true,
           // The latest of the lines' promises: the "late November 2026"
           // line does not decide it, the March funding targets do.
-          promise: {kind: 'target', day: '2027-03-31', text: 'ships by 31 Mar 2027'},
+          promise: batchPromiseOf({units: 1}, CAMPAIGN),
         },
         {
           id: 'mock-order-2',
@@ -285,8 +285,8 @@ function OrderCard({order}: {order: AccountOrder}) {
       </dl>
       {shown.length > 0 ? (
         <p className="account-hub-items">
-          {shown.map((item) => `${item.quantity}× ${item.name}${item.variant ? ` ${item.variant}` : ''}`).join(' · ')}
-          {more > 0 ? ` · +${more} more` : null}
+          {shown.map((item) => `${item.quantity}× ${item.name}${item.variant ? ` ${item.variant}` : ''}`).join(', ')}
+          {more > 0 ? `, +${more} more` : null}
         </p>
       ) : null}
       {status.note ? <p className="account-hub-items">{status.note}</p> : null}
@@ -431,7 +431,7 @@ export default function AccountRoute() {
 
           {tab === 'discord' ? (
             <div className="account-hub-block">
-              <p className="account-dashboard-card-lede">A paid preorder unlocks the Early Bird role and #early-birds on the OpenDrone Discord.</p>
+              <p className="account-dashboard-card-lede">A paid pre-order unlocks the Early Bird role and #early-birds on the OpenDrone Discord.</p>
               <Link to="/early-bird" className="account-hub-btn">
                 Claim on Discord
               </Link>
@@ -479,7 +479,7 @@ export default function AccountRoute() {
                 ) : null}
                 <form method="post" action="/account/chatfpv-history" className="account-chatfpv-export">
                   <input type="hidden" name="intent" value="export" />
-                  <button type="submit" className="od-btn od-btn-secondary">
+                  <button type="submit" className="btn-secondary">
                     Export ChatFPV history
                   </button>
                 </form>
@@ -488,7 +488,7 @@ export default function AccountRoute() {
                   <label>
                     <input type="checkbox" name="confirm" value="yes" required /> Delete every ChatFPV conversation of this account
                   </label>
-                  <button type="submit" className="od-btn od-btn-danger">
+                  <button type="submit" className="btn-danger">
                     Delete ChatFPV history
                   </button>
                 </form>

@@ -43,7 +43,7 @@ export default function RecyclingRoute() {
   const labels = legalLabels('recycling', locale);
   const kinds = KIND_LABELS[locale];
   return (
-    <LegalPage eyebrow={labels.eyebrow} title={labels.title} html={html} locale={locale}>
+    <LegalPage title={labels.title} html={html} locale={locale}>
       {rows.length ? (
         <section className="mt-8">
           <h3>{kinds.title}</h3>
@@ -51,7 +51,7 @@ export default function RecyclingRoute() {
             {rows.map((row) => (
               <div key={row.country} className="contents">
                 <dt className="text-[var(--color-text-muted)]">{row.name}</dt>
-                <dd className="font-mono text-[var(--color-text)]">
+                <dd className="text-[var(--color-text)]">
                   {row.numbers.map((n) => `${kinds[n.kind]} ${n.value}`).join(', ')}
                 </dd>
               </div>

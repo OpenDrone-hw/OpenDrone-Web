@@ -37,10 +37,8 @@ type WithdrawResult = {
 };
 
 /**
- * Online withdrawal function (Directive (EU) 2023/2673, new CRD Art. 11a,
- * applicable from 19 June 2026 to all distance contracts with a statutory
- * withdrawal right; Belgian transposition pending, so no WER article is cited
- * here). The action records the statement, emails the shop and sends the
+ * Online withdrawal function (CRD Art. 11a, Art. VI.61/2 WER). The action
+ * records the statement, emails the shop and sends the
  * consumer an acknowledgement of receipt with the full content and timestamp.
  * The shop notice is the record: if it cannot be sent, the page says the
  * withdrawal did not reach the shop and asks the consumer to email it,
@@ -87,9 +85,9 @@ export async function action({request, context}: Route.ActionArgs) {
     submittedAt: new Date().toISOString(),
   };
 
-  if (!notice.name || !notice.email.includes('@') || !notice.orderNumber || !notice.products) {
+  if (!notice.name || !notice.email.includes('@') || !notice.orderNumber) {
     return data<WithdrawResult>(
-      {ok: false, message: 'Please fill in name, email, order number and products.'},
+      {ok: false, message: 'Please fill in name, email and order number.'},
       {status: 400},
     );
   }
@@ -121,7 +119,7 @@ const FORM_COPY = {
     name: 'Naam',
     email: 'E-mailadres',
     order: 'Bestelnummer',
-    products: 'Product(en) waarop de herroeping betrekking heeft',
+    products: 'Product(en) waarop de herroeping betrekking heeft (leeg: de hele bestelling)',
     received: 'Ontvangen op (datum)',
     remarks: 'Opmerkingen (optioneel)',
     submit: 'Herroeping bevestigen',
@@ -137,7 +135,7 @@ const FORM_COPY = {
     name: 'Name',
     email: 'Email address',
     order: 'Order number',
-    products: 'Product(s) the withdrawal concerns',
+    products: 'Product(s) the withdrawal concerns (empty: the whole order)',
     received: 'Received on (date)',
     remarks: 'Remarks (optional)',
     submit: 'Confirm withdrawal',
@@ -153,7 +151,7 @@ const FORM_COPY = {
     name: 'Nom',
     email: 'Adresse électronique',
     order: 'Numéro de commande',
-    products: 'Produit(s) concerné(s) par la rétractation',
+    products: 'Produit(s) concerné(s) par la rétractation (vide : toute la commande)',
     received: 'Reçu le (date)',
     remarks: 'Remarques (facultatif)',
     submit: 'Confirmer la rétractation',
@@ -173,7 +171,7 @@ function WithdrawalForm({locale}: {locale: 'nl' | 'en' | 'fr'}) {
 
   if (result?.ok) {
     return (
-      <div id="withdraw" className="rich-content mt-10 rounded border border-[var(--color-border)] p-6">
+      <div id="withdraw" className="rich-content mt-10 rounded-[var(--r-md)] border border-[var(--color-border)] p-6">
         <p>{result.receiptSent ? copy.done : copy.noReceipt}</p>
         {result.submittedAt ? (
           <p className="font-mono text-xs">
@@ -184,49 +182,47 @@ function WithdrawalForm({locale}: {locale: 'nl' | 'en' | 'fr'}) {
     );
   }
 
-  const field =
-    'w-full rounded border border-[var(--color-border)] bg-transparent px-3 py-2 text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]';
   return (
-    <Form method="post" id="withdraw" className="mt-10 max-w-xl space-y-4">
-      <h2 className="font-mono text-[13px] uppercase tracking-[0.2em] text-[var(--color-text-muted)]">
+    <Form method="post" id="withdraw" className="mt-10 grid max-w-xl justify-items-start gap-4">
+      <h2>
         {copy.heading}
       </h2>
       <p className="text-sm text-[var(--color-text-muted)]">{copy.intro}</p>
       {result?.notSent ? (
-        <p className="text-sm text-red-500" role="alert">{copy.notSent}</p>
+        <p className="text-sm text-[var(--color-error)]" role="alert">{copy.notSent}</p>
       ) : result?.message ? (
-        <p className="text-sm text-red-500" role="alert">{result.message}</p>
+        <p className="text-sm text-[var(--color-error)]" role="alert">{result.message}</p>
       ) : null}
       <input type="hidden" name="locale" value={locale} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-      <label className="block text-sm">
-        {copy.name}
-        <input required name="name" className={field} autoComplete="name" />
+      <label className="block w-full">
+        <span className="field-label">{copy.name}</span>
+        <input required name="name" className="field" autoComplete="name" />
       </label>
-      <label className="block text-sm">
-        {copy.email}
-        <input required type="email" name="email" className={field} autoComplete="email" />
+      <label className="block w-full">
+        <span className="field-label">{copy.email}</span>
+        <input required type="email" name="email" className="field" autoComplete="email" />
       </label>
-      <label className="block text-sm">
-        {copy.order}
-        <input required name="order" className={field} />
+      <label className="block w-full">
+        <span className="field-label">{copy.order}</span>
+        <input required name="order" className="field" />
       </label>
-      <label className="block text-sm">
-        {copy.products}
-        <input required name="products" className={field} />
+      <label className="block w-full">
+        <span className="field-label">{copy.products}</span>
+        <input name="products" className="field" />
       </label>
-      <label className="block text-sm">
-        {copy.received}
-        <input type="date" name="received" className={field} />
+      <label className="block w-full">
+        <span className="field-label">{copy.received}</span>
+        <input type="date" name="received" className="field" />
       </label>
-      <label className="block text-sm">
-        {copy.remarks}
-        <textarea name="remarks" rows={3} className={field} />
+      <label className="block w-full">
+        <span className="field-label">{copy.remarks}</span>
+        <textarea name="remarks" rows={3} className="field" />
       </label>
       <button
         type="submit"
         disabled={busy}
-        className="rounded bg-[var(--color-accent)] px-5 py-2 font-mono text-[13px] uppercase tracking-[0.15em] text-[var(--color-on-accent)] disabled:opacity-50"
+        className="btn-primary"
       >
         {busy ? copy.submitting : copy.submit}
       </button>
@@ -239,7 +235,6 @@ export default function HerroepingsrechtRoute() {
   const labels = legalLabels('herroepingsrecht', locale);
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

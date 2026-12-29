@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * Import product specs from the board repo READMEs.
+ * Import product specs and firmware facts from the board repo READMEs.
  *
  * The board repos are the source of truth for specs; the website is a
  * maintained mirror. This is the whole pipeline:
  * read the LOCAL checkouts named in scripts/repo-sync.config.json, parse the
  * first `| key | value |` table under `## Specifications` in each mapped
  * README, and rewrite ONLY the spec arrays in content/products/<handle>.json.
+ * A variant with `firmware` in the config has its firmware facts in the table
+ * under `## Firmware` too: those go to content/firmware.json, which the firmware
+ * page, the guides and /api/firmware.json read (app/lib/flasher/firmware-manifest.ts).
  * No network, no schedule: whoever edits a README runs this, the same way a
  * board change and gen:board-art are one act.
  *
@@ -31,7 +34,7 @@
  * Site overrides. `siteOverrides` in the config replaces one README value
  * (`from`, after the typography rules) with `value` in every variant that
  * carries it, for a hardware figure the storefront must not publish (a
- * transmit maximum above the EU firmware cap). Each entry names its reason;
+ * transmit maximum above what is allowed in the EU). Each entry names its reason;
  * an override that matches no row is an error, so a README change surfaces.
  */
 import fs from 'node:fs';
@@ -69,12 +72,12 @@ function normalize(value) {
     .replace(/(?<=\d)-(?=\d)/g, '–');
 }
 
-/** Parse the first `| key | value |` table under `## Specifications`. */
-function parseSpecTable(readmePath) {
+/** The rows of the first `| key | value |` table under `## <heading>`, as written. */
+function parseTable(readmePath, heading) {
   const text = fs.readFileSync(readmePath, 'utf8');
   const lines = text.split('\n');
-  const start = lines.findIndex((l) => /^##\s+Specifications\b/.test(l));
-  if (start < 0) throw new Error(`${readmePath}: no "## Specifications" heading`);
+  const start = lines.findIndex((l) => new RegExp(`^##\\s+${heading}\\b`).test(l));
+  if (start < 0) throw new Error(`${readmePath}: no "## ${heading}" heading`);
   const rows = [];
   let inTable = false;
   for (let i = start + 1; i < lines.length; i++) {
@@ -90,11 +93,44 @@ function parseSpecTable(readmePath) {
     if (cells.length !== 2) continue; // header `| | |` or separator
     if (/^[-: ]+$/.test(cells[0]) && /^[-: ]+$/.test(cells[1])) continue;
     if (cells[0] === '' && cells[1] === '') continue;
-    if (cells[0] === '') throw new Error(`${readmePath}: spec row with empty key`);
-    rows.push([cells[0], normalize(cells[1])]);
+    if (cells[0] === '') throw new Error(`${readmePath}: ${heading} row with empty key`);
+    rows.push([cells[0], cells[1]]);
   }
-  if (!rows.length) throw new Error(`${readmePath}: Specifications table is empty`);
+  if (!rows.length) throw new Error(`${readmePath}: ${heading} table is empty`);
   return rows;
+}
+
+const parseSpecTable = (readmePath) => parseTable(readmePath, 'Specifications').map(([k, v]) => [k, normalize(v)]);
+
+/** Per firmware, the rows of a README firmware table the shop uses, and their keys in content/firmware.json. */
+const FIRMWARE_ROWS = {
+  AM32: {
+    'Ships with': 'shipsWith',
+    'Official release': 'officialRelease',
+    'Name on am32.ca': 'target',
+    Bootloader: 'bootloader',
+  },
+  Betaflight: {
+    'Ships with': 'shipsWith',
+    'Name in the CLI': 'target',
+    'Our file': 'ourFile',
+    'SHA-256': 'sha256',
+  },
+};
+
+/** Those rows as plain text: a link keeps its label, code loses its backticks. */
+function parseFirmwareTable(readmePath) {
+  const rows = new Map(parseTable(readmePath, 'Firmware'));
+  const plain = (label) => (rows.get(label) ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replaceAll('`', '');
+  const used = FIRMWARE_ROWS[plain('Firmware')];
+  if (!used) throw new Error(`${readmePath}: the Firmware table names no firmware the shop knows`);
+  return Object.fromEntries(
+    Object.entries(used).map(([label, key]) => {
+      const value = plain(label);
+      if (!value) throw new Error(`${readmePath}: the Firmware table has no "${label}"`);
+      return [key, value];
+    }),
+  );
 }
 
 /** Refuse to mirror a half-edited or stale checkout. */
@@ -130,6 +166,8 @@ function overridesAgainst(base, rows) {
 }
 
 let drift = false;
+/** What --write changes, written only after every README parsed: [path, text]. */
+const writes = [];
 
 // Guard pass first, over every mapped checkout, so --write is all-or-nothing:
 // a trouble found on the last repo must not leave the first one half-written.
@@ -145,6 +183,23 @@ if (problems.length && mode === 'write') {
   process.exit(1);
 }
 for (const p of problems) console.warn(`warning: ${p}`);
+
+const firmwarePath = path.join(WEB_ROOT, 'content', 'firmware.json');
+const firmware = Object.fromEntries(
+  cfg.products
+    .flatMap((p) => p.variants)
+    .filter((v) => v.firmware)
+    .map((v) => [v.firmware, parseFirmwareTable(path.join(root, v.repo, 'README.md'))]),
+);
+const firmwareText = JSON.stringify(firmware, null, 2) + '\n';
+if (fs.existsSync(firmwarePath) && fs.readFileSync(firmwarePath, 'utf8') === firmwareText) {
+  console.log('firmware: in sync');
+} else {
+  drift = true;
+  console.log('firmware: DRIFT');
+  console.log('  repo:', JSON.stringify(firmware));
+  writes.push([firmwarePath, firmwareText]);
+}
 
 for (const product of cfg.products) {
   const jsonPath = path.join(WEB_ROOT, 'content', 'products', `${product.handle}.json`);
@@ -198,9 +253,13 @@ for (const product of cfg.products) {
   console.log(`${product.handle}: DRIFT`);
   console.log('  now :', before);
   console.log('  repo:', after);
-  if (mode === 'write') {
-    fs.writeFileSync(jsonPath, JSON.stringify(next, null, 2) + '\n');
-    console.log(`  wrote ${path.relative(WEB_ROOT, jsonPath)}`);
+  writes.push([jsonPath, JSON.stringify(next, null, 2) + '\n']);
+}
+
+if (mode === 'write') {
+  for (const [file, text] of writes) {
+    fs.writeFileSync(file, text);
+    console.log(`wrote ${path.relative(WEB_ROOT, file)}`);
   }
 }
 

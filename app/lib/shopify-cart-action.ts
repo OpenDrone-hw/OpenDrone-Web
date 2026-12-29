@@ -9,7 +9,7 @@ import {usSalesRate} from './us-sales.ts';
 import {buildDiscountCodes, completeBuild} from './build-discount.ts';
 import {lineLimit} from './line-limit.ts';
 import {percentOff, type LineOffer} from './line-offer.ts';
-import {cartWholesaleCode, codesToApply, discountCodeInput, wholesaleCartPath, wholesaleCodes, wholesaleMainCode} from './wholesale-codes.ts';
+import {discountCodeInput} from './discount-codes.ts';
 import {cartAttributesFromForm, ORDER_ATTRIBUTE} from './growth/attribution.ts';
 import type {CheckoutStart} from './growth/visit-server.ts';
 import {VISIT_ATTRIBUTE, VISIT_FIELD, VISIT_ID} from './growth/visit-shared.ts';
@@ -52,10 +52,7 @@ export type ShopifyCartDependencies = {
   setCountry?: (cartId: string, countryCode: string) => Promise<void>;
   /** The catalog for the destination's region (`US` while it is the open US
    *  destination, `INT` for another permitted non-EU destination): its ship promises and market prices. */
-  fetchCatalog: (region?: Region, country?: string, exportStock?: boolean) => Promise<Catalog>;
-  /** Remember (or forget, null) the retailer's applied main code in the
-   *  session (`DEALER_SESSION_KEY`): the pages then show the wholesale offers. */
-  setDealer?: (code: string | null) => void;
+  fetchCatalog: (region?: Region, country?: string) => Promise<Catalog>;
   /** A new cart; `countryCode` is the visitor's country when the shop
    *  ships there, so checkout opens in that country's market. */
   createCart: (lines: CartLineInput[], countryCode?: string) => Promise<ShopifyCart>;
@@ -74,7 +71,7 @@ export type ShopifyCartDependencies = {
   visits?: {checkoutStart: (start: CheckoutStart) => void};
   /** waitUntil: work that goes on after the answer. */
   defer?: (work: Promise<unknown>) => void;
-  /** `cartDiscountCodesUpdate`: a retailer's personal code and its price groups. */
+  /** `cartDiscountCodesUpdate`. */
   setDiscountCodes?: (cartId: string, codes: string[]) => Promise<Array<{code: string; applicable: boolean}> | void>;
   logError?: (message: string) => void;
 };
@@ -312,10 +309,6 @@ export function shopShownOpen(env: CartEnv & Partial<Pick<Env, 'COMMERCE_SOURCE'
   return dev && env.LOCAL_SHOP_PREVIEW === '1' && env.PUBLIC_COMING_SOON === '0';
 }
 
-/** The checkout line of a retailer's export from Belgian stock, as the
- *  product page says it (`product-chrome.offer_status_buy_now_wholesale`). */
-export const WHOLESALE_EXPORT_SHIPPING = 'In stock in Belgium, wholesale order, ships by courier, import charges on delivery';
-
 /**
  * The attributes a line of this variant carries: a preorder states its ship
  * promise, so checkout and the order confirmation show the delivery time the
@@ -343,17 +336,6 @@ export function lineAttributes(variant: CatalogVariant, destination: Region | bo
     return [
       {key: SHIPPING_ATTRIBUTE, value: GEO_AVAILABILITY_COPY.en.eu},
       {key: SHIP_PROMISE_ATTRIBUTE, value: promise},
-      ...(batch ? [{key: BATCH_ATTRIBUTE, value: batch}] : []),
-    ];
-  }
-  // A retailer's export from batch 1 stock (outside the EU and the US, the
-  // dealer lane): checkout and the order read the courier line the product
-  // page shows; the batch promise stays hidden for the cart and the hold pass.
-  if (isInternationalRegion(region) && variant.offer === 'buy_now' && euStock(variant)) {
-    return [
-      {key: SHIPPING_ATTRIBUTE, value: WHOLESALE_EXPORT_SHIPPING},
-      {key: SHIP_PROMISE_ATTRIBUTE, value: promise},
-      {key: SHIP_REGION_ATTRIBUTE, value: region},
       ...(batch ? [{key: BATCH_ATTRIBUTE, value: batch}] : []),
     ];
   }
@@ -661,17 +643,22 @@ export function regionForDestination(destination: ShippingQuote | null): Region 
 }
 
 /** Where the checkout intent sends the buyer back to the cart, and why. */
+/** The box a US buyer ticks before Checkout, on the cart page and in the drawer. */
+export const US_TERMS_FIELD = 'us_terms';
+
 export const CART_CHECK = {
   /** The typed text cannot be a discount code. */
   code: 'code',
-  /** Shopify did not take the wholesale code (unknown, inactive, or no line it covers). */
+  /** Shopify did not take the code (unknown, inactive, or no line it covers). */
   codeNotApplied: 'code-not-applied',
-  /** Shopify could not be reached to apply the wholesale code. */
+  /** Shopify could not be reached to apply the code. */
   codeFailed: 'code-failed',
   /** A paid-batch line asks for more units than the batch has left. */
   paidBatch: 'paid-batch',
   /** A preorder line's ship date changed since it was added. */
   shipDate: 'ship-date',
+  /** A US buyer has not ticked the terms and the return policy (terms 7ter.3). */
+  usTerms: 'us-terms',
   /** The cart's prices changed (another market or a new price step). */
   price: 'price',
   /** Both the prices and a ship date changed. */
@@ -692,7 +679,7 @@ export const CART_CHECK = {
 /** The add field naming the offer of a board: `preorder` or `buy_now` (the default). */
 export const OFFER_FIELD = 'offer';
 /** Why an add of an in-stock board is refused. */
-export const BUY_NOW_NOT_IN_CART = 'In-stock boards are bought now from their product page and do not go in the cart.';
+export const BUY_NOW_NOT_IN_CART = 'In-stock FCs and ESCs are bought now from their product page and do not go in the cart.';
 /**
  * True when a board bought as "Buy now" (retail, batch 1 stock) shares the
  * cart with a line of the March batch. `settleOffers` prevents it, so only
@@ -815,7 +802,7 @@ export async function syncBuildDiscount(
   logError?: (message: string) => void,
 ): Promise<boolean> {
   if (!setDiscountCodes) return false;
-  const codes = buildDiscountCodes(cart.discountCodes, buildCode, completeBuild(cart.lines) !== null, Boolean(cartWholesaleCode(cart.discountCodes)));
+  const codes = buildDiscountCodes(cart.discountCodes, buildCode, completeBuild(cart.lines) !== null);
   if (!codes) return false;
   try {
     await setDiscountCodes(cart.id, codes);
@@ -861,10 +848,8 @@ export function expressLines(
   region: Region,
   globalComingSoon: boolean,
   euStockKnown = true,
-  /** A verified wholesale export (`wholesaleExpressCodes` outside the EU): outside the EU allowed. */
-  dealer = false,
 ): {lines: CartLineInput[]} | {refused: ExpressRefusal} {
-  if (region !== 'EU' && !(dealer && isInternationalRegion(region))) return {refused: EXPRESS_REFUSED.region};
+  if (region !== 'EU') return {refused: EXPRESS_REFUSED.region};
   const lines: CartLineInput[] = [];
   for (const {sku, quantity} of requested) {
     const match = bySku(catalog, sku)?.variant;
@@ -872,28 +857,10 @@ export function expressLines(
     if (!variant?.merchandise_id || !isBuyNowOnly(variant)) return {refused: EXPRESS_REFUSED.stock};
     const left = paidBatchLeft(variant);
     if (left === null || quantity > left) return {refused: EXPRESS_REFUSED.stock};
-    const attributes = lineAttributes(variant, dealer ? region : 'EU', euStockKnown);
+    const attributes = lineAttributes(variant, 'EU', euStockKnown);
     lines.push(attributes ? {merchandiseId: variant.merchandise_id, quantity, attributes} : {merchandiseId: variant.merchandise_id, quantity});
   }
   return lines.length ? {lines} : {refused: EXPRESS_REFUSED.stock};
-}
-
-/**
- * The wholesale codes of a retailer buying stock, in the EU or outside it, or
- * null for anyone else: the session cart must carry a wholesale main code
- * that Shopify applies. The Buy now checkout is a cart of its own, so without
- * this an EU retailer paid retail for in-stock boards. The US is left out
- * (its stock goes through the US partner).
- */
-export async function wholesaleExpressCodes(
-  region: Region,
-  cartId: string | undefined,
-  dependencies: Pick<ShopifyCartDependencies, 'getCart' | 'setDiscountCodes'>,
-): Promise<string[] | null> {
-  if ((region !== 'EU' && !isInternationalRegion(region)) || !cartId || !dependencies.getCart || !dependencies.setDiscountCodes) return null;
-  const cart = await dependencies.getCart(cartId);
-  const code = cartWholesaleCode(cart?.discountCodes);
-  return code?.applicable ? wholesaleCodes(code.code.toUpperCase()) : null;
 }
 
 /** The page an express purchase returns to: a same-site path, else home. */
@@ -988,39 +955,36 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
   // Buy now or pre-order on: in-stock boards settle after every add and remove.
   const settleUpdate = batchChoiceOn(env) ? dependencies.updateCartLines : undefined;
 
+  // The build discount goes on with the parts, so the drawer shows the cart's own total.
+  const withBuildDiscount = async (cart: ShopifyCart): Promise<ShopifyCart> => {
+    if (!(await syncBuildDiscount(cart, env.BUILD_DISCOUNT_CODE, dependencies.setDiscountCodes, dependencies.logError))) return cart;
+    return (await dependencies.getCart?.(cart.id).catch(() => null)) ?? cart;
+  };
+
   try {
     const existingId = dependencies.getCartId?.();
 
     if (intent === 'discount') {
-      // The cart's discount code field. A retailer's personal code (docs/wholesale.md
-      // "Login and checkout") goes in with its price-group companions and opens the
-      // retailer lane; any other code goes to Shopify as typed. An empty
-      // field clears the codes.
+      // The cart's discount code field: the code goes to Shopify as typed. An
+      // empty field clears the codes.
       if (!existingId || !dependencies.setDiscountCodes) throw fail('Cart is empty.', 409);
       const typed = String(form.get('code') ?? '');
       const code = discountCodeInput(typed);
-      if (typed.trim() && !code) return redirect(wholesaleCartPath(CART_CHECK.code));
-      const main = code ? wholesaleMainCode(code) : null;
+      if (typed.trim() && !code) return redirect(`/cart?check=${CART_CHECK.code}`);
       // A failed apply returns to the cart with a notice, never the 503 page.
       let applied: Array<{code: string; applicable: boolean}> | void;
       try {
-        applied = await dependencies.setDiscountCodes(existingId, code ? codesToApply(code) : []);
+        applied = await dependencies.setDiscountCodes(existingId, code ? [code] : []);
       } catch (error) {
         dependencies.logError?.(`discount code not applied: ${error instanceof Error ? error.message : 'unknown error'}`);
-        return redirect(wholesaleCartPath(CART_CHECK.codeFailed));
+        return redirect(`/cart?check=${CART_CHECK.codeFailed}`);
       }
-      if (main && applied && !cartWholesaleCode(applied)?.applicable) {
-        return redirect(wholesaleCartPath(CART_CHECK.codeNotApplied));
-      }
-      if (code && !main && applied && !applied.some((c) => c.applicable)) {
+      if (code && applied && !applied.some((c) => c.applicable)) {
         // Shopify keeps a code it does not apply: take it out again, so the
         // cart never shows a dead code next to the total.
         await dependencies.setDiscountCodes(existingId, []).catch(() => undefined);
-        dependencies.setDealer?.(null);
-        return redirect(wholesaleCartPath(CART_CHECK.codeNotApplied));
+        return redirect(`/cart?check=${CART_CHECK.codeNotApplied}`);
       }
-      // Only a wholesale code makes the session a retailer's.
-      dependencies.setDealer?.(main);
       return redirect('/cart');
     }
 
@@ -1097,20 +1061,13 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       if (!destination || destination.kind !== 'direct') {
         return redirect(expressReturn(form, EXPRESS_REFUSED.region));
       }
-      // Consumers: EU addresses only. A retailer outside the EU (not the US)
-      // whose session cart carries an applied wholesale code buys from the
-      // same stock, shipped by courier (founder 2026-11-11). A retailer in
-      // the EU gets the same codes on this checkout.
-      const dealerCodes = await wholesaleExpressCodes(region, existingId, dependencies);
-      const exporting = region !== 'EU' && Boolean(dealerCodes);
-      if (region !== 'EU' && !exporting) return redirect(expressReturn(form, EXPRESS_REFUSED.region));
+      // EU addresses only: a shop elsewhere orders from stock on request (docs/wholesale.md).
+      if (region !== 'EU') return redirect(expressReturn(form, EXPRESS_REFUSED.region));
       const requested = requestedLines(form);
-      const catalog = await dependencies.fetchCatalog(region, destination.country, exporting);
-      const plan = expressLines(catalog, requested, region, globalComingSoon, euStockKnown, exporting);
+      const catalog = await dependencies.fetchCatalog(region, destination.country);
+      const plan = expressLines(catalog, requested, region, globalComingSoon, euStockKnown);
       if ('refused' in plan) return redirect(expressReturn(form, plan.refused));
       const express = await dependencies.createCart(plan.lines, cartCountryFor(destination.country, dependencies.registrations, usRate));
-      // The retailer's price: the same codes on the express cart.
-      if (dealerCodes) await dependencies.setDiscountCodes!(express.id, dealerCodes);
       // Shopify's own deny gate: a line it could not fill comes back short.
       if (shortfall(express, plan.lines, new Map()).length) return redirect(expressReturn(form, EXPRESS_REFUSED.stock));
       await recordAttribution(form, express, dependencies, 'buy-now');
@@ -1192,6 +1149,11 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
       // before payment, unless the checkout came from that cart page.
       if (form.get(DATES_SEEN_FIELD) !== '1' && hasMixedShipDates(cart, cartLineInfo(cart, catalog))) {
         return redirect(`/cart?check=${CART_CHECK.mixedDates}`);
+      }
+      // The box beside Checkout (OrderTerms), for the country this checkout
+      // goes to: a page from before the box, or a post without it, stops here.
+      if (region === 'US' && form.get(US_TERMS_FIELD) !== '1') {
+        return redirect(`/cart?check=${CART_CHECK.usTerms}`);
       }
       // The order ships once, on its latest date: a line with an earlier
       // date of its own says so on the order, and goes back to its own date
@@ -1275,6 +1237,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
         if (settleUpdate) {
           updated = (await settleSessionCart(updated, catalog, region, globalComingSoon, euStockKnown, settleUpdate)).cart;
         }
+        updated = await withBuildDiscount(updated);
         await recordAttribution(form, updated, dependencies, 'add');
         return wantsSummary
           ? Response.json(await withShippingFrom(cartSummary(updated, catalog), updated, destination, env), {headers: NO_STORE})
@@ -1289,6 +1252,7 @@ export async function handleShopifyCartAction(request: Request, env: CartEnv, de
     if (settleUpdate) {
       cart = (await settleSessionCart(cart, catalog, region, globalComingSoon, euStockKnown, settleUpdate)).cart;
     }
+    cart = await withBuildDiscount(cart);
     await recordAttribution(form, cart, dependencies, 'add');
     return wantsSummary
       ? Response.json(await withShippingFrom(cartSummary(cart, catalog), cart, destination, env), {headers: NO_STORE})

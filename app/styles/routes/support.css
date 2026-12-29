@@ -372,16 +372,6 @@
 }
 .sp-header-row {display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap
 }
-.sp-lang-chip {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-pill);
-  padding: 0.3rem 0.65rem
-}
 /* A one-line hint under the "Product or build" topic, offering the
    optional ChatFPV tile before a ticket. A small text link, not a
    button, so it never competes with the topic grid above it. */
@@ -423,7 +413,7 @@
   gap: 0.35rem;
   padding: 1rem 1.1rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: var(--color-bg-card);
   color: var(--color-text);
   text-decoration: none;
@@ -512,12 +502,12 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  background: var(--od-pcb-gold);
+  background: var(--color-gold);
   color: #1b1400;
   cursor: pointer;
   transition: background-color 0.12s ease, opacity 0.12s ease
 }
-.sp-composer-send:hover:not([disabled]) {background: var(--od-pcb-gold-2)
+.sp-composer-send:hover:not([disabled]) {background: var(--color-gold-hover)
 }
 /* Disabled (no question typed yet) is a plain outline, not a dimmed
    gold fill, which reads as broken/loading rather than "type

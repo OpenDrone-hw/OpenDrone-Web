@@ -1,6 +1,6 @@
 import {execSync} from 'node:child_process';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
-import {dirname, join, resolve} from 'node:path';
+import {join, resolve} from 'node:path';
 import {defineConfig, normalizePath, type Plugin} from 'vite';
 import {cloudflare} from '@cloudflare/vite-plugin';
 import {reactRouter} from '@react-router/dev/vite';
@@ -14,12 +14,6 @@ import {isContentJson, stripContent} from './app/lib/content-strip';
 import {copyPagesPrelude, copyUsesIn, parseCopySubset} from './app/lib/copy-pages.ts';
 import {buildManifest} from './app/lib/editorial/manifest.ts';
 import {salesModel} from './app/lib/sales-model.ts';
-import {
-  FIRMWARE_STAGING_FORBIDDEN_OUTPUTS,
-  FIRMWARE_STAGING_FORBIDDEN_SOURCES,
-  STAGING_FIRMWARE_PREFIX,
-  firmwareStagingBuildProblem,
-} from './app/lib/flasher/staging-serve.ts';
 
 // `$comment` notes and `hidden: true` entries in content/*.json are for
 // editors only: a build drops them before Vite's JSON plugin turns the file
@@ -113,58 +107,16 @@ function editorialManifestPlugin(): Plugin {
   };
 }
 
-// Review 3 (F2): unreleased bench firmware must never reach a deployable
-// build. The build fails if public/firmware-staging/ exists (Vite would copy
-// it into dist/client) or if any output holds a firmware-staging folder. The
-// bench files live in .firmware-staging/ and only the bench Worker serves
-// them, behind basic auth (app/lib/flasher/staging-serve.ts).
-function firmwareStagingBuildGuardPlugin(): Plugin {
-  // Paths come from Vite's resolved config, not the shell's working directory: a build started from
-  // another directory (or with --config / a root argument) is checked just the same.
-  let root = '';
-  let publicDir: string | false = false;
-  let outDirs: string[] = [];
-  const fail = (found: string[]) => {
-    const problem = firmwareStagingBuildProblem((p) => found.includes(p), found);
-    if (problem) throw new Error(problem);
-  };
-  const checkSource = () => fail([...FIRMWARE_STAGING_FORBIDDEN_SOURCES.map((p) => join(root, p)), ...(publicDir ? [join(publicDir, 'firmware-staging')] : [])].filter((p) => existsSync(p)));
-  const checkOutputs = () => fail(outDirs.map((d) => join(d, 'firmware-staging')).filter((p) => existsSync(p)));
+// public/firmware-staging/ is for unreleased firmware (.gitignore), and a build
+// would copy it to the site.
+function noUnreleasedFirmwarePlugin(): Plugin {
   return {
-    name: 'opendrone:firmware-staging-build-guard',
+    name: 'opendrone:no-unreleased-firmware',
     apply: 'build',
-    configResolved(config) {
-      root = config.root;
-      publicDir = config.publicDir;
-      // The Cloudflare/React Router build writes per-environment outputs; check the configured outDir
-      // and the usual client folders under it, plus the legacy fixed paths under the root.
-      const out = resolve(root, config.build.outDir);
-      outDirs = [...new Set([out, join(out, 'client'), ...FIRMWARE_STAGING_FORBIDDEN_OUTPUTS.map((p) => resolve(root, dirname(p)))])];
-    },
-    buildStart: checkSource,
-    writeBundle: checkOutputs,
-    closeBundle: checkOutputs,
-  };
-}
-
-// The Vite dev server never serves /firmware-staging/* from public/ (an old
-// local copy there would otherwise be served without auth or the staging env).
-// Answered with 404 before Vite's static middleware.
-function firmwareStagingDevRefusePlugin(): Plugin {
-  return {
-    name: 'opendrone:firmware-staging-dev-refuse',
-    apply: 'serve',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const path = (req.url ?? '').split('?')[0] ?? '';
-        if (path === '/firmware-staging' || path.startsWith(STAGING_FIRMWARE_PREFIX)) {
-          res.statusCode = 404;
-          res.setHeader('Cache-Control', 'no-store');
-          res.end('Not found');
-          return;
-        }
-        next();
-      });
+    configResolved({publicDir}) {
+      if (publicDir && existsSync(join(publicDir, 'firmware-staging'))) {
+        throw new Error('public/firmware-staging/ holds unreleased firmware. Take it out of public/ before a build.');
+      }
     },
   };
 }
@@ -198,14 +150,13 @@ export default defineConfig({
     // before any request is handed to the filesystem-less workerd sandbox.
     // It is `apply: 'serve'`, so it does not exist in a production build.
     studioPlugin(),
-    firmwareStagingBuildGuardPlugin(),
-    firmwareStagingDevRefusePlugin(),
     // Strips the hero tuning tool out of the production client build; it sits
     // in publicDir, so Vite would otherwise serve it at a public URL.
     heroStudioExcludePlugin(),
     contentStripPlugin(),
     copyPagesPlugin(),
     salesModelCheckPlugin(),
+    noUnreleasedFirmwarePlugin(),
     editorialManifestPlugin(),
     tailwindcss(),
     // Runs server.ts in workerd in dev and builds it as the Worker entry
@@ -242,6 +193,17 @@ export default defineConfig({
         'set-cookie-parser',
         'cookie',
         'react-router',
+        // Found one by one otherwise, each with a restart of the page.
+        'react',
+        'react/jsx-dev-runtime',
+        'react-dom',
+        'react-dom/server',
+        'isbot',
+        'lucide-react',
+        'motion/react',
+        '@formkit/auto-animate/react',
+        'd3-geo',
+        'topojson-client',
       ],
     },
   },

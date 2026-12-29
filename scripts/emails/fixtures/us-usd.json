@@ -1,7 +1,7 @@
 {
   "_scenario": {
     "title": "United States, USD, no VAT, duties included",
-    "description": "US address, presentment currency USD, no tax lines, duties included, route-neutral fulfilment, 31 March preorder promise.",
+    "description": "US address, presentment currency USD, no tax lines, duties included, route-neutral fulfilment, preorder promise.",
     "templates": [
       "order-confirmation",
       "shipping-confirmation",
@@ -39,7 +39,7 @@
         "title": "OpenFC Lite"
       },
       "properties": {
-        "Preorder": "ships by 31 March 2027"
+        "Preorder": "ships by %%SHIPBY%%"
       }
     }
   ],
@@ -110,7 +110,7 @@
             "title": "OpenFC Lite"
           },
           "properties": {
-            "Preorder": "ships by 31 March 2027"
+            "Preorder": "ships by %%SHIPBY%%"
           }
         },
         "quantity": 1

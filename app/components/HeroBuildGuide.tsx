@@ -87,7 +87,7 @@ export function HeroBuildGuide({
     >
       <div className="hero-build-heading">
         <h2>
-          {build.size}″ <Txt id="home.build_title" />
+          {build.size}-inch <Txt id="home.build_title" />
         </h2>
         <HeroBuildHelp build={build} canInspect={Boolean(onInspect)} />
       </div>

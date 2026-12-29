@@ -1,0 +1,227 @@
+/* How the site explains things with pictures (components/Drawn.tsx): the real
+   parts, gold hairline frames, mono numbers. */
+.drawn-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.drawn-art.is-photo { object-fit: cover; }
+.drawn-family { display: block; margin: clamp(1.5rem, 3vw, 2.5rem) 0 clamp(2rem, 4vw, 3rem); }
+
+/* Every drawing stacks by the width of its own column. */
+.drawn { container-type: inline-size; min-width: 0; }
+
+/* Steps joined by an arrow; the way back runs under them. */
+.drawn-flow { padding-bottom: 14px; --gap: 28px; --line: color-mix(in srgb, var(--color-gold) 45%, transparent); }
+.drawn-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.drawn-step {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  margin: 0;
+  padding: 14px 14px 16px;
+  border: 1px solid var(--line);
+}
+.drawn-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: calc(var(--gap) - 7px);
+  border-top: 1px solid var(--color-gold);
+}
+.drawn-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4.5px);
+  left: calc(100% + var(--gap) - 9px);
+  border: 5px solid transparent;
+  border-right: 0;
+  border-left: 9px solid var(--color-gold);
+}
+.drawn-n {
+  z-index: 1;
+  position: absolute;
+  top: -9px;
+  left: 12px;
+  padding: 0 6px;
+  background: var(--color-bg);
+  color: var(--color-gold-text);
+  font: 12px/18px var(--font-mono);
+}
+.drawn-step .drawn-art { height: 10.5rem; margin: 4px 0 8px; }
+.drawn-step .drawn-art.is-photo { width: calc(100% + 28px); max-width: none; margin: -14px -14px 8px; height: calc(10.5rem + 18px); }
+.drawn-title { margin: 6px 0 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+.drawn-line { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; line-height: 1.45; }
+.drawn-back {
+  position: relative;
+  margin-top: 0;
+  display: flex;
+  justify-content: center;
+  height: 44px;
+  margin: 0 9%;
+  border: 1px solid var(--color-gold);
+  border-top: 0;
+}
+.drawn-back::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 9px solid var(--color-gold);
+}
+.drawn-back > * {
+  position: absolute;
+  bottom: -14px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  max-width: calc(100% - 2rem);
+  padding: 0 14px;
+  background: var(--color-bg);
+  line-height: 28px;
+}
+.drawn-revs { display: inline-flex; align-items: center; gap: 8px; color: var(--color-gold-text); }
+.drawn-rev {
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  color: var(--color-gold-text);
+  font: 12px/20px var(--font-mono);
+}
+.drawn-rev.is-now { background: var(--color-gold); border-color: var(--color-gold); color: var(--color-bg); }
+
+@container (min-width: 701px) {
+  .drawn-steps[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.drawn-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.drawn-flow, .drawn-pair, .drawn-panels, .drawn-made-of { --line: color-mix(in srgb, var(--color-gold) 45%, transparent); }
+.drawn-panels > .drawn-step::before, .drawn-panels > .drawn-step::after,
+.drawn-pair > .drawn-step::before, .drawn-pair > .drawn-step::after { display: none; }
+
+/* Two sides with an arrow each way. */
+.drawn-pair { display: grid; grid-template-columns: minmax(0, 1fr) 11rem minmax(0, 1fr); align-items: stretch; }
+.drawn-pair .drawn-art { height: 16rem; }
+.drawn-between { display: grid; align-content: center; gap: 2.25rem; padding: 0 10px; color: var(--color-gold-text); font: 11px/1.4 var(--font-mono); letter-spacing: 0.08em; text-align: center; text-transform: uppercase; }
+.drawn-between > span { position: relative; padding-bottom: 12px; border-bottom: 1px solid var(--color-gold); }
+.drawn-between > span::after { content: ''; position: absolute; bottom: -5px; border: 5px solid transparent; }
+.drawn-between > .drawn-over::after { right: -5px; border-right: 0; border-left: 9px solid var(--color-gold); }
+.drawn-between > .drawn-return::after { left: -5px; border-left: 0; border-right: 9px solid var(--color-gold); }
+
+/* One thing and what is in it. */
+.drawn-made-of { display: grid; grid-template-columns: 24rem minmax(0, 1fr); gap: 2rem; align-items: center; padding: 20px 24px; border: 1px solid var(--line); }
+.drawn-made-of ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.drawn-made-of li { margin: 0; padding: 8px 14px; border: 1px solid var(--line); color: var(--color-text); font-size: 1rem; }
+.drawn-made-of li:last-child { background: var(--color-gold); border-color: var(--color-gold); color: var(--color-bg); }
+
+/* Each step stands higher than the one before it, on one floor. */
+.drawn-stairs {
+  display: grid;
+  border-bottom: 1px solid var(--color-gold);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.drawn-stair { display: grid; margin: 0; }
+.drawn-stair-line { color: var(--color-text-muted); font-size: 0.85rem; line-height: 1.4; }
+.drawn-stair[data-state='now'] .drawn-stair-line { color: inherit; }
+.drawn-stair .drawn-art { width: 76%; height: 8.5rem; margin: 0 auto 14px; object-position: center bottom; }
+.drawn-stair-box {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: calc(5.5rem + var(--rise, 0rem));
+  padding: 12px 14px;
+  border: 1px solid var(--color-gold);
+  border-width: 1px 0 0 1px;
+}
+.drawn-stair:nth-child(2) { --rise: 2.5rem; }
+.drawn-stair:nth-child(3) { --rise: 5rem; }
+.drawn-stair:nth-child(4) { --rise: 7.5rem; }
+.drawn-stair:nth-child(5) { --rise: 10rem; }
+.drawn-stair strong { font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.drawn-tag { color: var(--color-gold-text); font: 11px/1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.drawn-stair[data-state='now'] .drawn-stair-box { background: var(--color-gold); color: var(--color-bg); }
+.drawn-stair[data-state='now'] :is(.drawn-tag, strong) { color: inherit; }
+.drawn-stair[data-state='later'] .drawn-stair-box { border-style: dashed; }
+.drawn-stair[data-state='later'] .drawn-art { opacity: 0.75; }
+
+@container (max-width: 700px) {
+  .drawn-steps { grid-template-columns: minmax(0, 1fr); }
+  .drawn-step { grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 16px; align-items: center; }
+  .drawn-step .drawn-art { grid-row: 1 / span 2; height: 6.5rem; margin: 0; }
+  .drawn-step .drawn-art.is-photo { width: calc(100% + 14px); height: calc(100% + 30px); min-height: 7.5rem; margin: -14px 0 -16px -14px; }
+  .is-words .drawn-step { grid-template-columns: minmax(0, 1fr); }
+  .drawn-title { margin: 0; align-self: end; }
+  .drawn-line { align-self: start; }
+  .drawn-step:has(.drawn-art):not(:has(.drawn-line)) .drawn-title { grid-row: 1 / span 2; align-self: center; }
+  .drawn-step:not(:last-child)::after {
+    top: 100%;
+    left: 4.8rem;
+    width: 0;
+    height: calc(var(--gap) - 7px);
+    border-top: 0;
+    border-left: 1px solid var(--color-gold);
+  }
+  .drawn-step:not(:last-child)::before {
+    top: calc(100% + var(--gap) - 9px);
+    left: calc(4.8rem - 4.5px);
+    border: 5px solid transparent;
+    border-bottom: 0;
+    border-top: 9px solid var(--color-gold);
+  }
+  .drawn-panels { grid-template-columns: minmax(0, 1fr); }
+  .drawn-pair { grid-template-columns: minmax(0, 1fr); }
+  /* One arrow down, one back up. */
+  .drawn-between { grid-template-columns: 1fr 1fr; gap: 0; padding: 0; }
+  .drawn-between > span { padding: 14px 8px 14px 22px; border: 0; text-align: left; }
+  .drawn-between > span::before { content: ''; position: absolute; top: 0; bottom: 0; left: 8px; border-left: 1px solid var(--color-gold); }
+  .drawn-between > .drawn-over::after { top: auto; right: auto; bottom: 0; left: 3.5px; border: 5px solid transparent; border-bottom: 0; border-top: 9px solid var(--color-gold); }
+  .drawn-between > .drawn-return::after { top: 0; bottom: auto; left: 3.5px; border: 5px solid transparent; border-top: 0; border-bottom: 9px solid var(--color-gold); }
+  .drawn-made-of { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 16px; }
+  .drawn-made-of .drawn-art { max-width: 14rem; margin: 0 auto; }
+  .drawn-back { height: auto; margin: 0; padding: 18px 0 0; border: 0; }
+  .drawn-back::before { display: none; }
+  .drawn-back > * { position: static; padding: 0; line-height: 1.5; }
+  .drawn-stairs { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .drawn-stair { grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; order: calc(10 - var(--at, 0)); padding-left: calc(var(--at, 0) * 0.6rem); }
+  .drawn-stair .drawn-art { width: 100%; height: 5rem; margin: 0; padding: 6px 14px 6px 0; object-position: center; }
+  .drawn-stair-box { min-height: 0; padding: 14px; border-width: 1px 0 0 1px; }
+  .drawn-stair:nth-child(1) { --at: 0; }
+  .drawn-stair:nth-child(2) { --at: 1; }
+  .drawn-stair:nth-child(3) { --at: 2; }
+  .drawn-stair:nth-child(4) { --at: 3; }
+  .drawn-stair:nth-child(5) { --at: 4; }
+}
+
+/* Three small steps side by side at any width, for the safety line of a guide. */
+.drawn-flow.is-small { --gap: 18px; padding: 9px 0 0; }
+.drawn-flow.is-small .drawn-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.drawn-flow.is-small .drawn-step { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 8px 8px; }
+.drawn-flow.is-small .drawn-art { grid-row: auto; width: 100%; }
+.drawn-flow.is-small .drawn-steps .drawn-title { grid-row: auto; align-self: auto; margin: 0; font-size: 0.875rem; text-align: center; }
+.drawn-flow.is-small .drawn-n { left: 50%; translate: -50% 0; }
+.drawn-flow.is-small .drawn-step:not(:last-child)::after { top: 50%; left: 100%; width: calc(var(--gap) - 7px); height: 0; border-top: 1px solid var(--color-gold); border-left: 0; }
+.drawn-flow.is-small .drawn-step:not(:last-child)::before { top: calc(50% - 4.5px); left: calc(100% + var(--gap) - 9px); border: 5px solid transparent; border-right: 0; border-left: 9px solid var(--color-gold); }
+
+/* A long-form page whose drawings use the full width (pageClassName "is-wide"). */
+.editorial-shell:has(> .editorial-page.is-wide) { grid-template-columns: minmax(0, 1fr); }
+.editorial-page.is-wide .editorial-section { margin-top: clamp(3rem, 5vw, 4.5rem); }
+.editorial-page.is-wide .section-title { margin-bottom: 1.25rem; }
+.editorial-page.is-wide .drawn + p { margin-top: 1.5rem; }
+.editorial-page.is-wide p + .drawn { margin-top: 1.75rem; }
+.editorial-page.is-wide .drawn-line { margin: 0; }

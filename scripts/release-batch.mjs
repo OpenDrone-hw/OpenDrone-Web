@@ -8,7 +8,7 @@
 //   --sku SKU        campaign SKU from content/preorders.json (required)
 //   --batch N        batch number, default 1
 //   --with SKU:N     another batch that is also ready, or settled (its item
-//                    refunded or the buyer chose to wait); repeat or comma-separate
+//                    refunded); repeat or comma-separate
 //   --apply          release the holds; without it this is a dry run
 //   --help           print this help; reads and writes nothing
 //

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 import {loadFixtures, loadTemplates, renderLiquid} from '../../scripts/emails/liquid.mjs';
 import {buildCatalog} from '../../scripts/emails/catalog.mjs';
+import {FACTS} from './email-shell.ts';
 
 // Shopify has no API for notification templates, so a broken variable or
 // filter would only show once pasted and sent. Every template renders
@@ -51,7 +52,7 @@ describe('Shopify notification templates', async () => {
 
   it('keeps usable contract and withdrawal documents in the confirmation itself', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
-    for (const id of ['eu-preorder-be', 'us-usd']) {
+    for (const id of ['eu-preorder-be', 'uk-gross-receipt']) {
       const fx = fixtures.find((f) => f.id === id)!;
       const {output, errors} = renderLiquid(tpl.html, fx.context);
       assert.deepEqual(errors, []);
@@ -67,6 +68,17 @@ describe('Shopify notification templates', async () => {
     }
   });
 
+  it('leaves the withdrawal page out for a buyer it is not for', () => {
+    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
+    for (const id of ['us-usd', 'international-ca']) {
+      const {output, errors} = renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context);
+      assert.deepEqual(errors, []);
+      assert.match(output, /Article 19: Language/);
+      assert.match(output, /Article 7ter: Consumers with a delivery address in the United States/);
+      assert.doesNotMatch(output, /MODEL WITHDRAWAL FORM|You have the right to withdraw|Legal guarantee of conformity|included below, with/, id);
+    }
+  });
+
   it('includes EU notice information inline without adding its EU heading to US orders', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
     const eu = fixtures.find((f) => f.id === 'eu-preorder-be')!;
@@ -77,7 +89,26 @@ describe('Shopify notification templates', async () => {
     assert.match(euHtml, /Minimum two-year legal guarantee protection for goods sold in the European Union/);
     assert.match(euHtml, /free repair or free replacement/);
     assert.doesNotMatch(usHtml, /EU legal guarantee/);
-    assert.match(usHtml, /Prices include import duties/);
+    assert.match(usHtml, /Import duties are included in the price/);
+  });
+
+  it('states the delivery date once for a mixed order', () => {
+    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
+    const {output} = renderLiquid(tpl.html, fixtures.find((f) => f.id === 'mixed-be')!.context);
+    assert.equal(output.split(`Delivery by ${FACTS.deliveryEu}`).length - 1, 1);
+    assert.ok(output.includes(`Your order ships as one parcel, by ${FACTS.shipByShort}.`));
+  });
+
+  it('names the last ship date for a mixed US order, as checkout wrote it on the lines, and no delivery date', () => {
+    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
+    const {context} = fixtures.find((f) => f.id === 'us-receiver')!;
+    const promises = ['ships with the rest of this order by 31 December 2029', 'ships by 31 December 2029'];
+    const lines = (context.line_items as Array<Record<string, unknown>>).map((line, i) => ({...line, properties: {Preorder: promises[i], _ship_region: 'US'}}));
+    assert.equal(lines.length, promises.length);
+    const {output, errors} = renderLiquid(tpl.html, {...context, line_items: lines});
+    assert.deepEqual(errors, []);
+    assert.ok(output.includes('Your order ships as one parcel, by 31 Dec 2029.'));
+    assert.doesNotMatch(output, /Delivery by/);
   });
 
   it('separates international import charges from sale taxes and retains the delivery promise', () => {
@@ -95,7 +126,7 @@ describe('Shopify notification templates', async () => {
       const fx = fixtures.find((f) => f.id === id)!;
       const {output, errors} = renderLiquid(tpl.html, fx.context);
       assert.deepEqual(errors, []);
-      assert.match(output, /Delivery by 30 April 2027/);
+      assert.ok(output.includes(`Delivery by ${FACTS.deliveryInt}`), id);
       assert.match(output, /You pay import duties, import VAT\/GST and carrier clearance fees/);
       assert.doesNotMatch(output, /No import duties or taxes were charged/);
       assert.doesNotMatch(output, /Delivery address review/);

@@ -31,7 +31,6 @@ export default function AlgemeneVoorwaardenRoute() {
   const labels = legalLabels('algemene-voorwaarden', locale);
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

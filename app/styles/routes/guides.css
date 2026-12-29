@@ -1,6 +1,10 @@
 /* /guides, /guides/flash, /guides/openesc and /changes. The guide pages follow the product page:
    photos left, name and action right, then sections under a hairline. Tokens only (app.css). */
 
+/* The guide pages start with a photo, at the height of a product page. */
+.guide-page:has(> .gd-hero) {
+  padding-top: 1.5rem;
+}
 .gd-hero {
   display: grid;
   gap: var(--sp-5);
@@ -135,15 +139,8 @@ button.gd-pick:hover {
 }
 
 /* The one warning of a guide. */
-.gd-safety {
-  margin: 0;
-  padding: var(--sp-3) var(--sp-4);
-  border-left: 3px solid var(--color-gold);
-  border-radius: var(--r-xs);
-  background: var(--color-gold-soft);
-  color: var(--color-text);
-  line-height: 1.5;
-}
+.gd-safety { color: var(--color-text); line-height: 1.5; }
+.gd-safety > p { margin: var(--sp-3) 0 0; }
 .gd-need {
   line-height: 1.55;
 }
@@ -369,21 +366,6 @@ button.gd-pick:hover {
 .gd-names {
   margin-bottom: var(--sp-3);
   overflow-x: auto;
-}
-.gd-names table {
-  border-collapse: collapse;
-  font-size: var(--fs-sm);
-  white-space: nowrap;
-}
-.gd-names th,
-.gd-names td {
-  padding: 0.45rem 1.25rem 0.45rem 0;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-}
-.gd-names th {
-  color: var(--color-text-muted);
-  font-weight: 500;
 }
 
 .gd-source {

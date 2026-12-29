@@ -5,6 +5,8 @@ import {parseBuilds, partHandle} from './build-recommendations.ts';
 import {bySku, type Catalog} from './catalog.ts';
 import {
   buildForPart,
+  buildPartOff,
+  buildTotal,
   fullBuildHref,
   heroBuildSelection,
   heroStack,
@@ -102,7 +104,8 @@ describe('hero build shopping guide', () => {
       assert.equal(motor.url, `/products/openmotor?Model=${model}&Cells=${cells}`);
       assert.equal(selection.available, true);
       assert.equal(selection.total, 160.8);
-      assert.equal(selection.discount, 11.03);
+      assert.deepEqual(buildTotal(selection.parts, 1, true), {now: 149.77, was: 160.8});
+      assert.deepEqual(buildTotal(selection.parts, 1, false), {now: 160.8, was: 160.8});
       const lines = new URL(selection.href, 'https://example.com').searchParams.get('lines')!.split(',');
       assert.deepEqual(lines.filter((line) => line.startsWith('OPENMOTOR')), [`${sku}:4`]);
       const link = new URL(fullBuildHref(build.size, build.motorSku), 'https://example.com');
@@ -110,6 +113,24 @@ describe('hero build shopping guide', () => {
       assert.equal(builds.find((b) => b.size !== size), recipes.find((b) => b.size !== size));
       assert.ok(recipes.some((b) => b.parts.some((part) => part.sku === primary)));
     }
+  });
+
+  it('prices several builds as the cart does: the better of quantity step and build discount', () => {
+    const steps = {
+      ...Object.fromEntries(['openfc-lite', 'openesc', 'openframe', 'openrx'].map((h) => [h, [{from: 10, off: 10, skus: null}, {from: 15, off: 15, skus: null}]])),
+      openmotor: [{from: 40, off: 10, skus: null}, {from: 60, off: 15, skus: null}],
+    };
+    const {parts} = resolveHeroBuilds(config, catalog(), false, steps).find((b) => b.size === '5')!;
+    const off = (role: string, quantity: number, discount = true) =>
+      buildPartOff(parts.find((p) => p.role === role)!, parts, quantity, discount);
+    // Nine builds: the build discount, not on receiver and propellers.
+    assert.deepEqual([off('esc', 9), off('motors', 9), off('receiver', 9), off('props', 9)], [10, 10, 0, 0]);
+    // Ten: the receiver has its own step. Fifteen: every step beats the build discount, no stacking.
+    assert.deepEqual([off('esc', 10), off('receiver', 10), off('props', 10)], [10, 10, 0]);
+    assert.deepEqual([off('esc', 15), off('motors', 15), off('receiver', 15), off('props', 15)], [15, 15, 15, 0]);
+    assert.equal(off('esc', 1, false), 0);
+    // Four boards at 10.10, motors 4 x 19.20, props 4 x 10.10.
+    assert.deepEqual(buildTotal(parts, 10, true), {now: 1458.8, was: 1576});
   });
 
   it('blocks an unavailable chosen winding and ignores unlisted motor parameters', () => {

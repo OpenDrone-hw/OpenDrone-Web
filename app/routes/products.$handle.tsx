@@ -11,7 +11,7 @@ import {matchesSelection} from '~/lib/testing/select';
 import {ProductCard} from '~/components/testing/ProductCard';
 import {Fragment, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {useAside} from '~/components/Aside';
+import {useAside} from '~/lib/aside-context';
 import {
   Await,
   Link,
@@ -41,9 +41,8 @@ import {BuyStatus} from '~/components/BuyStatus';
 import {boardRevision} from '~/lib/board-revision';
 import revisionsJson from '../../content/revisions.json';
 import {buyState, buyStateWords} from '~/lib/buy-state';
-import {BUILD_DISCOUNT_OFF} from '~/lib/build-discount';
 import {buyUrl, commerceHandoff} from '~/lib/shop-links';
-import {Txt} from '~/components/Txt';
+import {Rich, Txt} from '~/components/Txt';
 import {ConceptPlate} from '~/components/ConceptPlate';
 import {ProductDiscordRow} from '~/components/Discord';
 import {Price} from '~/components/Price';
@@ -58,7 +57,7 @@ import {BuildWithThis} from '~/components/BuildWithThis';
 import {CartPlacementProvider, notSoldNote} from '~/components/AddToCartButton';
 import {parseBuilds} from '~/lib/build-recommendations';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
-import {boardExpressLines, buildAddonUrl, buildForPart, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
+import {boardExpressLines, buildAddonUrl, buildForPart, buildModes, buildTotal, fullBuildHref, partnerBoard, resolveHeroBuilds, stackOffer, withBuildMotor} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import buildsJson from '../../content/builds.json';
 import {FirmwareSupport} from '~/components/FirmwareSupport';
@@ -81,7 +80,7 @@ import {CONTRIBUTING_URL} from '~/lib/company';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {variantRedirect} from '~/lib/legacy-urls';
 import {copy, copyText, editAttrs} from '~/lib/copy';
-import {fillSalesTokens} from '~/lib/sales-model';
+import {fillSalesTokens, salesBatch} from '~/lib/sales-model';
 import {
   resolveChapters,
   type ChapterEntry,
@@ -92,7 +91,6 @@ import {buildSeoMeta, buildProductJsonLd,
 import {
   ReviewAggregateLine,
   ReviewItems,
-  ReviewPolicy,
   toReviewAggregate,
 } from '~/components/ProductReviews';
 import {useNoHover, useIsMobile} from '~/lib/use-media-query';
@@ -113,7 +111,6 @@ import {
   ACCESSORY_SPECS,
 } from '~/lib/product-content';
 import {useProductStatus} from '~/lib/coming-soon';
-import {StagingBenchText} from '~/lib/flasher/ui/status';
 import {flashBoardKey, tierFirmwarePublished} from '~/lib/flasher/published';
 import {shipPromiseFor} from '~/lib/preorder';
 import {fetchStatusFlagsFast, statusForHandle} from '~/lib/roadmap-data';
@@ -324,7 +321,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   // The builds this product is part of, priced from the same catalog read
   // as the homepage build card.
-  const builds = resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env)).filter((build) =>
+  const priceSteps = await priceStepsPromise;
+  const builds = resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env), priceSteps).filter((build) =>
     build.parts.some((part) => part.handle === handle),
   );
 
@@ -339,7 +337,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     // roadmap (accessories).
     roadmapStatus: statusForHandle(handle, await statusFlagsPromise),
     reviews: productReviews(await reviewsPromise, handle),
-    priceSteps: await priceStepsPromise,
+    priceSteps,
   };
 }
 
@@ -409,18 +407,29 @@ function loadDeferredData({context, params}: Route.LoaderArgs) {
 
 /** The selected design's files, under the open-source cards. When the
  *  in-stock and pre-order batches are different revisions, each file names
- *  its revision. */
-function DownloadLinks({downloads}: {downloads: DownloadAsset[]}) {
+ *  its revision and batch, the chosen board's first. */
+function DownloadLinks({
+  downloads,
+  chosen,
+  batchOf,
+}: {
+  downloads: DownloadAsset[];
+  /** The revision of the board in the buy box. */
+  chosen: string | null;
+  /** "in stock" or "batch 2" for a revision, null when unknown. */
+  batchOf: (revision: string) => string | null;
+}) {
   if (downloads.length === 0) return null;
   const revisions = new Set(downloads.map((d) => d.revision).filter(Boolean));
+  const ordered = [...downloads].sort((a, b) => Number(b.revision === chosen) - Number(a.revision === chosen));
   return (
     <ul className="download-links">
-      {downloads.map((d) => (
+      {ordered.map((d) => (
         <li key={d.href}>
           <a href={d.href} target="_blank" rel="noopener noreferrer">
             <Download size={16} aria-hidden="true" />
             {copyText(`product-chrome.download_${d.kind}`) ?? d.label}
-            {revisions.size > 1 && d.revision ? <span className="download-rev">{d.revision}</span> : null}
+            {revisions.size > 1 && d.revision ? <span className="download-rev">{[d.revision, batchOf(d.revision)].filter(Boolean).join(', ')}</span> : null}
             {d.size ? <span className="download-size">{d.size}</span> : null}
           </a>
         </li>
@@ -429,29 +438,13 @@ function DownloadLinks({downloads}: {downloads: DownloadAsset[]}) {
   );
 }
 
-/**
- * The chapters with the buying facts first: after the beginner chapter,
- * Specs and In the box come before the open-source cards, the teardown and
- * the rest. Numbers follow the new order.
- */
-function buyingOrder<T extends {type: string; number: string}>(chapters: T[]): T[] {
-  const facts = (c: T) => c.type === 'specs' || c.type === 'inTheBox';
-  const intro = chapters.filter((c) => c.type === 'whatIsThis');
-  const ordered = [
-    ...intro,
-    ...chapters.filter(facts),
-    ...chapters.filter((c) => !facts(c) && c.type !== 'whatIsThis'),
-  ];
-  return ordered.map((c, i) => ({...c, number: String(i + 1).padStart(2, '0')}));
-}
-
 /** DOM ids of the spec and box chapters. */
 const SPECS_ID = 'specs';
 const IN_THE_BOX_ID = 'in-the-box';
 
 /**
  * Client-only loader for the exploded 3D frame viewer. The viewer pulls in
- * three.js + @react-three/fiber, so - like the homepage's HeroScene - we
+ * three.js + @react-three/fiber, so - like the homepage's HeroDroneScene - we
  * code-split it and import it in the browser only, keeping the r3f runtime
  * out of the server render and the PDP's initial chunk.
  */
@@ -753,9 +746,9 @@ function ProductPage() {
       if (c && h > 8 && h < 400 && x > 0 && x < s.width) {
         scope.style.setProperty('--repo-lead-x', `${Math.round(x)}px`);
         scope.style.setProperty('--repo-lead-h', `${Math.round(h)}px`);
-        // The "Open source at OpenDrone" link sits in the line's path: break
-        // the line around the link text instead of striking through it.
-        const link = document.querySelector<HTMLElement>('.open-source-story-link a');
+        // The link and the downloads sit in the line's path: break the line
+        // around them instead of striking through the words.
+        const link = document.querySelector<HTMLElement>('.open-source-foot');
         const l = link ? layoutBox(link) : null;
         const lineX = s.left + x;
         const lineTop = c.top + c.height;
@@ -1035,7 +1028,10 @@ function ProductPage() {
     const own = selectedVariant?.image;
     if (own && !seen.has(own.url.split('?')[0])) deduped.push(own);
     const tierKeys = content.variants ? Object.keys(content.variants) : [];
-    if (tierKeys.length < 2) return deduped;
+    if (tierKeys.length < 2) {
+      // Several parts on one page (the frame spares): the chosen part's picture, not everybody else's.
+      return own && product.options.some((o) => o.optionValues.length > 1) ? [own] : deduped;
+    }
     // Tier names are the variant keys plus their aliases ("5", "5in"); see
     // imageTier for the matching rules (whole-token match for short names).
     const tiers = Object.fromEntries(
@@ -1047,7 +1043,7 @@ function ProductPage() {
       const tier = imageTier(img.url, img.altText, tiers);
       return !tier || tier === activeTier;
     });
-  }, [product.images, selectedVariant?.image, content.variants, activeTier]);
+  }, [product.images, product.options, selectedVariant?.image, content.variants, activeTier]);
   // The selected variant's own image, matched by URL: the catalog numbers
   // product images by position, so a variant image carries a different id
   // than the same image in the product list.
@@ -1731,6 +1727,7 @@ function ProductPage() {
         productOptions={productOptions}
         activeValue={activeTier}
         onSelect={selectTier}
+        compact
       />
     ) : null;
   const isBundle = Boolean(content.bundle);
@@ -1895,11 +1892,6 @@ function ProductPage() {
   // A board with the two offer cards says where and when on the cards.
   const showAvailability = Boolean(!offerChoice && !choiceOn && campaign && ((tiers.length && stepBarState) || accessoryBatches));
   const usEuOnly = usBuyer && !isBundle && !selectedVariant?.campaign && Boolean(selectedVariant?.availableForSale);
-  // A unit that waits for a funding target: what happens if it is missed.
-  const waitsForTarget = Boolean(campaign && !campaign.targetReached && currentBatch(campaign) && !currentBatch(campaign)!.paid);
-  const targetMissed = waitsForTarget
-    ? say('preorder.target_missed', 'Target not reached? We email you with your options.')
-    : null;
   const usNotice = usBuyer && buyAvailable ? (
     <>
       {usEuOnly ? (
@@ -1948,17 +1940,20 @@ function ProductPage() {
     : null;
   // The total beside the terms link: its slot is kept whenever a partner
   // board can be ticked or the product has quantity steps, so a change
-  // moves a number, not the layout. A set's total is on its button.
+  // moves a number, not the layout. It shows from two pieces on. A set's total is on its button.
   const own = {handle: product.handle, sku: pickedVariant?.sku, price: Number(buyPrice?.amount ?? 0), quantity: 1};
-  const parts = stackOn && stack ? stack.parts : buildAdd && partner ? [own, partner] : step && !setOf ? [own] : null;
+  const parts = stackOn && stack ? stack.parts : buildAdd && partner ? [own, partner] : buyQuantity > 1 && !setOf ? [own] : null;
   const totalLabel = stackOn ? say('product-chrome.offer_stack_total', 'Stack total') : say('product-chrome.build_total', 'Total');
   const total = parts && stepTotal(priceSteps, parts.map((part) => ({...part, price: part.price ?? 0, quantity: part.quantity * buyQuantity})));
-  const totalSlot = !later && ((addonShown && partnerEver) || (steps.length > 0 && !setOf));
+  const totalSlot = !later && ((addonShown && partnerEver) || (!setOf && (steps.length > 0 || buyQuantity > 1)));
+  // What a whole build takes off, as the build card it links to counts it: all parts pre-ordered.
+  const wholeBuild = rootData?.buildDiscount && build ? buildTotal(buildModes(build).preorder.parts, 1, true) : null;
+  const buildSaving = wholeBuild ? Math.round((wholeBuild.was - wholeBuild.now) * 100) / 100 : 0;
   const termsLink = later
     ? null
     : state.kind === 'preorder'
-      ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Pre-order terms')}
-      : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'Terms of sale')};
+      ? {to: '/preorder', text: say('product-chrome.buy_terms_link', 'Why pre-order?')}
+      : {to: '/terms', text: say('product-chrome.offer_terms_buy_now', 'By ordering you accept the terms')};
   const railBuyModule = alternatives && !soon && !isBundle ? (
     <fieldset className="product-options">
       <legend className="mb-3">{say('product-chrome.choose_option', 'Choose an option')}</legend>
@@ -1974,7 +1969,7 @@ function ProductPage() {
               preventScrollReset
             >
               {v.selectedOptions.map((o) => o.value).join(' / ')}
-              {' · '}
+              {', '}
               {v.availableForSale
                 ? formatPrice(v.price.amount, v.price.currencyCode)
                 : say('product-chrome.ladder_flag_sold_out', 'Sold out')}
@@ -2013,7 +2008,7 @@ function ProductPage() {
                   className="product-buy-sku"
                   {...(hi >= 0 ? prodEdit(`variants.${activeTier}.highlights.${hi}.1`) : {})}
                 >
-                  {hs?.[hi]?.[1] ?? `OpenFC-Lite + OpenESC · ${activeTier}`}
+                  {hs?.[hi]?.[1] ?? `OpenFC Lite + OpenESC, ${activeTier}`}
                 </span>
               );
             })()
@@ -2021,7 +2016,7 @@ function ProductPage() {
         </div>
       ) : null}
       {/* A version not for sale keeps the note of its product file, never a batch promise. */}
-      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? (retired || campaign ? null : shipPromise) : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', 'Board {revision}', {revision: statusRevision}) : null} />
+      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? (retired || campaign ? null : shipPromise) : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', '{revision}', {revision: statusRevision}) : null} />
       {status === 'idea' ? (
         <Txt id="product-chrome.buy_idea_pitch" as="p" className="buybox-note" />
       ) : null}
@@ -2086,27 +2081,27 @@ function ProductPage() {
       <div className="buybox-meta">
         <span className="buybox-meta-links">
           {termsLink ? (
-            <Link prefetch="intent" to={termsLink.to} className="product-buy-terms-link">{termsLink.text}</Link>
+            <Link prefetch="intent" to={termsLink.to} className="text-link is-quiet">{termsLink.text}</Link>
           ) : null}
           {notDirect === 'blocked' ? (
-            <Link prefetch="intent" to="/end-use" className="product-buy-terms-link">
+            <Link prefetch="intent" to="/end-use" className="text-link is-quiet">
               {say('product-chrome.buy_blocked_link', 'End-Use Policy')}
             </Link>
           ) : null}
           {(later && state.reason === 'soon') || notDirect === 'shops' ? (
-            <Link prefetch="intent" to="/wholesale" className="product-buy-terms-link">
-              {say('product-chrome.buy_soon_wholesale_link', 'Request a wholesale quote')}
+            <Link prefetch="intent" to="/wholesale" className="text-link is-quiet">
+              {say('product-chrome.buy_soon_wholesale_link', 'Wholesale')}
             </Link>
           ) : null}
           {status === 'idea' && content.repoUrl ? (
-            <a className="product-buy-terms-link" href={content.repoUrl} target="_blank" rel="noopener noreferrer">
+            <a className="text-link is-quiet" href={content.repoUrl} target="_blank" rel="noopener noreferrer">
               {copyText('product-chrome.buy_idea_repo_cta')}
             </a>
           ) : null}
           {!later && build ? (
-            <Link prefetch="intent" to={fullBuildHref(build.size, build.motorSku)} className="product-buy-terms-link" data-full-build-link>
-              {rootData?.buildDiscount
-                ? say('product-chrome.full_build_link_discount', 'Full {size}-inch build, {percent}% off', {size: build.size, percent: Math.round(BUILD_DISCOUNT_OFF * 100)})
+            <Link prefetch="intent" to={fullBuildHref(build.size, build.motorSku)} className="text-link is-quiet" data-full-build-link>
+              {buildSaving > 0
+                ? say('product-chrome.full_build_link_discount', 'Full {size}-inch build, {amount} off', {size: build.size, amount: formatPrice(buildSaving, currency)})
                 : say('product-chrome.full_build_link', 'See the full {size}-inch build', {size: build.size})}
             </Link>
           ) : null}
@@ -2123,14 +2118,8 @@ function ProductPage() {
       {notDirect === 'shops' && rootData?.geo?.region === 'us' ? (
         <p className="product-buy-ship" role="note">{geoShipText('us', rootData.geo.locale)}</p>
       ) : null}
-      {!later && offerChoice && (rootData as {wholesaleExport?: boolean} | undefined)?.wholesaleExport ? (
-        <p className="product-buy-ship">{say('product-chrome.offer_status_buy_now_wholesale', 'In stock in {{stock_from}}, wholesale order, ships by courier, import charges on delivery')}</p>
-      ) : null}
       {!later && preorder && !isBundle && showAvailability && campaign ? (
         <Availability campaign={campaign} region={usBuyer ? 'US' : internationalBuyer ? 'INT' : 'EU'} countShown={Boolean(stepBar)} />
-      ) : null}
-      {!later && preorder && !isBundle && !choiceOn && !offerChoice && !geoInStock && targetMissed ? (
-        <p className="product-buy-ship">{targetMissed}</p>
       ) : null}
       {later ? null : usNotice}
       {/* No known country: pre-order only, and one quiet way to say where (founder 2026-11-11). */}
@@ -2139,10 +2128,6 @@ function ProductPage() {
       <ChatFpvInlineLink />
     </div>
   );
-
-  /** Copy id behind a free-text chapter: one pair of strings per chapter id. */
-  const proseKey = (id: string | undefined, part: 'title' | 'body') =>
-    `products.${product.handle}.${id ?? ''}_${part}`;
 
   /**
    * Does a chapter of this type have anything to show on THIS product?
@@ -2200,10 +2185,9 @@ function ProductPage() {
       // Parts that belong to a build in content/builds.json, once buyable.
       case 'build':
         return builds.length > 0 && !soon;
-      // A free-text chapter exists once it has words. Keyed by the chapter's
-      // id, so several of them on one page stay distinct.
+      // A free-text chapter exists once it has words.
       case 'prose':
-        return copy(proseKey(entry.id, 'body')) !== undefined;
+        return Boolean(entry.text?.trim());
       default:
         return false;
     }
@@ -2259,7 +2243,7 @@ function ProductPage() {
   const chapterNodes: Partial<
     Record<
       ChapterType,
-      (n: string, title?: string, id?: string) => React.ReactNode
+      (n: string, title?: string, text?: string) => React.ReactNode
     >
   > = {
     /**
@@ -2354,7 +2338,7 @@ function ProductPage() {
           <Link
             prefetch="intent"
             to={wit.chain ? `/#${wit.chain}` : '/'}
-            className="what-home-link"
+            className="text-link what-home-link"
           >
             <Txt id="product-chrome.what_is_this_link_home" />
           </Link>
@@ -2597,7 +2581,16 @@ function ProductPage() {
               <Txt id="product-chrome.os_link_story" />
             </Link>
           </p>
-          <DownloadLinks downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))} />
+          <DownloadLinks
+            downloads={content.downloads.filter((d) => d.href.startsWith(`${activeRepoUrl}/`))}
+            chosen={statusRevision}
+            batchOf={(revision) =>
+              revision === boardRevision(preorders, revisionsJson, pickedVariant?.sku, 'stock')
+                ? say('product-chrome.offer_in_stock', 'In stock').toLowerCase()
+                : revision === boardRevision(preorders, revisionsJson, pickedVariant?.sku, 'preorder')
+                  ? salesBatch()
+                  : null}
+          />
         </div>
       </Chapter>
     ),
@@ -2747,14 +2740,9 @@ function ProductPage() {
           }
         >
           {teardownPinList}
-          {!frameViewer && activeBoardArt ? (
-            <p className="teardown-render-note">
-              {say('product-chrome.teardown_render_note', 'Render from the design files. Silkscreen may differ.')}
-            </p>
-          ) : null}
           {!frameViewer && activeBoardArt?.inspectUrl ? (
             <a
-              className="board-art-inspect teardown-inspect"
+              className="text-link teardown-inspect"
               href={activeBoardArt.inspectUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -2791,6 +2779,7 @@ function ProductPage() {
           noMedia
           centered
         >
+          {!content.whatIsThis && product.description ? <p className="chapter-body">{product.description}</p> : null}
           <div
             className={`product-specs${frameViewer ? ' product-specs--drawing' : ''}`}
             data-drawing={frameViewer?.kind}
@@ -2870,18 +2859,14 @@ function ProductPage() {
               <tbody>
                 {sheet.rows.map((row) => (
                   <tr key={row.key}>
-                    <th scope="row">{row.label}</th>
+                    <th scope="row" {...(specsEditable ? prodEdit(`${row.paths.find(Boolean)}.0`) : {})}>{row.label}</th>
                     {row.values.map((value, i) => {
                       const col = sheet.columns[i];
                       return (
                         <td
                           key={col || i}
                           className={multi && col === activeTier ? 'is-active' : undefined}
-                          // The studio edits the mirrored value, so a tersed
-                          // cell is shown but not editable in place.
-                          {...(specsEditable && value && row.raw[i] === value && row.paths[i]
-                            ? prodEdit(`${row.paths[i]}.1`)
-                            : {})}
+                          {...(specsEditable && row.paths[i] ? prodEdit(`${row.paths[i]}.1`) : {})}
                         >
                           {value ?? ''}
                         </td>
@@ -2909,10 +2894,14 @@ function ProductPage() {
           </div>
           {activePlugs.length ? (
             <PlugDiagrams
+              allPads={content.padsAnchor ? `${activeRepoUrl}#${content.padsAnchor}` : null}
               plugs={activePlugs}
               editBase={plugsEditBase}
               edit={prodEdit}
               title={say('product-chrome.connectors_title', 'Plugs and pin order')}
+              revision={boardRevision(preorders, revisionsJson, pickedVariant?.sku, 'preorder')}
+              older={activeVariant?.plugRevisions}
+              start={statusRevision}
             />
           ) : null}
           {/* Questions go to the community, well away from the buy box. */}
@@ -2970,6 +2959,10 @@ function ProductPage() {
                       {...prodEdit(`${boxBase}.item`)}
                     >
                       {it.item}
+                      {/* Only the box of a newer revision has it. */}
+                      {it.from && statusRevision && it.from !== statusRevision ? (
+                        <span className="in-the-box-from">{it.from}</span>
+                      ) : null}
                     </span>
                   </>
                 );
@@ -3037,6 +3030,7 @@ function ProductPage() {
                 src={content.firmware.logo}
                 alt={`${content.firmware.project} ${copyText('product-chrome.firmware_logo_alt_suffix') ?? ''}`}
                 decoding="async"
+                fetchPriority="low"
               />
             ) : undefined
           }
@@ -3048,39 +3042,32 @@ function ProductPage() {
             <p>
               {say(
                 'product-chrome.firmware_freedom_body',
-                'Ships with {project}. No activation, no locked bootloader. Reflashing keeps the 2-year warranty.',
+                'Ships with {project}. No activation, no locked bootloader. Reflashing keeps the warranty.',
                 {project: content.firmware.project},
               )}
             </p>
             {/* One link row, the same as the support card under it. */}
             <p className="firmware-support-links">
-              <Link prefetch="intent" to="/warranty">
+              <Link prefetch="intent" to="/warranty" className="text-link">
                 {say('product-chrome.firmware_freedom_link', 'Warranty')}
               </Link>
             {/* The guide of the board: FC and ESC only. The OpenESC links to its
                 settings guide. "Flash firmware" only for a tier whose firmware is
                 published in the manifest (tierFirmwarePublished); other tiers show
-                "not available yet", except on the staging bench build, which offers
-                every tier. /guides/flash has its own Permissions-Policy, so this is
-                a full document load. */}
+                "not available yet". */}
             {product.handle === 'openesc' ? (
-              <Link prefetch="intent" to="/guides/openesc">
+              <Link prefetch="intent" to="/guides/openesc" className="text-link">
                 {say('product-chrome.firmware_esc_settings', 'Change ESC settings')}
               </Link>
             ) : product.handle === 'openfc-lite' ? (
               <Link
-                prefetch="none"
-                reloadDocument
+                prefetch="intent"
+                className="text-link"
                 to={`/guides/flash${flashBoardKey(product.handle, activeTier) ? `?board=${flashBoardKey(product.handle, activeTier)}` : ''}`}
               >
-                {tierFirmwarePublished(product.handle, activeTier) ? (
+                {tierFirmwarePublished(product.handle, activeTier) ?
                   say('product-chrome.firmware_flash_link', 'Flash firmware')
-                ) : (
-                  <StagingBenchText
-                    normal={say('product-chrome.firmware_flash_unavailable', 'Firmware download: not available yet')}
-                    bench={say('product-chrome.firmware_flash_link', 'Flash firmware')}
-                  />
-                )}
+                : say('product-chrome.firmware_flash_unavailable', 'Firmware download: not available yet')}
               </Link>
             ) : null}
             </p>
@@ -3126,7 +3113,7 @@ function ProductPage() {
               href={CONTRIBUTING_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="contributors-cta-btn"
+              className="btn-secondary"
             >
               <Txt id="product-chrome.contributors_link_contribute" />
             </a>
@@ -3149,23 +3136,6 @@ function ProductPage() {
           titleId="product-chrome.ch_reviews_title"
           noMedia
         >
-          {/* The aggregate is catalog data, so the framing sentence marks its
-              slots with `{average}`, `{count}` and `{ratings}` and stays one
-              editable string. */}
-          <p className="chapter-body" {...editAttrs('product-chrome.reviews_intro')}>
-            {(copyText('product-chrome.reviews_intro') ?? '')
-              .replace('{average}', reviewAggregate.value.toFixed(1))
-              .replace('{count}', String(reviewAggregate.count))
-              .replace(
-                '{ratings}',
-                copyText(
-                  reviewAggregate.count === 1
-                    ? 'product-chrome.reviews_rating_one'
-                    : 'product-chrome.reviews_rating_many',
-                ) ?? '',
-              )}
-          </p>
-          <ReviewPolicy />
           <ReviewItems reviews={reviews} />
           <p className="review-more">
             <Link prefetch="intent" to="/reviews">{say('product-chrome.reviews_all_link', 'All reviews')}</Link>
@@ -3173,24 +3143,14 @@ function ProductPage() {
         </Chapter>
       );
     },
-    /**
-     * The generic type. Everything it says comes from the copy store, so the maintainer
-     * can add as many as he likes without a code change.
-     */
-    prose: (n, title, id) => {
-      const titleId = proseKey(id, 'title');
-      // A missing title must leave no heading at all. `<Txt>` renders nothing
-      // for an absent key, but the element is still truthy, so Chapter would
-      // draw an empty <h2>.
-      const heading =
-        title ??
-        (copy(titleId) === undefined ? null : <Txt id={titleId} as="span" />);
-      return (
-        <Chapter number={n} label="Free text" title={heading} noMedia>
-          <Txt id={proseKey(id, 'body')} as="p" className="chapter-body" />
-        </Chapter>
-      );
-    },
+    /** The generic type: its title and words stand in `content/chapters.json`. */
+    prose: (n, title, text = '') => (
+      <Chapter number={n} label="Free text" title={title} noMedia>
+        {text.trim().split(/\n\s*\n/).map((paragraph) => (
+          <p key={paragraph} className="chapter-body"><Rich value={paragraph} /></p>
+        ))}
+      </Chapter>
+    ),
   };
 
   return (
@@ -3221,7 +3181,7 @@ function ProductPage() {
             }`}
           >
             {galleryImages.length && imagesAreRenders(product.handle) ? (
-              <span className="render-chip">{say('product-chrome.render_chip', 'Render')}</span>
+              <span className="mark render-chip">{say('product-chrome.render_chip', 'Render')}</span>
             ) : null}
             <ProductGallery
               images={galleryImages}
@@ -3296,6 +3256,7 @@ function ProductPage() {
                     alt=""
                     aria-hidden="true"
                     className="trust-chip-oshwa-mark"
+                    fetchPriority="low"
                   />
                   {say('product-chrome.trust_chip_oshwa', 'OSHWA certified')}
                 </a>
@@ -3336,9 +3297,9 @@ function ProductPage() {
       </section>
 
       {/* === Chapters, in the order `content/chapters.json` puts them === */}
-      {buyingOrder(resolveChapters(product.handle, present)).map((c) => (
+      {resolveChapters(product.handle, present).map((c) => (
         <Fragment key={c.id}>
-          {chapterNodes[c.type]?.(c.number, c.title, c.id)}
+          {chapterNodes[c.type]?.(c.number, c.title, c.text)}
         </Fragment>
       ))}
 

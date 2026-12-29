@@ -26,7 +26,7 @@
     ],
     "fit": "It sits in the middle of the stack. The receiver, ESC, camera and VTX all connect to it.",
     "chain": "fc",
-    "hero": "The brain. Runs Betaflight, reads the gyro and your sticks, and tells the ESC how fast to spin each motor."
+    "hero": "This is the brain of the drone. It reads the gyro and your sticks, and tells the ESC how fast each motor should spin."
   },
   "install": "Solder",
   "firmware": {
@@ -230,17 +230,17 @@
   "inTheBox": [
     {
       "qty": "1×",
-      "item": "OpenFC Lite board"
+      "item": "OpenFC Lite"
     },
     {
       "qty": "1×",
-      "item": "JST-SH 1.0 mm 8-pin FC-to-ESC cable"
+      "item": "Cable to the ESC, 8-pin"
     }
   ],
   "downloads": [
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 30×30",
+      "label": "Schematic (PDF), 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.4/OpenFC-Lite-rev3.4-schematic.pdf",
       "note": "OpenFC-Lite rev3.4",
       "revision": "rev3.4",
@@ -249,7 +249,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 30×30",
+      "label": "STEP model, 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.4/OpenFC-Lite-rev3.4.step",
       "note": "OpenFC-Lite rev3.4",
       "revision": "rev3.4",
@@ -258,7 +258,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 30×30",
+      "label": "Schematic (PDF), 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.3/OpenFC-Lite-rev3.3-schematic.pdf",
       "note": "OpenFC-Lite rev3.3",
       "revision": "rev3.3",
@@ -267,7 +267,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 30×30",
+      "label": "STEP model, 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.3/OpenFC-Lite-rev3.3.step",
       "note": "OpenFC-Lite rev3.3",
       "revision": "rev3.3",
@@ -276,7 +276,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 20×20",
+      "label": "Schematic (PDF), 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.4/OpenFC-Lite-Mini-rev3.4-schematic.pdf",
       "note": "OpenFC-Lite-Mini rev3.4",
       "revision": "rev3.4",
@@ -285,7 +285,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 20×20",
+      "label": "STEP model, 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.4/OpenFC-Lite-Mini-rev3.4.step",
       "note": "OpenFC-Lite-Mini rev3.4",
       "revision": "rev3.4",
@@ -294,7 +294,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 20×20",
+      "label": "Schematic (PDF), 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.3/OpenFC-Lite-Mini-rev3.3-schematic.pdf",
       "note": "OpenFC-Lite-Mini rev3.3",
       "revision": "rev3.3",
@@ -303,7 +303,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 20×20",
+      "label": "STEP model, 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.3/OpenFC-Lite-Mini-rev3.3.step",
       "note": "OpenFC-Lite-Mini rev3.3",
       "revision": "rev3.3",
@@ -385,7 +385,8 @@
   "optionAxis": "Model",
   "variants": {
     "20×20": {
-      "subtitle": "RP2354, BMI270, Betaflight, 3-6S, 20x20",
+      "note": "3-inch",
+      "subtitle": "Flight controller, Betaflight, 3-6S",
       "oshwaUid": "BE000027",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini",
       "highlights": [
@@ -630,19 +631,20 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "Rubber mounts (soft-mount grommets), M2"
+          "item": "Soft-mount grommets, M2"
         },
         {
           "qty": "4×",
-          "item": "Rubber O-rings, M2, 1 mm, 70 Shore A (Batch 2 boxes)"
+          "item": "O-rings, M2, 1 mm",
+          "from": "rev3.4"
         },
         {
           "qty": "4×",
-          "item": "Silicone wires, 28 AWG, four colours"
+          "item": "Silicone wires, 28 AWG"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -749,6 +751,45 @@
           ]
         }
       ],
+      "plugRevisions": {
+        "rev3.3": {
+          "Video plug": {
+            "pins": [
+              {
+                "label": "10V",
+                "kind": "power",
+                "title": "10V, switchable"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "TX0",
+                "kind": "signal",
+                "title": "UART0 TX"
+              },
+              {
+                "label": "RX0",
+                "kind": "signal",
+                "title": "UART0 RX"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "SBUS",
+                "kind": "signal",
+                "title": "DJI SBUS, straight to UART1 RX",
+                "cut": true
+              }
+            ]
+          }
+        }
+      },
       "inTheBoxImage": {
         "src": "/boxes/openfc-lite/20x20.png",
         "width": 1600,
@@ -777,21 +818,21 @@
             "h": 7.66
           },
           {
-            "item": 3,
+            "item": 4,
             "x": 44.49,
             "y": 5.02,
             "w": 7.37,
             "h": 89.95
           },
           {
-            "item": 4,
+            "item": 5,
             "x": 53.51,
             "y": 19.92,
             "w": 43.69,
             "h": 50.97
           },
           {
-            "item": 5,
+            "item": 6,
             "x": 2.8,
             "y": 9.34,
             "w": 31.37,
@@ -801,7 +842,8 @@
       }
     },
     "30×30": {
-      "subtitle": "RP2354, BMI270, Betaflight, 3-8S, 30x30",
+      "note": "5-inch",
+      "subtitle": "Flight controller, Betaflight, 3-8S",
       "oshwaUid": "BE000026",
       "highlights": [
         [
@@ -828,22 +870,121 @@
           "30.5 × 30.5 mm stack frames, such as OpenFrame 5F"
         ]
       ],
+      "plugRevisions": {
+        "rev3.3": {
+          "Video plug": {
+            "pins": [
+              {
+                "label": "10V",
+                "kind": "power",
+                "title": "10V, switchable"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "TX0",
+                "kind": "signal",
+                "title": "UART0 TX"
+              },
+              {
+                "label": "RX0",
+                "kind": "signal",
+                "title": "UART0 RX"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "SBUS",
+                "kind": "signal",
+                "title": "DJI SBUS, straight to UART1 RX",
+                "cut": true
+              }
+            ],
+            "warn": "Not for a GPS"
+          },
+          "Serial plug": {
+            "pins": [
+              {
+                "label": "5V",
+                "kind": "power",
+                "title": "5V, from the battery only"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "RX",
+                "kind": "signal",
+                "title": "PIO UART0 RX"
+              },
+              {
+                "label": "TX",
+                "kind": "signal",
+                "title": "PIO UART0 TX"
+              }
+            ]
+          },
+          "GPS plug": {
+            "pins": [
+              {
+                "label": "4.5V",
+                "kind": "power",
+                "title": "4.5V, also powered from USB"
+              },
+              {
+                "label": "GND",
+                "kind": "ground",
+                "title": "Ground"
+              },
+              {
+                "label": "RX",
+                "kind": "signal",
+                "title": "PIO UART1 RX, marked TP1"
+              },
+              {
+                "label": "TX",
+                "kind": "signal",
+                "title": "PIO UART1 TX, marked RP1"
+              },
+              {
+                "label": "SDA",
+                "kind": "signal",
+                "title": "I2C data"
+              },
+              {
+                "label": "SCL",
+                "kind": "signal",
+                "title": "I2C clock"
+              }
+            ]
+          }
+        }
+      },
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "Rubber mounts (soft-mount grommets), M3"
+          "item": "Soft-mount grommets, M3"
         },
         {
           "qty": "4×",
-          "item": "Rubber O-rings, M3, 2 mm, 70 Shore A (Batch 2 boxes)"
+          "item": "O-rings, M3, 2 mm",
+          "from": "rev3.4"
         },
         {
           "qty": "4×",
-          "item": "Silicone wires, 28 AWG, four colours"
+          "item": "Silicone wires, 28 AWG"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -878,21 +1019,21 @@
             "h": 8.99
           },
           {
-            "item": 3,
+            "item": 4,
             "x": 44.49,
             "y": 5.02,
             "w": 7.37,
             "h": 89.95
           },
           {
-            "item": 4,
+            "item": 5,
             "x": 53.51,
             "y": 19.27,
             "w": 43.69,
             "h": 50.97
           },
           {
-            "item": 5,
+            "item": 6,
             "x": 2.8,
             "y": 9.34,
             "w": 31.37,
@@ -917,10 +1058,15 @@
     ],
     "matchOption": "Model"
   },
+  "padsAnchor": "connectors",
   "specsExtra": [
     [
+      "RX",
+      "CRSF or SBUS, on pads RX1 and TX1"
+    ],
+    [
       "Connectors",
-      "JST-SH: ESC 8-pin, VTX 6-pin, RX 4-pin, camera 3-pin, GPS 4-pin (6-pin on rev3.3)"
+      "JST-SH: ESC 8-pin, VTX 6-pin, serial 4-pin, camera 3-pin, GPS 4-pin (6-pin on rev3.3)"
     ],
     [
       "Weight",

@@ -7,14 +7,14 @@
  * `syncFixedPrices` the Worker's, after every price step it writes.
  */
 
-const BE_VAT = 0.21;
+export const BE_VAT = 0.21;
 
 export const READ_QUERY = `#graphql
   query OpenDroneNonEuPrices($after: String) {
     priceLists(first: 50) {
       nodes { id name currency parent { adjustment { type value } } }
     }
-    markets(first: 50) { nodes { handle priceInclusions { inclusiveTaxPricingStrategy } } }
+    markets(first: 50, type: REGION) { nodes { handle priceInclusions { inclusiveTaxPricingStrategy } } }
     productVariants(first: 250, after: $after) {
       pageInfo { hasNextPage endCursor }
       nodes { id sku title price compareAtPrice product { status } }

@@ -244,7 +244,8 @@ describe('selection', () => {
   it('picks the featured figure by tier and summarizes', () => {
     assert.equal(pickFeatured(index, 'openmotor')?.id, 'openmotor-thrust-vs-rpm');
     assert.equal(pickFeatured(index, 'openesc', '30x30')?.id, 'openesc-30-four-motors');
-    assert.equal(pickFeatured(index, 'openesc', '20x20')?.id, 'openesc-die-temp-ramp');
+    // The run to destruction stands on /testing only: a product page shows a chart without its setup.
+    assert.equal(pickFeatured(index, 'openesc', '20x20'), null);
     assert.equal(summarize(index).figures, Object.keys(index.figures).length);
   });
 

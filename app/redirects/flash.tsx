@@ -3,9 +3,8 @@ import type {Route} from './+types/flash';
 import {flashRedirectTarget} from '~/lib/flash-path';
 
 /**
- * /flash and /en|nl|fr/flash: the web flasher moved under the firmware guides
- * (/guides/flash). Permanent redirect, query string kept. A full document load
- * follows a 301, so the new page gets its USB/serial Permissions-Policy.
+ * /flash and /en|nl|fr/flash: the firmware page moved under the firmware guides
+ * (/guides/flash). Permanent redirect, query string kept.
  *
  * Lives outside app/routes so flatRoutes does not register it; app/routes.ts
  * mounts it on each path.

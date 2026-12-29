@@ -1,7 +1,7 @@
 {
   "$generated": "npm run studio:tokens — do not hand-edit",
   "$source": "app/styles/app.css @theme",
-  "count": 76,
+  "count": 75,
   "tokens": [
     {
       "name": "--color-bg",
@@ -42,22 +42,6 @@
       "value": "#8b8b91",
       "group": "colour",
       "derivedFrom": []
-    },
-    {
-      "name": "--art-ink",
-      "value": "color-mix(in srgb, var(--color-text) 38%, transparent)",
-      "group": "other",
-      "derivedFrom": [
-        "--color-text"
-      ]
-    },
-    {
-      "name": "--art-logo-ink",
-      "value": "color-mix(in srgb, var(--color-text) 26%, transparent)",
-      "group": "other",
-      "derivedFrom": [
-        "--color-text"
-      ]
     },
     {
       "name": "--color-gold",
@@ -261,37 +245,37 @@
     },
     {
       "name": "--fs-label",
-      "value": "0.75rem",
+      "value": "0.8rem",
       "group": "size",
       "derivedFrom": []
     },
     {
       "name": "--fs-xs",
-      "value": "0.6875rem",
+      "value": "0.7333rem",
       "group": "size",
       "derivedFrom": []
     },
     {
       "name": "--fs-sm",
-      "value": "0.8125rem",
+      "value": "0.8667rem",
       "group": "size",
       "derivedFrom": []
     },
     {
       "name": "--fs-base",
-      "value": "0.9375rem",
+      "value": "1rem",
       "group": "size",
       "derivedFrom": []
     },
     {
       "name": "--fs-md",
-      "value": "1.0625rem",
+      "value": "1.1333rem",
       "group": "size",
       "derivedFrom": []
     },
     {
       "name": "--fs-lg",
-      "value": "1.375rem",
+      "value": "1.4667rem",
       "group": "size",
       "derivedFrom": []
     },
@@ -512,6 +496,12 @@
     {
       "name": "--prose-width",
       "value": "680px",
+      "group": "layout",
+      "derivedFrom": []
+    },
+    {
+      "name": "--page-top",
+      "value": "3.5rem",
       "group": "layout",
       "derivedFrom": []
     }

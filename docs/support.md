@@ -96,8 +96,7 @@ answer `410`.
 
 ### Support CRM (staff API and community route)
 
-Two switches. `SUPPORT_CRM_API` is `"1"` in `wrangler.production.toml` and `"0"`
-in `wrangler.toml`; `SUPPORT_COMMUNITY_ROUTE` is `"0"` in both.
+Two switches in the wrangler files.
 
 | Flag | On | Needs |
 |---|---|---|

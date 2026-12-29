@@ -5,6 +5,8 @@ import {copyFill, copyText} from '~/lib/copy';
 import {formatPrice} from '~/lib/catalog';
 import {paysEuVat} from '~/lib/visitor-country';
 import {campaignDate} from '~/lib/preorder-campaign';
+import {MakingFlow} from '~/components/MakingFlow';
+import {CapabilityStairs} from '~/components/CapabilityStairs';
 
 export type HowOrderingStack = {
   size: string;
@@ -33,10 +35,9 @@ const say = (key: string, fallback: string, vars: Record<string, string | number
   copyFill(`preorder.${key}`, fallback, vars);
 
 /**
- * /preorder with buy now or pre-order on: why pre-order, first. A few
- * reasons the company's own sources state, then how to order: the stack in
- * stock and everything on pre-order. A visitor outside the EU sees the
- * pre-order block alone.
+ * /preorder with buy now or pre-order on: how we work, as one drawing, then
+ * where we want to go, then how to order: the stack in stock and everything
+ * on pre-order. A visitor outside the EU sees the pre-order block alone.
  */
 export function HowOrdering({data}: {data: HowOrderingData}) {
   const refusal = useExpressRefusal();
@@ -51,38 +52,19 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
       : paysEuVat(country) || !country
         ? say('pay_vat', 'Prices include VAT')
         : null;
-  // Reasons, each from a source the company owns (PR #818 lists them).
-  const reasons = [
-    // Terms 2.9, art. 7bis.3bis; content/preorders.json `confirmed`.
-    {key: 'confirmed', title: say('why_confirmed_title', 'Batch confirmed'), line: say('why_confirmed_line', 'It is made whatever the number of orders.')},
-    // content/preorders.json `endsOn` and `afterEndsOn`.
-    ...(earlyOpen && data.afterEndsOn === 'retail'
-      ? [{key: 'early', title: say('why_early_title', 'Early bird price'), line: say('why_early_line', 'Under retail until {date}.', {date: ends})}]
-      : []),
-    // Batch 1: built and tested, shipped or in stock ready to ship (founder, 11 Nov 2026).
-    {key: 'proven', title: say('why_proven_title', 'Done once already'), line: say('why_proven_line', 'Batch 1 is built and tested. It has shipped to EU customers and the rest is in stock.'), link: {to: '/testing', text: say('why_proven_link', 'How we test')}},
-    // The OSHWA certification chips and /open-source.
-    {key: 'open', title: say('why_open_title', 'Open and inspectable'), line: say('why_open_line', 'The designs are open source and OSHWA certified.'), link: {to: '/open-source', text: say('why_open_link', 'Open source')}},
-  ];
-
   return (
     <div className="ho">
       <header className="ho-head">
-        <h1 className="po-title">{say('why_title', 'Why pre-order?')}</h1>
-        <p className="ho-lead">{say('why_lead', 'OpenDrone is open-source hardware, made in production batches. A pre-order is your place in the next batch.')}</p>
+        <h1 className="page-title">{say('why_title', 'Open hardware, one batch at a time.')}</h1>
+        <p className="ho-lead">{say('why_lead', 'Drone software has been open source for years. The hardware never was. Now it is, and you can buy it.')}</p>
       </header>
-      <ul className="ho-reasons">
-        {reasons.map((reason) => (
-          <li key={reason.key} className="ho-reason">
-            <strong>{reason.title}</strong>
-            <span>{reason.line}</span>
-            {'link' in reason && reason.link ? (
-              <Link to={reason.link.to} prefetch="intent" className="product-buy-terms-link">{reason.link.text}</Link>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <h2 className="ho-section-title">{say('how_title', 'How to order')}</h2>
+      <h2 className="section-title ho-section-title">{say('how_we_title', 'How it works')}</h2>
+      <MakingFlow />
+      <h2 className="section-title ho-section-title">{say('next_title', 'Where we want to go')}</h2>
+      <p className="ho-lead">{say('next_line', 'Make more of it ourselves, closer to home. We buy each step with what we earn.')}</p>
+      <CapabilityStairs />
+      <Link to="/production" prefetch="intent" className="text-link ho-more">{say('next_link', 'The whole story')}</Link>
+      <h2 className="section-title ho-section-title">{say('how_title', 'How to order')}</h2>
       <div className={`ho-lanes${data.stacks.length ? '' : ' is-single'}`}>
         {data.stacks.length ? (
           <section className="ho-lane" aria-labelledby="ho-stock">
@@ -98,6 +80,7 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
               ))}
             </div>
             {refusal ? <p className="cart-line-error" role="alert">{refusal}</p> : null}
+            <p className="ho-line is-muted"><Link to="/en/algemene-voorwaarden" className="text-link is-quiet">{copyText('product-chrome.offer_terms_buy_now') ?? 'By ordering you accept the terms'}</Link></p>
           </section>
         ) : null}
         <section className="ho-lane" aria-labelledby="ho-preorder">
@@ -121,8 +104,8 @@ export function HowOrdering({data}: {data: HowOrderingData}) {
         </section>
       </div>
       <p className="ho-line is-muted ho-pay-line">
-        {[say('pay_full', 'Pay in full when you order.'), priceLine ? priceLine.replace(/\.?$/, '.') : null].filter(Boolean).join(' ')}{' '}
-        <Link to="/en/algemene-voorwaarden#art-7bis" className="product-buy-terms-link">{say('pay_terms', 'Pre-order terms')}</Link>
+        <span>{say('pay_full', 'Pay in full when you order.')}</span> {priceLine ? <span>{priceLine.replace(/\.?$/, '.')} </span> : null}
+        <Link to="/en/algemene-voorwaarden#art-7bis" className="text-link">{say('pay_terms', 'Pre-order terms')}</Link>
       </p>
     </div>
   );

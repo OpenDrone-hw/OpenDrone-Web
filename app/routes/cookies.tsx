@@ -26,7 +26,6 @@ export default function CookiesRoute() {
   const labels = legalLabels('cookies', locale);
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

@@ -13,18 +13,17 @@ import {useProductStatusResolver} from '~/lib/coming-soon';
 import {Price} from '~/components/Price';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import {isPurchasableStatus, shortShipPromise} from '~/lib/product-content';
-import {BUILD_ROLES, buildModes, buildPartName, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
+import {BUILD_ROLES, buildModes, buildPartName, buildPartOff, buildTotal, heroBuildSelection, modeAddUrl, stackOffer, type BuildMode, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
 import {ExpressBuy, useExpressRefusal} from '~/components/ExpressBuy';
 import {lineLimit} from '~/lib/line-limit';
 import {shopifyImageUrl} from '~/lib/shopify-image';
-import {BUILD_DISCOUNT_OFF, buildRowPrice} from '~/lib/build-discount';
+import {stepPrice} from '~/lib/price-steps';
 
 /**
  * One build block per drone size, with the two ways to order it:
  * "Buy now" is the FC and ESC stack from stock, "Pre-order" the full build.
  * The rows are the chosen mode's parts at the chosen mode's prices, so the
- * button total is their sum, and one line under the button says what it
- * ships with. Where the stack is not in stock for this buyer (outside the EU,
+ * button total is their sum. Where the stack is not in stock for this buyer (outside the EU,
  * batch 1 sold) there is no choice to make and the block is the pre-order
  * build alone.
  *
@@ -63,8 +62,8 @@ export function HeroBuildChoice({
   // Nothing is pre-order any more (a batch has landed): the build is bought, not pre-ordered.
   const ordinary = Boolean(useRouteLoaderData<RootLoader>('root')?.ordinaryShop);
   const selection = heroBuildSelection(shown, selected, sellable, comingSoon);
-  // A whole build: the cart takes the build discount, so the button's total does too.
-  const buildOff = useRouteLoaderData<RootLoader>('root')?.buildDiscount && mode === 'preorder' ? selection.discount : 0;
+  // A whole build pre-ordered takes the build discount in the cart (`buildPartOff`).
+  const buildDiscount = Boolean(useRouteLoaderData<RootLoader>('root')?.buildDiscount) && mode === 'preorder';
   const name = useId();
   const stack = stackOffer(build);
   const refusal = useExpressRefusal();
@@ -76,25 +75,15 @@ export function HeroBuildChoice({
   const qty = Math.min(quantity, maxQuantity);
   const say = (key: string, fallback: string, vars: Record<string, string | number> = {}) => copyFill(`home.${key}`, fallback, vars);
 
-  // One short status line, for pre-order only: the stock lane's "in stock"
-  // is already the site banner.
-  const shipLine = !selection.available
-    ? null
-    : ordinary
-      ? say('choice_status_in_stock', 'In stock in {{stock_from}}')
-      : mode === 'preorder'
-        ? say('build_ship_target', 'Ships with {{preorder_batch}}')
-        : null;
-  const statusLine = shipLine && buildOff > 0
-    ? `${shipLine} · ${say('build_discount_included', '{percent}% build discount', {percent: Math.round(BUILD_DISCOUNT_OFF * 100)})}`
-    : shipLine;
+  // In-stock parts say so. A pre-order build says nothing here: the button names
+  // it, the struck price shows the discount, and the cart gives the ship line.
+  const statusLine = selection.available && ordinary ? say('choice_status_in_stock', 'In stock in {{stock_from}}') : null;
 
   const options: Array<{mode: BuildMode; title: string}> = [
     {mode: 'preorder', title: say('choice_preorder_short', 'Pre-order')},
     {mode: 'buy_now', title: say('choice_buy_now_short', 'Buy now')},
   ];
-  const lineTotal = selection.total !== null ? Math.round((selection.total - buildOff) * 100 * qty) / 100 : null;
-  const fullTotal = selection.total !== null ? Math.round(selection.total * 100 * qty) / 100 : null;
+  const {now: lineTotal, was: fullTotal} = selection.total !== null ? buildTotal(selection.parts, qty, buildDiscount) : {now: null, was: null};
 
   return (
     <section
@@ -104,7 +93,7 @@ export function HeroBuildChoice({
     >
       <div className="hero-build-heading">
         <h2>
-          {build.size}″ <Txt id="home.choice_title" fallback="build" />
+          {build.size}-inch <Txt id="home.build_title" />
         </h2>
         {/* "Parts, not a ready-to-fly drone" and what else a pilot needs. */}
         <HeroBuildHelp build={build} canInspect={Boolean(onInspect)} />
@@ -148,7 +137,9 @@ export function HeroBuildChoice({
               </span>
               <span className="hero-build-name">
                 <strong>
-                  {part.quantity > 1 ? `${part.quantity}× ` : ''}
+                  {part.quantity > 1
+                    ? part.role === 'props' ? `${say('build_sets', '{count} sets', {count: part.quantity})} ` : `${part.quantity}× `
+                    : ''}
                   {buildPartName(part.title)}
                 </strong>
               </span>
@@ -194,7 +185,7 @@ export function HeroBuildChoice({
                 ) : (
                   <Price
                     was={part.price * part.quantity}
-                    now={buildRowPrice(part.role, part.price * part.quantity, included && buildOff > 0)}
+                    now={stepPrice(part.price, included ? buildPartOff(part, selection.parts, qty, buildDiscount) : 0) * part.quantity}
                     currency={part.currency}
                   />
                 )}
@@ -258,10 +249,13 @@ export function HeroBuildChoice({
           </div>
         )}
         {refusal && mode === 'buy_now' ? <p className="hero-build-ship cart-line-error" role="alert">{refusal}</p> : null}
-        {/* Always rendered, so the block keeps one height in both modes and
-            nothing moves when the buyer switches. */}
-        {!selection.notify ? (
-          <p className="hero-build-ship hero-build-status" role="status">{statusLine}</p>
+        {!selection.notify && (statusLine || mode === 'buy_now') ? (
+          <p className="hero-build-ship hero-build-status" role="status">
+            {statusLine}
+            {mode === 'buy_now' ? (
+              <>{' '}<Link to="/en/algemene-voorwaarden" className="text-link is-quiet">{copyText('product-chrome.offer_terms_buy_now') ?? 'By ordering you accept the terms'}</Link></>
+            ) : null}
+          </p>
         ) : null}
       </div>
     </section>

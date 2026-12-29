@@ -25,7 +25,7 @@
     ],
     "fit": "It sits between the flight controller and the battery and powers the motors.",
     "chain": "esc",
-    "hero": "Turns battery power into motor speed. 4in1: all four motor drivers on one board, stacked under the FC."
+    "hero": "The ESC takes power from the battery and drives all four motors. It sits right under the FC."
   },
   "install": "Solder",
   "firmware": {
@@ -256,7 +256,7 @@
       "layers": {
         "f": "Signal + components",
         "in1": "Ground plane",
-        "in2": "Signal · 10V · 3V3",
+        "in2": "Signal, 10V, 3V3",
         "in3": "Signal",
         "in4": "Ground plane",
         "b": "Signal + components"
@@ -266,13 +266,13 @@
   "inTheBox": [
     {
       "qty": "1×",
-      "item": "OpenESC board"
+      "item": "OpenESC"
     }
   ],
   "downloads": [
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 20×20",
+      "label": "Schematic (PDF), 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/download/rev3.4/OpenESC-20x20-rev3.4-schematic.pdf",
       "note": "OpenESC-20x20 rev3.4",
       "revision": "rev3.4",
@@ -281,7 +281,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 20×20",
+      "label": "STEP model, 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/download/rev3.4/OpenESC-20x20-rev3.4.step",
       "note": "OpenESC-20x20 rev3.4",
       "revision": "rev3.4",
@@ -290,7 +290,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 20×20",
+      "label": "Schematic (PDF), 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/download/rev3.3.1/OpenESC-20x20-rev3.3.1-schematic.pdf",
       "note": "OpenESC-20x20 rev3.3.1",
       "revision": "rev3.3.1",
@@ -299,7 +299,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 20×20",
+      "label": "STEP model, 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenESC-20x20/releases/download/rev3.3.1/OpenESC-20x20-rev3.3.1.step",
       "note": "OpenESC-20x20 rev3.3.1",
       "revision": "rev3.3.1",
@@ -308,7 +308,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 30×30",
+      "label": "Schematic (PDF), 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/download/rev3.4/OpenESC-30x30-rev3.4-schematic.pdf",
       "note": "OpenESC-30x30 rev3.4",
       "revision": "rev3.4",
@@ -317,7 +317,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 30×30",
+      "label": "STEP model, 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/download/rev3.4/OpenESC-30x30-rev3.4.step",
       "note": "OpenESC-30x30 rev3.4",
       "revision": "rev3.4",
@@ -326,7 +326,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 30×30",
+      "label": "Schematic (PDF), 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/download/rev3.3.1/OpenESC-30x30-rev3.3.1-schematic.pdf",
       "note": "OpenESC-30x30 rev3.3.1",
       "revision": "rev3.3.1",
@@ -335,7 +335,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 30×30",
+      "label": "STEP model, 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/download/rev3.3.1/OpenESC-30x30-rev3.3.1.step",
       "note": "OpenESC-30x30 rev3.3.1",
       "revision": "rev3.3.1",
@@ -382,7 +382,7 @@
     ],
     [
       "Current sense",
-      "On-board, 165 A"
+      "Built-in, 165 A"
     ],
     [
       "FC connector",
@@ -397,6 +397,10 @@
       "33.2 × 33.8 mm"
     ],
     [
+      "Dimensions, rev3.3",
+      "31.2 × 33.0 mm"
+    ],
+    [
       "PCB",
       "6-layer, 1.6 mm, 2 oz copper"
     ]
@@ -404,7 +408,8 @@
   "optionAxis": "Model",
   "variants": {
     "20×20": {
-      "subtitle": "4in1, AM32, 40A, 2-6S, 20x20",
+      "note": "3-inch",
+      "subtitle": "4-in-1 ESC for four motors, AM32, 40A, 2-6S",
       "oshwaUid": "BE000028",
       "highlights": [
         [
@@ -433,27 +438,28 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "XT30 battery connector, ESC-side half"
+          "item": "XT30 connector"
         },
         {
           "qty": "2×",
-          "item": "Silicone power wire, 16 AWG, 100 mm, red and black"
+          "item": "Power wires, 16 AWG"
         },
         {
           "qty": "1×",
-          "item": "Low-ESR electrolytic capacitor, 470 µF 35 V"
+          "item": "Capacitor, 470 µF 35 V"
         },
         {
           "qty": "4×",
-          "item": "Rubber mounts (soft-mount grommets), M2"
+          "item": "Soft-mount grommets, M2"
         },
         {
           "qty": "4×",
-          "item": "Rubber O-rings, M2, 1 mm, 70 Shore A (Batch 2 boxes)"
+          "item": "O-rings, M2, 1 mm",
+          "from": "rev3.4"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -502,14 +508,14 @@
             "h": 7.84
           },
           {
-            "item": 5,
+            "item": 6,
             "x": 56.8,
             "y": 20.28,
             "w": 40.39,
             "h": 50.57
           },
           {
-            "item": 6,
+            "item": 7,
             "x": 2.8,
             "y": 9.83,
             "w": 29.04,
@@ -519,7 +525,8 @@
       }
     },
     "30×30": {
-      "subtitle": "4in1, AM32, 60A, 2-8S, 30x30",
+      "note": "5-inch",
+      "subtitle": "4-in-1 ESC for four motors, AM32, 60A, 2-8S",
       "oshwaUid": "BE000029",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenESC-30x30",
       "highlights": [
@@ -543,7 +550,7 @@
         ],
         [
           "Current sense",
-          "On-board, 330 A"
+          "Built-in, 330 A"
         ],
         [
           "Mounting",
@@ -552,6 +559,10 @@
         [
           "Dimensions",
           "44.4 × 44.9 mm"
+        ],
+        [
+          "Dimensions, rev3.3",
+          "41.6 × 42.5 mm"
         ]
       ],
       "pins": [
@@ -798,7 +809,7 @@
         "layers": {
           "f": "Signal + components",
           "in1": "Ground plane",
-          "in2": "Signal · 10V · 3V3",
+          "in2": "Signal, 10V, 3V3",
           "in3": "Signal",
           "in4": "Ground plane",
           "b": "Signal + components"
@@ -829,27 +840,28 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "XT60 battery connector, ESC-side half"
+          "item": "XT60 connector"
         },
         {
           "qty": "2×",
-          "item": "Silicone power wire, 12 AWG, 100 mm, red and black"
+          "item": "Power wires, 12 AWG"
         },
         {
           "qty": "1×",
-          "item": "Low-ESR electrolytic capacitor, 470 µF 50 V"
+          "item": "Capacitor, 470 µF 50 V"
         },
         {
           "qty": "4×",
-          "item": "Rubber mounts (soft-mount grommets), M3"
+          "item": "Soft-mount grommets, M3"
         },
         {
           "qty": "4×",
-          "item": "Rubber O-rings, M3, 2 mm, 70 Shore A (Batch 2 boxes)"
+          "item": "O-rings, M3, 2 mm",
+          "from": "rev3.4"
         },
         {
           "qty": "1×",
-          "item": "Guide"
+          "item": "Printed guide"
         },
         {
           "qty": "1×",
@@ -898,14 +910,14 @@
             "h": 9.24
           },
           {
-            "item": 5,
+            "item": 6,
             "x": 58.69,
             "y": 19.86,
             "w": 38.5,
             "h": 50.31
           },
           {
-            "item": 6,
+            "item": 7,
             "x": 2.8,
             "y": 10.14,
             "w": 27.71,

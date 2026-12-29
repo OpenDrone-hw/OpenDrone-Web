@@ -211,7 +211,7 @@ describe('createTicket', {skip}, () => {
     assert.match(plain(thread.messages[0]!.content), /Do not change the address or refund on this ticket alone/);
     assert.match(plain(thread.messages[0]!.content), /#1042, 2026-08-02, PAID, UNFULFILLED, preorder, batch 2 of OD-FC-F4/);
     assert.doesNotMatch(thread.messages[0]!.content, /vip/);
-    assert.match(thread.messages[1]!.content, /^\*\*Jan · customer\*\*\n>>> My preorder/);
+    assert.match(thread.messages[1]!.content, /^\*\*Jan, customer\*\*\n>>> My preorder/);
     const msgs = await deps.store.messages(t.ref);
     assert.equal(msgs.length, 1);
     assert.equal(msgs[0]!.role, 'customer');
@@ -320,7 +320,7 @@ describe('createTicket', {skip}, () => {
     const t = await createTicket(deps, input());
     assert.doesNotMatch(discord.threads.get(t.threadId)!.messages[0]!.content, /jan@example.com/);
     assert.equal(discord.channelPosts.length, 1);
-    assert.match(plain(discord.channelPosts[0]!.content), /<jan@example.com> · email and order #1042 match \(not proof of identity\)/);
+    assert.match(plain(discord.channelPosts[0]!.content), /<jan@example.com>, email and order #1042 match \(not proof of identity\)/);
     assert.match(discord.channelPosts[0]!.content, /admin\.shopify\.com\/store\/opendrone-test\/customers\/1/);
   });
 
@@ -377,7 +377,7 @@ describe('relay both ways', {skip}, () => {
     assert.ok(r.ok);
     assert.equal(r.ticket.status, 'open');
     const last = discord.threads.get(t.threadId)!.messages.at(-1)!;
-    assert.equal(last.content, '**Jan · customer**\n>>> 4.5.1, flashed yesterday');
+    assert.equal(last.content, '**Jan, customer**\n>>> 4.5.1, flashed yesterday');
     // The bot's own relay is not copied back on the next sync.
     const again = await syncTicket(deps, r.ticket, {force: true});
     assert.equal(again.added, 0);
@@ -797,7 +797,7 @@ describe('Discord text from customers (finding 7)', {skip}, () => {
     assert.match(card!, /From \*\*\\\*\\\*Admin\\\*\\\*\*\*/);
     assert.match(card!, /Product: \\\[click\\\]\\\(https\\:/);
     assert.match(card!, /Firmware: \\<\\@&555\\>/);
-    assert.match(post!, /^\*\*\\\*\\\*Admin\\\*\\\* · customer\*\*\n>>> /);
+    assert.match(post!, /^\*\*\\\*\\\*Admin\\\*\\\*, customer\*\*\n>>> /);
     assert.match(post!, /opendrone\.be \\\(https:\/\/evil\.example\/pay\\\)/);
     assert.doesNotMatch(discord.threads.get(t.threadId)!.name, /[*@<>[\]]/);
   });

@@ -26,7 +26,6 @@ export default function WarrantyRoute() {
   const labels = legalLabels('warranty', locale);
   return (
     <LegalPage
-      eyebrow={labels.eyebrow}
       title={labels.title}
       html={html}
       locale={locale}

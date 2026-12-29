@@ -1,114 +1,83 @@
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
-import {flattenLeaves, leafLabel, setLeaf} from './leaves.ts';
+import fs from 'node:fs';
+import {changesIn, leafLabel, rowsOf, setAt, spans, wordsIn} from './leaves.ts';
 
-// Run with:
-//   node --experimental-strip-types --test app/studio/leaves.test.ts
-
-const PRODUCT = {
-  $route: '/products/openesc',
-  fileNumber: '01',
-  hero: {line1: 'An ESC', line2Italic: '(or 4)', lead: 'Six mosfets.'},
-  specs: [
-    ['Continuous', '40 A / channel'],
-    ['Input', '2-6S LiPo'],
+const read = (file: string) => fs.readFileSync(new URL(`../../content/${file}`, import.meta.url), 'utf8');
+const PRODUCT = `{
+  "$route": "/products/x",
+  "fileNumber": "01",
+  "lead": "Six \\"mosfets\\".",
+  "specs": [
+    ["Continuous", "40 A"],
+    ["Input", null]
   ],
-  inTheBox: [{qty: '1×', item: 'OpenESC'}],
-  stack: {discountPct: 10, adds: 'flight controller'},
-  downloads: [],
-};
+  "steps": [{"title": "One", "text": ["a", "b"]}, {"title": "Two", "text": ["c"]}],
+  "off": 10,
+  "list": []
+}
+`;
 
-describe('flattenLeaves', () => {
-  it('finds every string, addressed by path', () => {
-    const paths = flattenLeaves(PRODUCT).map((l) => l.path);
-    assert.ok(paths.includes('hero.line1'));
-    assert.ok(paths.includes('specs.0.1'));
-    assert.ok(paths.includes('inTheBox.0.item'));
-    assert.ok(paths.includes('stack.adds'));
-  });
-
-  it('skips reserved $ keys at the root', () => {
-    assert.ok(!flattenLeaves(PRODUCT).some((l) => l.path.startsWith('$')));
-  });
-
-  it('skips numbers, so a count cannot be retyped as prose', () => {
-    // `discountPct: 10` is configuration. Editing it in a words box is how a
-    // page ends up with "ten".
-    assert.ok(!flattenLeaves(PRODUCT).some((l) => l.path === 'stack.discountPct'));
-  });
-
-  it('handles an empty array without inventing a leaf', () => {
-    assert.ok(!flattenLeaves(PRODUCT).some((l) => l.path.startsWith('downloads')));
-  });
-
-  it('reports depth so the list can be indented', () => {
-    const byPath = Object.fromEntries(flattenLeaves(PRODUCT).map((l) => [l.path, l.depth]));
-    assert.ok(byPath['specs.0.1'] > byPath['fileNumber']);
-  });
-
-  it('flattens a bare string and a bare array', () => {
-    assert.deepEqual(flattenLeaves('hi'), [{path: '', value: 'hi', depth: 0}]);
-    assert.equal(flattenLeaves(['a', 'b']).length, 2);
+describe('spans', () => {
+  it('reads every content file the way JSON.parse does', () => {
+    const dir = new URL('../../content/', import.meta.url);
+    for (const file of fs.readdirSync(dir, {recursive: true, encoding: 'utf8'}).filter((f) => f.endsWith('.json'))) {
+      const text = read(file);
+      assert.deepEqual(spans(text).get('')!.value, JSON.parse(text), file);
+    }
   });
 });
 
-describe('setLeaf', () => {
-  it('changes one leaf and leaves the rest alone', () => {
-    const next = setLeaf(PRODUCT, 'hero.line1', 'A different ESC');
-    assert.equal(next.hero.line1, 'A different ESC');
-    assert.equal(next.hero.lead, PRODUCT.hero.lead);
-    assert.deepEqual(next.specs, PRODUCT.specs);
+describe('setAt', () => {
+  it('changes the characters of one value and no other, whatever the layout', () => {
+    for (const file of ['preorders.json', 'team.json', 'copy/home.json', 'products/openesc.json']) {
+      const text = read(file);
+      const [path, {value}] = [...spans(text)].find(([p, s]) => typeof s.value === 'string' && !p.startsWith('$'))!;
+      const next = setAt(text, path, `${value as string} x`);
+      assert.equal(next.length, text.length + 2, file);
+      assert.equal(setAt(next, path, value), text, file);
+    }
   });
-
-  it('does not mutate the original', () => {
-    const before = JSON.stringify(PRODUCT);
-    setLeaf(PRODUCT, 'hero.line1', 'changed');
-    assert.equal(JSON.stringify(PRODUCT), before);
+  it('writes a list in the indent of its place', () => {
+    assert.match(setAt('{\n  "a": [\n    "x"\n  ]\n}\n', 'a', ['x', 'y']), /^\{\n {2}"a": \[\n {4}"x",\n {4}"y"\n {2}\]\n\}\n$/);
   });
-
-  it('writes through an array index', () => {
-    const next = setLeaf(PRODUCT, 'specs.1.1', '2-8S LiPo');
-    assert.deepEqual(next.specs[1], ['Input', '2-8S LiPo']);
-    assert.deepEqual(next.specs[0], ['Continuous', '40 A / channel']);
-  });
-
-  it('writes into an object inside an array', () => {
-    const next = setLeaf(PRODUCT, 'inTheBox.0.item', 'OpenESC 30x30');
-    assert.equal(next.inTheBox[0].item, 'OpenESC 30x30');
-    assert.equal(next.inTheBox[0].qty, '1×');
-  });
-
-  it('refuses to create structure that is not already there', () => {
-    // An edit may only change a string in place. Inventing a spec row or a
-    // variant as a side effect of a bad path is exactly what must not happen.
-    assert.deepEqual(setLeaf(PRODUCT, 'hero.nope', 'x'), PRODUCT);
-    assert.deepEqual(setLeaf(PRODUCT, 'specs.99.0', 'x'), PRODUCT);
-    assert.deepEqual(setLeaf(PRODUCT, 'specs.-1.0', 'x'), PRODUCT);
-    assert.deepEqual(setLeaf(PRODUCT, 'nothing.at.all', 'x'), PRODUCT);
-  });
-
-  it('ignores a non-numeric index into an array', () => {
-    assert.deepEqual(setLeaf(PRODUCT, 'specs.first.0', 'x'), PRODUCT);
-  });
-
-  it('round-trips: flatten, set every leaf to itself, unchanged', () => {
-    let out: typeof PRODUCT = PRODUCT;
-    for (const l of flattenLeaves(PRODUCT)) out = setLeaf(out, l.path, l.value);
-    assert.deepEqual(out, PRODUCT);
+  it('refuses a path that is not there', () => {
+    assert.throws(() => setAt(PRODUCT, 'leed', 'x'), /nothing at leed/);
   });
 });
 
-describe('leafLabel', () => {
-  it('keeps a plain key readable', () => {
-    assert.equal(leafLabel('fileNumber'), 'fileNumber');
-    assert.equal(leafLabel('hero.line1'), 'hero.line1');
+describe('wordsIn', () => {
+  it('lists the sentences and leaves codes, addresses and numbers out', () => {
+    assert.deepEqual(wordsIn(PRODUCT).map((l) => l.path), ['lead', 'specs.0.0', 'specs.0.1', 'specs.1.0', 'steps.0.title', 'steps.0.text.0', 'steps.0.text.1', 'steps.1.title', 'steps.1.text.0']);
   });
+});
 
-  it('folds a trailing index into its key', () => {
-    assert.equal(leafLabel('s1_body.0'), 's1_body[0]');
+describe('the line on top of every page', () => {
+  it('keeps its link in the list, filled in or not', () => {
+    for (const link of ['', '/newsletter', 'https://example.com']) assert.ok(wordsIn(JSON.stringify({announcement_link: link})).length, link);
   });
+});
 
-  it('keeps the parent visible when the index is in the middle', () => {
-    assert.equal(leafLabel('specs.3.1'), 'specs 3·1');
+describe('changesIn', () => {
+  const change = (path: string, value: unknown) => changesIn(JSON.parse(PRODUCT), JSON.parse(setAt(PRODUCT, path, value)));
+  it('names one text that changed', () => {
+    assert.deepEqual(change('specs.0.1', '45 A'), [{path: 'specs.0.1', from: '40 A', to: '45 A'}]);
+  });
+  it('reads a row that is moved, added or taken out as one change of the list', () => {
+    for (const value of [['b', 'a'], ['a'], ['a', 'b', 'b']]) assert.deepEqual(change('steps.0.text', value), [{path: 'steps.0.text', from: ['a', 'b'], to: value}]);
+  });
+});
+
+describe('rows and names', () => {
+  it('finds the lists a text is a row of; a spec is one row, not two', () => {
+    assert.deepEqual(rowsOf(PRODUCT, 'steps.0.text.1'), [{list: 'steps.0.text', index: 1, length: 2}, {list: 'steps', index: 0, length: 2}]);
+    assert.deepEqual(rowsOf(PRODUCT, 'specs.0.1'), [{list: 'specs', index: 0, length: 2}]);
+    assert.deepEqual(rowsOf(PRODUCT, 'lead'), []);
+  });
+  it('names a text so a person knows which one it is', () => {
+    assert.equal(leafLabel('specs.0.1', PRODUCT), 'specs: Continuous');
+    assert.equal(leafLabel('specs.0.0', PRODUCT), 'specs 1, its name');
+    assert.equal(leafLabel('steps.1.title', PRODUCT), 'steps 2, title');
+    assert.equal(leafLabel('lead', PRODUCT), 'lead');
   });
 });

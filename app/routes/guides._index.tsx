@@ -57,7 +57,7 @@ export default function GuidesIndex({loaderData}: Route.ComponentProps) {
       <div className="products-grid gd-cards">
         {CARDS.map((card) => (
           <div key={card.sku} className="product-card has-models">
-            {/* A full document load: /guides/flash's USB/serial Permissions-Policy only applies to a freshly loaded document, and a PDF is no route. */}
+            {/* A plain link: a PDF is no route. */}
             <a className="product-card-link" href={'slug' in card ? `/build-guides/${card.slug}.pdf` : card.href}>
               <div className="product-card-media">
                 {photos[card.sku] ? (

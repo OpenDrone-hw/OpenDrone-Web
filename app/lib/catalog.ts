@@ -25,6 +25,7 @@ import type {
   ProductVariantFragment,
   SelectedOption,
 } from './product-shapes.ts';
+import {lineLimit} from './line-limit.ts';
 import {currentVariantName, PRODUCT_CONTENT} from './product-content.ts';
 import type {CampaignState} from './preorder-campaign.ts';
 
@@ -305,6 +306,16 @@ export function availabilityToAvailableForSale(
   return availability !== 'sold_out';
 }
 
+/** An add link for `quantity` pieces of its SKU; a link for several SKUs passes through. */
+export function withQuantity(href: string, quantity: number): string {
+  if (!href || quantity === 1) return href;
+  const [path, query = ''] = href.split('?');
+  const params = new URLSearchParams(query);
+  if (!params.has('sku')) return href;
+  params.set('qty', String(quantity));
+  return `${path}?${params.toString()}`;
+}
+
 /**
  * Build the action and fields for the cart POST hand-off form: the cart
  * action rejects state-changing GETs so crawlers and link previewers cannot
@@ -322,7 +333,7 @@ export function cartAddUrl(
   const clean = lines
     .map((l) => ({
       sku: (l.sku ?? '').trim(),
-      quantity: Math.min(50, Math.max(1, Math.round(l.quantity ?? 1))),
+      quantity: Math.min(lineLimit(l.sku), Math.max(1, Math.round(l.quantity ?? 1))),
     }))
     .filter((l) => l.sku.length > 0)
     .slice(0, 20);

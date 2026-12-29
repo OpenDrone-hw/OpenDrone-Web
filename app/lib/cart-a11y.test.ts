@@ -32,7 +32,8 @@ describe('cart announcements', () => {
   });
   it('announces a removal and puts the empty cart in a status region', () => {
     assert.match(cart, /'Removed \{name\}'/);
-    assert.match(cart, /<div role="status"><EmptyCart \/><\/div>/);
+    assert.match(cart, /<EmptyState title=\{<Txt id="cart\.empty_title" \/>\}/);
+    assert.match(read('../components/EmptyState.tsx'), /className="empty-state" role="status"/);
   });
 });
 

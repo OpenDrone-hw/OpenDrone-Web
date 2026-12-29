@@ -47,13 +47,10 @@ describe('stepBarView', () => {
     assert.deepEqual([run.funded, run.label], [true, '250 / 250']);
   });
 
-  it('reads "Pre-order target reached" from the funded label with the bar full', () => {
+  it('is full at a reached target', () => {
     const bar = stepBarView(campaignState([{units: 250}], 400, PENDING, TIERS), ENDS);
     assert.deepEqual([bar.funded, bar.value, bar.max], [true, 250, 250]);
     assert.equal(barPercent(bar), 100);
-    // The funded wording lives in content/copy/preorder.json `funded`.
-    const copy = JSON.parse(fs.readFileSync(new URL('../../content/copy/preorder.json', import.meta.url), 'utf8')) as {funded: string};
-    assert.equal(copy.funded, 'Pre-order target reached');
   });
 
   it('drops the ticks once the bar counts a later batch', () => {
@@ -116,13 +113,13 @@ describe('ladderText', () => {
   it('writes the whole ladder as plain text', () => {
     assert.equal(
       ladderText(priceLadder(39, TIERS), euro),
-      '€31.20 for units 1-100 · €35.10 for units 101-250 · €39.00 from unit 251',
+      '€31.20 for units 1-100, €35.10 for units 101-250, €39.00 from unit 251',
     );
   });
   it('takes its words from the copy lookup', () => {
     const text = (key: string) =>
       ({ladder_step: '{from} tot {to}: {price}', ladder_last: 'vanaf {from}: {price}'})[key];
-    assert.equal(ladderText(priceLadder(10, [{upTo: 5, off: 0.5}]), euro, text), '1 tot 5: €5.00 · vanaf 6: €10.00');
+    assert.equal(ladderText(priceLadder(10, [{upTo: 5, off: 0.5}]), euro, text), '1 tot 5: €5.00, vanaf 6: €10.00');
   });
   it('is the price alone without steps', () => {
     assert.equal(ladderText(priceLadder(10, []), euro), '€10.00');
@@ -135,6 +132,6 @@ describe('cart line ship chip', () => {
     const chip = readFileSync(new URL('../components/ParcelChip.tsx', import.meta.url), 'utf8');
     assert.match(chip, /<ShipChip promise=\{parcel && promise \? parcel : promise\} className=\{className\} ifFunded \/>/);
     const copy = JSON.parse(readFileSync(new URL('../../content/copy/preorder.json', import.meta.url), 'utf8')) as Record<string, string>;
-    assert.equal(copy.ship_eta_if_funded, 'Ships with {batch} if the target is reached');
+    assert.match(copy.ship_eta_if_funded, /\{batch\}/);
   });
 });

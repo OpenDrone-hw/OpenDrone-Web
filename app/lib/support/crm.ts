@@ -89,7 +89,7 @@ export async function sendStaffReply(
   // A thread from before the CRM still shows the conversation: text and a file line only.
   if (hasThread(ticket)) {
     const body = [escapeDiscord(scrubbed.content), escapeDiscord(fileLine(attachments))].filter(Boolean).join('\n');
-    const chunks = chunkMessage(body || '(attachment)', 1800).map((c, i) => `${i === 0 ? `**${escapeDiscord(author)} · staff (CRM)**\n` : ''}${c}`);
+    const chunks = chunkMessage(body || '(attachment)', 1800).map((c, i) => `${i === 0 ? `**${escapeDiscord(author)}, staff (CRM)**\n` : ''}${c}`);
     const mirror = (async () => {
       for (const c of chunks) await deps.discord.post(ticket.threadId, c);
     })().catch((err) => console.warn('[support] reply not mirrored to the thread', ticket.ref, err instanceof Error ? err.message : 'error'));

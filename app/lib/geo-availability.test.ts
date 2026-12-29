@@ -205,7 +205,7 @@ describe('geoInStock (the buy button says "Add to cart", not "Pre-order")', () =
 
 describe('every buy CTA asks the geo hook before saying "Pre-order"', () => {
   const read = (rel: string) => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
-  for (const file of ['../components/ProductForm.tsx', '../components/ProductItem.tsx', '../components/RelatedProducts.tsx']) {
+  for (const file of ['../components/ProductForm.tsx', '../components/ProductItem.tsx']) {
     it(file, () => {
       const src = read(file);
       assert.match(src, /useGeoInStock\(/);
@@ -243,7 +243,7 @@ describe('import and US regions', () => {
   });
   it('the phone bar has a short line for every region and locale', () => {
     for (const locale of ['en', 'nl', 'fr'] as const) for (const r of ['eu', 'import', 'intl', 'us', 'fallback'] as const) {
-      for (const offers of ['stock', 'mixed', 'preorder', null] as const) assert.ok(geoBarText(r, locale, true, offers).length <= 42, `${locale}.${r}.${offers}`);
+      for (const offers of ['stock', 'mixed', 'preorder', null] as const) assert.ok((geoBarText(r, locale, true, offers) ?? '').length <= 42, `${locale}.${r}.${offers}`);
     }
   });
 });

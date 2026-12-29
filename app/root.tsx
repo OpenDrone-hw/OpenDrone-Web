@@ -26,7 +26,6 @@ import {CAMPAIGN} from '~/lib/catalog-client';
 import {toRootCards} from '~/lib/catalog';
 import {buyerCountry, geoCountryForRequest, isIsoCountry} from '~/lib/shipping-rates';
 import {resolveRegion} from '~/lib/region';
-import {DEALER_SESSION_KEY} from '~/lib/wholesale-codes';
 import {isInternationalRegion} from '~/lib/preorder-campaign';
 import {usSalesRate} from '~/lib/us-sales';
 import {commerceHandoff, customerAccountUrl, SHOPIFY_CART_PATH} from '~/lib/shop-links';
@@ -43,8 +42,8 @@ import {SignalLost} from './components/SignalLost';
 import {Txt} from './components/Txt';
 import {copyText} from '~/lib/copy';
 import {getCompanyIdentity} from '~/lib/company';
-import {getLocaleFromRequest, localeFromPathname, seoLocaleTag} from '~/lib/i18n';
-import {GEO_BANNER_DISMISSED_KEY, geoAvailabilityRegion} from '~/lib/geo-availability';
+import {localeFromPathname, seoLocaleTag} from '~/lib/i18n';
+import {announcementOn, GEO_BANNER_DISMISSED_KEY, geoAvailabilityRegion} from '~/lib/geo-availability';
 import {buildOrgJsonLd, buildSeoMeta} from '~/lib/seo';
 import {themeOverrideCss} from '~/lib/theme-overrides';
 import {installViewTransitionGuard} from '~/lib/view-transition';
@@ -236,12 +235,19 @@ export async function loader(args: Route.LoaderArgs) {
     // The batch 1 ship line by where the visitor orders to
     // (app/lib/geo-availability.ts, `geoCountryForRequest`: ?country, the
     // picked destination, else CF-IPCountry): the country, its region and
-    // the language its line is written in. The bar, buy box, cards and cart
+    // the language its line is written in: the address's own, else English. The bar, buy box, cards and cart
     // read it, and LocationNotice tells the visitor when it changes.
     geo: (() => {
       const country = geoCountryForRequest(args.request);
-      return {country, region: geoAvailabilityRegion(country, usRate != null), locale: urlLocale ?? getLocaleFromRequest(args.request)};
+      return {country, region: geoAvailabilityRegion(country, usRate != null), locale: urlLocale ?? 'en'};
     })(),
+    // The shop's own line in the bar, by the server's day.
+    announcement: announcementOn(
+      new Date().toISOString().slice(0, 10),
+      copyText('site.announcement'),
+      copyText('site.announcement_link'),
+      copyText('site.announcement_until'),
+    ),
     // Present only while US sales are open: the flat US rate in USD.
     ...(usRate != null ? {usShippingRate: usRate} : {}),
     // Plausible counts the production site only: staging, previews and
@@ -274,9 +280,6 @@ async function loadCriticalData({context, request}: Route.LoaderArgs) {
     // The build discount is on while its hidden Shopify code is set (app/lib/build-discount.ts).
     buildDiscount: Boolean(context.env.BUILD_DISCOUNT_CODE),
     ordinaryShop: batchChoiceOn(context.env) && catalog !== null && catalog.products.length > 0 && !catalogHasPreorders(catalog),
-    // A retailer (applied wholesale code in the session) outside the EU and
-    // the US: offered batch 1 stock by courier (founder 2026-11-11).
-    wholesaleExport: Boolean(context.session.get(DEALER_SESSION_KEY)) && isInternationalRegion(context.catalog.region),
     testBanner: context.env.TEST_BANNER?.trim() || null,
     // The app prices the cart and takes the destination at its own cart page: no Ship to select in the drawer.
     appCommerce: appMode,
@@ -319,6 +322,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
   const htmlLang = (data?.locale || 'en_US').split('_')[0] || 'en';
   const orgJsonLd = data?.company ? buildOrgJsonLd(data.company, data.usShippingRate ?? null) : null;
   const themeCss = themeOverrideCss();
+  // What localStorage holds once the bar that would show now was dismissed.
+  const dismissedBar = JSON.stringify(data?.announcement?.text ?? '1').replace(/</g, String.raw`\u003c`);
 
   // Make every view transition resilient: route React Router's navigation
   // transitions through one guard that
@@ -410,12 +415,12 @@ export function Layout({children}: {children?: React.ReactNode}) {
         {/* A visitor who dismissed the availability card (AvailabilityBanner)
             never sees it flash in before hydration: a style node, as above,
             since hydration wipes markers off <html>. Harmless when the shop
-            is closed and no card renders. */}
+            is closed and no card renders. A new announcement shows again. */}
         <script
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem(${JSON.stringify(GEO_BANNER_DISMISSED_KEY)})==='1'){var s=document.createElement('style');s.textContent='.avail-bar{display:none!important}:root{--avail-bar-h:0px!important}';document.head.appendChild(s)}}catch(e){}`,
+            __html: `try{if(localStorage.getItem(${JSON.stringify(GEO_BANNER_DISMISSED_KEY)})===${dismissedBar}){var s=document.createElement('style');s.textContent='.avail-bar{display:none!important}:root{--avail-bar-h:0px!important}';document.head.appendChild(s)}}catch(e){}`,
           }}
         />
         <link rel="stylesheet" href={resetStyles}></link>
@@ -571,10 +576,10 @@ export function ErrorBoundary() {
         </details>
       ) : null}
       <div className="route-error-actions">
-        <a href="/" className="hero-cta-primary">
+        <a href="/" className="btn-primary">
           <Txt id="not-found.error_cta_home" />
         </a>
-        <a href="/products" className="hero-cta-secondary">
+        <a href="/products" className="btn-secondary">
           <Txt id="not-found.error_cta_shop" />
         </a>
       </div>

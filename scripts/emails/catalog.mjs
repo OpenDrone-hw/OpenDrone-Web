@@ -16,7 +16,6 @@ import {renderWelcomeEmail} from '../../app/lib/growth/welcome-email.ts';
 import {sendWithdrawalNotice} from '../../app/lib/withdrawal-email.ts';
 import {replyMail} from '../../app/lib/support/notify.ts';
 import {renderEmail as renderPreorderEmail, formatDate, addDays} from '../preorder-notify.mjs';
-import {renderBlast} from '../launch-blast.mjs';
 
 const SUBMITTED = '2026-09-28T09:41:00.000Z';
 
@@ -195,10 +194,8 @@ function supportCards() {
 
 
 function preorderCards() {
-  const shipsBy = '2027-03-31';
-  const replyBy = addDays('2027-04-01', 30);
+  const replyBy = addDays(SUBMITTED.slice(0, 10), 30);
   const newDates = {en: 'early November 2026', nl: 'begin november 2026', fr: 'début novembre 2026'};
-  const missedDates = {en: 'by the end of June 2027', nl: 'tegen eind juni 2027', fr: 'd’ici fin juin 2027'};
   const cards = [];
   const add = (id, scenario, locale, mail) =>
     cards.push(
@@ -225,46 +222,12 @@ function preorderCards() {
         product: 'OpenFC Lite - 20x20',
         qty: 1,
         newDate: newDates[locale],
-        reason: locale === 'en' ? 'The connector supplier delivered two weeks late.' : null,
+        reason: locale === 'en' ? 'One sentence with the reason.' : null,
         email: 'test.pilot@example.com',
         locale,
       }),
     );
   }
-  for (const locale of ['en', 'nl', 'fr']) {
-    add(
-      `preorder-missed-${locale}`,
-      `Ship-by date missed, ${locale.toUpperCase()}, other items in the order`,
-      locale,
-      renderPreorderEmail('missed', {
-        order: '#9002',
-        product: 'OpenRX Lite',
-        qty: 1,
-        newDate: missedDates[locale],
-        deadline: formatDate(shipsBy, locale),
-        replyBy: formatDate(replyBy, locale),
-        others: true,
-        email: 'guest.buyer@example.com',
-        locale,
-      }),
-    );
-  }
-  add(
-    'preorder-missed-en-only',
-    'Ship-by date missed, EN, only item left to ship',
-    'en',
-    renderPreorderEmail('missed', {
-      order: '#9005',
-      product: 'OpenRX Lite',
-      qty: 2,
-      newDate: missedDates.en,
-      deadline: formatDate(shipsBy, 'en'),
-      replyBy: formatDate(replyBy, 'en'),
-      others: false,
-      email: 'test.pilot@example.com',
-      locale: 'en',
-    }),
-  );
   for (const locale of ['en', 'nl', 'fr']) {
     add(
       `preorder-cancelled-${locale}`,
@@ -283,22 +246,6 @@ function preorderCards() {
       }),
     );
   }
-  add(
-    'preorder-cancelled-en-us',
-    'Product cancelled, refund or switch, EN, US address, only item left to ship',
-    'en',
-    renderPreorderEmail('cancelled', {
-      order: '#9007',
-      product: 'OpenRX Gemini',
-      qty: 2,
-      switchTo: 'OpenRX Mono',
-      replyBy: formatDate(replyBy, 'en'),
-      others: false,
-      us: true,
-      email: 'test.pilot@example.com',
-      locale: 'en',
-    }),
-  );
   for (const locale of ['en', 'nl', 'fr']) {
     add(
       `preorder-replaced-${locale}`,
@@ -317,33 +264,6 @@ function preorderCards() {
   return cards;
 }
 
-function launchBlastCards() {
-  const unsub = 'https://unsubscribe.example/preview';
-  const variants = [
-    ['all', 'all', 'Preorders open, list of unknown region (EU batch 1, preorder run, US terms)'],
-    ['all', 'eu', 'Preorders open, EU version'],
-    ['all', 'us', 'Preorders open, US version (duties included)'],
-    ['openfc-lite', 'eu', 'Preorders open, EU version with a product the reader asked about'],
-  ];
-  return variants.map(([handle, region, scenario]) => {
-    const mail = renderBlast(handle, region);
-    const fill = (s) => s.replaceAll('{{{RESEND_UNSUBSCRIBE_URL}}}', unsub);
-    return resendCard({
-      id: `launch-blast-${handle}-${region}`,
-      group: 'Script mails (Resend)',
-      email: 'Launch broadcast: preorders open',
-      scenario,
-      audience: 'customer',
-      source: ['scripts/launch-blast.mjs', 'scripts/emails/shopify-email-launch.md'],
-      locale: 'en',
-      subject: mail.subject,
-      text: fill(mail.text),
-      html: fill(mail.html),
-      notes: ['Resend fills {{{RESEND_UNSUBSCRIBE_URL}}} per contact at send; shown here with a placeholder link. The Shopify Email draft uses the same copy (shopify-email-launch.md).'],
-    });
-  });
-}
-
 /** Every card plus the Shopify paste targets. Rendering errors of one
  *  builder become an error card instead of failing the whole gallery. */
 export async function buildCatalog() {
@@ -354,7 +274,6 @@ export async function buildCatalog() {
     ['Withdrawal', withdrawalCards],
     ['Support reply notice', supportCards],
     ['Preorder buyer update', preorderCards],
-    ['Product launch broadcast', launchBlastCards],
   ];
   for (const [name, build] of builders) {
     try {

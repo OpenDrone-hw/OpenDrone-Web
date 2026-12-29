@@ -11,9 +11,12 @@ import {PRODUCT_CONTENT} from './product-content.ts';
 // Run with:
 //   node --experimental-strip-types --test app/lib/preorder.test.ts
 
+const NOTE = PRODUCT_CONTENT.openesc.statusNote;
+
 describe('preorderNote', () => {
   it("is the product's own statusNote when the content file carries one", () => {
-    assert.equal(preorderNote('openesc'), 'in stock in Belgium, ships to EU addresses');
+    assert.ok(NOTE);
+    assert.equal(preorderNote('openesc'), NOTE);
   });
 
   it('names the batch, no date, for a product without a note', () => {
@@ -38,8 +41,8 @@ describe("the catalog ship promise", () => {
   });
 
   it('falls through when the catalog carries none', () => {
-    assert.equal(preorderNote('openesc', null), 'in stock in Belgium, ships to EU addresses');
-    assert.equal(preorderNote('openesc', ''), 'in stock in Belgium, ships to EU addresses');
+    assert.equal(preorderNote('openesc', null), NOTE);
+    assert.equal(preorderNote('openesc', ''), NOTE);
   });
 });
 

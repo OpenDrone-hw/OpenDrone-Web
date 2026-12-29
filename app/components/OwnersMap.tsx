@@ -411,22 +411,22 @@ export function OwnersMap({
       </div>
 
       <div className="owners-zoom owners-ui" role="group" aria-label={copyText('owners.zoom_label') ?? 'Zoom'}>
-        <button type="button" className="od-btn-icon" onClick={() => zoomBy(2)} aria-label={copyText('owners.pilot_zoom_in') ?? 'Zoom in'}>
+        <button type="button" className="btn-icon" onClick={() => zoomBy(2)} aria-label={copyText('owners.pilot_zoom_in') ?? 'Zoom in'}>
           +
         </button>
-        <button type="button" className="od-btn-icon" onClick={() => zoomBy(0.5)} aria-label={copyText('owners.pilot_zoom_out') ?? 'Zoom out'}>
+        <button type="button" className="btn-icon" onClick={() => zoomBy(0.5)} aria-label={copyText('owners.pilot_zoom_out') ?? 'Zoom out'}>
           -
         </button>
-        <button type="button" className="od-btn-icon" onClick={reset} aria-label={copyText('owners.pilot_zoom_reset') ?? 'Reset view'}>
+        <button type="button" className="btn-icon" onClick={reset} aria-label={copyText('owners.pilot_zoom_reset') ?? 'Reset view'}>
           &#8962;
         </button>
       </div>
 
       <div ref={card} className="visit-card owners-card owners-ui" data-placing={placing ? '1' : undefined}>
-        <h1 id="owners-title" className="editorial-section-title">
+        <h1 id="owners-title" className="section-title">
           <Txt id="owners.title" />
         </h1>
-        <table className="visit-hours owners-figures">
+        <table className="data-table visit-hours owners-figures">
           <tbody>
             {current ? (
               <tr aria-live="polite">
@@ -466,10 +466,7 @@ export function OwnersMap({
 
         {panel ? <PilotBlock panel={panel} notice={notice} geo={geo} draft={draft} onDraft={setDraft} onPlacing={onPlacing} /> : null}
 
-        <p className="visit-map-credit">
-          {copyText('owners.credit')}
-          {fixture && import.meta.env.DEV ? ` · ${copyText('owners.fixture_note') ?? 'Sample numbers.'}` : null}
-        </p>
+        {fixture && import.meta.env.DEV ? <p className="visit-map-credit">{copyText('owners.fixture_note') ?? 'Sample numbers.'}</p> : null}
       </div>
       {children}
     </section>

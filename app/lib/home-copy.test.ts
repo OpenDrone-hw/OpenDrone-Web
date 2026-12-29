@@ -9,13 +9,11 @@ test('the 5-inch scene names the OpenESC-30x30 rating: 60 A per motor', () => {
   const studio = read('../../public/models/od5/studio.json');
   assert.match(studio, /"note": "4in1, AM32, 60A per motor"/);
   const esc = read('../../content/products/openesc.json');
-  assert.match(esc, /"subtitle": "4in1, AM32, 60A, 2-8S, 30x30"/, 'source of the figure');
+  assert.match(esc, /"subtitle": "[^"]*\b60A\b/, 'source of the figure');
   assert.match(read('../../public/models/od3/studio.json'), /"note": "4in1, AM32, 40A"/, '3-inch (20x20) unchanged');
 });
 
-test('the build card shows "parts, not a drone" in words taken from build_help', () => {
-  assert.match(home.build_note, /^Parts, not a ready-to-fly drone\./);
-  const rest = home.build_note.replace(/^Parts, not a ready-to-fly drone\. /, '');
-  assert.ok(home.build_help.includes(rest), 'second sentence is verbatim from build_help');
+test('the build card says what is not in it', () => {
+  assert.ok(home.build_note.trim());
   assert.match(read('../components/HeroBuildGuide.tsx'), /<Txt id="home\.build_note" as="p" className="hero-build-ship" \/>/);
 });

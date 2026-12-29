@@ -1,0 +1,129 @@
+{
+  "$route": "/guides/flash",
+  "$title": "Update Betaflight",
+  "title": "Update Betaflight",
+  "sub": "OpenFC Lite, Betaflight {{betaflight_version}}",
+  "description": "Update an OpenFC Lite 20x20 or 30x30 to Betaflight {{betaflight_version}}: back up your settings, copy one file onto the FC, put your settings back.",
+  "lead": [
+    "Pick your FC. Not sure which size? Measure between two mounting holes: 20 mm or 30.5 mm.",
+    "The update wipes your settings, so back them up in step 1."
+  ],
+  "need": [
+    "A computer with Windows, macOS or Linux",
+    "A USB-C cable that carries data. Many only charge",
+    "A charged battery, with the FC connected to your ESC",
+    "About five minutes"
+  ],
+  "safety": "Props off. Plug in the battery first, then USB. USB alone can break an FC before rev3.4.",
+  "steps": [
+    {
+      "title": "Back up your settings",
+      "text": [
+        "Plug in the battery, then USB. Open [Betaflight Configurator](https://app.betaflight.com) in Chrome or Edge and click **Connect**. In the **CLI** tab, type `diff all`, press Enter and click **Save to File**.",
+        "New FC? Connect the same way and skip the backup."
+      ],
+      "code": "diff all",
+      "see": "A text file with your settings in your downloads folder."
+    },
+    {
+      "title": "Put the FC in boot mode",
+      "text": [
+        "Still in the CLI, type `bl rom` and press Enter. The FC shows up on your computer as a USB drive called **RP2350**."
+      ],
+      "code": "bl rom",
+      "see": "A drive called **RP2350** with `INDEX.HTM` and `INFO_UF2.TXT` on it.",
+      "noDrive": "**No drive?** Unplug both. Hold the BOOT button, plug in the battery and let go. Then plug in USB."
+    },
+    {
+      "title": "Copy the file onto the drive",
+      "text": [
+        "Drag the `.uf2` file you downloaded onto the RP2350 drive. Leave the cable and the battery in until the drive disappears by itself."
+      ],
+      "see": "After a few seconds the drive is gone and the FC restarts. A \"disk not ejected\" warning is normal."
+    },
+    {
+      "title": "Put your settings back",
+      "text": [
+        "Connect in Betaflight Configurator again, paste your backup into the CLI and type `save`. Only use a backup from this same FC.",
+        "If `board_name` or `manufacturer_id` changed between builds, leave out both lines."
+      ],
+      "see": "The FC restarts."
+    },
+    {
+      "title": "Check it before you fly",
+      "text": [
+        "Type `version` in the CLI, then `diff`. Then check your receiver and your motor direction."
+      ],
+      "code": "version",
+      "see": "Betaflight {{betaflight_version}} and `{{board_30}}` on a 30x30 or `{{board_20}}` on a 20x20. `diff` lists your ports, modes and rates."
+    }
+  ],
+  "trouble": [
+    {
+      "problem": "No RP2350 drive shows up",
+      "fix": [
+        "Try another cable first, many only charge. Plug straight into the computer, not into a hub, and hold BOOT before the battery goes in.",
+        "On Windows the drive is under This PC. On macOS it is in the Finder sidebar under Locations, and you have to click Allow if macOS asks about a new accessory. On Linux it is under `/media` or `/run/media`, and `lsusb` lists it as `2e8a:000f`."
+      ]
+    },
+    {
+      "problem": "The FC starts Betaflight instead of showing the drive",
+      "fix": [
+        "It started normally. Unplug both, hold BOOT, plug in the battery, then USB."
+      ]
+    },
+    {
+      "problem": "Is this drive really my flight controller?",
+      "fix": [
+        "Open `INFO_UF2.TXT` on it. It says `Board-ID: RP2350`. If it doesn't, don't copy the firmware onto it."
+      ]
+    },
+    {
+      "problem": "The cable came out, or the RP2350 drive comes back after the copy",
+      "fix": [
+        "Your FC isn't broken. Boot mode sits in the chip's ROM and no update touches it, so you can always start again.",
+        "Unplug both, hold BOOT, plug in the battery, then USB. Download the file again and copy it again."
+      ]
+    },
+    {
+      "problem": "I copied the file for the other size",
+      "fix": [
+        "The two sizes have different pins. Measure between two mounting holes, 20 mm or 30.5 mm, then do steps 2 and 3 again with the file for that size."
+      ]
+    },
+    {
+      "problem": "The page says the file failed its check",
+      "fix": [
+        "Don't use that file. Reload the page and download it again."
+      ]
+    },
+    {
+      "problem": "`version` shows another name, or my settings are gone after `save`",
+      "fix": [
+        "The name can change between builds. Compare yours with this table, and read any errors in the CLI before you try again.",
+        "If you installed the other size's firmware, download the file for your size and do steps 2 and 3 again."
+      ],
+      "names": true
+    },
+    {
+      "problem": "I don't have a backup",
+      "fix": [
+        "Set the FC up again in Betaflight Configurator. Then save a `diff all`, so next time you only have to paste it."
+      ]
+    },
+    {
+      "problem": "Betaflight Configurator doesn't see the FC",
+      "fix": [
+        "Use Chrome or Edge, try another cable and USB port, and close any other tab or app that uses the FC.",
+        "On Linux, add your user to the `dialout` group (`uucp` on Arch) and log in again. A tool that opens the RP2350 itself also needs this rule once. Then unplug USB and plug it in again, with the battery still in:"
+      ],
+      "code": "# /etc/udev/rules.d/99-rp2350-bootsel.rules\nSUBSYSTEM==\"usb\", ATTRS{idVendor}==\"2e8a\", ATTRS{idProduct}==\"000f\", MODE=\"0660\", TAG+=\"uaccess\"\n\nsudo udevadm control --reload-rules && sudo udevadm trigger"
+    },
+    {
+      "problem": "Still stuck",
+      "fix": [
+        "Open a [support ticket](/support) and tell us which product you have, what you tried and what you saw. Or ask on our [Discord](@discord)."
+      ]
+    }
+  ]
+}

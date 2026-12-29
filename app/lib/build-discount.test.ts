@@ -20,10 +20,12 @@ test('10% off, for the flight controller, ESC, frame and four motors of one size
 });
 
 test('a row shows 10% off only for a discounted part of a whole build', () => {
-  assert.equal(buildRowPrice('esc', 81, true), 72.9);
-  assert.equal(buildRowPrice('motors', 132, true), 118.8);
-  assert.equal(buildRowPrice('receiver', 37, true), 37);
-  assert.equal(buildRowPrice('esc', 81, false), 81);
+  assert.equal(buildRowPrice('esc', 81, 1, true), 72.9);
+  assert.equal(buildRowPrice('motors', 33, 4, true), 118.8);
+  assert.equal(buildRowPrice('receiver', 37, 1, true), 37);
+  assert.equal(buildRowPrice('esc', 81, 1, false), 81);
+  // Shopify rounds each piece: 22.55 less 10% is 20.30.
+  assert.equal(buildRowPrice('motors', 22.55, 4, true), 81.2);
 });
 
 test('either motor of the size counts, and four units may be mixed', () => {
@@ -41,21 +43,22 @@ test('no build: a part missing, three motors, or parts of two sizes', () => {
 test('the cart hint names what the nearest build still misses', () => {
   const near = missingForBuild(core3.slice(0, 2));
   assert.equal(near?.id, '3-inch');
-  assert.deepEqual(near?.missing.map((m) => m.role), ['frame', 'motors']);
+  assert.deepEqual(near?.missing, [{sku: 'OPENFRAME-3', quantity: 1}, {sku: 'OPENMOTOR-1604-4S', quantity: 4}]);
+  // Two of the four motors in the cart: two more of the same.
+  assert.deepEqual(missingForBuild([...core3.slice(0, 3), {sku: 'OPENMOTOR-1604', quantity: 2}])?.missing, [{sku: 'OPENMOTOR-1604', quantity: 2}]);
   assert.equal(missingForBuild(core3), null);
   assert.equal(missingForBuild([{sku: 'OPENRX-MONO', quantity: 1}]), null);
 });
 
 test('the code is added for a whole build and taken out otherwise; never beside a retailer code; others kept', () => {
   const code = 'BUILD-X7Q';
-  assert.deepEqual(buildDiscountCodes([], code, true, false), [code]);
-  assert.deepEqual(buildDiscountCodes([{code: 'WELCOME5'}], code, true, false), ['WELCOME5', code]);
-  assert.equal(buildDiscountCodes([{code: 'build-x7q'}], code, true, false), null);
-  assert.deepEqual(buildDiscountCodes([{code: 'WELCOME5'}, {code}], code, false, false), ['WELCOME5']);
-  assert.deepEqual(buildDiscountCodes([{code: 'WS25-SHOP'}, {code}], code, true, true), ['WS25-SHOP']);
-  assert.equal(buildDiscountCodes([], code, false, false), null);
+  assert.deepEqual(buildDiscountCodes([], code, true), [code]);
+  assert.deepEqual(buildDiscountCodes([{code: 'WELCOME5'}], code, true), ['WELCOME5', code]);
+  assert.equal(buildDiscountCodes([{code: 'build-x7q'}], code, true), null);
+  assert.deepEqual(buildDiscountCodes([{code: 'WELCOME5'}, {code}], code, false), ['WELCOME5']);
+  assert.equal(buildDiscountCodes([], code, false), null);
   // No secret: no build discount, the cart's codes are never touched.
-  assert.equal(buildDiscountCodes([{code: 'WELCOME5'}], undefined, true, false), null);
+  assert.equal(buildDiscountCodes([{code: 'WELCOME5'}], undefined, true), null);
   assert.ok(isBuildCode('build-x7q', code));
   assert.ok(!isBuildCode('WELCOME5', code));
 });

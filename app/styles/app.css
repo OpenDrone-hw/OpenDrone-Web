@@ -74,14 +74,6 @@
   --color-text: var(--od-color-neutral-paper);
   --color-text-muted: #9a9a9a;
   --color-text-dim: #8b8b91;
-  /* Ink for the hand-drawn margin sketches and the masked partner logos.
-     Dark needs a brighter, more opaque line than light: 38% of #e5e5e5 on
-     #0d0d10 gives ~3.2:1, enough for a 1.5px stroke to register without the
-     drawing competing with the prose it sits behind. */
-  --art-ink: color-mix(in srgb, var(--color-text) 38%, transparent);
-  /* A filled logo carries far more ink than a stroke sketch, so it tints
-     lighter than --art-ink and still holds its shape. */
-  --art-logo-ink: color-mix(in srgb, var(--color-text) 26%, transparent);
   /* ONE gold, both themes, no exceptions (maintainer 2026-08-14).
 
      Source of truth is OpenDrone-Brand/tokens.json, which carries the reasoning,
@@ -160,14 +152,14 @@
      not interactive (eyebrows, table heads), always at this tracking.
      Sentences, buttons and links are Inter in sentence case. */
   --ls-label: 0.06em;
-  --fs-label: 0.75rem;    /* 12px */
+  --fs-label: 0.8rem;     /* 12px */
 
-  /* Type scale. Capped so display doesn't balloon on ultrawide. */
-  --fs-xs: 0.6875rem;     /* 11px */
-  --fs-sm: 0.8125rem;     /* 13px */
-  --fs-base: 0.9375rem;   /* 15px */
-  --fs-md: 1.0625rem;     /* 17px */
-  --fs-lg: 1.375rem;      /* 22px */
+  /* Type scale. 1rem is 15px (the html rule below). Capped so display doesn't balloon on ultrawide. */
+  --fs-xs: 0.7333rem;     /* 11px */
+  --fs-sm: 0.8667rem;     /* 13px */
+  --fs-base: 1rem;        /* 15px */
+  --fs-md: 1.1333rem;     /* 17px */
+  --fs-lg: 1.4667rem;     /* 22px */
   --fs-xl: clamp(1.625rem, 2.4vw, 2rem);
   --fs-2xl: clamp(2rem, 3.4vw, 2.75rem);
   --fs-3xl: clamp(2.5rem, 4vw, 3.5rem);
@@ -221,7 +213,10 @@
   --rail-max: 1102px;
   --rail-width: min(calc(100% - (2 * var(--rail-gutter))), var(--rail-max));
   --prose-width: 680px;
+  /* From the header to a page's title, every page with text. */
+  --page-top: 3.5rem;
 }
+@media (max-width: 767px) { :root { --page-top: 2.75rem; } }
 
 @media (min-width: 768px) {
   :root {
@@ -273,7 +268,7 @@ html {
   color: var(--color-text);
   font-family: "Inter", "Inter Fallback", -apple-system, BlinkMacSystemFont, ui-sans-serif,
     system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: var(--fs-base);
+  font-size: 0.9375rem; /* 15px at the browser's own 16 */
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -729,9 +724,7 @@ html[data-cart-preview] .site-header {
    global `*`, which would also freeze one-time entrances (the board fly-in,
    chapter reveals) mid-flight and strand them off-screen. */
 html.anim-paused .site-wordmark-sheen,
-html.anim-paused .latest-commit-dot,
-html.perf-lite .site-wordmark-sheen,
-html.perf-lite .latest-commit-dot {
+html.perf-lite .site-wordmark-sheen {
   animation-play-state: paused !important;
 }
 /* …and strip the GPU-heavy live blurs + board drop-shadows while idle/unfocused,
@@ -1074,7 +1067,6 @@ html.anim-paused .board-sheet.is-active {
   border-color: color-mix(in srgb, var(--color-text) 35%, var(--color-border));
 }
 .header-popover-trigger:focus-visible,
-.header-popover-item:focus-visible,
 .site-menu-link:focus-visible {
   outline: 2px solid var(--color-gold-fill);
   outline-offset: 2px;
@@ -1093,31 +1085,6 @@ html.anim-paused .board-sheet.is-active {
   border: 1px solid var(--pod-border);
   border-radius: var(--r-md);
   box-shadow: var(--pod-shadow);
-}
-.header-popover-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0.75rem;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.header-popover-item:hover {
-  background: var(--color-bg-elevated);
-  color: var(--color-text);
-}
-.header-popover-item[aria-checked='true'] {
-  color: var(--color-text);
 }
 /* A dropdown open under the pill sits above the pinned buy rail (z 60). */
 .site-header:has(.header-popover[data-open]) {
@@ -1572,7 +1539,7 @@ html.anim-paused .board-sheet.is-active {
 
 .site-header-categories a {
   font-family: var(--font-sans);
-  font-size: var(--fs-sm);
+  font-size: 0.8125rem; /* sets the width of the header bar */
   letter-spacing: 0;
   text-transform: none;
   color: var(--color-gold-text);
@@ -1742,51 +1709,6 @@ html:root .site-header-categories .site-header-cat-group a:not(:hover):not(.acti
 /* ============================================
    Hero CTAs
    ============================================ */
-
-/* ============================================
-   Feature cards
-   ============================================ */
-
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  padding: 1.25rem;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-sm);
-  transition: border-color 200ms ease;
-}
-
-.feature-card:hover {
-  border-color: color-mix(in srgb, var(--color-accent-light) 30%, transparent);
-}
-
-.spec-tag {
-  padding: 0.25rem 0.5rem;
-  background: var(--color-bg);
-  border-radius: var(--r-xs);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-text-muted);
-  letter-spacing: 0.02em;
-}
-
-/* ============================================
-   Repo cards (open source section)
-   ============================================ */
-
-.repo-card {
-  text-align: left;
-  padding: 1rem;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-sm);
-  transition: border-color 200ms ease;
-}
-
-.repo-card:hover {
-  border-color: color-mix(in srgb, var(--color-accent-light) 30%, transparent);
-}
 
 /* ============================================
    Product cards (override for consistency)
@@ -2067,17 +1989,6 @@ html:root .site-header-categories .site-header-cat-group a:not(:hover):not(.acti
   letter-spacing: -0.005em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.product-card-meta {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  /* Muted, not dim: the category (Flight Controller / ESC / …) is useful
-     scanning info and `--color-text-dim` all but vanished on the dark cards. */
-  color: var(--color-text-muted);
-  letter-spacing: 0.04em;
-  margin: 0;
-  line-height: 1.4;
 }
 
 /* Model chips: surfaces a product line's variants (the Model axis) under
@@ -2372,29 +2283,6 @@ button.reset {
   background: var(--color-bg-elevated);
 }
 
-.cart-checkout-cta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.95rem 1.25rem;
-  margin-top: 0.75rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  border: 1px solid color-mix(in srgb, var(--color-gold-fill) 80%, transparent);
-  border-radius: var(--r-md);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.9rem;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: background-color 150ms ease, box-shadow 150ms ease,
-    border-color 150ms ease, transform 150ms ease;
-  box-shadow: 0 0 24px color-mix(in srgb, var(--color-gold-fill) 30%, transparent);
-}
-
 /* ============================================
    Product options
    ============================================ */
@@ -2413,35 +2301,10 @@ button.reset {
 .product-options-item:hover {
   border-color: var(--color-accent-light);
 }
-.product-options-item[aria-checked="true"] {
-  border-color: var(--color-accent-light);
-  color: var(--color-gold-text);
-}
 
 /* ============================================
    Search
    ============================================ */
-
-.predictive-search {
-  height: calc(100vh - var(--header-height) - 40px);
-  overflow-y: auto;
-}
-
-.predictive-search input {
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--r-xs);
-  color: var(--color-text);
-  padding: 0.5rem 1rem;
-  width: 100%;
-  font-family: var(--font-mono);
-}
-@media (max-width: 640px) {
-  .account-order-table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-}
 
 .site-main {
   flex: 1;
@@ -2454,7 +2317,7 @@ button.reset {
      outer rail stays put, only the text column tightens. */
   width: var(--rail-width);
   margin: 0 auto;
-  padding: 1.5rem 0 3rem;
+  padding: var(--page-top) 0 3rem;
 }
 
 .site-footer-inner {
@@ -2481,22 +2344,6 @@ button.reset {
    as a subject-grounded texture in otherwise-empty corners. Kept ≤6% so it
    reads as engineering paper, never decoration. `z-index:-1` keeps it behind
    the host's own content. Honors the theme via --color-gold. */
-.pcb-vias {
-  position: relative;
-}
-.pcb-vias::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(
-    circle,
-    var(--color-gold) 1px,
-    transparent 1.5px
-  );
-  background-size: 20px 20px;
-  opacity: 0.06;
-}
 
 .page-header {
   position: relative;
@@ -2535,20 +2382,23 @@ button.reset {
   }
 }
 
-.page-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-gold-text);
-}
-
 .page-title {
+  margin: 0 0 var(--sp-4);
   font-family: var(--font-display);
   font-size: clamp(2rem, 3vw, 3.25rem);
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   font-weight: 700;
+}
+/* The name of a part of a page. */
+.section-title {
+  margin: 0 0 var(--sp-3);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
 }
 
 .page-description {
@@ -2582,7 +2432,6 @@ button.reset {
 .rich-content a.btn-primary,
 .rich-content a.btn-primary:hover {
   color: var(--color-on-accent);
-  text-decoration: none;
 }
 
 .rich-content h2,
@@ -2607,12 +2456,7 @@ button.reset {
 }
 
 .products-grid,
-.collections-grid,
-.blogs-grid,
-.blog-grid,
-.policies-grid,
-.account-orders,
-.address-list {
+.policies-grid {
   display: grid;
   gap: 1rem;
 }
@@ -2649,30 +2493,8 @@ button.reset {
   }
 }
 
-.collections-grid,
-.blogs-grid,
-.blog-grid,
 .policies-grid {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-}
-
-.collection-card,
-.blog-card,
-.blog-article,
-.account-form-section {
-  display: block;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  transition: border-color 200ms ease, transform 200ms ease;
-}
-
-.collection-card:hover,
-.blog-card:hover,
-.blog-article:hover {
-  border-color: color-mix(in srgb, var(--color-gold) 25%, var(--color-border));
-  transform: translateY(-1px);
 }
 
 /* Legal links are not products: a transparent row whose title underlines on
@@ -2691,132 +2513,8 @@ button.reset {
   color: var(--color-text);
 }
 
-.policy-card:hover .policy-card-title,
 .policy-card:hover h3 {
   color: var(--color-gold-text);
-}
-
-/* De-boxed: an order is a hairline list row, its fields flowing inline and
-   wrapping, not a heavy card per order. */
-.order-card {
-  padding: var(--sp-4) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.order-card > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--sp-2) var(--sp-4);
-}
-
-.collection-card-body,
-.blog-article-body,
-.blog-card {
-  padding: 1rem;
-}
-
-.collection-card img,
-.blog-article img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.collection-card-body p,
-.blog-card .page-eyebrow {
-  color: var(--color-text-muted);
-}
-
-.blog-card {
-  padding: 1.1rem;
-}
-
-.blog-card h2,
-.collection-card-body h2,
-.blog-article-body h2 {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-}
-
-.blog-article-body small {
-  color: var(--color-text-muted);
-}
-
-.product-layout {
-  display: grid;
-  gap: 2rem;
-  align-items: start;
-}
-
-.product-media {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--color-accent) 18%, var(--color-bg-card)),
-    var(--color-bg-card)
-  );
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-
-.product-panel {
-  display: grid;
-  gap: 1.5rem;
-  align-self: start;
-}
-
-.product-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-gold-text);
-}
-
-.product-price-wrap,
-.product-form-wrap {
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.product-facts {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-/* De-boxed: each fact is a hairline-separated row, not a tile. */
-.product-facts div {
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.product-facts dt {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-}
-
-.product-facts dd {
-  margin-top: 0.4rem;
-  color: var(--color-text);
-}
-
-.product-description {
-  padding-top: 0.25rem;
-}
-
-.product-options-item[aria-pressed="true"],
-.product-options-item[aria-current="page"] {
-  border-color: var(--color-gold);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gold) 30%, transparent);
-  color: var(--color-text);
 }
 
 /* The only value an axis has for the chosen earlier option: a label, not a
@@ -2852,20 +2550,6 @@ button.reset {
     animation: none;
     border-color: var(--color-gold);
   }
-}
-
-.product-option-label-swatch {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: var(--r-pill);
-  border: 1px solid color-mix(in srgb, var(--color-text-muted) 30%, transparent);
-  overflow: hidden;
-}
-
-.product-option-label-swatch img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* Product gallery */
@@ -3014,79 +2698,6 @@ button.reset {
   }
 }
 
-/* Breadcrumb */
-.breadcrumb {
-  margin-bottom: 0.5rem;
-}
-
-.breadcrumb ol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-}
-
-.breadcrumb li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.breadcrumb a {
-  color: var(--color-text-muted);
-  transition: color 0.2s ease;
-}
-
-.breadcrumb a:hover {
-  color: var(--color-text);
-}
-
-.breadcrumb li [aria-current="page"] {
-  color: var(--color-text);
-}
-
-.breadcrumb-sep {
-  color: color-mix(in srgb, var(--color-text-muted) 50%, transparent);
-}
-
-/* Spotlight on pointer devices only ((hover: hover)): on touch, :hover
-   sticks after a tap and would pin a phantom glow. Same gate as
-   .product-card::after. */
-
-/* Reduced-motion twin of the .product-card block: kill the spotlight fade
-   and the media zoom, keep the border-color cue. */
-
-.related-card-quickadd .product-card-quickadd-btn {
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.related-card.has-quickadd:hover .product-card-quickadd-btn,
-.related-card.has-quickadd:focus-within .product-card-quickadd-btn {
-  opacity: 1;
-  transform: none;
-}
-
-@media (hover: none) {
-  .related-card-quickadd .product-card-quickadd-btn {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.product-card-skeleton {
-  pointer-events: none;
-}
-
 /* Collection header + sort: horizontal layout so the right-side
    whitespace isn't wasted. Eyebrow sits on its own row; title,
    description, and sort share a single row when there's horizontal
@@ -3095,7 +2706,6 @@ button.reset {
   display: grid;
   grid-template-columns: auto 1fr auto;
   grid-template-areas:
-    "eyebrow eyebrow eyebrow"
     "title   .       sort"
     "search  search  search";
   column-gap: 2.5rem;
@@ -3107,12 +2717,9 @@ button.reset {
   margin-bottom: var(--sp-6);
 }
 
-.collection-header .page-eyebrow {
-  grid-area: eyebrow;
-}
-
 .collection-header .page-title {
   grid-area: title;
+  margin-bottom: var(--sp-2);
   white-space: nowrap;
 }
 /* "Results for ..." carries the visitor's query, of any length: it wraps
@@ -3132,7 +2739,6 @@ button.reset {
   .collection-header {
     grid-template-columns: 1fr;
     grid-template-areas:
-      "eyebrow"
       "title"
       "sort"
       "search";
@@ -3286,8 +2892,8 @@ button.reset {
     font-size: 0.85rem;
   }
   .catalog-filter.is-active {
-    border-color: var(--color-text);
-    color: var(--color-text);
+    border-color: var(--color-gold);
+    background: var(--color-gold-soft);
   }
 }
 
@@ -3315,50 +2921,15 @@ button.reset {
   background: var(--pod-bg-strong);
 }
 
-/* Roadmap button beside the search box, same pill treatment as the
-   contributors CTA; the roadmap explains the status chips on the cards. */
-.catalog-roadmap-btn {
-  display: inline-flex;
-  align-items: center;
-  align-self: center;
-  margin-left: var(--sp-3);
-  padding: 0.7rem 1.2rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  text-decoration: none;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-}
-.catalog-roadmap-btn:hover {
-  background: var(--color-gold-fill);
-  border-color: var(--color-gold-fill);
-  color: var(--color-on-accent);
-}
-
 /* Search box in the catalog header: the catalog is the search page. Spans
    the header's full width under the title row. */
 .collection-header .catalog-search {
   grid-area: search;
   margin-top: var(--sp-4);
 }
-.catalog-search .search-form-row {
-  margin-bottom: 0;
-  max-width: 54rem;
-  flex-wrap: nowrap;
-}
 /* One radius and one height across the row: input, submit and roadmap
    button are all 3rem pills, centred on the same line. */
-.catalog-search .search-form-row {
-  align-items: center;
-}
-.catalog-search .search-input,
-.catalog-search .search-submit,
-.catalog-roadmap-btn {
+.catalog-search .search-input {
   box-sizing: border-box;
   height: 3rem;
   padding-block: 0;
@@ -3368,28 +2939,8 @@ button.reset {
 .catalog-search .search-input {
   padding-inline: 1.25rem;
 }
-.catalog-search .search-submit {
-  padding-inline: 1.4rem;
-}
-.catalog-roadmap-btn {
-  white-space: nowrap;
-  padding-inline: 1.4rem;
-  margin-left: 0;
-}
-@media (max-width: 767px) {
-  .catalog-search .search-form-row {
-    flex-wrap: wrap;
-  }
-  .catalog-roadmap-btn {
-    margin-left: 0;
-  }
-}
 .catalog-toolbar .catalog-count {
   min-width: 0;
-}
-/* Pages + articles hits under the grid. */
-.catalog-site-results {
-  margin-top: var(--sp-8);
 }
 
 /* Corner badge on a product card (New / Sale). */
@@ -3518,8 +3069,7 @@ button.reset {
   color: var(--color-text);
 }
 
-.product-hero-gallery-col,
-.product-hero-right {
+.product-hero-gallery-col {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
@@ -3581,15 +3131,6 @@ button.reset {
 /* OSHWA open-source-hardware certification chip. The mark carries the brand
    red on its "W"; the wordmark + frame inherit the chip text colour (the SVG
    uses currentColor) so it reads in both themes. */
-.trust-chip.trust-chip-green {
-  color: var(--color-stock);
-  border-color: color-mix(in srgb, var(--color-stock) 35%, var(--color-border));
-}
-
-.trust-chip.trust-chip-gold {
-  color: var(--color-gold-text);
-  border-color: color-mix(in srgb, var(--color-gold) 35%, var(--color-border));
-}
 
 .trust-chip-oshwa {
   color: var(--color-text-muted);
@@ -3639,10 +3180,10 @@ button.reset {
 }
 .product-buy-vat,
 .product-buy-unit {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0;
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
@@ -3658,19 +3199,11 @@ button.reset {
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
-.product-price-ladder-head {
-  margin: 0;
-  color: var(--color-text-dim);
-  letter-spacing: 0.04em;
-}
 
 .product-qty-note {
   margin: 0;
   font-size: var(--fs-xs);
   color: var(--color-text-muted);
-}
-.product-price-ladder-head {
-  font-size: var(--fs-xs);
 }
 .product-qty {
   display: inline-flex;
@@ -3716,18 +3249,18 @@ button.reset {
 /* Per-tier price on the variant ladder cards. */
 .variant-tier-price {
   display: block;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-sm);
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
 /* Card prices: "from" on multi-variant cards, the unit after the price. */
 .product-card-price-from,
-.product-card-price-unit,
-.related-card-unit {
-  font-family: var(--font-mono);
-  font-size: 0.72em;
+.product-card-price-unit {
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
   font-weight: 400;
   color: var(--color-text-muted);
 }
@@ -3793,141 +3326,8 @@ button.reset {
   color: var(--color-text-dim);
 }
 
-/* Art. VI.45 WER price microcopy: "incl. VAT · excl. shipping". */
-.product-buy-vat,
-.product-buy-unit {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.04em;
-  color: var(--color-text-dim);
-}
-
 .product-buy .product-form {
   margin: 0;
-}
-
-/* Shop Pay accelerated checkout: secondary slot under the main add-to-cart.
-   The button UI itself is Shopify-rendered inside the <shop-pay-button> web
-   component (a third-party surface, same caveat as Turnstile: it can't take
-   our tokens and is identical in both themes); we only size the slot. */
-.product-buy-shoppay {
-  margin-top: 0.5rem;
-  --shop-pay-button-width: 100%;
-  --shop-pay-button-height: 44px;
-}
-.product-buy-shoppay shop-pay-button {
-  display: block;
-  width: 100%;
-}
-.product-buy-civilian {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--fs-xs);
-  letter-spacing: 0;
-  color: var(--color-text-dim);
-  line-height: 1.5;
-}
-
-/* Primary CTA: full-width by default, used for Add-to-cart and any
-   page-level primary action. Inter (not mono) so it reads as a
-   confident shop button, not a terminal command. */
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.85rem 1.25rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--fs-base);
-  letter-spacing: -0.005em;
-  text-transform: none;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.05s ease, box-shadow 0.2s ease;
-}
-
-.btn-primary:hover {
-  background: var(--color-gold-fill-hover);
-  box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--color-gold-fill) 55%, transparent);
-}
-
-.btn-primary:active {
-  transform: translateY(1px);
-}
-
-.btn-primary:disabled,
-.btn-primary[aria-disabled='true'] {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* Pending (submitting) state: keep the button bright so the spinner reads,
-   overriding the dimmed :disabled look. Source order matters: this must
-   follow :disabled to win at equal specificity. */
-.btn-primary[data-pending] {
-  opacity: 1;
-  cursor: progress;
-}
-
-/* Inline submit spinner. Reuses the board-art-spin keyframe. Sized in `em`
-   so it tracks the button's font-size in any context. */
-.btn-spinner {
-  flex: none;
-  width: 0.9em;
-  height: 0.9em;
-  border: 2px solid color-mix(in srgb, var(--color-on-accent) 30%, transparent);
-  border-top-color: var(--color-on-accent);
-  border-radius: 50%;
-  animation: board-art-spin 0.7s linear infinite;
-}
-
-/* Generic inline spinner that inherits text color: drop it into any link or
-   text button to show a pending fetch. */
-.inline-spinner {
-  display: inline-block;
-  width: 0.85em;
-  height: 0.85em;
-  vertical-align: -0.12em;
-  margin-right: 0.15em;
-  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
-  border-top-color: currentColor;
-  border-radius: 50%;
-  animation: board-art-spin 0.7s linear infinite;
-}
-
-/* Secondary CTA: outlined, used for Shop Pay express / cart drawer
-   secondary actions. */
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: 0.75rem 1.25rem;
-  background: transparent;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--fs-sm);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--r-md);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.btn-secondary:hover {
-  border-color: var(--color-text-muted);
-  background: color-mix(in srgb, var(--color-text) 4%, transparent);
-}
-.btn-secondary:disabled:hover {
-  border-color: var(--color-border-strong);
-  background: transparent;
 }
 
 /* Stock indicator: green dot + label, replaces the awkward chip. */
@@ -4366,23 +3766,19 @@ button.reset {
   color: var(--color-text);
 }
 
+.variant-tier-note {
+  flex-basis: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  line-height: 1.2;
+  color: var(--color-text-muted);
+}
+
 .variant-tier-flag {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   letter-spacing: 0.04em;
   color: var(--color-text-dim);
-}
-
-.product-buy-civilian a {
-  color: var(--color-text-muted);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-text-muted) 50%, transparent);
-  text-underline-offset: 2px;
-}
-
-.product-buy-civilian a:hover {
-  color: var(--color-text);
-  text-decoration-color: var(--color-text);
 }
 
 /* Catalog card quick-add: a pill pinned to the bottom-right of the media
@@ -4436,63 +3832,9 @@ button.reset {
   cursor: not-allowed;
 }
 
-
 /* Chapters: two-column grid on wide viewports: content left,
    media placeholder right (real images later). Single column on
    narrower screens; media slot drops out of layout below 880px. */
-/* Phones: the desktop pause between chapters (about 200 px) read as empty
-   screens on a narrow column. */
-
-@media (min-width: 880px) {
-  /* Every chapter keeps the same two tracks, whether or not it fills the
-     media slot. A chapter without media leaves the right track empty rather
-     than reflowing, so the body column is the same width and starts on the
-     same left edge in every chapter down the page. */
-  .chapter-index {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (min-width: 880px) {
-  /* The teardown copy slides in from the left AFTER the board layers fly in
-     (the PDP drops data-text-pending once the fly completes). Scoped to the
-     board chapter via :has(.board-art) so other chapters are untouched. */
-  .chapter:has(.board-art) .chapter-index {
-    transition: opacity 0.55s ease,
-      translate 0.6s cubic-bezier(0.16, 0.84, 0.3, 1);
-  }
-  .chapter[data-text-pending] .chapter-index {
-    opacity: 0;
-    translate: -30px 0;
-  }
-}
-
-/* On mobile the 16:9 bubbles left a lot of dead vertical space (the copy is
- * short, centred in a tall box). Size the cards to their content with tight
- * padding instead: a row still equalises height via align-items: stretch. */
-@media (max-width: 879px) {
-  .chapter[data-wide-media] .latest-commit-card {
-    aspect-ratio: auto;
-    padding: 0.7rem 0.8rem;
-  }
-}
-
-/* Header for the schematic chapter: the title reads at the same width as every
- * other chapter title, the resource cards run as a full-width row beneath it,
- * and the full-width schematic drops below that. Squeezing the title into a
- * narrow side column made it the only head on the page that wrapped to four
- * lines, which is what broke the page's vertical rhythm. */
-@media (min-width: 880px) {
-  .chapter[data-wide-media] .latest-commit-card {
-    border-top: 2px solid transparent;
-    transition: border-color 0.2s ease, background 0.2s ease,
-      transform 0.2s ease;
-  }
-  .chapter[data-wide-media] .latest-commit-card:hover {
-    transform: translateY(-4px);
-    border-top-color: var(--color-gold);
-  }
-}
 
 /* First-reveal entrance: each layer flies in from the left to its resting fan
    position, staggered by --depth. The layers keep their FULL resting look
@@ -4638,46 +3980,12 @@ button.reset {
     --wipe: 1;
   }
 }
-.chapter[data-backdrop] .chapter-index {
-  position: relative;
-  z-index: 1; /* text/cards sit on top of the outlines */
-}
 
 .chapter-media-glyph {
   width: 38%;
   height: 38%;
   color: color-mix(in srgb, var(--color-gold) 65%, var(--color-text-dim));
   opacity: 0.8;
-}
-
-.chapter-index {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  margin: 0 0 var(--sp-3);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: var(--fs-xs);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-dim);
-}
-
-.chapter-number {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: var(--fs-xs);
-  line-height: 1;
-  color: var(--color-gold-text);
-  letter-spacing: 0.08em;
-}
-
-.chapter-label {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-dim);
-  text-transform: uppercase;
 }
 @keyframes teardown-pins-swap {
   0% {
@@ -4694,12 +4002,6 @@ button.reset {
   }
 }
 /* (legacy) Brighten INSIDE a rect window: kept for the no-face fallback path. */
-.board-hilite-bright {
-  fill: #fff;
-  opacity: 0.16;
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
 @keyframes board-hilite-in {
   from {
     opacity: 0;
@@ -4709,108 +4011,8 @@ button.reset {
   }
 }
 
-/* Sub-heading inside a chapter: divider between card groups. */
-.chapter-subhead {
-  margin: 1.75rem 0 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
 /* Latest commit: live card under the open-source row. Fetched from
    GitHub in the loader (deferred), with a skeleton while it streams. */
-.latest-commits {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-}
-
-.latest-commit-card {
-  display: grid;
-  gap: 0.35rem;
-  /* Match the 16:9 resource bubbles beside it; content centres vertically and
-     the message line-clamps (below) so it never overflows the short box. */
-  align-content: center;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  padding: 0.9rem 1.05rem;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-md);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-.latest-commit-card:hover {
-  border-color: color-mix(in srgb, var(--color-gold) 40%, var(--color-border));
-  background: color-mix(in srgb, var(--color-gold) 4%, var(--color-bg-card));
-}
-
-.latest-commit-label {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.latest-commit-label span {
-  color: var(--color-gold-text);
-}
-
-.latest-commit-message {
-  margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.45;
-  color: var(--color-text);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.latest-commit-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1em;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.latest-commit-sha {
-  color: var(--color-gold-text);
-}
-
-.latest-commit-skeleton {
-  pointer-events: none;
-}
-
-.latest-commit-skeleton-line {
-  background: var(--color-bg-elevated);
-  border-radius: var(--r-xs);
-  animation: latest-commit-pulse 1.4s ease-in-out infinite;
-}
-
-.latest-commit-skeleton-label {
-  width: 35%;
-  height: 0.6rem;
-}
-
-.latest-commit-skeleton-message {
-  width: 85%;
-  height: 1rem;
-}
-
-.latest-commit-skeleton-meta {
-  width: 55%;
-  height: 0.7rem;
-}
 
 @keyframes latest-commit-pulse {
   0%,
@@ -4913,10 +4115,6 @@ th.is-active .spec-sheet-pick {
     font-size: var(--fs-xs);
     color: var(--color-text-muted);
   }
-  .spec-sheet-switch .spec-sheet-pick[aria-pressed='true'] {
-    border-color: var(--color-gold);
-    color: var(--color-text);
-  }
 }
 /* The Specs chapter: heading and table one centred block, so the board art
    behind it (centred on this column) sits in the middle of the page; the
@@ -4962,11 +4160,9 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   }
 }
 
-
 /* ============================================
    Product page chapters (below the buy box)
    ============================================ */
-
 
 /* Tabular numerals everywhere a number appears. Cheap and unambiguously
    says "engineering" everywhere a price/spec/SKU is rendered. */
@@ -4976,99 +4172,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 .teardown-pin-cost {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "cv11" 1, "ss01" 1;
-}
-
-.related-card {
-  --spot-x: 50%;
-  --spot-y: 0px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-md);
-  overflow: hidden;
-  transition: border-color 0.2s ease;
-}
-@media (hover: hover) {
-  .related-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      240px circle at var(--spot-x) var(--spot-y),
-      var(--color-gold-soft),
-      transparent 70%
-    );
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    pointer-events: none;
-  }
-
-  .related-card:hover::after {
-    opacity: 1;
-  }
-}
-
-.related-card:hover {
-  border-color: var(--color-border-strong);
-}
-
-.related-card-link {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  color: inherit;
-  text-decoration: none;
-}
-
-.related-card-media {
-  position: relative;
-  aspect-ratio: 1 / 1;
-  background: var(--color-bg-elevated);
-  overflow: hidden;
-}
-
-.related-card-media.is-empty {
-  display: grid;
-  place-items: center;
-}
-
-.related-card-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.related-card:hover .related-card-media img {
-  transform: scale(1.04);
-}
-@media (prefers-reduced-motion: reduce) {
-  .related-card,
-  .related-card::after,
-  .related-card-media img {
-    transition: none;
-  }
-
-  .related-card:hover .related-card-media img {
-    transform: none;
-  }
-}
-
-.related-card-title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--fs-md);
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  color: var(--color-text);
-  margin: 0;
-  transition: color 0.15s ease;
-}
-
-.related-card:hover .related-card-title {
-  color: var(--color-gold-text);
 }
 
 .product-hero-eyebrow {
@@ -5169,7 +4272,7 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   .chapter:has(.contributors-row) .chapter-body-col {
     position: relative;
   }
-  .chapter:has(.contributors-row) .contributors-cta-btn {
+  .chapter:has(.contributors-row) .contributors-row > .btn-secondary {
     position: absolute;
     top: 0;
     right: 0;
@@ -5200,7 +4303,7 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
       color-mix(in srgb, var(--color-gold) 50%, transparent),
       color-mix(in srgb, var(--color-gold) 30%, transparent)
     );
-    /* A gap where the open-source link crosses the line (measured in JS). */
+    /* A gap where the link and the downloads cross the line (measured in JS). */
     mask-image: linear-gradient(
       180deg,
       #000 0 var(--repo-gap-a, 0px),
@@ -5649,13 +4752,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   color: var(--color-text);
   border-color: color-mix(in srgb, var(--color-gold) 40%, transparent);
 }
-.board-folder-tabs button.is-active,
-.schematic-rail-tabs button.is-active {
-  color: var(--color-on-accent);
-  background: var(--color-gold-fill);
-  border-color: var(--color-gold-fill);
-  box-shadow: 0 0 16px color-mix(in srgb, var(--color-gold-fill) 35%, transparent);
-}
 /* Layer buttons stack a name over a function blurb, left-aligned - so the
    centred via-spine would cut through the text; drop it on the board rail. */
 .board-folder-tabs::before {
@@ -5680,9 +4776,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 }
 .board-folder-tabs button:hover .board-folder-tab-fn {
   color: var(--color-text-muted);
-}
-.board-folder-tabs button.is-active .board-folder-tab-fn {
-  color: color-mix(in srgb, var(--color-on-accent) 72%, transparent);
 }
 @media (max-width: 1024px) {
   .board-folder-rail,
@@ -5804,18 +4897,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   text-transform: uppercase;
   color: var(--color-text-dim);
 }
-.board-art-inspect {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-dim);
-  text-decoration: none;
-}
-.board-art-inspect:hover {
-  color: var(--color-gold-text);
-}
 .board-art-fallback {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -5877,19 +4958,11 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 .chapter-title {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--fs-2xl);
+  font-size: var(--fs-xl);
   line-height: 1.1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
   color: var(--color-text);
-  /* 15px under a 41px head read as one block with the body. */
   margin: 0 0 var(--sp-6);
-  /* No measure cap: chapter heads are one-line statements and should stay on
-     one line wherever the column allows. The old 24ch (~630px) broke a
-     39-character head across two lines inside a 975px column, which is why
-     the firmware and schematic chapters had each grown their own
-     max-width: none override. The column is the constraint now, so narrow
-     viewports still wrap naturally. */
-  max-width: none;
 }
 
 .chapter-body {
@@ -5981,7 +5054,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 .board-hilite.is-hidden {
   display: none;
 }
-
 
 /* Subtle bubble - same quiet card as the latest-commit cards beside it so the
    row reads as one consistent set (a bare top-hairline left the text floating).
@@ -6220,7 +5292,7 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   min-width: min(24rem, 100%);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
 }
 
 /* De-boxed (Img 6) - a plain parts list, hairline-divided rows instead of a
@@ -6258,15 +5330,6 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
   line-height: 1.4;
 }
 
-.in-the-box-note {
-  grid-column: 2;
-  grid-row: 2;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--color-text-muted);
-}
-
 /* The box render (npm run gen:box-art): a transparent flat lay straight on
    the page background, no card. Phones: above the list. From 880px: beside
    it, the list keeping its fit-content width on the left. */
@@ -6302,21 +5365,21 @@ section.chapter[data-centered]:has(.spec-sheet:not(.spec-sheet--multi)) .chapter
 }
 .in-the-box-row-hit {
   display: grid;
-  grid-template-columns: 1.4rem auto 1fr;
+  grid-template-columns: 1.4rem minmax(0, 1fr) auto;
   column-gap: 0.9rem;
   align-items: center;
   position: relative;
-  padding: 0.75rem 0.1rem 0.75rem 0.5rem;
+  padding: 0.75rem 0.5rem;
   cursor: pointer;
   border-radius: var(--r-sm);
   transition: background 0.12s ease, opacity 0.18s ease;
 }
 .in-the-box[data-numbered] .in-the-box-qty {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1;
 }
 .in-the-box[data-numbered] .in-the-box-item {
-  grid-column: 3;
+  grid-column: 2;
   grid-row: 1;
 }
 .in-the-box-num {
@@ -6461,15 +5524,10 @@ a.what-chain-chip:hover {
 }
 
 .firmware-support-links {
-  margin: 0;
   display: flex;
-  flex-wrap: nowrap;
-  white-space: nowrap;
+  flex-wrap: wrap;
   gap: 0.5rem 1.1rem;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin: 0;
 }
 
 /* Buy-area aggregate line: stars + average + count, links to #reviews. */
@@ -6481,10 +5539,10 @@ a.what-chain-chip:hover {
 }
 
 .product-buy-reviews-count {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.04em;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--fs-label);
+  letter-spacing: 0;
   color: var(--color-text-dim);
   font-variant-numeric: tabular-nums;
   transition: color 0.2s ease;
@@ -6537,7 +5595,6 @@ a.what-chain-chip:hover {
 }
 
 @media (max-width: 1023px) {
-  .board-art-inspect,
   .board-folder-tabs button,
   .schematic-rail-tabs button {
     min-height: 44px;
@@ -6548,7 +5605,6 @@ a.what-chain-chip:hover {
   .teardown-pin-cost,
   .open-source-card-label,
   .open-source-card-sub,
-  .board-art-inspect,
   .board-art-skeleton-label,
   .provenance-label,
   .provenance-row-label,
@@ -6648,77 +5704,9 @@ a.what-chain-chip:hover {
   .specs-parts .teardown-pin-part {
     font-size: 0.85rem;
   }
-  .board-art-inspect,
   .schematic-foot {
     display: none;
   }
-}
-
-/* Category chips */
-.category-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0 0 1.5rem;
-}
-
-.category-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.45rem 0.85rem;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-pill);
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-
-.category-chip:hover {
-  color: var(--color-text);
-  border-color: color-mix(in srgb, var(--color-gold) 40%, var(--color-border));
-}
-
-.category-chip.is-active {
-  color: var(--color-on-accent);
-  background: var(--color-gold-fill);
-  border-color: var(--color-gold);
-}
-
-/* Catalog browse: one labelled section per category */
-.catalog-category {
-  margin: 0 0 var(--sp-7);
-}
-
-.catalog-category-title {
-  font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  letter-spacing: -0.01em;
-  color: var(--color-text);
-  margin: 0 0 var(--sp-4);
-  padding-bottom: var(--sp-2);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* Cap card width and use auto-fill so a single-product category renders a
-   normal card (with empty tracks) instead of one card stretched full-width. */
-.catalog-category .products-grid {
-  grid-template-columns: repeat(auto-fill, minmax(260px, 300px));
-  justify-content: start;
-}
-
-/* Cart empty */
-.cart-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 1.25rem 1.25rem 2rem;
-  gap: 0.85rem;
 }
 
 /* Route error */
@@ -6875,7 +5863,7 @@ a.what-chain-chip:hover {
   font-weight: 600;
 }
 .osd-warn {
-  color: #e0533d;
+  color: var(--color-error);
   animation: osd-blink 1.1s steps(1) infinite;
 }
 @keyframes osd-blink {
@@ -6893,7 +5881,7 @@ a.what-chain-chip:hover {
   width: 0.55em;
   height: 0.55em;
   border-radius: 50%;
-  background: #e0533d;
+  background: var(--color-error);
   animation: osd-blink 1.1s steps(1) infinite;
 }
 .osd-rssi {
@@ -6960,7 +5948,7 @@ a.what-chain-chip:hover {
   opacity: 0.7;
 }
 .signal-lost-status::before {
-  color: #e0533d;
+  color: var(--color-error);
   animation: glitch-x 2.4s steps(2) infinite;
 }
 .signal-lost-status::after {
@@ -7194,11 +6182,8 @@ a.what-chain-chip:hover {
   color: var(--color-text-muted);
 }
 
-.cart-sheet-total .product-price {
-  font-family: var(--font-mono);
+.cart-sheet-total {
   font-weight: 600;
-  font-size: 0.95rem;
-  letter-spacing: 0;
 }
 
 /* Phone: qty + total wrap under the item text; captions header hides (each
@@ -7247,15 +6232,14 @@ a.what-chain-chip:hover {
 
 .cart-register-row dd {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: var(--fs-base);
   font-variant-numeric: tabular-nums;
   color: var(--color-text);
 }
 
 .cart-register-row.is-total dd {
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: var(--fs-md);
 }
 
 /* Accepted payment marks under Checkout: one row of official card marks. */
@@ -7350,53 +6334,8 @@ a.what-chain-chip:hover {
   margin-left: 0.25rem;
 }
 
-.cart-summary-page button,
-.search-submit,
-.predictive-search-form button,
-.order-search-form button,
-.account-button {
-  border: 1px solid var(--color-border);
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  border-radius: var(--r-sm);
-  padding: 0.75rem 1rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease,
-    color 150ms ease;
-}
-
-.cart-summary-page button {
-  padding: 0.5rem 0.8rem;
-}
-
-.account-button-secondary {
-  background: transparent;
-  color: var(--color-text-muted);
-}
-
-.cart-summary-page button:hover,
-.search-submit:hover,
-.predictive-search-form button:hover,
-.order-search-form button:hover,
-.account-button:hover {
-  background: var(--color-gold-fill-hover);
-}
-
-.account-button-secondary:hover {
-  background: var(--color-bg-elevated);
-  color: var(--color-text);
-}
-
-.cart-summary-page input,
 .search-input,
-.predictive-search-form input,
-.order-search-input,
-.account-form input:not([type="checkbox"]) {
+.order-search-input {
   width: 100%;
   background: var(--color-bg-elevated);
   border: 1px solid var(--color-field-border);
@@ -7406,211 +6345,13 @@ a.what-chain-chip:hover {
   font-family: var(--font-sans);
 }
 
-.cart-summary-page input::placeholder,
 .search-input::placeholder,
-.predictive-search-form input::placeholder,
-.order-search-input::placeholder,
-.account-form input::placeholder {
+.order-search-input::placeholder {
   color: color-mix(in srgb, var(--color-text-muted) 90%, transparent);
-}
-
-.search-form-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: stretch;
-  margin-bottom: 1.5rem;
-}
-
-.search-error {
-  margin-bottom: 1rem;
-  color: #f5b4b4;
-}
-
-.search-results-layout {
-  display: grid;
-  gap: 1rem;
-}
-
-/* De-boxed: each result group is a hairline-topped section with an eyebrow,
-   not a card; the box overhead dwarfed small result sets. */
-.search-section {
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--color-border);
-}
-
-.search-section h2 {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-  margin-bottom: var(--sp-4);
-}
-
-.search-results-list {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.search-results-item {
-  border-top: 1px solid var(--color-border);
-  padding-top: 0.75rem;
-}
-
-.search-results-item:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.search-product-link,
-.predictive-search-result-item a {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.search-pagination {
-  margin-top: 1rem;
-}
-
-.predictive-search-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.predictive-search-result {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border);
-}
-
-.predictive-search-result h5 {
-  margin-bottom: 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-}
-
-.predictive-search-result ul {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.predictive-search-result-item a {
-  padding: 0.5rem;
-  border-radius: var(--r-md);
-}
-
-.predictive-search-result-item a:hover {
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-  color: var(--color-text);
-}
-
-.account-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--color-border);
 }
 
 /* De-boxed: account forms sit on the page with generous whitespace instead of
    a heavy panel. */
-.account-panel {
-  padding: 0;
-}
-
-.account-section-header {
-  display: grid;
-  gap: 0.5rem;
-  margin-bottom: 1.25rem;
-}
-
-.account-section-header p {
-  color: var(--color-text-muted);
-  line-height: 1.6;
-}
-
-.account-form-section {
-  padding: 1rem;
-}
-
-.account-form,
-.order-search-form {
-  display: grid;
-  gap: 1rem;
-}
-
-.account-form-grid,
-.order-search-fieldset {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.account-form-grid label,
-.account-form-grid legend,
-.order-search-legend {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-}
-
-.account-form-grid legend {
-  grid-column: 1 / -1;
-  margin-bottom: 0.25rem;
-}
-
-.account-form-actions,
-.order-search-buttons {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-top: 0.25rem;
-}
-
-.address-sections {
-  display: grid;
-  gap: 1rem;
-}
-
-.account-checkbox-row {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.order-search-inputs {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.order-card {
-  padding: 1rem;
-}
-
-.order-card > div {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.account-order-layout {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.account-order-table-wrap {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
 
 .account-order th,
 .account-order td {
@@ -7620,59 +6361,11 @@ a.what-chain-chip:hover {
   vertical-align: top;
 }
 
-.account-order-sidebar {
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-md);
-  padding: 1rem;
-  display: grid;
-  gap: 1rem;
-  align-self: start;
-}
-
-.account-order-sidebar address,
-.article-meta address {
-  font-style: normal;
-}
-
-.account-order-status-link {
-  margin-top: 1.25rem;
-}
-
 .policy-back-link {
   margin-bottom: 1rem;
 }
 
-.article-header {
-  margin-bottom: 1rem;
-}
-
-.article-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  color: var(--color-text-muted);
-}
-
-.article-content {
-  margin-top: 1.5rem;
-}
-
 /* Account page polish */
-.account-nav-link {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 0.5rem 0.75rem;
-  color: var(--color-text-muted);
-  transition: background-color 0.15s, color 0.15s;
-}
-
-.account-nav-link:hover {
-  background-color: var(--color-bg-elevated);
-  color: var(--color-text);
-}
 .account-chatfpv-notice {
   margin: 0;
   color: var(--color-text-muted);
@@ -7681,84 +6374,14 @@ a.what-chain-chip:hover {
    itself is still guarded by the checkbox's `required` attribute (rights.ts
    owns that logic); this is a visual cue only, never pointer-events: none,
    so it stays reachable by keyboard and screen readers. */
-.account-chatfpv-delete:has(input[type='checkbox']:not(:checked)) .od-btn-danger {
+.account-chatfpv-delete:has(input[type='checkbox']:not(:checked)) .btn-danger {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.account-form input:focus,
-.account-form select:focus {
-  border-color: var(--color-gold);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-gold) 25%, transparent);
-  outline: none;
-}
-
-.account-form mark {
-  background-color: color-mix(in srgb, #dc2626 15%, var(--color-bg));
-  color: #fca5a5;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--r-xs);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-}
-
-.account-checkbox-row input[type="checkbox"] {
-  accent-color: var(--color-gold);
-}
-
-.account-checkbox-row label {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
 }
 
 /* ============================================
    Account dashboard (account._index)
    ============================================ */
-
-.account-dashboard {
-  display: grid;
-  gap: 2rem;
-}
-
-.account-dashboard-hero {
-  display: grid;
-  gap: 0.4rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.account-dashboard-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  margin: 0;
-}
-
-.account-dashboard-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-  margin: 0;
-}
-
-.account-dashboard-title span {
-  color: var(--color-gold-text);
-}
-
-.account-dashboard-lede {
-  color: var(--color-text-muted);
-  max-width: 52ch;
-  line-height: 1.6;
-  margin: 0.25rem 0 0;
-}
 
 .account-dashboard-card {
   position: relative;
@@ -7772,19 +6395,8 @@ a.what-chain-chip:hover {
   transition: border-color 200ms ease, transform 200ms ease;
 }
 
-.account-dashboard-card-accent {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--color-gold) 10%, var(--color-bg-card)) 0%,
-    var(--color-bg-card) 70%
-  );
-}
-
-.account-dashboard-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
+.account-orders-card > .btn-primary {
+  justify-self: start;
 }
 
 .account-dashboard-card-lede {
@@ -7794,30 +6406,6 @@ a.what-chain-chip:hover {
   margin: 0;
 }
 
-/* Primary card action: styled as an actual (soft-gold) button so it reads as
-   clickable, not as another line of text. Shared by the dashboard card CTAs and
-   the newsletter toggle. */
-.account-dashboard-cta {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  background: var(--color-gold-soft);
-  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
-  border-radius: var(--r-md);
-  padding: 0.5rem 0.85rem;
-  margin-top: auto;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-
 /* Card footer that pairs a primary button with a secondary text link. */
 .account-dashboard-card-actions {
   display: flex;
@@ -7825,236 +6413,6 @@ a.what-chain-chip:hover {
   align-items: center;
   gap: 0.5rem 1rem;
   margin-top: auto;
-}
-.account-dashboard-card-actions .account-dashboard-cta {
-  margin-top: 0;
-}
-
-.account-dashboard-orders {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
-.account-dashboard-order {
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-sm);
-  transition: border-color 150ms ease, background 150ms ease;
-}
-
-.account-dashboard-order:hover {
-  border-color: color-mix(in srgb, var(--color-gold) 40%, transparent);
-  background: color-mix(in srgb, var(--color-gold) 4%, transparent);
-}
-
-.account-dashboard-order a {
-  display: block;
-  padding: 0.7rem 0.85rem;
-  color: inherit;
-}
-
-.account-dashboard-order-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-}
-
-.account-dashboard-order-number {
-  font-weight: 700;
-  color: var(--color-text);
-  letter-spacing: 0.04em;
-}
-
-.account-dashboard-order-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
-  color: var(--color-text-muted);
-  margin-top: 0.25rem;
-  display: flex;
-  gap: 0.35rem;
-}
-
-.account-dashboard-empty {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-.account-dashboard-address {
-  font-style: normal;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  color: var(--color-text);
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-
-.account-dashboard-nudge {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
-  background: color-mix(in srgb, var(--color-gold) 8%, var(--color-bg-card));
-  border: 1px solid color-mix(in srgb, var(--color-gold) 30%, var(--color-border));
-  border-radius: var(--r-md);
-}
-
-.account-dashboard-nudge p {
-  color: var(--color-text);
-  font-size: 0.9rem;
-  line-height: 1.5;
-  margin: 0.2rem 0 0;
-}
-
-/* ============================================
-   polish/account: the /early-bird order list and the /account/login CTA.
-   /account itself is .account-hub-* at the end of this file.
-   ============================================ */
-.od-btn.account-login-submit {
-  width: 100%;
-  justify-content: center;
-  padding: 1rem 1.5rem;
-  font-size: 13px;
-}
-
-/* ============================================
-   Account welcome / onboarding (account.welcome)
-   ============================================ */
-
-.account-welcome {
-  display: grid;
-  gap: 2rem;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
-  align-items: start;
-}
-
-@media (max-width: 720px) {
-  .account-welcome {
-    grid-template-columns: 1fr;
-  }
-}
-
-.account-welcome-hero {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 0.5rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.account-welcome-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  margin: 0;
-}
-
-.account-welcome-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(2rem, 5vw, 3rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-  margin: 0;
-}
-
-.account-welcome-title span {
-  color: var(--color-gold-text);
-}
-
-.account-welcome-lede {
-  color: var(--color-text-muted);
-  max-width: 56ch;
-  line-height: 1.6;
-  margin: 0.4rem 0 0;
-}
-
-.account-welcome-form {
-  max-width: 460px;
-}
-
-.account-welcome-error {
-  color: #fca5a5;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  margin: 0;
-}
-
-.account-welcome-actions {
-  margin-top: 0.75rem;
-}
-
-.account-welcome-aside {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem;
-  background: color-mix(in srgb, var(--color-gold) 7%, var(--color-bg-card));
-  border: 1px solid color-mix(in srgb, var(--color-gold) 25%, var(--color-border));
-  border-radius: var(--r-md);
-}
-
-.account-welcome-aside-lede {
-  color: var(--color-text-muted);
-  line-height: 1.55;
-  font-size: 0.9rem;
-  margin: 0;
-}
-
-.account-welcome-cta {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-}
-
-.account-welcome-link {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.account-welcome-link:hover {
-  color: var(--color-text);
-}
-
-.order-card a {
-  color: var(--color-gold-text);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-}
-
-.order-card a:hover {
-  color: var(--color-gold-text-hover);
-}
-
-.order-card p {
-  color: var(--color-text-muted);
-}
-
-.order-card strong {
-  font-family: var(--font-display);
 }
 
 /* ============================================
@@ -8088,13 +6446,6 @@ a.what-chain-chip:hover {
   border-left: 1px solid var(--color-border);
 }
 
-.lang-toggle button[aria-pressed="true"],
-.lang-toggle a[data-active="true"],
-.lang-toggle a[aria-current="page"] {
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-}
-
 /* Compact variant used in the site header */
 .lang-toggle.header-lang-toggle button,
 .lang-toggle.header-lang-toggle a {
@@ -8120,7 +6471,9 @@ a.what-chain-chip:hover {
 
 .legal-body h2 {
   margin-top: 2rem;
-  font-size: 1.25rem;
+}
+.rich-content h2 {
+  font-size: var(--fs-lg);
 }
 
 .legal-body h3 {
@@ -8140,20 +6493,6 @@ a.what-chain-chip:hover {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
-.legal-body table {
-  width: 100%;
-  max-width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-.legal-body th,
-.legal-body td {
-  border: 1px solid var(--color-border);
-  padding: 0.55rem 0.7rem;
-  text-align: left;
-  vertical-align: top;
-}
 
 .legal-body blockquote {
   border-left: 3px solid var(--color-gold);
@@ -8164,7 +6503,7 @@ a.what-chain-chip:hover {
 }
 
 .legal-body code,
-.cookie-settings-table code {
+.data-table code {
   font-family: var(--font-mono);
   font-size: 0.85em;
   /* reset.css sets `code { background: #ddd }`; without an explicit text
@@ -8182,34 +6521,6 @@ a.what-chain-chip:hover {
   font-size: 11px;
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-/* ============================================
-   Cookie settings table
-   ============================================ */
-
-.cookie-settings-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1rem 0;
-  font-size: 0.85rem;
-}
-
-.cookie-settings-table th,
-.cookie-settings-table td {
-  border: 1px solid var(--color-border);
-  padding: 0.55rem 0.7rem;
-  text-align: left;
-  vertical-align: top;
-}
-
-.cookie-settings-table th {
-  background: var(--color-bg-card);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-label);
   color: var(--color-text-muted);
 }
 
@@ -8249,7 +6560,7 @@ a.what-chain-chip:hover {
 
 .route-error pre {
   background-color: color-mix(in srgb, #dc2626 10%, var(--color-bg));
-  color: #fca5a5;
+  color: var(--color-error);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   padding: 1rem;
@@ -8259,42 +6570,14 @@ a.what-chain-chip:hover {
   white-space: pre-wrap;
 }
 
-@media (min-width: 768px) {
-  .account-form-grid,
-  .order-search-inputs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (min-width: 960px) {
-  .product-layout,
-  .cart-details,
-  .account-order-layout {
+  .cart-details {
     grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
   }
 
-  .product-layout {
-    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
-  }
-
-  .product-panel,
   .cart-summary-page {
     position: sticky;
     top: calc(var(--header-height) + 1.5rem);
-  }
-}
-
-@media (max-width: 767px) {
-  .page-shell {
-    padding: 0.75rem 0 2.5rem;
-  }
-
-  .product-facts {
-    grid-template-columns: 1fr;
-  }
-
-  .predictive-search-form {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -8308,10 +6591,7 @@ a.what-chain-chip:hover {
   /* The column fills its grid track; running text keeps --prose-width.
      Mono is for labels and data on these pages, never body prose. */
   min-width: 0;
-  /* 1.25rem top below 1360 (restored to 4rem beside the sticky rail): the
-     4rem only existed to align with the rail head and otherwise stacked
-     dead space under the series strip. */
-  padding: 1.25rem 0 6rem;
+  padding: 0 0 6rem;
   color: var(--color-text);
 }
 
@@ -8321,28 +6601,14 @@ a.what-chain-chip:hover {
   margin-bottom: 2.25rem;
 }
 
-.editorial-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.9rem, 4vw, 3rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  margin: 0 0 1.25rem;
-}
-
 /* Keep the head on ONE line where the viewport allows (maintainer, 2026-08-12,
    all six public-infrastructure pages): on a page without a side visual the
    title may run over the empty aside track, up to the rail's right edge. */
 @media (min-width: 1120px) {
-  .editorial-shell.is-narrow .editorial-title {
+  .editorial-shell.is-narrow .page-title {
     width: max-content;
     max-width: calc(100% + var(--sp-7) + 19rem);
   }
-}
-
-.editorial-title em {
-  font-style: normal;
-  color: inherit;
 }
 
 /* Body prose is sans, 16px/1.5. Mono at body size across whole articles
@@ -8381,13 +6647,6 @@ a.what-chain-chip:hover {
 .editorial-section em {
   color: var(--color-gold-text);
   font-style: italic;
-}
-
-/* Chapter numbers ("01 ·") are emphasised in copy so they pick up the gold
-   above; upright, because italic mono in a letterspaced all-caps line reads
-   as a glitch, not as emphasis. */
-.editorial-section-title em {
-  font-style: normal;
 }
 
 /* Prose links read as actions: gold at rest, not only on hover. Scoped to
@@ -8437,28 +6696,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 :lang(nl) a[target='_blank']:not(.open-source-card, .trust-chip-link)::after { content: ' (opent in een nieuw tabblad)'; }
 :lang(fr) a[target='_blank']:not(.open-source-card, .trust-chip-link)::after { content: " (s'ouvre dans un nouvel onglet)"; }
 
-/* Partner logos as margin art: a currentColor mask so brand marks take the
-   same dim tint as the hand-drawn emblems in either theme. */
-.section-art-logo {
-  display: block;
-  /* A filled logo carries far more ink than a stroke sketch: at the full
-     22rem figure width a square mark swallowed half the page, so cap it
-     well below the sketches' footprint and cut the opacity harder. */
-  width: min(100%, 13rem);
-  background: var(--art-logo-ink);
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-}
-/* Sections can stack several marks (Discord over GitHub, the firmware trio);
-   air between them keeps the column reading as texture, not a logo wall. */
-.section-art-logo + .section-art-logo {
-  margin-top: 2.5rem;
-}
-
 /* Reading cascade: blocks in the prose column arrive as the reader does.
    The classes are armed by EditorialShell at runtime; --rv-d is the
    block's slot in its viewport batch, so a fully visible page cascades
@@ -8475,42 +6712,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 .reveal-item.is-revealed {
   opacity: 1;
   transform: none;
-}
-
-/* Draw-in: armed by MarginArt at runtime (pathLength=1 + --art-i on every
-   element, .will-draw on the figure), then .is-drawn fires the strokes in
-   plotter order when the section scrolls into view. No JS, no .will-draw:
-   the sketch is simply complete from first paint. */
-.section-art.will-draw svg :is(path, rect, circle, line, polyline, polygon) {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  fill-opacity: 0;
-}
-.section-art.is-drawn svg :is(path, rect, circle, line, polyline, polygon) {
-  animation: art-draw 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  /* Starts on the section's reading-cascade slot, then strokes in order. */
-  animation-delay: calc(var(--rv-d, 0ms) + var(--art-i, 0) * 70ms);
-}
-@keyframes art-draw {
-  0% {
-    stroke-dashoffset: 1;
-    fill-opacity: 0;
-  }
-  60% {
-    fill-opacity: 0;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    fill-opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .section-art.will-draw svg :is(path, rect, circle, line, polyline, polygon) {
-    stroke-dasharray: none;
-    stroke-dashoffset: 0;
-    fill-opacity: 1;
-    animation: none;
-  }
 }
 
 /* The provenance watermark behind the editorial pages: both brand marks on
@@ -8537,191 +6738,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   );
 }
 
-/* Margin art: one stroke-only drawing per section, floated into the free
-   canvas right of the prose column and aligned with its section's top.
-   Dim gray linework: it should register as a sketch in the margin, not
-   an image. Hidden when the viewport has no spare right margin. */
-.editorial-section {
-  position: relative;
-  /* Stacking context so the sketch's z-index:-1 stays inside the section
-     instead of dropping behind the page background. */
-  z-index: 0;
-}
-
-.section-art {
-  display: none;
-  position: absolute;
-  /* Tucks under the prose column's right edge: the text floats over the
-     sketch, the sketch spills into the margin. z-index -1 keeps it behind
-     the copy inside the section's own stacking context (the section carries
-     position:relative + z-index:0 for exactly this). */
-  left: calc(100% - 6rem);
-  top: 0;
-  bottom: 0;
-  margin: auto 0;
-  height: fit-content;
-  width: 22rem;
-  z-index: -1;
-  /* Tint via --art-ink, not a fixed mix: 45% of the muted grey reads as a
-     pencil line on paper, but on the dark page the same mix lands at 2.2:1
-     against the background and the sketches disappear. Dark therefore tints
-     off --color-text; light keeps the muted grey. */
-  color: var(--art-ink);
-  pointer-events: none;
-}
-
-.section-art svg {
-  width: 100%;
-  height: auto;
-}
-
-/* ── Contributors wall (contributing page aside) ─────────────────────────
-   Coins on a loose honeycomb: odd coins ride up, every third dips, all
-   deterministic off the index so SSR and client agree. Leads carry names;
-   the crowd shows on hover; the tail folds behind the +N button. */
-.contrib-wall {
-  margin: 0;
-  font-family: var(--font-mono);
-}
-.contrib-wall-head {
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  margin-bottom: 1rem;
-}
-.contrib-wall-leads {
-  list-style: none;
-  margin: 0 0 1.25rem;
-  padding: 0;
-  display: grid;
-  gap: 0.55rem;
-}
-.contrib-wall-leads a {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  transition: color 0.15s ease;
-}
-.contrib-wall-leads a:hover {
-  color: var(--color-text);
-}
-/* Name takes the slack so the count always lands on the right edge, which
-   makes the leads read as a credit list rather than a ragged row. */
-.contrib-wall-leads .contrib-wall-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.contrib-wall-leads .contrib-wall-count {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-dim);
-  padding: 1px 6px;
-  border-radius: var(--r-pill);
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
-}
-.contrib-wall-leads a:hover .contrib-wall-count {
-  color: var(--color-gold-text);
-  border-color: color-mix(in srgb, var(--color-gold) 45%, transparent);
-}
-.contrib-wall-leads img {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
-}
-.contrib-wall-crowd {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-.contrib-wall-crowd li {
-  /* The honeycomb wobble: deterministic per index. */
-  translate: 0 calc((mod(var(--i, 0), 2) * 6px) - 3px);
-  rotate: calc((mod(var(--i, 0), 3) - 1) * 4deg);
-  transition: rotate 0.2s ease, translate 0.2s ease;
-}
-.contrib-wall-crowd li:hover {
-  rotate: 0deg;
-  translate: 0 -2px;
-}
-.contrib-wall-crowd img {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
-  transition: border-color 0.15s ease;
-}
-.contrib-wall-crowd a:hover img {
-  border-color: var(--color-gold);
-}
-.contrib-wall-more {
-  margin-top: 1rem;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
-  border-radius: 999px;
-  background: none;
-  color: var(--color-gold-text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.contrib-wall-more:hover {
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-}
-
-/* Plate-sized where the viewport has real whitespace to spend. */
-@media (min-width: 1480px) {
-  .section-art {
-    left: calc(100% - 7rem);
-    width: 28rem;
-  }
-}
-
-/* Pages WITHOUT a side visual (open-source and friends): the sketches ARE
-   the right column. They move fully clear of the prose into the reserved
-   aside track, so the text is balanced by the drawing instead of
-   overlapped by it. */
-@media (min-width: 1120px) {
-  .editorial-shell.is-narrow .section-art {
-    left: calc(100% + var(--sp-7));
-    width: 19rem;
-  }
-}
-
-@media (min-width: 1180px) {
-  .section-art {
-    display: block;
-  }
-}
+.editorial-section { position: relative; }
 
 /* Bonded to its section: generous air above, little below (>=3:1), so
    the gap itself draws the section boundaries. */
-.editorial-section-title {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text);
-  margin: 0 0 1.1rem;
-}
-
 .editorial-list {
   list-style: none;
   padding: 0;
@@ -8744,47 +6764,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   gap: 0.75rem;
 }
 
-.editorial-cta-primary {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.75rem 1.5rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  border-radius: 999px;
-  transition: background-color 0.2s ease;
-}
-
-.editorial-cta-primary:hover {
-  background: var(--color-gold-fill-hover);
-  color: var(--color-on-accent);
-}
-
-.editorial-cta-secondary {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.75rem 1.5rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
-  color: var(--color-gold-text);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  border-radius: 999px;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-}
-
-.editorial-cta-secondary:hover {
-  background: var(--color-gold-fill);
-  border-color: var(--color-gold-fill);
-  color: var(--color-on-accent);
-}
-
 /* ═══════════════════════════════════════════════════════════════════════
    Editorial shell: series rail | prose | page visual
 
@@ -8795,8 +6774,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    display:none at any width: the strip IS the navigation for the series.
    ═══════════════════════════════════════════════════════════════════════ */
 .editorial-shell {
+  position: relative;
   width: var(--rail-width);
   margin: 0 auto;
+  padding-top: var(--page-top);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-7);
@@ -8808,15 +6789,19 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   order: 1;
 }
 
+/* The strip of the series: one line in the space above the title, every
+   editorial page, every width. It scrolls sideways on a phone. */
 .series-rail {
-  /* THE one placement, every editorial page, every width: a standalone
-     strip across the top, separated from the text by a hairline. It is
-     the site section's wayfinding, not part of the article. */
-  order: -1;
-  grid-column: 1 / -1;
-  padding: 0.4rem 0 0.9rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-  margin-bottom: 1.5rem;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.series-rail::-webkit-scrollbar { display: none; }
+@media (max-width: 767px) {
+  .series-rail { top: -0.5rem; right: calc(-1 * var(--rail-gutter)); }
 }
 
 @media (min-width: 1120px) {
@@ -8838,7 +6823,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
        reaches a comfortable line well below the header, then travels with
        the scroll: never pinned at the page top getting its head clipped. */
     top: clamp(5rem, 16vh, 10rem);
-    margin-top: 1.25rem;
     align-self: start;
   }
 }
@@ -8852,9 +6836,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.15rem 1.5rem;
+  gap: 1.5rem;
 }
+.series-rail-list li { margin: 0; white-space: nowrap; }
+.series-rail-list li.is-current { scroll-initial-target: nearest; }
 
 .series-rail-list a {
   display: flex;
@@ -8972,25 +6957,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   }
 }
 
-.visit-hours {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0 0 0.9rem;
-}
-
-.visit-hours th,
-.visit-hours td {
-  padding: 0.45rem 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  text-align: left;
-  vertical-align: top;
-}
-
-.visit-hours tr:last-child th,
-.visit-hours tr:last-child td {
-  border-bottom: none;
-}
-
 .visit-hours th {
   font-weight: 600;
   color: var(--color-text);
@@ -9015,14 +6981,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   margin: 0 0 1rem;
   font-size: 0.8rem;
   color: var(--color-text-muted);
-}
-
-.visit-card-link {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
 }
 
 /* Map palette, from scripts/gen-visit-map.py: the /visit map and the /owners
@@ -9080,42 +7038,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-family: var(--font-mono);
 }
 
-/* ── Editorial aside figures (one per page) ────────────────────────────
-   Same grammar as the ladder: mono eyebrow + one-line sub, then a small
-   graphic of type and hairlines. Never paragraphs. */
-.aside-fig {
-  margin: 0;
-  font-family: var(--font-mono);
-}
-
-.aside-head {
-  display: grid;
-  gap: 0.3rem;
-  margin-bottom: 1.6rem;
-}
-
-.aside-eyebrow {
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-}
-
-.aside-sub {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--color-text-muted);
-}
-
-.aside-note {
-  margin: 1.6rem 0 0;
-  padding-top: 1rem;
-  border-top: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-  font-size: 10px;
-  line-height: 1.7;
-  color: color-mix(in srgb, var(--color-text-muted) 80%, transparent);
-}
-
 /* Roadmap pipeline: big counts, small labels, the active stage lit. */
 .pipeline {
   list-style: none;
@@ -9130,29 +7052,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   align-items: baseline;
   gap: 0.9rem;
   color: var(--color-text-muted);
-}
-
-.pipeline-count {
-  font-size: 1.6rem;
-  font-weight: 600;
-  min-width: 1.6rem;
-  text-align: right;
-  color: color-mix(in srgb, var(--color-text) 55%, var(--color-text-muted));
-  font-variant-numeric: tabular-nums;
-}
-
-.pipeline-label {
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-}
-
-.pipeline li.is-now .pipeline-count {
-  color: var(--color-gold-text);
-}
-
-.pipeline li.is-now .pipeline-label {
-  color: var(--color-text);
 }
 
 .partner-label {
@@ -9221,18 +7120,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    on the full shared rail, so all five stages and their gates fit on a
    desktop viewport instead of clipping inside the prose measure. */
 .kanban-band {
+  position: relative;
   width: var(--rail-width);
   margin: 0 auto;
-  padding-top: 0;
-}
-.kanban-band > .editorial-hero {
-  /* Match the shell pages exactly: their strip and prose are separated by
-     the grid's row gap plus the page's top padding; without both terms
-     the roadmap title floated visibly higher than every sibling page. */
-  /* +1.5rem: in this block layout the strip's bottom margin COLLAPSES
-     into this one (the shell's grid rows don't collapse), so the term
-     has to be re-added for the two pages to measure identical. */
-  margin-top: calc(var(--sp-7) + 1.25rem + 1.5rem);
+  padding-top: var(--page-top);
 }
 
 /* The gate between two stage rows: a small curved arrow climbing into the
@@ -9272,13 +7163,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   background: var(--color-bg);
 }
 
-.kanban-col {
-  display: grid;
-  align-content: start;
-  gap: 0.7rem;
-  min-width: 0;
-}
-
 .kanban-dot {
   width: 7px;
   height: 7px;
@@ -9302,134 +7186,13 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   border-color: var(--color-gold);
 }
 
-.kanban-note {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--color-text-muted);
-}
-
-.kanban-links {
-  margin: 0.15rem 0 0;
-  display: flex;
-  gap: 0.9rem;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-}
-
-.kanban-links a {
-  color: var(--color-text-muted);
-}
-
-.kanban-links a:hover {
-  color: var(--color-gold-text);
-}
-
-/* Legend under the board. */
-.status-legend {
-  margin: 0;
-  display: grid;
-  gap: 1.4rem;
-}
-
-.status-legend dt {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text);
-  margin-bottom: 0.35rem;
-}
-
-.status-legend dd {
-  margin: 0;
-}
-
 /* Financial goals (/roadmap): one card per goal, meter + hand-set target.
    The meter is reused in the cart summary (.cart-goal). */
-.goal-list {
-  margin-top: 1.5rem;
-  display: grid;
-  gap: 1rem;
-}
-
-.goal-card {
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
-  border-radius: var(--r-md);
-  padding: 1rem 1.1rem;
-  display: grid;
-  gap: 0.55rem;
-}
-
-.goal-card[data-goal-status='next'] {
-  opacity: 0.6;
-}
-
-.goal-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.goal-title {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  color: var(--color-text);
-}
-
-.goal-status {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  white-space: nowrap;
-}
-
-.goal-card[data-goal-status='next'] .goal-status,
-.goal-card[data-goal-status='done'] .goal-status {
-  color: var(--color-text-muted);
-}
-
-.goal-body {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--color-text-muted);
-}
-
-.goal-foot {
-  margin: 0.9rem 0 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: color-mix(in srgb, var(--color-text-muted) 80%, transparent);
-}
-
 
 .trust-chip-link:hover {
   color: var(--color-text);
   border-color: color-mix(in srgb, var(--color-gold) 60%, var(--color-border));
   background: color-mix(in srgb, var(--color-gold) 6%, var(--color-bg-card));
-}
-
-.trust-chip-link.trust-chip-green:hover {
-  color: var(--color-accent-light);
-  border-color: color-mix(in srgb, var(--color-accent-light) 60%, var(--color-border));
-}
-
-.trust-chip-link.trust-chip-gold:hover {
-  color: var(--color-gold-text-hover);
 }
 
 .trust-chip-link.trust-chip-oshwa:hover {
@@ -9469,410 +7232,17 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 .testing-main:focus {
   outline: none;
 }
-.testing-frame:focus-visible {
-  outline: 3px solid #0d0d10;
-  outline-offset: -3px;
-}
-
-/* =========================================================
-   od-* primitives. Token aliases below map the od-* names onto the
-   project's existing variables; no new tokens are introduced.
-   ========================================================= */
-
-:root {
-  --od-bg: var(--color-bg);
-  --od-bg-2: var(--color-bg-card);
-  --od-ink: var(--color-text);
-  --od-ink-dim: var(--color-text-muted);
-  /* 5.6:1 on --color-bg (was #4a4d44, 2.25:1, failing WCAG 1.4.3 for the
-     newsletter index/post meta text). */
-  --od-ink-faint: var(--color-text-dim);
-  --od-line: #2a2e26;
-  --od-line-strong: #3a3f33;
-  --od-pcb-gold: var(--color-gold);
-  --od-pcb-gold-2: var(--color-gold-hover);
-  --od-pcb-green-2: var(--color-accent-light);
-  --od-pcb-green-glow: #9fbf7a;
-  --od-pcb-copper: #b87333;
-}
-
-/* ---------- shared primitives (od-*) ---------------------- */
-.od-page-head {
-  padding: 0 0 32px;
-  border-bottom: 1.5px solid var(--od-line-strong);
-  margin-bottom: 32px;
-}
-.od-page-head .od-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-dim);
-  margin: 0 0 12px;
-}
-.od-page-head h1 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(40px, 5vw, 72px);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  margin: 0 0 14px;
-}
-.od-page-head h1 em {font-style: normal; color: var(--od-pcb-gold-2);}
-.od-page-head p {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--od-ink-dim);
-  max-width: 60ch;
-  margin: 0;
-}
-
-.od-tile {
-  background: var(--od-bg-2);
-  border: 1.5px solid var(--od-line-strong);
-  border-radius: var(--r-xs);
-  padding: 24px;
-}
-.od-tile-gold {
-  border-color: var(--od-pcb-gold);
-  background: color-mix(in srgb, var(--color-gold) 4%, transparent);
-}
-.od-tile h2 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 22px;
-  margin: 0 0 8px;
-  letter-spacing: -0.01em;
-}
-.od-tile h3 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 16px;
-  margin: 0 0 6px;
-}
-.od-tile p {
-  margin: 0 0 12px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--od-ink-dim);
-}
-.od-tile p:last-child {margin-bottom: 0;}
-.od-tile-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-dim);
-  margin: 0 0 14px;
-}
-
-/* Buttons */
-.od-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
-  border-radius: var(--r-xs);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  border: 1.5px solid transparent;
-  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
-}
-.od-btn-primary {
-  background: var(--od-pcb-gold);
-  color: #1b1400;
-  border-color: var(--od-pcb-gold);
-}
-.od-btn-primary:hover {background: var(--od-pcb-gold-2);}
-.od-btn-secondary {
-  background: transparent;
-  color: var(--od-ink);
-  border-color: var(--od-line-strong);
-}
-.od-btn-secondary:hover {border-color: var(--od-ink-dim);}
-.od-btn-ghost {
-  background: transparent;
-  color: var(--od-ink-dim);
-  border-color: transparent;
-  padding: 10px 12px;
-}
-.od-btn-ghost:hover {color: var(--od-ink);}
-/* Visible at rest, not only on hover: a destructive action should read as
-   destructive before the pointer ever reaches it. */
-.od-btn-danger {
-  background: transparent;
-  color: var(--od-pcb-copper);
-  border-color: color-mix(in srgb, var(--od-pcb-copper) 55%, var(--od-line-strong));
-}
-.od-btn-danger:hover {
-  background: color-mix(in srgb, var(--od-pcb-copper) 12%, transparent);
-  border-color: var(--od-pcb-copper);
-  color: var(--od-pcb-copper);
-}
-.od-btn-sm {padding: 8px 12px; font-size: 11px; letter-spacing: var(--ls-label);}
-.od-btn[disabled] {opacity: 0.55; cursor: not-allowed;}
-.od-btn-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  background: transparent;
-  border: 1.5px solid var(--od-line-strong);
-  border-radius: var(--r-xs);
-  color: var(--od-ink-dim);
-  cursor: pointer;
-  font-size: 14px;
-}
-.od-btn-icon:hover {color: var(--od-ink); border-color: var(--od-ink-dim);}
-
-/* Status badges */
-.od-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--r-xs);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  line-height: 1.2;
-}
-.od-status::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.od-status.is-open {
-  color: var(--od-pcb-gold-2);
-  background: color-mix(in srgb, var(--color-gold) 10%, transparent);
-  border: 1px solid var(--od-pcb-gold);
-}
-.od-status.is-awaiting {
-  color: var(--od-pcb-green-glow);
-  background: rgba(31, 77, 44, 0.18);
-  border: 1px solid var(--od-pcb-green-2);
-}
-.od-status.is-progress {
-  color: var(--od-pcb-gold-2);
-  background: color-mix(in srgb, var(--color-gold) 6%, transparent);
-  border: 1px dashed var(--od-pcb-gold);
-}
-.od-status.is-resolved {
-  color: var(--od-ink-dim);
-  background: transparent;
-  border: 1px solid var(--od-line-strong);
-}
-.od-status.is-resolved::before {background: var(--od-ink-dim);}
-
-/* Form controls */
-.od-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-.od-field label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-dim);
-}
-.od-field label .od-req {color: var(--od-pcb-gold-2); margin-left: 4px;}
-.od-field label .od-opt {
-  color: var(--od-ink-faint);
-  margin-left: 6px;
-  text-transform: none;
-  letter-spacing: 0.04em;
-  font-size: 11px;
-}
-.od-input,
-.od-textarea,
-.od-select {
-  width: 100%;
-  background: var(--od-bg);
-  color: var(--od-ink);
-  border: 1.5px solid var(--color-field-border);
-  border-radius: var(--r-xs);
-  padding: 10px 12px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.5;
-  transition: border-color 0.12s;
-}
-.od-input:focus,
-.od-textarea:focus,
-.od-select:focus {outline: none; border-color: var(--od-pcb-gold);}
-.od-textarea {resize: vertical; min-height: 96px;}
-.od-help {font-size: 12px; color: var(--od-ink-faint); line-height: 1.5;}
-
-/* ---------- /contact (new design) ------------------------- */
-
-/* ---------- Mobile breakpoints --------------------------- */
 
 /* Focus rings */
-.od-btn:focus-visible,
-.od-btn-icon:focus-visible,
-.od-input:focus-visible,
-.od-textarea:focus-visible,
-.od-select:focus-visible {
-  outline: 2px solid var(--od-pcb-gold);
+.btn-icon:focus-visible {
+  outline: 2px solid var(--color-gold);
   outline-offset: 2px;
-}
-
-/* ---------- /contact: Discord invite card (Apr 2026) -------- */
-.discord-invite-card {
-  max-width: 600px;
-  margin: 0 auto 28px;
-  background: var(--od-bg-2);
-  border: 1px solid var(--od-line-strong);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-  position: relative;
-}
-.discord-invite-banner {
-  height: 80px;
-  background: linear-gradient(
-    135deg,
-    var(--od-pcb-gold) 0%,
-    var(--od-pcb-gold-2) 100%
-  );
-}
-.discord-invite-body {
-  position: relative;
-  padding: 0 22px 20px;
-}
-.discord-invite-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--r-lg);
-  background: var(--od-bg);
-  border: 4px solid var(--od-bg-2);
-  margin-top: -32px;
-  margin-bottom: 14px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--od-pcb-gold-2);
-  position: relative;
-  z-index: 1;
-}
-.discord-invite-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.discord-invite-name {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 22px;
-  color: var(--od-ink);
-  margin: 0 0 10px;
-  letter-spacing: -0.01em;
-}
-.discord-invite-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--od-ink-dim);
-  margin: 0 0 6px;
-}
-.discord-invite-stats span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.discord-invite-stats strong {
-  color: var(--od-ink);
-  font-weight: 600;
-}
-.discord-invite-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
-.discord-invite-dot-online {background: #23a55a;}
-.discord-invite-dot-idle {
-  background: var(--od-ink-faint);
-  opacity: 0.7;
-}
-.discord-invite-est {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--od-ink-faint);
-  margin: 0 0 14px;
-  letter-spacing: 0.04em;
-}
-.discord-invite-desc {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--od-ink-dim);
-  margin: 0 0 16px;
-  max-height: 96px;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 60%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
-}
-.discord-invite-desc-fallback {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--od-ink-dim);
-  margin: 0 0 16px;
-}
-.discord-invite-cta {
-  display: block;
-  width: 100%;
-  text-align: center;
-  background: #23a55a;
-  color: #fff;
-  padding: 12px 16px;
-  border-radius: var(--r-md);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none;
-  text-decoration: none;
-  border: 1px solid transparent;
-  transition: background 0.15s, box-shadow 0.15s;
-}
-.discord-invite-cta:hover {background: #1f8b4c;}
-.discord-invite-cta:focus-visible {
-  outline: 2px solid var(--od-pcb-gold);
-  outline-offset: 2px;
-}
-
-@media (max-width: 720px) {
-  .discord-invite-card {margin-left: 0; margin-right: 0;}
 }
 
 /* =========================================================
    /contact: Apr 2026 layout pass: widget + side-stack on
    wide viewports, single column on narrow. Caps page-frame
-   so dead zones disappear on ultrawide. Re-uses --od-* tokens.
+   so dead zones disappear on ultrawide.
    ========================================================= */
 
 /* Fallback invite card (only shown when guildId is missing): uncap
@@ -9880,19 +7250,12 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 
 /* Mobile: stack everything */
 
-
 /* =========================================================
    Release notes / newsletter (Apr 2026)
    /releases archive · /releases/<handle> · /newsletter/unsubscribed
    <LatestReleaseStrip /> homepage cell. Email template inline-CSS lives
    in app/lib/newsletter/render.ts. rn- prefix scopes everything cleanly.
-   Tokens: existing --od-* aliases; only fonts on the page (no Caveat).
    ========================================================= */
-
-:root {
-  --rn-gold-tint: color-mix(in srgb, var(--color-gold) 6%, transparent);
-  --rn-copper: var(--od-pcb-copper);
-}
 
 /* /releases archive ----------------------------------------------- */
 .rn-archive-head {
@@ -9900,95 +7263,15 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   grid-template-columns: 1fr 320px;
   gap: 32px;
   align-items: end;
-  padding: 12px 0 28px;
-  border-bottom: 1.5px solid var(--od-line-strong);
+  padding: 0 0 28px;
+  border-bottom: 1px solid var(--color-border-strong);
   margin-bottom: 28px;
-}
-.rn-archive-head .rn-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-dim);
-  margin: 0 0 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  align-items: center;
-}
-.rn-archive-head .rn-eyebrow .rn-rss {
-  display: inline-flex;
-  gap: 6px;
-  /* Gold as text. */
-  color: var(--color-gold-text);
-  text-decoration: none;
-}
-.rn-archive-head h1 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(30px, 4vw, 48px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  margin: 0 0 14px;
-}
-.rn-archive-head h1 em {
-  font-style: normal;
-  color: var(--od-pcb-gold-2);
-}
-.rn-archive-head .rn-sub {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--od-ink-dim);
-  max-width: 56ch;
-  margin: 0;
 }
 @media (max-width: 768px) {
   .rn-archive-head {
     grid-template-columns: 1fr;
     gap: 18px;
   }
-}
-
-.rn-sub-cta {
-  border: 1.5px solid var(--od-pcb-gold);
-  background: var(--rn-gold-tint);
-  border-radius: var(--r-xs);
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.rn-sub-cta .rn-k {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-pcb-gold-2);
-}
-.rn-sub-cta p {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--od-ink);
-  line-height: 1.55;
-  margin: 0;
-}
-.rn-sub-cta-link {
-  display: inline-block;
-  background: var(--od-pcb-gold);
-  color: #1b1400;
-  padding: 10px 14px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  text-decoration: none;
-  border-radius: var(--r-xs);
-  text-align: center;
-}
-.rn-sub-cta-link:hover {
-  background: var(--od-pcb-gold-2);
 }
 
 .rn-filters {
@@ -9998,14 +7281,14 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   align-items: center;
   margin-bottom: 18px;
   padding-bottom: 18px;
-  border-bottom: 1.5px dashed var(--od-line);
+  border-bottom: 1.5px dashed var(--color-border);
 }
 .rn-filters .rn-k {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
   margin-right: 4px;
 }
 .rn-filter {
@@ -10013,10 +7296,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   align-items: center;
   gap: 6px;
   padding: 5px 11px;
-  border: 1.5px solid var(--od-line-strong);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--r-pill);
   background: transparent;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   cursor: pointer;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -10025,21 +7308,21 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   text-decoration: none;
 }
 .rn-filter:hover {
-  color: var(--od-ink);
-  border-color: var(--od-ink-dim);
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
 }
 .rn-filter.is-on {
-  color: var(--od-pcb-gold-2);
-  border-color: var(--od-pcb-gold);
-  background: var(--rn-gold-tint);
+  color: var(--color-gold-hover);
+  border-color: var(--color-gold);
+  background: var(--color-gold-soft);
 }
 .rn-filter .rn-n {
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
   font-size: 10px;
   margin-left: 2px;
 }
 .rn-filter.is-on .rn-n {
-  color: var(--od-pcb-gold);
+  color: var(--color-gold);
 }
 
 .rn-list {
@@ -10054,7 +7337,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   grid-template-columns: 110px 92px 1fr 96px;
   gap: 24px;
   padding: 22px 0;
-  border-bottom: 1.5px solid var(--od-line);
+  border-bottom: 1px solid var(--color-border);
   align-items: start;
   list-style: none;
 }
@@ -10069,7 +7352,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 .rn-row .rn-date {
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   letter-spacing: 0.04em;
   padding-top: 2px;
 }
@@ -10081,18 +7364,17 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-weight: 600;
   font-size: 19px;
   line-height: 1.25;
-  color: var(--od-ink);
+  color: var(--color-text);
   margin: 0 0 6px;
   letter-spacing: -0.005em;
 }
 .rn-row:hover .rn-headline {
-  color: var(--od-pcb-gold-2);
+  color: var(--color-gold-hover);
 }
 .rn-row .rn-summary {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--od-ink-dim);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-text-muted);
   margin: 0 0 8px;
   max-width: 68ch;
 }
@@ -10104,12 +7386,12 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 .rn-row .rn-thumb {
   aspect-ratio: 4/3;
   border-radius: var(--r-xs);
-  background: var(--od-bg-2);
-  border: 1.5px dashed var(--od-line-strong);
+  background: var(--color-bg-card);
+  border: 1.5px dashed var(--color-border-strong);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
   overflow: hidden;
 }
 .rn-row .rn-thumb img {
@@ -10130,62 +7412,13 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   .rn-row .rn-thumb {
     display: none;
   }
-  .rn-row .rn-date-version {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
   .rn-row .rn-headline {
     font-size: 17px;
   }
 }
 
-.rn-version {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border: 1.5px solid var(--od-pcb-gold);
-  border-radius: var(--r-xs);
-  background: var(--rn-gold-tint);
-  color: var(--color-gold-text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  line-height: 1.4;
-  width: fit-content;
-}
-.rn-version.is-empty {
+.rn-empty-mark {
   visibility: hidden;
-}
-
-.rn-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-faint);
-  padding: 2px 7px;
-  border: 1px solid var(--od-line);
-  border-radius: var(--r-2xs);
-}
-.rn-tag.is-firmware {
-  color: var(--od-pcb-green-glow);
-  border-color: var(--od-pcb-green-2);
-}
-.rn-tag.is-hardware {
-  color: var(--od-pcb-gold-2);
-  border-color: var(--od-pcb-gold);
-}
-.rn-tag.is-software {
-  color: var(--od-ink-dim);
-  border-color: var(--od-ink-faint);
-}
-.rn-tag.is-logistics,
-.rn-tag.is-milestone {
-  color: var(--rn-copper);
-  border-color: var(--rn-copper);
 }
 
 .rn-year {
@@ -10201,20 +7434,20 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 28px;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
   letter-spacing: 0.02em;
 }
 .rn-year .rn-year-rule {
   flex: 1;
   height: 1px;
-  background: var(--od-line);
+  background: var(--color-border);
 }
 .rn-year .rn-year-count {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--od-ink-faint);
+  color: var(--color-text-dim);
 }
 
 .rn-empty {
@@ -10222,7 +7455,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   max-width: 480px;
   text-align: center;
   padding: 40px 24px;
-  border: 1.5px dashed var(--od-line-strong);
+  border: 1.5px dashed var(--color-border-strong);
   border-radius: var(--r-sm);
 }
 .rn-empty h3 {
@@ -10236,7 +7469,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.7;
-  color: var(--od-ink-dim);
+  color: var(--color-text-muted);
   margin: 0 0 18px;
 }
 .rn-pn {
@@ -10244,10 +7477,10 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   flex-direction: column;
   gap: 6px;
   padding: 16px 18px;
-  border: 1.5px solid var(--od-line-strong);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--r-xs);
   text-decoration: none;
-  color: var(--od-ink);
+  color: var(--color-text);
   cursor: pointer;
   transition: border-color 0.12s, background 0.12s;
 }
@@ -10256,330 +7489,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-size: 11px;
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--od-ink-faint);
-}
-
-.rn-post-subscribe {
-  margin-top: 28px;
-  padding: 22px 24px;
-  border: 1.5px solid var(--od-pcb-gold);
-  background: var(--rn-gold-tint);
-  border-radius: var(--r-xs);
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.rn-post-subscribe .rn-ps-text {
-  flex: 1 1 280px;
-  min-width: 0;
-}
-.rn-post-subscribe h4 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 18px;
-  margin: 0 0 6px;
-  letter-spacing: -0.005em;
-}
-.rn-post-subscribe p {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--od-ink-dim);
-  margin: 0;
-}
-
-/* /newsletter/unsubscribed ---------------------------------------- */
-.rn-unsub-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 60vh;
-  padding: 40px 24px;
-}
-.rn-unsub-card {
-  width: 100%;
-  max-width: 480px;
-  text-align: center;
-  border: 1.5px solid var(--od-line-strong);
-  border-radius: var(--r-xs);
-  padding: 40px 32px;
-  background: var(--od-bg-2);
-}
-.rn-unsub-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border: 1.5px solid var(--od-pcb-green-2);
-  border-radius: var(--r-xs);
-  background: rgba(31, 77, 44, 0.18);
-  color: var(--od-pcb-green-glow);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 22px;
-  margin-bottom: 18px;
-}
-.rn-unsub-card h1 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 28px;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  margin: 0 0 10px;
-}
-.rn-unsub-card p {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--od-ink-dim);
-  margin: 0 0 22px;
-}
-.rn-unsub-resub {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-pcb-gold-2);
-  border-bottom: 1px solid var(--od-pcb-gold);
-  padding-bottom: 2px;
-  text-decoration: none;
-}
-.rn-unsub-resub:hover {
-  color: var(--od-pcb-gold);
-}
-.rn-unsub-id {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--od-ink-faint);
-  letter-spacing: 0.04em;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--od-line);
-}
-
-/* Homepage strip: three variants --------------------------------- */
-.rn-strip {
-  border: 1.5px solid var(--od-line-strong);
-  border-radius: var(--r-xs);
-  background: var(--od-bg-2);
-  padding: 18px 22px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 22px;
-  align-items: center;
-  text-decoration: none;
-  color: inherit;
-}
-.rn-strip:hover {
-  border-color: var(--od-pcb-gold);
-}
-.rn-strip-eyebrow {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-pcb-gold-2);
-  border-right: 1.5px solid var(--od-line);
-  padding-right: 22px;
-  white-space: nowrap;
-}
-.rn-strip-eyebrow .rn-strip-date {
-  color: var(--od-ink-faint);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: none;
-}
-.rn-strip-body {
-  min-width: 0;
-}
-.rn-strip-headline {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 18px;
-  line-height: 1.25;
-  letter-spacing: -0.005em;
-  margin: 0 0 4px;
-}
-.rn-strip-summary {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--od-ink-dim);
-  margin: 0;
-  max-width: 64ch;
-}
-.rn-strip-cta {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-dim);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.rn-strip:hover .rn-strip-cta {
-  color: var(--od-pcb-gold-2);
-}
-.rn-strip.is-card {
-  grid-template-columns: 1fr;
-  padding: 22px;
-}
-.rn-strip.is-card .rn-strip-eyebrow {
-  border-right: 0;
-  padding-right: 0;
-  flex-direction: row;
-  gap: 14px;
-}
-.rn-strip.is-card .rn-strip-headline {
-  font-size: 22px;
-  margin-top: 8px;
-}
-.rn-strip.is-rail {
-  display: block;
-  padding: 0;
-  background: transparent;
-  border: 0;
-}
-.rn-strip.is-rail .rn-strip-rail-head {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--od-ink-dim);
-  margin-bottom: 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.rn-strip.is-rail .rn-strip-rail-head a {
-  color: var(--od-pcb-gold-2);
-  text-decoration: none;
-}
-.rn-strip.is-rail .rn-strip-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 18px;
-  align-items: baseline;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--od-line);
-  text-decoration: none;
-  color: inherit;
-}
-.rn-strip.is-rail .rn-strip-row:first-of-type {
-  border-top: 1.5px solid var(--od-line-strong);
-}
-.rn-strip.is-rail .rn-strip-row:last-of-type {
-  border-bottom: 1.5px solid var(--od-line-strong);
-}
-.rn-strip.is-rail .rn-strip-row:hover {
-  background: rgba(255, 255, 255, 0.015);
-}
-.rn-strip.is-rail .rn-rail-date {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--od-ink-faint);
-  letter-spacing: 0.04em;
-}
-.rn-strip.is-rail .rn-rail-headline {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 14px;
-  color: var(--od-ink);
-  line-height: 1.3;
-}
-.rn-strip.is-rail .rn-rail-version {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--od-pcb-gold-2);
-  letter-spacing: 0.06em;
-}
-@media (max-width: 768px) {
-  .rn-strip {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .rn-strip-eyebrow {
-    border-right: 0;
-    padding-right: 0;
-    flex-direction: row;
-    gap: 14px;
-  }
-}
-
-/* Newsletter landing: recent-posts list under the signup form */
-.newsletter-recent {
-  margin-top: 56px;
-}
-.newsletter-recent-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--color-border);
-  padding-bottom: 10px;
-  margin-bottom: 4px;
-}
-.newsletter-recent-head h2 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text);
-}
-.newsletter-recent-head a {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 12px;
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-.newsletter-recent-head a:hover {
-  color: var(--color-gold-text);
-}
-.newsletter-recent-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.newsletter-recent-list li + li {
-  border-top: 1px solid var(--color-border);
-}
-.newsletter-recent-list a {
-  display: flex;
-  gap: 16px;
-  align-items: baseline;
-  padding: 12px 0;
-  text-decoration: none;
-  color: var(--color-text);
-}
-.newsletter-recent-list a:hover .newsletter-recent-title {
-  color: var(--color-gold-text);
-}
-.newsletter-recent-date {
-  flex: 0 0 auto;
-  width: 88px;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-.newsletter-recent-title {
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--color-text);
-}
-@media (max-width: 600px) {
-  .newsletter-recent-list a {
-    flex-direction: column;
-    gap: 2px;
-  }
-  .newsletter-recent-date {
-    width: auto;
-  }
+  color: var(--color-text-dim);
 }
 
 /* ── Route-transition progress bar ──────────────────────────────────────────
@@ -10603,14 +7513,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 @keyframes board-art-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  /* Transient action spinner: slowed but kept: the "Adding…" label already
-     carries the state, the rotation is just reinforcement. */
-  .btn-spinner,
-  .inline-spinner {
-    animation-duration: 1.6s;
   }
 }
 
@@ -10637,15 +7539,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 @media (max-width: 1023px) {
   .catalog-toolbar {
     flex-wrap: wrap;
-  }
-  .firmware-split-amounts {
-    flex-wrap: nowrap;
-    gap: 0.4rem;
-    font-size: clamp(1.2rem, 6.4vw, 2rem);
-    white-space: nowrap;
-  }
-  .firmware-split-total {
-    min-width: 0;
   }
   .site-header-main {
     max-width: 100%;
@@ -10703,62 +7596,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   }
   .board-deck-dot.is-active {
     background: var(--color-gold-fill);
-  }
-  /* Qty / I/O chip beside the toured part's name: carries the detail the old
-     row list used to show (×1, I/O) now the list is gone on mobile. */
-  .board-deck-cost {
-    font-size: 0.72rem;
-    color: var(--color-text-muted);
-    letter-spacing: 0.06em;
-  }
-}
-
-@media (max-width: 640px) {
-  /* Catalog as a 2-up grid on phones: twice the products per screen than the
-     single 240px-min column, which is the efficient mobile-store default and
-     keeps the board renders large enough to read. */
-}
-
-/* ---- Council pass 1: kill remaining voids + make touch explorers legible --- */
-@media (max-width: 1023px) {
-
-  /* Discoverability hint under the teardown title (mobile only: desktop has
-     hover to teach the interaction). */
-  /* Manual-explorer guide: a "slide down" hint + a Skip button (jumps past the
-     teardown for visitors who don't want to explore). */
-  .teardown-guide {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin: 0 0 0.85rem;
-  }
-  .teardown-hint {
-    display: block;
-    margin: 0;
-    flex: 1 1 auto;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    line-height: 1.5;
-    color: var(--color-text-muted);
-  }
-  .teardown-hint::before {
-    content: '';
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-right: 0.5em;
-    border-radius: 50%;
-    background: var(--color-gold-fill);
-    vertical-align: middle;
-  }
-}
-/* The hint is mobile-only; the desktop layout teaches via hover. (Scoped to the
-   desktop range so it can't override the mobile display:block above.) */
-@media (min-width: 1024px) {
-  .teardown-hint {
-    display: none;
   }
 }
 
@@ -10867,42 +7704,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   }
   }
 
-/* ---- Council pass 4: search results read as cards, not a thin lonely row --- */
-@media (max-width: 1023px) {
-  .search-results-item {
-    border-top: none;
-    padding-top: 0;
-  }
-  .search-product-link {
-    gap: 0.9rem;
-    padding: 0.7rem 0.85rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--r-md);
-    background: var(--color-bg-card);
-    min-height: 72px;
-    transition: border-color 0.18s ease;
-  }
-  .search-product-link:hover {
-    border-color: var(--color-gold);
-  }
-  /* Bigger thumbnail than the inline 50px the markup requests. */
-  .search-product-link img {
-    width: 56px !important;
-    height: 56px !important;
-    object-fit: contain;
-    border-radius: var(--r-sm);
-    flex: 0 0 auto;
-  }
-  .search-product-link > div {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .search-product-link p {
-    font-weight: 600;
-    margin: 0 0 0.15rem;
-  }
-}
-
 /* Cart controls on touch: the steppers and Remove were ~26px tall: below
    any usable tap target. Pad them up only where there is no fine pointer. */
 
@@ -10930,11 +7731,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 .tl-filter:hover {
   color: var(--color-text);
   border-color: var(--color-text-dim);
-}
-.tl-filter.is-active {
-  color: var(--color-on-accent);
-  background: var(--color-gold);
-  border-color: var(--color-gold);
 }
 
 /* ---------------------------------------------------------------------------
@@ -11095,12 +7891,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   font-size: var(--fs-md);
   color: var(--color-text-dim);
 }
-@media (min-width: 768px) {
-  .cart-summary-page .cart-checkout-cta {
-    max-width: 360px;
-    margin-left: auto;
-  }
-}
 
 /* Header cart count: gold badge on the cart icon once the cart holds items. */
 .site-header-cart {
@@ -11130,7 +7920,8 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    row, the subtotal, Checkout. */
 .cart-added-overlay {
   position: fixed;
-  inset: 0;
+  /* Below the two lines at the very top, which stay in front. */
+  inset: calc(var(--test-banner-h, 0px) + var(--avail-bar-h, 0px)) 0 0;
   z-index: 90;
   display: flex;
   justify-content: flex-end;
@@ -11354,9 +8145,9 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   color: var(--color-text);
 }
 .build-bundle-price {
-  font-family: var(--font-mono);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
+  color: var(--color-text);
   white-space: nowrap;
 }
 .build-bundle-foot {
@@ -11369,27 +8160,16 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   border-top: 1px solid var(--color-border);
 }
 .build-bundle-total {
-  font-family: var(--font-mono);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
   font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
-.build-bundle-add {
-  min-height: 40px;
-  padding: 0 1.2rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--color-text);
+.build-bundle-total .build-bundle-price {
+  font-size: var(--fs-base);
   font-weight: 600;
-  cursor: pointer;
-}
-.build-bundle-add:hover:not(:disabled) {
-  border-color: var(--color-text-muted);
-}
-.build-bundle-add:disabled {
-  opacity: 0.6;
-  cursor: default;
+  color: var(--color-text);
 }
 .build-bundle-note {
   color: var(--color-text-muted);
@@ -11452,24 +8232,6 @@ a.cart-added-suggestion-name:hover {
   display: block;
   color: var(--color-text);
 }
-.cart-added-add {
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-.cart-added-add:hover:not(:disabled) {
-  border-color: var(--color-gold);
-}
-.cart-added-add:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
 .cart-added-foot {
   display: grid;
   gap: var(--sp-3);
@@ -11512,29 +8274,6 @@ a.cart-added-suggestion-name:hover {
 }
 .cart-added-foot form {
   margin: 0;
-}
-.cart-added-checkout {
-  width: 100%;
-  min-height: 48px;
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.cart-added-checkout:hover,
-.cart-added-checkout:focus-visible {
-  background: var(--color-gold-fill-hover);
-}
-.cart-added-viewcart {
-  justify-self: center;
-  font-size: var(--fs-sm);
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 @keyframes cart-added-in {
   from { transform: translateX(100%); }
@@ -11585,20 +8324,20 @@ a.cart-added-suggestion-name:hover {
 /* Cart: unit price under a multi-quantity line total and update errors. */
 .cart-sheet-unit {
   display: block;
-  font-size: var(--fs-xs, 0.75rem);
+  font-size: var(--fs-label);
   color: var(--color-text-muted);
   font-weight: 400;
 }
 .cart-line-error {
   display: block;
   color: var(--color-error);
-  font-size: var(--fs-xs, 0.75rem);
+  font-size: var(--fs-label);
 }
 
 /* The team, as a row of small portraits under "Who is behind it". */
 .team-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--sp-4, 1.25rem);
   margin: var(--sp-4, 1.25rem) 0 0;
   padding: 0;
@@ -11606,6 +8345,7 @@ a.cart-added-suggestion-name:hover {
 }
 .team-strip li {
   display: grid;
+  align-content: start;
   gap: 0.2rem;
 }
 .team-strip img {
@@ -11613,7 +8353,7 @@ a.cart-added-suggestion-name:hover {
   height: auto;
   aspect-ratio: 1 / 1;
   object-fit: cover;
-  border-radius: var(--r-sm);
+  border-radius: 50%;
   background: var(--color-bg-elevated);
   margin-bottom: 0.35rem;
 }
@@ -11626,7 +8366,7 @@ a.cart-added-suggestion-name:hover {
 }
 @media (max-width: 560px) {
   .team-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -11676,10 +8416,6 @@ a.cart-added-suggestion-name:hover {
     grid-row: 2;
     margin-top: 0;
   }
-  .cart.page-shell .cart-summary-page .cart-checkout-cta {
-    max-width: none;
-    margin-left: 0;
-  }
 }
 
 /* Cart notices: a server check sent back, the second order, the one-parcel
@@ -11723,13 +8459,6 @@ a.cart-added-suggestion-name:hover {
 }
 .product-buy-ship {
   color: color-mix(in srgb, var(--color-text) 72%, var(--color-text-muted));
-}
-.product-price-ladder-head {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
 }
 /* Another add is running: this button waits for it. */
 button[data-waiting] {
@@ -11786,13 +8515,7 @@ button[data-waiting] {
   left: 0.6rem;
   bottom: 0.6rem;
   z-index: 2;
-  padding: 2px 6px;
-  border-radius: var(--r-xs);
   background: rgba(20, 20, 20, 0.72);
-  color: #fff;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
   pointer-events: none;
 }
 
@@ -11822,7 +8545,7 @@ button[data-waiting] {
    the accent only on the "Funding target" label. The full condition
    is stated once in the summary (.cart-target-terms).
    ------------------------------------------------------------------ */
-/* One ship chip everywhere (PDP, cards, drawer, cart): mono, body ink,
+/* One ship chip everywhere (PDP, cards, drawer, cart): body ink,
    a green dot for a dated batch. Same look as the PDP .ship-line. */
 .ship-chip,
 .cart-sheet-item .ship-chip,
@@ -11831,7 +8554,7 @@ button[data-waiting] {
   align-items: flex-start;
   gap: 0.4rem;
   margin-top: 0.2rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-sm);
   font-weight: 400;
   line-height: 1.4;
@@ -11839,19 +8562,11 @@ button[data-waiting] {
   text-transform: none;
   color: var(--color-text);
 }
-.ship-chip-label {
-  color: var(--color-gold-text);
-  font-weight: 500;
-}
 
 /* Cart: a stepper that stays visible when disabled, and no newsletter
    between the order and its checkout. */
 body:has(main.cart) footer .footer-note--newsletter {
   display: none;
-}
-
-.product-price-ladder-now-left {
-  font-size: var(--fs-sm);
 }
 
 /* Phones: the version cards shrink to name, price and tag, two across; the
@@ -11890,30 +8605,6 @@ html:root .trust-chip-oshwa-mark {
    cards, the added-to-cart dialog and the cart. Later rules win over
    the older per-page ones above.
    ================================================================== */
-
-/* --- Buttons: primary, secondary, and a text link ------------------ */
-.btn-primary {
-  min-height: 48px;
-  padding: 0 20px;
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0;
-  box-shadow: none;
-}
-.btn-primary:hover {
-  box-shadow: none;
-}
-.btn-secondary {
-  min-height: 48px;
-  padding: 0 20px;
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text);
-  text-transform: none;
-  letter-spacing: 0;
-}
 
 /* --- Sentences and controls are Inter in sentence case -------------- */
 .cart-sheet-item small,
@@ -11962,8 +8653,7 @@ html:root .trust-chip-oshwa-mark {
 .product-card-media {
   background: #ece9e3;
 }
-.product-card-media .smooth-media-cover,
-.related-card-media .smooth-media-cover {
+.product-card-media .smooth-media-cover {
   background: #ece9e3;
 }
 /* Quick add: an opaque pill that stays readable on a light photo. */
@@ -11974,10 +8664,18 @@ html:root .trust-chip-oshwa-mark {
   background: var(--color-gold-fill);
   box-shadow: 0 0 0 2px var(--color-bg-card), var(--pod-shadow);
 }
-/* Touch: no quick add, the card itself opens the product page. */
+/* Touch: no quick add, the card itself opens the product page. "Goes with
+   it" keeps the button: those parts go in the cart from the page they fit. */
 @media (hover: none) {
   .product-card-quickadd {
     display: none;
+  }
+  .related-grid .product-card-quickadd {
+    display: flex;
+  }
+  .related-grid .product-card-quickadd .product-card-quickadd-btn {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -12008,7 +8706,6 @@ html:root .trust-chip-oshwa-mark {
   text-transform: none;
 }
 
-
 /* === PDP buy column ===================================================
    Name, spec line, badges, size, price, step bar, [qty][Pre-order], ship
    line, shipping line. No outer box: the selected size is the one box and
@@ -12023,8 +8720,8 @@ html:root .trust-chip-oshwa-mark {
 }
 .product-hero-sub {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--color-text-muted);
 }
@@ -12059,7 +8756,7 @@ html:root .trust-chip-oshwa-mark {
   justify-content: space-between;
   gap: var(--sp-2);
   min-height: 48px;
-  padding: 0 var(--sp-3);
+  padding: 4px var(--sp-3);
   background: transparent;
 }
 .product-hero-copy .variant-tier-price {
@@ -12085,28 +8782,10 @@ html:root .trust-chip-oshwa-mark {
   min-height: 48px;
 }
 /* Ship line right under the button. */
-.ship-line {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin: 0;
-  line-height: 1.4;
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-  color: var(--color-text);
-}
-.product-hero-copy .ship-line.product-buy-stock::before {
-  content: none;
-}
 .product-hero-copy .product-buy-ship {
   font-family: var(--font-sans);
   font-size: var(--fs-sm);
   letter-spacing: 0;
-}
-.product-buy-terms-link {
-  color: var(--color-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* Pinned buy bar (main's): the variant chips, price and Pre-order, shown
@@ -12128,7 +8807,6 @@ html:root .trust-chip-oshwa-mark {
 .buy-rail.is-pinned .early-line,
 .buy-rail.is-pinned .product-buy-unit,
 .buy-rail.is-pinned .product-buy-sku,
-.buy-rail.is-pinned .product-buy-stock,
 .buy-rail.is-pinned .product-buy-ship,
 .buy-rail.is-pinned .product-buy-reviews,
 .buy-rail.is-pinned .product-buy-notify,
@@ -12374,42 +9052,6 @@ body:has(.cart-added-overlay) .buy-rail.is-pinned {
     opacity: 1;
   }
 }
-.hero-tagline {
-  position: absolute;
-  top: calc(var(--header-height) + 1.5rem);
-  left: 2.5rem;
-  z-index: 20;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  transform: translateY(-6px);
-  transition: transform 0.6s ease-out 0.4s;
-  pointer-events: none;
-}
-
-.hero-tagline.is-visible {
-  transform: translateY(0);
-}
-.hero-actions {
-  position: absolute;
-  bottom: 2.5rem;
-  right: 2.5rem;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  transform: translateY(8px);
-  transition: transform 0.6s ease-out 0.5s;
-  pointer-events: none;
-}
-
-.hero-actions.is-visible {
-  transform: translateY(0);
-  pointer-events: auto;
-}
 .hero-github {
   position: absolute;
   bottom: calc(var(--hero-strip-mid, 76px) - 32px);
@@ -12438,16 +9080,6 @@ body:has(.cart-added-overlay) .buy-rail.is-pinned {
   pointer-events: auto;
   animation: island-splash-bottom 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-@keyframes island-splash-left {
-  0% {
-    opacity: 0;
-    transform: translateX(-160%);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
 @keyframes island-splash-bottom {
   0% {
     opacity: 0;
@@ -12469,84 +9101,6 @@ body:has(.cart-added-overlay) .buy-rail.is-pinned {
     visibility: visible;
   }
 }
-
-.hero-action-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-width: 26rem; /* 30% wider than the old 20rem anchor */
-  padding: 1rem 2.25rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-mono);
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  border-radius: var(--r-xs);
-  transition: background-color 0.2s ease;
-}
-
-.hero-action-primary:hover {
-  background: var(--color-gold-fill-hover);
-  color: var(--color-on-accent);
-}
-
-.hero-action-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 54px;
-  height: 54px;
-  border: 1px solid color-mix(in srgb, var(--color-text-muted) 30%, transparent);
-  color: var(--color-text);
-  border-radius: var(--r-xs);
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-
-.hero-action-secondary:hover {
-  border-color: color-mix(in srgb, var(--color-gold) 60%, transparent);
-  color: var(--color-text);
-}
-.hero-showcase {
-  pointer-events: auto;
-  width: min(620px, 92vw);
-  padding: var(--sp-4);
-}
-.hero-showcase-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  margin-bottom: var(--sp-3);
-}
-.hero-showcase-title {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: var(--color-text-muted);
-}
-.hero-showcase-all {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.08em;
-  color: var(--color-gold);
-  transition: color 0.15s ease;
-}
-.hero-showcase-all:hover {
-  color: var(--color-gold-hover);
-}
-.hero-showcase-loading {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: var(--sp-4);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--color-text-muted);
-}
 .hero-buy {
   position: absolute;
   /* The Shop button (~52px tall: 2rem padding + ~20px line) centres on the
@@ -12567,127 +9121,6 @@ body:has(.cart-added-overlay) .buy-rail.is-pinned {
 .hero-buy.is-visible {
   opacity: 1;
   animation: island-splash-bottom 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.hero-buy-btn {
-  pointer-events: auto;
-}
-.hero-buy-swap {
-  position: relative;
-}
-.hero-buy-stack {
-  display: flex;
-  flex-direction: column-reverse;
-  /* gap:0: a fixed gap would reserve space for the collapsed (0-height) cards
-     and leave a phantom band above the button. Inter-card spacing is instead
-     baked into each card's reveal (inline margin scaled by progress). */
-  gap: 0;
-  /* Cross-slide zoom dip scales from the bottom (the bubble/Shop anchor) so the
-     stack's base stays put while it pulls back mid-swap. */
-  transform-origin: bottom center;
-  will-change: transform, opacity;
-}
-.hero-reveal-card {
-  --r: clamp(0, calc((var(--hero-p, 0) - var(--lo, 1)) / var(--win, 1)), 1);
-  max-height: calc(var(--r) * 7.5rem);
-  margin-top: calc(var(--r) * 0.55rem);
-  opacity: var(--r);
-  transform: translateY(calc((1 - var(--r)) * 28px));
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.85rem 1rem;
-  overflow: hidden;
-  /* No backdrop-filter: this card's max-height/opacity are scrubbed inline
-     every scroll frame, and a live blur would re-composite on each of those
-     frames. --pod-bg-strong already provides the legibility (same trade as
-     the header pill, see the GPU note above .site-header-main). */
-  background: var(--pod-bg-strong);
-  border: 1px solid var(--pod-border);
-  border-radius: var(--r-md);
-  box-shadow: var(--pod-shadow);
-  color: var(--color-text);
-  transition: border-color 0.15s ease;
-}
-.hero-reveal-card:hover {
-  border-color: color-mix(in srgb, var(--color-gold) 50%, transparent);
-}
-.hero-reveal-media {
-  flex: 0 0 auto;
-  width: 4.25rem;
-  height: 4.25rem;
-  border-radius: var(--r-sm);
-  overflow: hidden;
-  background: var(--color-bg-elevated);
-  display: grid;
-  place-items: center;
-}
-.hero-reveal-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.hero-reveal-ph {
-  width: 100%;
-  height: 100%;
-  background: var(--color-bg-card);
-}
-.hero-reveal-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.hero-reveal-title {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hero-reveal-sub {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-.hero-reveal-price {
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: var(--fs-md);
-  color: var(--color-gold);
-}
-.hero-reveal-soon {
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  /* On the dark reveal card, use full-brightness brand gold so the badge
-     pops. */
-  color: var(--color-gold-bright);
-}
-@media (max-width: 640px) {
-  .hero-tagline {
-    top: calc(var(--header-height) + 1rem);
-    left: 1.5rem;
-    font-size: 0.7rem;
-  }
-  .hero-actions {
-    bottom: 1.5rem;
-    right: 1.5rem;
-    gap: 0.5rem;
-  }
-  .hero-action-primary {
-    padding: 0.75rem 1.5rem;
-    font-size: 0.85rem;
-  }
-  .hero-action-secondary {
-    width: 46px;
-    height: 46px;
-  }
 }
 .incutec-hint {
   position: absolute;
@@ -12735,11 +9168,9 @@ html.hero-incutec-hint .incutec-hint {
   color: var(--color-on-accent);
 }
 html.anim-paused .site-wordmark-sheen,
-html.anim-paused .latest-commit-dot,
 html.anim-paused .home-mobile-board-float--front,
 html.anim-paused .home-mobile-board-float--rear,
 html.perf-lite .site-wordmark-sheen,
-html.perf-lite .latest-commit-dot,
 html.perf-lite .home-mobile-board-float--front,
 html.perf-lite .home-mobile-board-float--rear {
   animation-play-state: paused !important;
@@ -12801,13 +9232,6 @@ html.hero-header-in .homepage-layout .site-header {
   50% { transform: translate(15%, 12%) rotate(8deg) scale(0.85); }
 }
 
-@media (min-width: 1024px) {
-  .home-mobile-footer {
-    display: none;
-  }
-}
-
-
 .home-mobile-featured {
   display: flex;
   flex-direction: column;
@@ -12826,84 +9250,11 @@ html.hero-header-in .homepage-layout .site-header {
   gap: 0.75rem;
 }
 
-.home-mobile-ledger-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  align-self: flex-start;
-  min-height: 44px;
-  color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-gold) 55%, transparent);
-  text-underline-offset: 0.25em;
-}
-
-.home-mobile-browse {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--color-text);
-  padding-bottom: 0.35rem;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--color-gold) 55%, transparent);
-  transition: color 0.2s ease, border-color 0.2s ease;
-}
-
-.hero-cta-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 1.25rem;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  border-radius: var(--r-xs);
-  transition: background-color 150ms ease;
-}
-
-.hero-cta-primary:hover {
-  background: var(--color-gold-fill-hover);
-  color: var(--color-on-accent);
-}
-
-.hero-cta-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  border-radius: var(--r-xs);
-  transition: border-color 150ms ease, color 150ms ease;
-}
-
-.hero-cta-secondary:hover {
-  border-color: var(--color-text-muted);
-  color: var(--color-text);
-}
 @media (max-width: 1023px) {
   .catalog-filter,
   .collection-sort select,
-  .collection-sort-control,
   .trust-chip,
-  .home-mobile-browse,
-  .board-art-inspect,
-  .search-submit,
   .product-gallery-arrow,
-  .hero-cta-primary,
   .board-folder-tabs button,
   .schematic-rail-tabs button {
     min-height: 44px;
@@ -12912,34 +9263,22 @@ html.hero-header-in .homepage-layout .site-header {
   }
   .product-hero-eyebrow,
   .product-buy-sku,
-  .product-buy-stock,
-  .variant-ladder-axis,
-  .variant-ladder-axis-hint,
   .variant-tier-flag,
   .variant-tier-specs,
-  .chapter-number,
-  .chapter-label,
-  .product-card-meta,
   .teardown-pin-cost,
   .section-label,
   .product-gallery-counter,
-  .page-eyebrow,
   .incutec-hint,
   .catalog-filter-head,
   .collection-sort-label,
   .open-source-card-label,
   .open-source-card-sub,
   .rn-year-count,
-  .rn-version,
-  .rn-tag,
   .partner-label,
-  .board-art-inspect,
   .board-art-skeleton-label,
-  .latest-commit-label,
   .provenance-label,
   .provenance-row-label,
   .bundle-component-firmware,
-  .chapter-footnote,
   .trust-chip {
     font-size: 12px;
   }
@@ -12949,18 +9288,6 @@ html.hero-header-in .homepage-layout .site-header {
   inset: 0;
   overflow: hidden;
   pointer-events: auto;
-}
-.hp-loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.7rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-text-dim);
-  pointer-events: none;
 }
 .hp-copy {
   position: absolute;
@@ -13020,20 +9347,6 @@ html.hero-header-in .homepage-layout .site-header {
 .hp-copy-link svg {
   flex: none;
 }
-.hp-hint {
-  position: absolute;
-  left: 50%;
-  /* Below the rail, which now sits on the bottom strip's shared line. */
-  bottom: 10px;
-  transform: translateX(-50%);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.6rem;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--color-text-dim);
-  animation: hp-bob 2.4s ease-in-out infinite;
-}
-@keyframes hp-bob { 0%,100% {opacity:.4; transform:translate(-50%,0);} 50% {opacity:.9; transform:translate(-50%,4px);} }
 .hp-after {
   min-height: 60vh;
   display: grid;
@@ -13042,7 +9355,7 @@ html.hero-header-in .homepage-layout .site-header {
   padding: 4rem 1rem;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hp-copy, .hp-hint { animation: none; }
+  .hp-copy { animation: none; }
 }
 @media (max-width: 720px) {
   .hp-copy { right: 16px; left: 16px; max-width: none; top: auto; bottom: 130px; }
@@ -13116,57 +9429,41 @@ html.hero-header-in .homepage-layout .site-header {
 }
 @media (max-width: 959px) {
   .chapter .chapter-title {
-    font-size: var(--fs-xl);
     margin-bottom: var(--sp-4);
   }
 }
 @media (min-width: 880px) {
-  .chapter:has(.board-art) .chapter-index, .chapter:has(.board-art) .chapter-body-col {
+  .chapter:has(.board-art) .chapter-body-col {
     transition: opacity 0.55s ease, translate 0.6s cubic-bezier(0.16, 0.84, 0.3, 1);
   }
 }
 @media (min-width: 880px) {
-  .chapter[data-text-pending] .chapter-index, .chapter[data-text-pending] .chapter-body-col {
+  .chapter[data-text-pending] .chapter-body-col {
     opacity: 0;
     translate: -30px 0;
   }
 }
 @media (max-width: 879px) {
-  .chapter[data-wide-media] .open-source-card, .chapter[data-wide-media] .latest-commit-card {
+  .chapter[data-wide-media] .open-source-card {
     aspect-ratio: auto;
     padding: 0.7rem 0.8rem;
   }
 }
 @media (min-width: 880px) {
-  .chapter[data-wide-media] .open-source-card, .chapter[data-wide-media] .latest-commit-card {
+  .chapter[data-wide-media] .open-source-card {
     border-top: 2px solid transparent;
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
   }
 }
 @media (min-width: 880px) {
-  .chapter[data-wide-media] .open-source-card:hover, .chapter[data-wide-media] .latest-commit-card:hover {
+  .chapter[data-wide-media] .open-source-card:hover {
     transform: translateY(-4px);
     border-top-color: var(--color-gold);
   }
 }
-.chapter[data-backdrop] .chapter-index, .chapter[data-backdrop] .chapter-body-col {
+.chapter[data-backdrop] .chapter-body-col {
   position: relative;
   z-index: 1;
-}
-.chapter-footnote {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  line-height: 1.5;
-  color: var(--color-text-dim);
-  max-width: 64ch;
-  margin: var(--sp-4) 0 0;
-}
-.provenance-foot {
-  margin: 1rem 0 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--color-text-muted);
 }
 .board-art-skeleton-label {
   font-family: var(--font-mono);
@@ -13274,8 +9571,7 @@ html.hero-header-in .homepage-layout .site-header {
    ink was 2.79:1 (1.76:1 with the ghost's opacity). #55555b on #ece9e3 is
    6.11:1 (WCAG 1.4.3). */
 .product-card-media.is-empty .ghost-tile,
-.product-card-media.is-empty .product-card-media-ghost,
-.related-card-media.is-empty .product-card-media-ghost {
+.product-card-media.is-empty .product-card-media-ghost {
   color: #55555b;
   opacity: 1;
 }
@@ -13302,7 +9598,7 @@ html.hero-header-in .homepage-layout .site-header {
   gap: 0.2rem;
   padding: 0.95rem 1rem 0.95rem 2.6rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: var(--color-bg-card);
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -13317,35 +9613,6 @@ html.hero-header-in .homepage-layout .site-header {
   box-shadow: inset 0 0 0 3px var(--color-bg-card), inset 0 0 0 9px var(--color-gold);
 }
 .sp-field {display: grid; gap: 0.35rem; min-width: 0; align-content: start;}
-.sp-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--color-text-muted);
-}
-.sp-input {
-  width: 100%;
-  margin: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--r-xs);
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.45;
-  transition: border-color 0.15s ease;
-}
-@media (min-width: 768px) {
-  .sp-input {font-size: 15px;}
-}
-.sp-input::placeholder {color: var(--color-text-dim);}
-.sp-input:focus {outline: none; border-color: var(--color-gold);}
-.sp-input:focus-visible {outline: 2px solid var(--color-focus); outline-offset: 1px;}
-.sp-input[aria-invalid='true'],
-.sp-input[aria-invalid='true']:focus,
-.sp-input[aria-invalid='true']:focus-visible {border-color: var(--color-error);}
 .sp-hint {margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text-muted);}
 .sp-hint a {color: inherit; text-decoration: underline; text-underline-offset: 2px;}
 .sp-submit-row {display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem;}
@@ -13369,18 +9636,16 @@ html.hero-header-in .homepage-layout .site-header {
 .sp-status-dot {width: 0.5rem; height: 0.5rem; border-radius: var(--r-pill); background: var(--color-text-dim);}
 .sp-status-open .sp-status-dot {background: var(--color-gold);}
 .sp-status-answered .sp-status-dot {background: var(--color-green);}
-.sp-status-waiting .sp-status-dot {background: var(--od-pcb-copper);}
-.sp-status-waiting {border-color: color-mix(in srgb, var(--od-pcb-copper) 60%, var(--color-border));}
+.sp-status-waiting .sp-status-dot {background: var(--color-gold);}
+.sp-status-waiting {border-color: color-mix(in srgb, var(--color-gold) 60%, var(--color-border));}
 .sp-live-dot {width: 0.45rem; height: 0.45rem; border-radius: var(--r-pill); background: var(--color-green); animation: sp-pulse 2.4s ease-in-out infinite;}
-.sp-live-dot.is-off {background: var(--od-pcb-copper); animation: none;}
+.sp-live-dot.is-off {background: var(--color-gold); animation: none;}
 @keyframes sp-pulse {
   0%, 100% {opacity: 1;}
   50% {opacity: 0.35;}
 }
 /* Touch screens: every support control is at least 44 px tall. */
 @media (pointer: coarse) {
-  .sp-page .od-btn,
-  .sp-page .od-btn-sm,
   .sp-file-remove {min-height: 44px;}
   .sp-links a {display: inline-flex; align-items: center; min-height: 44px;}
 }
@@ -13419,10 +9684,6 @@ html.hero-header-in .homepage-layout .site-header {
 .ship-to .cart-line-error {
   flex-basis: 100%;
 }
-.cart-ship-to-note {
-  margin-top: 0.4rem;
-  margin-bottom: var(--sp-3);
-}
 
 /* Flattened picker (two option axes as one row of cards): the whole label
    stays on one line; phones tighten the card so name and price both fit. */
@@ -13447,6 +9708,29 @@ html.hero-header-in .homepage-layout .site-header {
    Words: home.community_*, product-chrome.discord_row*.
    app/components/Discord.tsx
    ========================================================= */
+/* What the shop sells, in one sentence: right under the hero, on a phone over
+   the products. */
+.home-what {
+  width: var(--rail-width);
+  max-width: none;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 5vw, 4rem) 0;
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--color-text);
+}
+.home-mobile .home-what {
+  width: 100%;
+  padding: 0 0 var(--sp-4);
+  border: 0;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
 .home-community {
   width: var(--rail-width);
   margin: 0 auto;
@@ -13474,9 +9758,6 @@ html.hero-header-in .homepage-layout .site-header {
   flex-direction: column;
   align-items: flex-start;
   gap: 1rem;
-}
-.home-community-head .section-label {
-  margin: 0;
 }
 .home-community-title {
   font-family: var(--font-display);
@@ -13555,19 +9836,6 @@ html.hero-header-in .homepage-layout .site-header {
   color: var(--color-text-muted);
   flex: none;
 }
-.pdp-discord-link {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-gold) 60%, transparent);
-  text-underline-offset: 3px;
-}
-.pdp-discord-link:hover {
-  color: var(--color-gold-text);
-}
 
 /* Header: the Discord icon sits with the utility icons on desktop; phones
    carry it in the drawer (the 360px top bar has no room). */
@@ -13643,7 +9911,6 @@ summary,
    these animations, so this sits last. */
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse,
-  .latest-commit-skeleton-line,
   .board-art-skeleton-label {
     animation: none !important;
   }
@@ -13664,8 +9931,7 @@ summary,
 
 /* A busy or failed card pill stays visible when the pointer leaves,
    instead of fading out mid-add or hiding its error. */
-.product-card-quickadd .product-card-quickadd-btn:is([aria-busy="true"], [data-state="error"]),
-.related-card-quickadd .product-card-quickadd-btn:is([aria-busy="true"], [data-state="error"]) {
+.product-card-quickadd .product-card-quickadd-btn:is([aria-busy="true"], [data-state="error"]) {
   opacity: 1;
   transform: none;
 }
@@ -13734,75 +10000,8 @@ summary,
   display: none;
 }
 
-.home-community-owners {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.home-community-owners:hover {
-  color: var(--color-text);
-}
-
 /* === Product-page testing entry: a small figure of the test report, no box === */
-/* The chapter grid leaves an empty row between the heading and the card: close it. */
-@media (max-width: 860px) {
-  /* Narrow: the nav is one scrolling row of chips, so the panel stays above the fold. */
-}
-
-/* /flash step cards, hint, options and the staging notice. Unlayered on
-   purpose: the global `section { padding: 1rem 0 }` and the h2/p resets are
-   unlayered too and beat Tailwind's padding and margin utilities. Card padding follows
-   the spacing scale: 16px on phones, 24/32px from tablet up. Locked steps
-   collapse to their header. `.flash-ladder` only widens the shared
-   variant-ladder on /flash; the PDP never sets it. */
-.flash-staging-notice {
-  margin: var(--sp-4) 0 var(--sp-6);
-}
-.flash-staging-notice p + p {
-  margin-top: var(--sp-1);
-}
-.flash-step {
-  margin-top: var(--sp-4);
-  padding: var(--sp-4);
-}
-.flash-step > h2 {
-  margin: 0;
-}
-.flash-step.is-locked {
-  padding-block: var(--sp-3);
-}
-@media (min-width: 768px) {
-  .flash-step {
-    padding: var(--sp-5) var(--sp-6);
-  }
-  .flash-step.is-locked {
-    padding-block: var(--sp-4);
-  }
-}
-.flash-step-hint {
-  margin: 0 0 var(--sp-4);
-}
-.flash-ladder .variant-ladder-track {
-  gap: var(--sp-3);
-}
-.flash-ladder .variant-tier {
-  justify-content: center;
-  min-height: 4.5rem;
-  padding: var(--sp-4) var(--sp-5);
-}
-.flash-page :where(.flash-step) :where(p, li, dd, dt, label, summary, legend) {
-  font-size: 16px;
-  line-height: 1.55;
-}
-.flash-page .flash-step :is(p, li, dd, label, summary).text-\[15px\],
-.flash-page .flash-step :is(p, li, dd, label, summary).text-\[14px\] {
-  font-size: 16px;
-}
 /* Also the firmware guides (.guide-page): same dark chip, so `diff all` and the targets read on the dark theme. */
-.flash-page code,
 .guide-page code {
   background: color-mix(in srgb, var(--color-text) 10%, var(--color-bg-card));
   color: var(--color-text);
@@ -13818,18 +10017,6 @@ summary,
   border: 0;
   padding: 0;
   font-size: inherit;
-}
-.flash-page .btn-secondary {
-  width: auto;
-  border: 1px solid var(--color-border-strong);
-}
-.flash-page :is(.btn-secondary, .btn-primary):focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
-}
-.flash-page .btn-primary {
-  width: auto;
-  white-space: nowrap;
 }
 
 /* "In the EU? Choose your country to buy in stock": a link-styled button. */
@@ -13859,7 +10046,6 @@ summary,
   }
 }
 .reviews-page {
-  padding-top: 3rem;
   padding-bottom: 5rem;
 }
 .reviews-head {
@@ -13947,7 +10133,7 @@ summary,
   min-width: 0;
   padding: 1.5rem;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--color-bg-card);
 }
 .review-title {
@@ -14102,9 +10288,6 @@ summary,
 .review-more {
   margin: 1.5rem 0 0;
   font-size: var(--fs-base);
-}
-.review-more a {
-  color: var(--color-gold-text);
 }
 .review-sort {
   display: flex;

@@ -58,7 +58,8 @@ export type ChapterPin = {
  * things that genuinely ship. No speculative filler. One line per item:
  * a count and a name, no second line.
  */
-export type BoxItem = {qty?: string; item: string};
+/** `from`: the first revision whose box has it; a box of an older one does not. */
+export type BoxItem = {qty?: string; item: string; from?: string};
 
 /**
  * Flat-lay render of everything in the box, shown beside the list.
@@ -252,6 +253,9 @@ export type VariantContent = {
    *  what the catalog matches against); set this when the shown name should differ
    *  from the matched key (e.g. key "20×20" shown as "20×20 (mini)"). */
   label?: string;
+  /** Small words under the name on its button: what tells a newcomer which one
+   *  to pick (the drone size of a board, the band of a receiver). */
+  note?: string;
   /** Per-tier GitHub repo, when a line splits its boards across separate repos
    *  (OpenFC-Lite vs OpenFC-Lite-Mini, OpenESC-20x20 vs OpenESC-30x30, or the
    *  four OpenRX boards). The PDP
@@ -341,6 +345,9 @@ export type VariantContent = {
   /** Per-tier plugs. They replace the product's `plugs` while this tier
    *  is picked. */
   plugs?: Plug[];
+  /** Plugs that differ on an older revision, by revision and plug name. The
+   *  visitor switches between the revisions; `plugs` draws the newest. */
+  plugRevisions?: Record<string, Record<string, Partial<Pick<Plug, 'pins' | 'warn'>>>>;
 };
 
 export type ProductContent = {
@@ -514,6 +521,8 @@ export type ProductContent = {
   /** The mono line under the product name, for a product without
    *  versions or as the default for versions without their own. */
   subtitle?: string;
+  /** The heading in the board's README that lists every pad and port ("connectors"). */
+  padsAnchor?: string;
   /** Plugs, solder-pad groups and power rails drawn under the spec
    *  table, pin order checked against the board schematic. Not part of the
    *  README-mirrored `specs`. */
@@ -530,6 +539,8 @@ export type PlugPin = {
   kind: PlugPinKind;
   /** The full name, shown as the pin's tooltip: "Battery voltage". */
   title?: string;
+  /** Take this wire out of the cable when a receiver is fitted. */
+  cut?: boolean;
 };
 
 /** One regulated output of an on-board supply. */
@@ -549,6 +560,8 @@ export type Plug = {
   kind: 'jst-sh' | 'rail';
   pins?: PlugPin[];
   rails?: PlugRail[];
+  /** One short warning in the card's corner: "Not for a GPS". */
+  warn?: string;
 };
 
 export const PLUG_KINDS: ReadonlyArray<Plug['kind']> = ['jst-sh', 'rail'];
@@ -839,6 +852,7 @@ const SPEC_LABELS: Readonly<Record<string, string>> = {
   IMU: 'Gyro',
   'General-purpose I/O': 'GPIO',
   Dimensions: 'Size',
+  'Dimensions, rev3.3': 'Size, rev3.3',
   'Current sense': 'Current sensor',
   'ESC protocol': 'Protocol',
   Band: 'Frequency',
@@ -875,6 +889,7 @@ const SPEC_ORDER = [
   'Flashing',
   'Mounting',
   'Size',
+  'Size, rev3.3',
   'PCB',
   'Install',
   'Weight',
@@ -922,9 +937,7 @@ export type SpecSheetRow = {
   label: string;
   /** One value per column; null where that column has no value. */
   values: Array<string | null>;
-  /** The data value behind each shown value. */
-  raw: Array<string | null>;
-  /** Where each raw value lives in the product JSON (`specs.3`,
+  /** Where each value lives in the product JSON (`specs.3`,
    *  `variants.20×20.specsExtra.0`), for studio edit tags. */
   paths: Array<string | null>;
 };
@@ -1044,7 +1057,7 @@ export function specSheet(
       const paths = raw.map((value, i) =>
         value === null ? null : specPath(content, columns[i], key, second),
       );
-      return {key, label, values, raw, paths};
+      return {key, label, values, paths};
     })
     .filter((row) => row.values.some((v) => v !== null));
   // Stable sort: equal ranks keep data order.
@@ -1066,7 +1079,7 @@ export function specSheet(
 export type ShortShipPromise = {kind: 'target' | 'date'; label: string | null; text: string};
 
 /**
- * `kind: 'target'` is a unit of a funding batch (the March 2027 batch),
+ * `kind: 'target'` is a unit of a pre-order batch,
  * `date` anything with its own date or stock on hand. A confirmed campaign
  * (`CAMPAIGN_CONFIRMED`) has no condition: its promise, and the one an order
  * placed before the confirmation carries, both read "ships by <shipsBy>".
@@ -1300,6 +1313,8 @@ export type AccessorySpecs = {
   placeholders?: string[];
   /** Other names per option value, as `VariantContent.aliases`. */
   aliases?: Record<string, string[]>;
+  /** Words the search finds it by, as `ProductContent.keywords`. */
+  keywords?: string[];
   /** The page's meta description when Shopify's text is under 70
    *  characters, too short for a search result. */
   metaDescription?: string;

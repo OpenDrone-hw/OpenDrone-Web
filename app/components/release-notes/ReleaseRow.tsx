@@ -2,6 +2,7 @@ import {shopifyImageUrl} from '~/lib/shopify-image';
 import {Link} from 'react-router';
 import {VersionChip, pickVersionTag} from './VersionChip';
 import {FILTER_TAGS, type FilterTag} from './TagFilter';
+import {formatDay} from '~/lib/format-day';
 
 export type ReleaseRowArticle = {
   id: string;
@@ -29,14 +30,6 @@ function pickFilterTag(tags: readonly string[]): FilterTag | null {
   return null;
 }
 
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toISOString().slice(0, 10);
-  } catch {
-    return '';
-  }
-}
-
 /**
  * One row in the release archive. Whole row is a single Link via the
  * `display: contents` trick on `.rn-row-link`, so the four-column grid
@@ -44,7 +37,7 @@ function formatDate(iso: string): string {
  * collapses to a single column via the existing media query in app.css.
  */
 export function ReleaseRow({article}: {article: ReleaseRowArticle}) {
-  const date = formatDate(article.publishedAt);
+  const date = formatDay(article.publishedAt);
   const version = pickVersionTag(article.tags);
   const tag = pickFilterTag(article.tags);
   return (
@@ -56,7 +49,7 @@ export function ReleaseRow({article}: {article: ReleaseRowArticle}) {
       >
         <span className="rn-date">{date}</span>
         <VersionChip version={version} />
-        {!version ? <span className="rn-version is-empty">·</span> : null}
+        {!version ? <span className="mark rn-empty-mark">{"\u00a0"}</span> : null}
         <div className="rn-body">
           <h3 className="rn-headline">{article.title}</h3>
           {article.excerpt ? (
@@ -64,7 +57,7 @@ export function ReleaseRow({article}: {article: ReleaseRowArticle}) {
           ) : null}
           {tag ? (
             <div className="rn-tagrow">
-              <span className={`rn-tag is-${tag}`}>{tag}</span>
+              <span className="mark">{tag}</span>
             </div>
           ) : null}
         </div>

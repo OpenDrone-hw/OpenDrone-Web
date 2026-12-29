@@ -96,7 +96,8 @@ each PCB (`scripts/boards.config.json` maps handles to `.kicad_pcb` paths
 relative to the directory holding the board checkouts, `../hardware` by default,
 `OPENDRONE_HARDWARE` overrides). `npm run sync:specs` reads each mapped
 README's `## Specifications` table (`scripts/repo-sync.config.json`) into the
-product JSON. Rows a README does not carry go in `specsExtra` (product or
+product JSON, and the firmware table of a README marked `firmware` there into
+`content/firmware.json`. Rows a README does not carry go in `specsExtra` (product or
 tier), accessory rows in `content/accessories.json`. Keys named in a
 `placeholders` array are values awaiting the final figure, never marked on the
 page; `npm run specs:placeholders` lists them.
@@ -115,44 +116,22 @@ repos and `status-*` flips across the public OpenDrone-hw repositories.
 
 **Support.** See [support.md](support.md).
 
-**Trade.** `/wholesale` accepts short retailer and distributor applications
-from any country (ISO 3166-1 plus Kosovo); staff decide per application. The
-server mails each application (company, contact, country, business type,
-estimated quantity per order for each product line, and optional VAT or tax ID,
-order rhythm, website and message) through Resend from `SUPPORT_FROM_EMAIL` to the
-company inbox (`PUBLIC_COMPANY_EMAIL`), with reply-to set to the applicant.
-Shopify Companies is not used: B2B is not available on the store's Shopify
-plan. No customer or company record is created, nothing is mailed to the
-applicant, and no pricing, tax exemption, order or delivery commitment is made
-by an application.
+**Trade.** Shops order with the form on `/wholesale`, at the discount
+typed in Shopify (`app/lib/shop-terms.ts`). The server mails the list (company,
+contact, country, VAT or tax ID, quantity and shop price per product, message)
+through Resend from `SUPPORT_FROM_EMAIL` to the company inbox
+(`PUBLIC_COMPANY_EMAIL`), with reply-to set to the applicant; a person makes the
+draft order in Shopify (`docs/wholesale.md`). The form writes nothing to
+Shopify, and nothing is mailed to the applicant.
 
-An approved retailer orders in the normal shop and pays 75% of retail (for a
-reverse-charge customer 75% of net retail, see `docs/wholesale.md`; 25%
-off, `WHOLESALE_PERCENT` in `scripts/wholesale_lib.py`) whatever preorder price
-step a product is on. Retail is the Shopify compare-at price. The retailer
-types one personal code, `WS<rate>-<NAME>` (for example `WS25-FPV24`), in the
-cart's "Discount code" field (`intent=discount` in
-`app/lib/shopify-cart-action.ts`), which always shows and takes any Shopify
-code: a code that is not a wholesale code goes to Shopify as typed, and one
+The cart's "Discount code" field (`intent=discount` in
+`app/lib/shopify-cart-action.ts`) always shows and takes any Shopify code; one
 Shopify does not apply is taken out again with a notice. Each line shows its
-price before the codes struck through, and the register an Items and a
-Discount row above the subtotal. The cart sends a wholesale code with its price-group
-companions `-G2` to `-G4` (`app/lib/wholesale-codes.ts`) through
-`cartDiscountCodesUpdate`. Each is a customer-limited Shopify percentage code
-scoped to the variants of one price group, because Shopify takes a percentage
-off the live price, not off compare-at. `scripts/wholesale-onboard.py` (VIES
-check, customer, tag `wholesale`, EU reverse charge exemption only for a valid
-VIES number outside BE, the codes) and `scripts/wholesale-sync.py` (the manual
-fallback: the Worker re-points the groups after every price step and in an
-hourly catch-up, `app/lib/wholesale-sync.ts`) are dry run by default; `--apply` writes and reads back. The storefront passes no
-buyer identity to checkout (the sign-in drops Shopify's access token on
-purpose), so the retailer signs in at Shopify checkout with the approved email
-for the exemption and the customer-limited codes to apply. Procedure, VAT per
-country, batch caps, refunds and the test order: `docs/wholesale.md`. Public
-consumer checkout retains its existing behavior.
+price before the code struck through, and the register an Items and a Discount
+row above the subtotal.
 
 The switch is `TRADE_MAIL_ENABLED=1` with `RESEND_API_KEY` set; without both
-the page shows the contact address instead of the form. A repeat application
+the page shows the contact address instead of the form. A repeat request
 within 24 hours reuses its Resend idempotency key and is not mailed twice. A
 Resend error or timeout reports failure to the applicant. Same-origin checks,
 Turnstile and rate limits protect submissions. Local development never sends.
@@ -164,8 +143,8 @@ in Shopify: the shop metafield `judgeme.reviews_grid` and each product's
 `judgeme.review_widget_data`. `app/lib/reviews.ts` reads both with one Admin
 API query, holds the result at the edge for ten minutes and serves the last
 good copy for a day when Shopify does not answer. Product pages list their own
-reviews; `/reviews` lists every review, store reviews included, with the review
-policy beside both. No Judge.me script runs on the page, and only the plain-text
+reviews and link to `/reviews`, which lists every review, store reviews included,
+with the review policy at the top. No Judge.me script runs on the page, and only the plain-text
 body is rendered. A product without reviews shows no trace of the feature, and
 `aggregateRating` in its JSON-LD comes from product reviews only.
 
@@ -210,7 +189,7 @@ producer (EPR) registration numbers per EU country from
 
 ## Editorial manifest
 
-Read-only evidence of what is live, for the company app's storefront console. Off unless `EDITORIAL_API` is `"1"` (`"0"` in `wrangler.production.toml`); off answers 404. Same credential as the staff API (`SUPPORT_STAFF_API_TOKEN` bearer, plus the Access JWT when configured); never public. Nothing here publishes: a merge to `main` or the Worker deploy stays a person's click.
+Read-only evidence of what is live, for the company app's storefront console. Off unless `EDITORIAL_API` is `"1"`; off answers 404. Same credential as the staff API (`SUPPORT_STAFF_API_TOKEN` bearer, plus the Access JWT when configured); never public. Nothing here publishes: a merge to `main` or the Worker deploy stays a person's click.
 
 - `GET /api/editorial/manifest`: the contract's page (`editorial.manifest` v1, `items` as `{ref, revision, audience}`) plus `manifest`: every file under `content/**/*.json` and `app/content/**/*.md` with path, kind, locale, title, `sha256` of the source, last commit and date (null when the build had a shallow checkout), `editable` or `generated`, the build commit and time, `manifest_hash` and declared `gaps`. Generated at build by `app/lib/editorial/manifest.ts` (Vite virtual module), not at runtime.
 - `GET /api/editorial/receipt`: `publication.receipt` evidence of the running deployment: `deployed_revision` (build sha), `manifest_hash` (also `verification_ref`), `build_time`, `deployed_at` and `worker_version_id` (from the `CF_VERSION_METADATA` binding).

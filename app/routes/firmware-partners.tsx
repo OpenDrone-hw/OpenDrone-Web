@@ -57,7 +57,7 @@ export default function FirmwarePartnersRoute() {
         <Txt
           id="firmware-partners.title"
           as="h1"
-          className="editorial-title"
+          className="page-title"
         />
         <Txt id="firmware-partners.lead" as="p" className="editorial-lead" />
       </header>
@@ -66,7 +66,7 @@ export default function FirmwarePartnersRoute() {
         <Txt
           id="firmware-partners.s2_title"
           as="h2"
-          className="editorial-section-title"
+          className="section-title"
         />
         <div className="partners-grid">
           {PARTNERS.map((p) => (
@@ -98,6 +98,7 @@ export default function FirmwarePartnersRoute() {
               />
               <div className="partner-links">
                 <a
+                  className="text-link"
                   href={p.repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -106,6 +107,7 @@ export default function FirmwarePartnersRoute() {
                 </a>
                 {p.donationUrl ? (
                   <a
+                    className="text-link"
                     href={p.donationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -124,7 +126,7 @@ export default function FirmwarePartnersRoute() {
           <Txt
             id="firmware-partners.s4_title"
             as="h2"
-            className="editorial-section-title"
+            className="section-title"
           />
           <Txt id="firmware-partners.s4_body" as="p" />
           <ul className="upstream-list">
@@ -147,10 +149,10 @@ export default function FirmwarePartnersRoute() {
       ) : null}
 
       <section className="editorial-cta">
-        <Link prefetch="viewport" to="/open-source" className="editorial-cta-primary">
+        <Link prefetch="viewport" to="/open-source" className="btn-primary">
           <Txt id="firmware-partners.cta_primary" />
         </Link>
-        <Link prefetch="viewport" to="/collections/all" className="editorial-cta-secondary">
+        <Link prefetch="viewport" to="/products" className="btn-secondary">
           <Txt id="firmware-partners.cta_secondary" />
         </Link>
       </section>

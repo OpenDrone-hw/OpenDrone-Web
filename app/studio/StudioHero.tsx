@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 
 /**
  * The Hero tab: the 3D scene's tuning panel, embedded rather than rebuilt.
@@ -17,17 +17,9 @@ import {useEffect, useState} from 'react';
 /** Design folders under `public/models/`. One entry per hero model. */
 const DESIGNS = [{id: 'od3', label: 'OpenDrone 3"'}];
 
-export function StudioHero({setStatus}: {setStatus: (s: string) => void}) {
+export function StudioHero() {
   const [design, setDesign] = useState(DESIGNS[0].id);
   const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    setStatus(
-      'Tuning the hero scene. Saving writes public/models/' +
-        design +
-        '/studio.json, which the live homepage reads.',
-    );
-  }, [design, setStatus]);
 
   return (
     <div className="studio-hero">

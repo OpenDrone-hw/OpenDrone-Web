@@ -61,7 +61,7 @@ export default function MarketsRoute() {
         </p>
       </header>
       <div className="markets-table-scroll">
-        <table className="markets-table" data-markets-table>
+        <table className="data-table markets-table" data-markets-table>
           <caption className="sr-only">{t('table_caption', 'Markets')}</caption>
           <thead>
             <tr>
@@ -77,7 +77,7 @@ export default function MarketsRoute() {
                   i === 0 ? (
                     <th key={key} scope="row" data-label={label}>
                       {row[key]}
-                      {row.market === current?.market ? <span className="markets-you">{t('your_market', 'You')}</span> : null}
+                      {row.market === current?.market ? <span className="mark ml-2">{t('your_market', 'You')}</span> : null}
                     </th>
                   ) : (
                     <td key={key} data-label={label}>{row[key]}</td>
@@ -90,11 +90,11 @@ export default function MarketsRoute() {
       </div>
       <ul className="markets-notes">
         <li>
-          <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Apply for wholesale pricing')}</Link>
+          <Link prefetch="intent" to="/wholesale">{t('wholesale_link', 'Wholesale')}</Link>
         </li>
         {dispatch?.preorder ? (
           <li>
-            <Link prefetch="intent" to="/preorder">{t('preorder_terms_link', 'Pre-order terms')}</Link>
+            <Link prefetch="intent" to="/preorder">{t('preorder_terms_link', 'Why pre-order?')}</Link>
           </li>
         ) : null}
       </ul>

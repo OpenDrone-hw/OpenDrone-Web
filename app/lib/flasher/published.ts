@@ -1,7 +1,6 @@
 /**
  * Small read-only views of the firmware manifest for display: which PDP tier
- * has a published file, and the short "version, SHA-256 abc1234" label the
- * firmware page shows next to an offered file. No write decision reads these.
+ * has a published file, and the board card it opens on the firmware page.
  */
 
 import {FIRMWARE_MANIFEST} from './firmware-manifest.ts';
@@ -27,13 +26,6 @@ export function tierFirmwarePublished(
 ): boolean {
   const target = tierFirmwareTarget(handle, tier);
   return !!target && manifest.some((r) => r.target === target && isPublished(r));
-}
-
-/** "2026.12.0-alpha, SHA-256 cf94838": each part only when the release carries it; '' when neither. */
-export function firmwareIdText(r: Pick<FirmwareRelease, 'version' | 'sha256'>): string {
-  const version = typeof r.version === 'string' ? r.version.trim() : '';
-  const sha = typeof r.sha256 === 'string' && /^[0-9a-f]{64}$/.test(r.sha256) ? `SHA-256 ${r.sha256.slice(0, 7)}` : '';
-  return [version, sha].filter(Boolean).join(', ');
 }
 
 /** The /guides/flash board card (?board=) for a PDP tier, or null when the product has none. */

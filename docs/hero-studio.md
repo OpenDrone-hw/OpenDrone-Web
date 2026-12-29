@@ -26,10 +26,9 @@ Two things drove the design, both learned the hard way.
 
 **Onshape owns placement, KiCad owns the boards.** A PCB routed through Onshape
 loses its silkscreen, soldermask and pad colour, because STEP carries none of
-them. Early versions substituted KiCad-built board GLBs at the Onshape
-transforms. That works and the code is still here (`export-boards.mjs`,
-`place-boards.mjs`), but it was abandoned once the boards were cleaned up inside
-Onshape: one export is simpler than two pipelines that must agree.
+them. `export-boards.mjs` and `place-boards.mjs` put KiCad-built board GLBs at
+the Onshape transforms. The boards are cleaned up inside Onshape instead: one
+export is simpler than two pipelines that must agree.
 
 **The studio exists because the failures are visual.** Every serious bug found
 while building this was invisible in code and obvious on screen: props orbiting
@@ -138,7 +137,7 @@ mangles names on import:
 Onshape additionally wraps every part in `occurrence_of_<name>`.
 
 `tidy()` in both the studio and the hero component undoes 1, 2 and the Onshape
-prefix. **It does not yet handle 3.** If a part is silently getting the wrong
+prefix. **It does not handle 3.** If a part is silently getting the wrong
 material, check for a deleted character in its name first.
 
 ## Colour
@@ -149,8 +148,7 @@ components are exact `n/255`. Both the studio and the hero decode this on load.
 
 Consequence: never set a material `tint` to fix brightness. If something looks
 washed out, the decode is broken, not the colour. Tint only where the CAD colour
-is genuinely absent, which today is the PCB soldermask, silkscreen, pads and
-core.
+is genuinely absent: the PCB soldermask, silkscreen, pads and core.
 
 ## Adding a new frame size
 

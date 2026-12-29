@@ -416,18 +416,6 @@
   font-family: var(--font-mono);
   font-size: 0.85rem
 }
-.home-mobile-ledger-link:hover {
-  color: var(--color-gold)
-}
-.home-mobile-browse:hover {
-  color: var(--color-gold);
-  border-color: var(--color-gold)
-}
-@media (max-width: 1023px) {
-  .home-mobile-browse {
-    align-self: flex-start
-  }
-}
 .hero-load-manifest {
   position: relative;
   z-index: 26;

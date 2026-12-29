@@ -28,6 +28,7 @@ import type {Locale} from './i18n.ts';
 import type {RootCard} from './product-shapes.ts';
 import {EU_COUNTRY_CODES, IMPORT_COUNTRY_CODES} from './eu-countries.ts';
 import {stockWords, type Region} from './preorder-campaign.ts';
+import {isPausedVariant} from './product-content.ts';
 import {SALES, salesBatch, stockShipsTo, type SalesModel} from './sales-model.ts';
 
 /**
@@ -237,6 +238,7 @@ export function barOffers(products: readonly RootCard[], handle?: string): BarOf
   for (const product of products) {
     if (handle && product.handle !== handle) continue;
     for (const variant of product.variants.nodes) {
+      if (isPausedVariant(product.handle, variant.selectedOptions)) continue;
       // A family with a sold-out option cannot promise stock for the selected item.
       if (!variant.availableForSale || variant.availability === 'sold_out') {
         if (handle) return null;
@@ -250,22 +252,25 @@ export function barOffers(products: readonly RootCard[], handle?: string): BarOf
   return stock ? (preorder ? 'mixed' : 'stock') : preorder ? 'preorder' : null;
 }
 
-/** The bar's words; `batch` is the pre-order batch ("batch 2", "lot 2"). No line names a date. */
+const BOARDS = {'openfc-lite': 'FC', openesc: 'ESC'};
+/** The boards the bar may call in stock. */
+export function boardsInStock(products: readonly RootCard[]): string[] {
+  return Object.entries(BOARDS).filter(([handle]) => ['stock', 'mixed'].includes(barOffers(products, handle) ?? '')).map(([, name]) => name);
+}
+
+/** The bar's words; `batch` is the pre-order batch ("batch 2", "lot 2") and `boards` what is in stock. No line names a date. */
 const BAR = {
-  en: (batch: string, short: boolean) => ({
+  en: (batch: string, short: boolean, boards: string[]) => ({
     preorder: `${capital(batch)} is open for pre-order`,
-    mixed: short ? `Boards in stock · Pre-order ${batch}` : `Boards in stock · ${capital(batch)} open for pre-order`,
-    details: 'Shipping by destination',
+    mixed: `${boards.length ? `${boards.join(' and ')} in stock` : IN_STOCK.en}, ${short ? `pre-order ${batch}` : `${batch} open for pre-order`}`,
   }),
-  nl: (batch: string, short: boolean) => ({
+  nl: (batch: string, short: boolean, boards: string[]) => ({
     preorder: `${capital(batch)} is open voor pre-order`,
-    mixed: short ? `Boards op voorraad · Pre-order ${batch}` : `Boards op voorraad · ${capital(batch)} open voor pre-order`,
-    details: 'Verzending per bestemming',
+    mixed: `${boards.length ? `${boards.join(' en ')} op voorraad` : IN_STOCK.nl}, ${short ? `pre-order ${batch}` : `${batch} open voor pre-order`}`,
   }),
-  fr: (batch: string, short: boolean) => ({
+  fr: (batch: string, short: boolean, boards: string[]) => ({
     preorder: `Le ${batch} est ouvert en précommande`,
-    mixed: short ? `En stock · ${capital(batch)} en précommande` : `Cartes en stock · ${capital(batch)} ouvert en précommande`,
-    details: 'Expédition par destination',
+    mixed: short ? `${IN_STOCK.fr}, ${batch} en précommande` : `${boards.length ? `${boards.join(' et ')} en stock` : IN_STOCK.fr}, ${batch} ouvert en précommande`,
   }),
 };
 
@@ -273,18 +278,38 @@ function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Stock requires both a sellable offer and a destination that can receive it.
+/** Stock requires both a sellable offer and a destination that can receive it; null when there is nothing to say.
  *  `ordinary`: no campaign is running, so stock ships to every served destination. */
-export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, offers: BarOffers, model: SalesModel = SALES, ordinary = false): string {
+export function geoBarText(region: GeoAvailabilityRegion, locale: Locale, short: boolean, offers: BarOffers, model: SalesModel = SALES, ordinary = false, boards: string[] = Object.values(BOARDS)): string | null {
   if (region === 'us') return (short ? GEO_BAR_SHORT[locale].us : GEO_AVAILABILITY_COPY[locale].us).replace(/\.$/, '');
-  const words = {...BAR[locale](salesBatch(locale, model), short), stock: `${IN_STOCK[locale]} ${stockIn(locale, model)}`};
-  if (!offers || region === 'fallback') return words.details;
+  const words = {...BAR[locale](salesBatch(locale, model), short, boards), stock: `${IN_STOCK[locale]} ${stockIn(locale, model)}`};
+  if (!offers || region === 'fallback') return null;
   if (ordinary || stockRegionIn(region, model)) return words[offers];
-  return offers === 'stock' ? words.details : words.preorder;
+  return offers === 'stock' ? null : words.preorder;
 }
 
-/** localStorage key of a dismissed banner; bump it when the lines change. */
+/** localStorage key of a dismissed banner; bump it when the lines change.
+ *  It holds '1', or the words of the announcement that was dismissed. */
 export const GEO_BANNER_DISMISSED_KEY = 'od-availability-bar-v2';
+
+export type Announcement = {text: string; link: string | null};
+
+/** A day that exists, written like 2027-01-31. */
+export function isDay(text: string): boolean {
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === text;
+}
+
+/**
+ * One line of the shop's own in the bar (content/copy/site.json `announcement`),
+ * in place of the availability line up to and including its last day. Null while
+ * it is empty, that day has passed or is not written as a day.
+ */
+export function announcementOn(today: string, text = '', link = '', until = ''): Announcement | null {
+  const last = until.trim();
+  if (!text.trim() || (last && (!isDay(last) || today > last))) return null;
+  return {text: text.trim(), link: link.trim() || null};
+}
 
 /** Skip the banner on tools, guides and its own destination pages. Match whole segments, with or
  *  without a locale segment (the same en/nl/fr as i18n.ts LOCALES; that module is not

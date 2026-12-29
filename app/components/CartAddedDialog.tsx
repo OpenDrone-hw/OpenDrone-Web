@@ -4,7 +4,6 @@ import {shopifyImageUrl} from '~/lib/shopify-image';
 import {Link, useLocation, useRevalidator, useRouteLoaderData} from 'react-router';
 import type {RootLoader} from '~/root';
 import {copyText} from '~/lib/copy';
-import {Txt} from '~/components/Txt';
 import {formatPrice} from '~/lib/catalog';
 import {EarlyBirdNote, useAnyEarlySku} from '~/components/EarlyPriceCue';
 import {
@@ -13,17 +12,18 @@ import {
   variantDisplayName,
 } from '~/lib/product-content';
 import {usePendingShipTo} from '~/lib/pending-ship-to';
+import {OrderTerms} from './OrderTerms';
 import {ShipChip, parcelPromise, useGeoDutiesNote, useGeoParcel} from './ShipChip';
 import {CompatAlert} from '~/components/commerce/CompatAlert';
 import {compatForLines, compatLocale} from '~/lib/cart-compat';
 import {LineShipChip, heldBy, parcelDelay} from './ParcelChip';
 import {paysEuVat} from '~/lib/visitor-country';
-import {cartQuoteCountry, countryName, notSoldDirect, offersPickup, shippingQuote} from '~/lib/shipping-rates';
+import {cartQuoteCountry, countryName, notSoldDirect, offersPickup, orderTotal, shippingQuote} from '~/lib/shipping-rates';
 import {
-  buildSuggestionSpecs,
+  cartBuild,
+  cartSuggestionSpecs,
   extraSuggestionSpecs,
   parseBuilds,
-  resolveBuild,
   resolveBuildSuggestions,
   type BuildSuggestion,
 } from '~/lib/build-recommendations';
@@ -70,6 +70,8 @@ export function CartAddedDialog() {
   // The suggestion SKU being added, and the one whose add failed.
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Parts added from here, listed with what opened the drawer.
+  const [addedHere, setAddedHere] = useState<string[]>([]);
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -90,6 +92,7 @@ export function CartAddedDialog() {
         setDetail(next);
         setSummary(next.summary);
         setFailed(null);
+        setAddedHere([]);
       });
     };
     window.addEventListener(CART_ADDED_EVENT, open);
@@ -157,7 +160,7 @@ export function CartAddedDialog() {
   if (!detail || !summary) return null;
 
   // The lines added this time.
-  const added = summary.lines.filter((l) => l.sku && detail.skus.includes(l.sku));
+  const added = summary.lines.filter((l) => l.sku && (detail.skus.includes(l.sku) || addedHere.includes(l.sku)));
   // One parcel per order: when the cart's lines ship at different times,
   // the drawer says so, as the cart does. Checkout's own rule: lines waiting
   // for different funding targets are mixed even when their dates read the
@@ -181,6 +184,7 @@ export function CartAddedDialog() {
   const quote = shippingQuote(visitor, undefined, usRate);
   const shippingRate =
     quote?.kind === 'direct' && quote.rate !== null ? formatPrice(quote.rate, quote.zone === 'us' ? 'USD' : 'EUR') : null;
+  const total = subtotal ? orderTotal(subtotal, quote) : null;
   // International: the rate Shopify checkout starts from, when the add could
   // compute it for this cart (`international-shipping.ts`).
   const internationalFrom =
@@ -194,27 +198,21 @@ export function CartAddedDialog() {
   // the drawer opened, so a part added from here stays listed as "Added".
   const openedWith = detail.summary.lines;
   const statuses = rootData?.productStatuses ?? {};
-  const buildId = resolveBuild(BUILDS, detail.skus[0], openedWith.map((l) => l.sku));
+  const buildId = cartBuild(BUILDS, openedWith.map((l) => l.sku));
   const buildLabel = BUILDS.builds.find((b) => b.id === buildId)?.label ?? null;
   const parts = resolveBuildSuggestions(
     rootData?.familyProducts ?? [],
-    buildSuggestionSpecs(BUILDS, buildId, openedWith),
+    cartSuggestionSpecs(BUILDS, openedWith),
     (handle) => isPurchasableStatus(statuses[handle]),
   );
-  // The rest of the quad, offered closed; props count as an add-on.
-  const suggestions = parts.filter((p) => p.role !== 'props');
-  // Cheap add-ons for what the cart holds, the build's props first. One
-  // that ships later than the cart is left out: it would hold the whole
-  // parcel back.
+  // Cheap add-ons for what the cart holds. One that ships later than the
+  // cart is left out: it would hold the whole parcel back.
   const openedPromises = openedWith.map((l) => l.shipPromise);
-  const extras = [
-    ...parts.filter((p) => p.role === 'props'),
-    ...resolveBuildSuggestions(
-      rootData?.familyProducts ?? [],
-      extraSuggestionSpecs(BUILDS, openedWith, parts.map((s) => s.sku)),
-      (handle) => isPurchasableStatus(statuses[handle]),
-    ),
-  ]
+  const extras = resolveBuildSuggestions(
+    rootData?.familyProducts ?? [],
+    extraSuggestionSpecs(BUILDS, openedWith, parts.map((s) => s.sku)),
+    (handle) => isPurchasableStatus(statuses[handle]),
+  )
     .filter((part) => !parcelDelay(openedPromises, part.variant.shipPromise))
     .slice(0, 3);
 
@@ -229,6 +227,7 @@ export function CartAddedDialog() {
           withCountry([['sku', part.sku], ['qty', String(part.quantity)]], confirmed),
         ),
       );
+      setAddedHere((skus) => [...skus, part.sku]);
       trackEvent('Recommendation Add', {
         props: {
           product: part.handle,
@@ -247,13 +246,14 @@ export function CartAddedDialog() {
   };
 
   // Parts already in the cart (added from here, say) leave the bundle.
-  const bundle = suggestions.filter((p) => !summary.lines.some((l) => l.sku === p.sku));
+  const bundle = parts.filter((p) => !summary.lines.some((l) => l.sku === p.sku));
   const addBundle = async () => {
     if (switching || !bundle.length || !beginCartAdd()) return;
     setBusy('bundle');
     setFailed(null);
     try {
       setSummary(await postCartAdd(CART_ACTION, withCountry(bundleFields(bundle), confirmed)));
+      setAddedHere((skus) => [...skus, ...bundle.map((p) => p.sku)]);
       trackEvent('Recommendation Add', {
         props: {
           product: bundle.map((p) => p.handle).join(','),
@@ -353,7 +353,7 @@ export function CartAddedDialog() {
                     )}
                     <div>
                       <span className="cart-added-suggestion-name">
-                        {part.quantity > 1 ? `${part.quantity}x ` : ''}
+                        {part.quantity > 1 ? `${part.quantity}× ` : ''}
                         {part.variant.title !== 'Default Title'
                           ? `${part.product.title} ${variantDisplayName(part.product.handle, part.variant.title)}`
                           : part.product.title}
@@ -379,7 +379,7 @@ export function CartAddedDialog() {
                     </span>
                     <button
                       type="button"
-                      className="cart-added-add"
+                      className="btn-secondary btn-sm"
                       disabled={inCart || busy !== null || switching}
                       aria-busy={busy === part.sku || undefined}
                       onClick={() => void addPart(part)}
@@ -406,7 +406,7 @@ export function CartAddedDialog() {
           parts={bundle}
           label={buildLabel}
           cartPromises={cartPromises}
-          discountLines={rootData?.appCommerce || rootData?.wholesaleExport || beatsBuildDiscount(summary.lines.map((l) => l.off)) ? undefined : summary.lines}
+          discountLines={rootData?.appCommerce || beatsBuildDiscount(summary.lines.map((l) => l.off)) ? undefined : summary.lines}
           busy={busy === 'bundle' || switching}
           failed={failed === 'bundle'}
           onAdd={() => void addBundle()}
@@ -489,7 +489,7 @@ export function CartAddedDialog() {
           ) : notDirect === 'shops' ? (
             <p className="cart-added-parcel" role="note">
               {t('checkout_shops', 'Consumer checkout is not available for this destination.', {country: countryName(visitor ?? '')})}{' '}
-              <Link to="/wholesale">{t('checkout_shops_trade', 'EU or US retailer enquiries')}</Link>
+              <Link to="/wholesale">{t('checkout_shops_trade', 'Wholesale')}</Link>
               {', '}
               <Link to="/newsletter">{t('checkout_shops_notify', 'Get launch news')}</Link>
             </p>
@@ -499,15 +499,16 @@ export function CartAddedDialog() {
               <Link to="/newsletter">{t('checkout_shops_notify', 'Get launch news')}</Link>
             </p>
           ) : null}
-          <Link className="cart-added-viewcart" to="/cart" prefetch="intent">
+          <Link className="text-link justify-self-center" to="/cart" prefetch="intent">
             {t('added_view', 'View cart ({count})', {count: String(summary.totalQuantity)})}
           </Link>
-          <Txt id="cart.note_terms" as="p" className="cart-added-parcel [&_a]:underline! [&_a]:underline-offset-4" />
+          <OrderTerms lines={summary.lines} us={usBuyer} form="cart-drawer-checkout" className="cart-added-parcel [&_a]:underline! [&_a]:underline-offset-4" />
         </div>
-        {/* Subtotal, the parcel's date and Checkout stay pinned to the
+        {/* What it costs, the parcel's date and Checkout stay pinned to the
             bottom of the drawer, however long the suggestions above run. */}
         {notDirect ? null : (
           <form
+            id="cart-drawer-checkout"
             className="cart-added-bar"
             method="post"
             action={CART_ACTION}
@@ -523,15 +524,19 @@ export function CartAddedDialog() {
             <div className="cart-bar-sum">
               {subtotal ? (
                 <span className="cart-bar-total">
-                  {formatPrice(subtotal.amount, subtotal.currencyCode)}
-                  <small>{vatIncluded ? t('added_subtotal', 'Subtotal (incl. VAT)') : t('added_subtotal_plain', 'Subtotal')}</small>
+                  {formatPrice(total ?? subtotal.amount, subtotal.currencyCode)}
+                  <small>
+                    {total !== null
+                      ? vatIncluded ? t('register_total_vat', 'Total (incl. VAT)') : t('register_total', 'Total')
+                      : vatIncluded ? t('added_subtotal', 'Subtotal (incl. VAT)') : t('added_subtotal_plain', 'Subtotal')}
+                  </small>
                 </span>
               ) : null}
               <ShipChip promise={orderPromise} ifFunded className="cart-bar-ship" />
             </div>
             <button
               type="submit"
-              className="cart-added-checkout cart-bar-checkout"
+              className="btn-primary cart-bar-checkout"
               disabled={switching}
               aria-busy={switching || undefined}
             >

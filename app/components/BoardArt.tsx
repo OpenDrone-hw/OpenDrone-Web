@@ -861,7 +861,7 @@ export function BoardArt({
     // copy whose vertical span sits entirely outside [bandTop, bandBottom].
     const contentRight = (bandTop: number, bandBottom: number) => {
       const els = chapter?.querySelectorAll(
-        '.chapter-title, .chapter-body, .teardown-pins li, .board-art-inspect',
+        '.chapter-title, .chapter-body, .teardown-pins li, .teardown-inspect',
       );
       if (!els?.length) {
         const col = chapter?.querySelector('.chapter-body-col');
@@ -1748,7 +1748,7 @@ export function BoardArt({
                   stack you are) - and each is tappable to jump straight there. */}
               <div
                 className="board-deck-dots"
-                aria-label={copyText('product-chrome.board_deck_aria') ?? 'Board layer'}
+                aria-label={copyText('product-chrome.board_deck_aria') ?? 'PCB layer'}
               >
                 {sheets.map((s, i) => (
                   <button
@@ -1801,7 +1801,7 @@ export function BoardArt({
       ) : null}
       {failed ? (
         <p className="board-art-fallback">
-          {copyText('product-chrome.board_unavailable') ?? 'Board art unavailable.'}{' '}
+          {copyText('product-chrome.board_unavailable') ?? 'Drawing unavailable.'}{' '}
           {inspectUrl ? (
             <a href={inspectUrl} target="_blank" rel="noopener noreferrer">
               {copyText('product-chrome.board_kicanvas_link') ?? 'Open on KiCanvas ↗'}

@@ -128,11 +128,11 @@ export async function agentFeed(
 
   const body = `# OpenDrone
 
-> Open-Source FPV drone hardware, sold as assembled boards. Every OpenDrone
-> board's full design source (schematic, PCB, BOM, 3D STEP) is public on GitHub
+> Open-Source FPV drone hardware, sold assembled. Every OpenDrone
+> product's full design source (schematic, PCB, BOM, 3D STEP) is public on GitHub
 > under CERN-OHL-S v2; firmware is upstream Open Source (Betaflight, AM32,
 > ExpressLRS).
-> OpenDrone is a community-run open hardware project. The shop and the boards
+> OpenDrone is a community-run open hardware project. The products
 > are manufactured, sold and supported by Incutec BV, Stapelhuisstraat 15,
 > 3000 Leuven, Belgium (VAT BE 1038.934.039). Prices in EUR, VAT included.
 
@@ -177,14 +177,14 @@ destinations see their own price on the product page and at checkout.${
 
 ${catalog}
 
-## Shipping and returns
+## Shipping
 
 ${usRate != null ? 'EU and US' : 'EU'}: one flat shipping rate per order. Other destinations offered
 at checkout: the charge is calculated at checkout.
 
 ${shippingLines(usRate).map((l) => `- ${l}`).join('\n')}
 
-Details: ${origin}/en/shipping and ${origin}/en/herroepingsrecht
+Details: ${origin}/en/shipping
 
 ## Design sources
 
@@ -197,7 +197,7 @@ Every product page links the firmware project its board runs and that project's 
 
 Every product carries exactly one status flag: launched (buyable, design
 settled), beta (buyable first batch, design may still change between
-batches), alpha (coming soon, testing inside the project), in-progress
+batches), alpha (prototypes in testing, some can be pre-ordered), in-progress
 (first design exists, nothing tested), planned (no design yet). The flag
 is the only status carrier: it is set as a status-* topic on the product's
 GitHub repo and shown live on [the roadmap](${origin}/roadmap). Do not
@@ -237,14 +237,8 @@ ${
 ChatFPV is Incutec's AI assistant for FPV and OpenDrone hardware questions,
 on two surfaces:
 
-- ${origin}/support ("Ask ChatFPV"): ${
-        copyText('support.ask_privacy_notice') ??
-        "Your question goes to ChatFPV, Incutec's AI assistant. We remove emails, phone numbers, card numbers, IBANs and similar identifiers before sending it, but not your name or order number, so please leave those out yourself. Conversations that do not become a ticket are deleted after 90 days idle."
-      }
-- The widget on product and preorder pages: ${
-        copyText('chrome.chatfpv_widget_privacy_notice') ??
-        "Your question and the product on this page go straight to ChatFPV, Incutec's AI assistant, exactly as you type it: please do not include your name, email, phone or order number. Conversations that do not become a ticket are deleted after 90 days idle."
-      }
+- ${origin}/support ("Ask ChatFPV"): ${copyText('support.ask_privacy_notice') ?? ''}
+- The widget on product and preorder pages: ${copyText('chrome.chatfpv_widget_privacy_notice') ?? ''}
 
 ChatFPV never has write access to orders, tickets or the Shopify catalog;
 order, refund, return and warranty questions are always routed to a human

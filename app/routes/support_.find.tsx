@@ -67,11 +67,6 @@ export default function FindRoute() {
 
   return (
     <div className="page-shell sp-page">
-      <nav className="sp-crumbs" aria-label="Breadcrumb">
-        <Link to="/support">{t('title')}</Link>
-        <span aria-hidden="true">/</span>
-        <span>{t('find_cta')}</span>
-      </nav>
       <header className="page-header">
         <h1 className="page-title">{t('find_page_title')}</h1>
         <p className="page-description">{t('find_lede')}</p>
@@ -91,17 +86,17 @@ export default function FindRoute() {
               </p>
             ) : null}
             <label className="sp-field">
-              <span className="sp-label">{t('find_email')}</span>
-              <input name="email" type="email" inputMode="email" autoComplete="email" required className="sp-input" />
+              <span className="field-label">{t('find_email')}</span>
+              <input name="email" type="email" inputMode="email" autoComplete="email" required className="field" />
             </label>
             <label className="sp-field">
-              <span className="sp-label">{t('find_key')}</span>
+              <span className="field-label">{t('find_key')}</span>
               <input
                 name="key"
                 required
                 maxLength={40}
                 placeholder={t('find_key_placeholder')}
-                className="sp-input"
+                className="field"
                 autoCapitalize="characters"
                 aria-describedby="sp-find-key-hint"
               />
@@ -111,10 +106,10 @@ export default function FindRoute() {
             </label>
             <TurnstileBox siteKey={root?.turnstileSiteKey ?? null} active={touched} resetKey={result?.at} />
             <div className="sp-submit-row">
-              <button type="submit" className="od-btn od-btn-primary" disabled={busy}>
+              <button type="submit" className="btn-primary" disabled={busy}>
                 {busy ? t('finding') : t('find_submit')}
               </button>
-              <Link to="/support" className="od-btn od-btn-ghost">
+              <Link to="/support" className="btn-ghost">
                 {t('find_new')}
               </Link>
             </div>

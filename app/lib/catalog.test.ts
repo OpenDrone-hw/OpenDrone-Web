@@ -12,6 +12,7 @@ import {
   selectVariant,
   setVariantOption,
   toCard,
+  withQuantity,
   thirdPartyBrand,
   toCards,
   toProduct,
@@ -68,6 +69,13 @@ describe('lookups', () => {
   });
 });
 
+describe('withQuantity', () => {
+  it('sets the pieces of a one-SKU link and leaves a bundle link alone', () => {
+    assert.equal(withQuantity('/api/shopify/cart?sku=OPENMOTOR-2306&qty=1&next=cart', 4), '/api/shopify/cart?sku=OPENMOTOR-2306&qty=4&next=cart');
+    assert.equal(withQuantity('/api/shopify/cart?lines=A%3A1%2CB%3A1', 4), '/api/shopify/cart?lines=A%3A1%2CB%3A1');
+  });
+});
+
 describe('cartAddUrl', () => {
   const add = '/api/shopify/cart';
 
@@ -96,6 +104,8 @@ describe('cartAddUrl', () => {
 
   it('clamps quantities and line count, and drops empty skus', () => {
     assert.ok(cartAddUrl(add, [{sku: 'A', quantity: 999}]).includes('qty=50'));
+    // Fifteen builds take sixty motors.
+    assert.ok(cartAddUrl(add, [{sku: 'OPENMOTOR-2306', quantity: 60}]).includes('qty=60'));
     assert.ok(cartAddUrl(add, [{sku: 'A', quantity: 0}]).includes('qty=1'));
     assert.equal(cartAddUrl(add, [{sku: '   '}]), `${add}?next=cart`);
     const many = Array.from({length: 25}, (_, i) => ({sku: `S${i}`}));

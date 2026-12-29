@@ -2,15 +2,16 @@ import {readFileSync} from 'node:fs';
 import {marked} from 'marked';
 import {COLOR, SITE, escapeHtml} from './email-shell.ts';
 import {LEGAL_GUARANTEE_NOTICE} from './legal-guarantee-notice.ts';
+import {WITHDRAWAL_COUNTRIES} from './offer-policies.ts';
 
-const DOCUMENTS = [
-  'algemene-voorwaarden',
-  'herroepingsformulier',
-  'warranty',
-  'end-use-policy',
-] as const;
+type LegalDocument = 'algemene-voorwaarden' | 'herroepingsformulier' | 'warranty' | 'end-use-policy';
 
-function documentHtml(slug: typeof DOCUMENTS[number]): string {
+/** The buyers the withdrawal page is for: the EU (`eu_countries` of the
+ *  template) and the countries of terms 7quater.2. The guarantee page is for
+ *  the same ones without Turkey (terms 9.6). */
+const WITHDRAWAL_BUYER = `shipping_address == blank or eu_countries contains shipping_address.country_code or withdrawal_countries contains shipping_address.country_code`;
+
+function documentHtml(slug: LegalDocument): string {
   const source = readFileSync(new URL(`../content/legal/en/${slug}.md`, import.meta.url), 'utf8');
   const renderer = new marked.Renderer();
   renderer.html = ({text}) => escapeHtml(text);
@@ -45,11 +46,11 @@ export function renderEmailContract(): string {
     `<p style="margin: 0 0 10px;">${escapeHtml(paragraph)}</p>`,
   ).join('\n');
 
-  return `<tr>
+  return `{% assign withdrawal_countries = '${WITHDRAWAL_COUNTRIES.join(',')}' | split: ',' %}{% assign with_withdrawal = false %}{% if ${WITHDRAWAL_BUYER} %}{% assign with_withdrawal = true %}{% endif %}<tr>
   <td class="od-px" style="padding: 0 32px 24px;">
     <div style="border-top: 1px solid ${COLOR.line}; padding-top: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; color: ${COLOR.body}; word-wrap: break-word; overflow-wrap: anywhere;">
       <h2 style="margin: 0 0 8px; font-size: 18px; color: ${COLOR.text};">Your contract documents</h2>
-      <p style="margin: 0 0 16px;">Keep this email with your order details. The terms, withdrawal instructions and model form, warranty information and end-use policy are included below.</p>
+      <p style="margin: 0 0 16px;">Keep this email with your order details. The terms and the end-use policy are included below{% if with_withdrawal %}, with the withdrawal instructions and the model form{% endif %}.</p>
       {% if shipping_address == blank or eu_countries contains shipping_address.country_code %}
       <h3 style="margin: 16px 0 8px; font-size: 14px; color: ${COLOR.text};">${escapeHtml(notice.title)}</h3>
       <a href="${SITE}${notice.assetPath}" style="color: ${COLOR.accent};">
@@ -58,7 +59,14 @@ export function renderEmailContract(): string {
       ${noticeText}
       <p style="margin: 0 0 16px;"><a href="${notice.url}" style="color: ${COLOR.accent}; text-decoration: underline;">${escapeHtml(notice.more)}</a></p>
       {% endif %}
-      ${DOCUMENTS.map(documentHtml).join('\n')}
+      ${documentHtml('algemene-voorwaarden')}
+      {% if with_withdrawal %}
+      ${documentHtml('herroepingsformulier')}
+      {% unless shipping_address.country_code == 'TR' %}
+      ${documentHtml('warranty')}
+      {% endunless %}
+      {% endif %}
+      ${documentHtml('end-use-policy')}
     </div>
   </td>
 </tr>`;

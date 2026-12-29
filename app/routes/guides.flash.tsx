@@ -4,12 +4,6 @@
  * (app/lib/flasher/fc-download.ts), then the steps of OPENFC_GUIDE (app/lib/guides.ts).
  * Works in every browser.
  *
- * The one-button installer (FcFlasher) is not on the page: it is hardware-proven only
- * with the retired 2026.12 alpha (targets.ts DIRECT_INSTALL_VERIFIED). It and the ESC
- * reader stay in the code for the staging bench and come back once the published
- * files have their own bench run. The page keeps `usb=(self), serial=(self)` in its
- * Permissions-Policy for them (entry.server.tsx).
- *
  * No board is chosen until the reader picks one; ?board= picks one directly, and an
  * OpenESC there goes to its own page (/guides/openesc).
  */
@@ -24,9 +18,7 @@ import {buildHowToJsonLd, jsonLd, OPENESC_GUIDE, OPENFC_GUIDE} from '~/lib/guide
 import {copyText} from '~/lib/copy';
 import {downloadFcFirmware, publishedRelease} from '~/lib/flasher/fc-download';
 import {BOARD_FIRMWARE} from '~/lib/flasher/firmware-manifest';
-import {saveBytes} from '~/lib/flasher/ui/status';
 import '../styles/routes/guides.css';
-import '../styles/routes/guides-flash.css';
 
 const t = (key: string) => copyText(`guides.${key}`) ?? '';
 
@@ -58,6 +50,15 @@ export function chosenBoard(key: string | null): Board | null {
 export function loader({request}: Route.LoaderArgs) {
   if (new URL(request.url).searchParams.get('board')?.startsWith('openesc')) throw redirect(OPENESC_GUIDE.path, 301);
   return null;
+}
+
+function saveBytes(bytes: Uint8Array, fileName: string): void {
+  const url = URL.createObjectURL(new Blob([bytes.slice().buffer as ArrayBuffer], {type: 'application/octet-stream'}));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 type Status = {tone: 'idle' | 'busy' | 'ok' | 'error'; text: string};
@@ -188,7 +189,7 @@ function Source({board}: {board: Board}) {
   if (!release?.source) return null;
   return (
     <p className="gd-source">
-      {release.url?.split('/').pop()} · SHA-256 {release.sha256} · Betaflight is GPL-3.0:{' '}
+      {release.url?.split('/').pop()}, SHA-256 {release.sha256}. Betaflight is GPL-3.0:{' '}
       <a href={release.source.firmwareUrl} target="_blank" rel="noopener noreferrer">
         source
       </a>

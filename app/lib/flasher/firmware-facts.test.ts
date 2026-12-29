@@ -5,13 +5,13 @@ import {
   BOARD_FIRMWARE,
   FIRMWARE_MANIFEST,
   PINNED,
-  STAGING_PINNED,
   boardFirmware,
   firmwareFacts,
   upstreamFileName,
   type PinnedTarget,
 } from './firmware-manifest.ts';
 import {isPublished} from './manifest.ts';
+import readmeFirmware from '../../../content/firmware.json' with {type: 'json'};
 import {ESC_TARGETS, FLASHER_TARGETS} from './targets.ts';
 
 const ORIGIN = 'https://opendrone.be';
@@ -56,34 +56,28 @@ test('the JSON keeps exactly the agreed fields', () => {
   }
 });
 
-test('the facts match the flasher identity data: products, ESC image name, FC build target', () => {
+test('the facts match the flasher identity data: every product has its target', () => {
   for (const b of BOARD_FIRMWARE) {
     const fc = FLASHER_TARGETS.find((t) => t.target === b.target);
     const esc = ESC_TARGETS.find((t) => t.target === b.target);
     assert.ok(fc || esc, b.target);
     assert.equal(b.product, (fc ?? esc)!.product);
-    if (esc) assert.equal(b.shipped.target, esc.firmwareName);
   }
 });
 
-test('an OpenFC shipped build names every build its QC record shows; the QC images are the pinned files', () => {
-  for (const t of ['OPENFC_LITE_RP2350B', 'OPENFC_LITE_MINI_RP2350A'] as const) {
+test('an OpenFC Lite says what the firmware table of its README says, and offers that file', () => {
+  for (const [t, key] of [['OPENFC_LITE_RP2350B', 'openfc-lite'], ['OPENFC_LITE_MINI_RP2350A', 'openfc-lite-mini']] as const) {
+    const readme = readmeFirmware[key];
     const b = boardFirmware(t);
-    const qc = b.qc ?? [];
-    assert.equal(qc.length, 2, t);
-    assert.equal(b.shipped.version, '2026.12.0-alpha or 2026.6.3', t);
-    assert.equal(b.shipped.target, [...new Set(qc.map((q) => q.target))].join(' or '), t);
-    for (const q of qc) assert.match(q.sha256, /^[0-9a-f]{64}$/);
     const pin = PINNED[t]!;
-    const pinned = qc.find((q) => q.sha256 === pin.sha256);
-    assert.ok(pinned, `${t}: the published file is one of the QC images`);
-    assert.equal(`Betaflight ${pinned.version}`, pin.version);
-    assert.equal(pinned.target, pin.source?.buildTarget);
-    assert.ok(qc.some((q) => q.sha256 === STAGING_PINNED[t]?.sha256), `${t}: the batch-1 bench image is a QC image`);
+    assert.deepEqual(b.shipped, {version: readme.shipsWith, target: readme.target, bootloader: null}, t);
+    assert.match(readme.sha256, /^[0-9a-f]{64}$/);
+    assert.equal(pin.sha256, readme.sha256, t);
+    assert.match(pin.version, /^Betaflight \d{4}\.\d+\.\d+$/, t);
+    assert.ok(readme.target.split(' or ').includes(pin.source!.buildTarget), `${t}: the file's own name stands in the README`);
     assert.match(b.advice, /version in the Betaflight CLI/);
     assert.ok(b.advice.includes(`checked ${pin.version} file from /guides/flash`), t);
   }
-  assert.equal(boardFirmware('OPENFC_LITE_RP2350B').shipped.target, 'OPENFC_LITE_RP2350B or OPENFC_LITE');
 });
 
 test('both OpenESC sizes ship the same image and update with the file of that name, never a generic AT32 one', () => {
@@ -91,6 +85,17 @@ test('both OpenESC sizes ship the same image and update with the file of that na
   const s30 = boardFirmware('OPENESC_30X30');
   assert.deepEqual(s20.shipped, s30.shipped);
   for (const b of [s20, s30]) assert.equal(b.upstream?.target, 'OPENESC_20_F421');
+});
+
+test('an OpenESC says what the firmware table of its README says', () => {
+  for (const product of ['openesc-20x20', 'openesc-30x30'] as const) {
+    const readme = readmeFirmware[product];
+    assert.match(readme.officialRelease, /^\d+\.\d+ or newer$/);
+    const out = facts.boards.find((b) => b.product === product)!;
+    assert.deepEqual(out.shipped, {version: readme.shipsWith, target: readme.target, bootloader: readme.bootloader});
+    assert.equal(out.upstream?.release, `AM32 ${readme.officialRelease}`);
+    assert.equal(out.upstream?.file, `AM32_${readme.target}_<version>.hex`);
+  }
 });
 
 test('the route serves firmwareFacts() and nothing else', () => {
@@ -104,7 +109,7 @@ test('no other flasher module restates a shipped version or bootloader', () => {
   const literals = new Set<string>();
   for (const t of Object.keys(PINNED) as PinnedTarget[]) {
     const b = boardFirmware(t);
-    for (const v of b.qc?.map((q) => q.version) ?? [b.shipped.version]) literals.add(`${b.family} ${v}`);
+    for (const v of b.shipped.version.split(' or ')) literals.add(`${b.family} ${v}`);
     if (b.shipped.bootloader) literals.add(b.shipped.bootloader);
   }
   const files = readdirSync(dir, {recursive: true, encoding: 'utf8'}).filter(

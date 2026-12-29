@@ -150,7 +150,6 @@ the figure could differ from checkout: more than one delivery profile, a
 carrier or price-conditioned rate, a variant without a weight, a currency
 other than the rate's, or a failed read.
 Import charges outside the EU and US are not included by the storefront promise.
-`deliveryByINT` is a separate arrival deadline and never falls back to EU dates.
 
 An address changed inside native checkout is checked again against the actual
 paid order. Missing or incompatible region promises stay held with
@@ -161,7 +160,7 @@ those tags automatically. An earlier accepted promise is not silently extended.
 
 | Source | Owns |
 |---|---|
-| `content/preorders.json` | `countFrom`, `endsOn`, `confirmed`, `afterEndsOn`, `soldUnder`, `shipsBy`, `priceTiers`, `pendingShips`, `paidRegions`, `stockFrom` (where stock is held, per locale), per-SKU `batches` (`units`, `reserved`, `paid`, `inStock`, `ships`, `deliveryBy`, `deliveryByUS`, `deliveryByINT`, `regions`) and `shipsWith` (`sku`, `batch`, `stock`, `after`) |
+| `content/preorders.json` | `countFrom`, `endsOn`, `confirmed`, `afterEndsOn`, `soldUnder`, `shipsBy`, `priceTiers`, `pendingShips`, `paidRegions`, `stockFrom` (where stock is held, per locale), `deliveryDays`, per-SKU `batches` (`units`, `reserved`, `paid`, `inStock`, `ships`, `deliveryBy`, `deliveryByUS`, `deliveryByINT`, `regions`) and `shipsWith` (`sku`, `batch`, `stock`, `after`) |
 | `content/products/<handle>.json` | `status` (`idea` or `development`: announced, no cart button), `name`, `lineName` ("FC") and `skus`, which map each campaign SKU to its product |
 | `content/registrations.json` | producer numbers and explicit `saleApproved` per EU destination |
 | `content/us-sales.json` | the US flat shipping rate in USD (`null` keeps the US closed), `priceUpliftPct` (the US price uplift) and `basePrice` (the International and UK fixed prices) (`npm run us:prices`) |
@@ -193,7 +192,7 @@ with the file and field named. Copy names these facts as `{{stock_from}}`,
 `{{stock_scope}}`, `{{stock_lines}}`, `{{preorder_lines}}`,
 and `{{preorder_batch}}`; `copy.ts` fills them in every copy string, so no copy
 file types a batch, a place or a product line. Pages and feeds name the batch;
-checkout states the date on the order line (terms 7bis.2).
+checkout states the date on the order line (terms 7bis.2), as does the order confirmation. No page, mail or term types it.
 `app/lib/sales-model.test.ts` shows the everyday changes as file edits.
 
 **Confirmed batches.** `confirmed: true` removes the funding condition:
@@ -205,7 +204,7 @@ do after `endsOn`:
 
 | `afterEndsOn` | From the day after `endsOn` |
 |---|---|
-| `closed` | ordering stops (run `scripts/close-preorder-run.mjs --apply` so Shopify stops too) |
+| `closed` | ordering stops here; set the variants to deny in Shopify too, or an old checkout link still sells |
 | `retail` (default) | ordering stays open at the retail price: `tiersFor` returns no step, the price writer sets retail |
 | `earlyBird` | ordering stays open and the price steps keep running |
 
@@ -219,9 +218,7 @@ dates that differed). The account page, the hold pass and the notify script
 read an order through `configSoldUnder`, so an order keeps the delivery date
 it was sold with. A promise that still names a target ("... if the target is
 reached by ...") is recognised as the same batch (`fundingPromise`) and reads
-as confirmed. The last entry's `before` is the end of the publication day of
-the current terms in Brussels: a test holds it to the version line of
-`app/content/legal/en/algemene-voorwaarden.md`, so set both on the publish day.
+as confirmed.
 
 `inStock: true` on a paid batch: its units are on hand in Belgium. Its `ships`
 names no date or time ("in stock in Belgium, ships to EU addresses"), it has
@@ -236,8 +233,8 @@ no new target and no cap. A reached funding target: place the supplier
 order, then set that batch's `ships`. An accessory with `stock` sells that
 many units with its dated `batch`, then ships with the lead's `after`
 batch; set `stock` from the on-hand stock read in InvenTree at the time of the change. The storefront keeps dispatch promises separate from arrival deadlines.
-`deliveryBy`, `deliveryByUS` and `deliveryByINT` supply the visible `Delivery by`
-checkout property, cart and confirmation, and order the lines of a combined cart. A batch with `regions` (`["EU", "INT"]` for paid stock in Belgium) takes
+`deliveryDays` (days after `shipsBy` for the EU and elsewhere; a US order has the ship date only, terms 7ter.2) gives the visible `Delivery by`
+checkout property and the confirmation, and orders the lines of a combined cart; a batch with its own `deliveryBy`, `deliveryByUS` or `deliveryByINT` keeps that date. A batch with `regions` (`["EU", "INT"]` for paid stock in Belgium) takes
 only units shipping there: each paid unit takes the first batch with room
 that serves its order's shipping region (EU, US or INT), so a US unit skips a
 batch that does not serve the US. Paid stock goes only to orders whose every line ships with it: an order that also holds a motor, frame, receiver, prop or any other March item belongs entirely to the first funding batch, boards included (`shipsOnlyWithPaid`, the `march` flag on `UnitRuns`). Funding targets count every region and every paid unit, so a mixed order's boards count toward the funding batch at once, and the price step keeps counting one ladder of all paid units. A price step counts what
@@ -246,28 +243,12 @@ the product page step bar shows an EU buyer (`tierUnits` in
 plus the units in their current batch, so units in a batch the EU buyer cannot
 get never move the price. Shopify holds one price per variant, so every region
 pays that step. The dates in
-the ship promises, terms and product notes derive from `endsOn`, `shipsBy`,
-`deliveryBy`, `deliveryByUS` and `deliveryByINT` in this file; `app/lib/preorder-campaign.test.ts`
-fails when the committed copy and legal text drift from it. A producer
+the ship promises derive from `endsOn`, `shipsBy` and `deliveryDays` in this
+file; the terms, the shipping page and the site copy name none, and `app/lib/preorder-campaign.test.ts`
+fails when one does. A producer
 number alone does not open a destination; `saleApproved` does, after its
 evidence is reviewed. The strategy behind a campaign lives in
 the team's private knowledge base, not here.
-
-**Close the run at `endsOn`.** Only when `afterEndsOn` is `closed`, or the
-campaign is not `confirmed` (otherwise the script reports nothing to close).
-The storefront stops selling a funding-batch
-unit after `endsOn`, but Shopify does not: an old checkout link or an
-abandoned-checkout recovery mail can still complete an order. After the end
-of `endsOn` (Europe/Brussels):
-
-1. `node --experimental-strip-types scripts/close-preorder-run.mjs` lists the
-   SKUs whose next EU unit waits for a funding target, with each variant's
-   Shopify inventory policy, and the SKUs that keep selling paid stock or a
-   dated batch. It names any variant that DENY cannot stop (inventory not
-   tracked, or stock on hand).
-2. Run it again with `--apply`: it sets those
-   variants' inventory policy to DENY. It refuses `--apply` before `endsOn`
-   has ended and writes nothing else.
 
 ## Buy now or pre-order
 
@@ -277,10 +258,10 @@ On (`BATCH_CHOICE = "1"`), each of the four boards (OpenFC Lite and OpenESC, 20x
 
 | Offer | Shopify variant | Price | Ships | Where | Limit |
 | --- | --- | --- | --- | --- | --- |
-| Buy now | `<Model> / Buy now` | retail | from Belgium | EU; retailers everywhere except the US | units left in batch 1 (`paidLeft`), and Shopify denies the sale at zero stock |
+| Buy now | `<Model> / Buy now` | retail | from Belgium | EU | units left in batch 1 (`paidLeft`), and Shopify denies the sale at zero stock |
 | Pre-order | `<Model> / Pre-order` (the variant the board always had) | the pre-order price | with the March batch | every region | none |
 
-Both variants carry the board's one SKU string, under a Shopify option named `Batch`. `mapShopifyCatalog` folds the pair into one catalog entry and still throws on any other duplicate, unpaired or unknown SKU. `applyCampaign` makes Buy now the entry's offer for an EU buyer while stock is left (with the pre-order beside it as `preorder_offer`), and for a retailer outside the EU and the US whose session carries an applied wholesale code (`DEALER_SESSION_KEY`, read by `catalog-client.ts` on every surface: pages, cart, add, Ship to, checkout, express). For everyone else the board is a pre-order from the March batch.
+Both variants carry the board's one SKU string, under a Shopify option named `Batch`. `mapShopifyCatalog` folds the pair into one catalog entry and still throws on any other duplicate, unpaired or unknown SKU. `applyCampaign` makes Buy now the entry's offer for an EU buyer while stock is left (with the pre-order beside it as `preorder_offer`). For everyone else the board is a pre-order from the March batch.
 
 Every product, the four Buy now variants included, is in the one General delivery profile: Shopify charges one shipping rate per delivery profile, so a second profile would charge a board plus an accessory twice. Shopify therefore does not refuse a Buy now board for the US itself (the store plan has no checkout functions); the site does: the add refuses it, the Ship to switch moves a board to its pre-order before the cart changes market, and a paid US order that still holds a Belgian-stock line is held and tagged `us-review` (`needsDestinationReview` in `app/lib/preorder-fulfilment.ts`). A line Shopify holds at quantity 0 (a variant a market cannot sell) is left out of the cart and removed (`zeroLineIds`).
 
@@ -290,7 +271,7 @@ Every product, the four Buy now variants included, is in the one General deliver
 | Home and product page build block | one block per drone size: "Buy now" is the FC and ESC stack, "Pre-order" the full build with every line added as a pre-order (`offer=preorder`) |
 | Cart | one line at the top: "Everything in this cart ships together with batch 2", with "Want the in-stock boards first? Order them separately." |
 
-The cart rule (`settleOffers` in `app/lib/shopify-cart-action.ts`, applied after every add and remove and on each cart page load): a cart of stock items only holds its boards as Buy now (retail, from stock, up to the units left in batch 1). Once anything in the cart waits for the March batch, the whole order ships together then, so its boards move to their Pre-order variant (pre-order price). Taking the March items out moves them back. Outside the EU every board is a pre-order, except for a retailer with an applied code (above). Shopify binds the price to the variant, so no cart edit gets a ships-now board at the pre-order price; `batchChoiceConflict` still refuses a checkout of a Buy now board with a March item.
+The cart rule (`settleOffers` in `app/lib/shopify-cart-action.ts`, applied after every add and remove and on each cart page load): a cart of stock items only holds its boards as Buy now (retail, from stock, up to the units left in batch 1). Once anything in the cart waits for the March batch, the whole order ships together then, so its boards move to their Pre-order variant (pre-order price). Taking the March items out moves them back. Outside the EU every board is a pre-order; a shop there orders from stock on request (`docs/wholesale.md`). Shopify binds the price to the variant, so no cart edit gets a ships-now board at the pre-order price; `batchChoiceConflict` still refuses a checkout of a Buy now board with a March item.
 
 Counting: from `choiceFrom` in `content/preorders.json` on, an order line whose recorded variant title names `Pre-order` is a March unit and makes its whole order a March order (`preorderChoiceLine`); `Buy now` lines and every earlier order take batch 1 as before. The hold pass writes the same `batch:<sku>:<n>` tags, so the shipping tool needs no change. The price-step writer skips `Buy now` variants.
 
@@ -310,8 +291,7 @@ store owner's address. When a batch arrives:
    `batch:<SKU>:<N>` tags): the ones that ship now, and the ones that still
    wait for another batch in the same order (an order ships as one parcel)
    or for a hold placed in admin or by another app. Add `--with <SKU>:<N>` for any other batch that is
-   also in stock, or settled because its item was refunded or the buyer chose
-   to wait.
+   also in stock, or settled because its item was refunded.
 2. Run it again with `--apply`. It releases the preorder hold on each order
    that ships now and moves its "Fulfill by" from the March date to the
    batch's promise (paid stock: five working days). An order that fails is
@@ -327,28 +307,25 @@ store owner's address. When a batch arrives:
    fulfilled there without notifying the buyer.
 
 The script reads the Shopify Admin credentials from `.env` and never prints
-them. An order with an item that missed its ship-by date is released once that
-item is refunded in Shopify admin: a line with nothing left to ship no longer
-holds the order back.
+them. A line refunded in Shopify admin has nothing left to ship and no longer
+holds its order back.
 
 ## Tell buyers
 
-Terms 7bis.3 and 7bis.3bis promise an email when a ship date moves and when an
-item has not shipped by its ship-by date (the March 2027 batch is confirmed,
-so there is no funding target to miss). `scripts/preorder-notify.mjs` writes them per order,
-in the buyer's language (English, Dutch or French):
+Terms 7bis.3 promise an email when a ship date moves.
+`scripts/preorder-notify.mjs` writes the mails below per order, in the buyer's
+language (English, Dutch or French). An order keeps the terms it accepted: they
+stand in full in its order confirmation.
 
 - Ship date moved: `node --experimental-strip-types scripts/preorder-notify.mjs --kind moved --sku <SKU> --batch <N> --new-date "<date>" --new-date-nl "<datum>" --new-date-fr "<date>"`.
-- Not shipped by `shipsBy`: `--kind missed --sku <SKU> --batch <N> --new-date "<new ship date>"`.
-  The email offers a refund or to wait, and states the 30-day reply deadline
-  after which the item is refunded.
+  It goes to orders from after the publication day in the version line of the
+  terms (`*Version: 3.0, published YYYY-MM-DD; ...*`). US orders are listed, not
+  emailed: 16 CFR 435 says what their notice holds.
 - A product we stopped making: `--kind cancelled --sku <SKU> --switch-to <SKU>`.
   The email offers a refund or a switch to the other product (a price
   difference in the buyer's favour is refunded, never charged), states the
-  30-day reply deadline after which the item is refunded, and tells a US
-  buyer that a refund stays open if the replacement cannot ship to the US in
-  time. Wholesale orders
-  are listed, not emailed.
+  30-day reply deadline after which the item is refunded. Wholesale and US
+  orders are listed, not emailed.
 - A resold part we no longer stock: `--kind replaced --sku <SKU>` (a `shipsWith`
   SKU works too). The email says which set ships in its place, the
   `replacedBy` of its `paused` entry in `content/accessories.json`, and that
@@ -360,9 +337,8 @@ Without `--send` it prints every email and sends nothing. With `--send` it
 sends through Resend from `SUPPORT_FROM_EMAIL` with replies to
 `PUBLIC_COMPANY_EMAIL`, and tags each order `notified-<kind>:<SKU>:<N>` (a
 rerun skips those orders; `--again` resends). Record each answer with
-`--record "#<order>" --sku <SKU> --choice refund|wait|switch --apply`, which
-tags the order `preorder-refund:<SKU>`, `preorder-wait:<SKU>` or
-`preorder-switch:<SKU>`. Refunds and switches (an order edit) are made in
+`--record "#<order>" --sku <SKU> --choice refund|switch --apply`, which
+tags the order `preorder-refund:<SKU>` or `preorder-switch:<SKU>`. Refunds and switches (an order edit) are made in
 Shopify admin.
 
 ## Preview emails
@@ -376,7 +352,7 @@ Shopify admin.
 |---|---|---|
 | Shopify notifications (21 templates with a body: order, shipping, status, payment, account, return, staff new order) | `scripts/shopify-templates/`, built on the one shell `app/lib/email-shell.ts` (`<od-*>` macros in the bodies) | `scripts/emails/fixtures/*.json`, each merged over `_base.json` |
 | Newsletter welcome, withdrawal receipt and shop notice, support reply notice | `app/lib/` builders | inline in `scripts/emails/catalog.mjs` |
-| Preorder buyer update, launch broadcast ("Preorders are open", EU, US and combined copy; the same copy renders `scripts/emails/shopify-email-launch.md` for the Shopify Email draft) | `scripts/preorder-notify.mjs`, `scripts/launch-blast.mjs` | inline in `scripts/emails/catalog.mjs` |
+| Preorder buyer update | `scripts/preorder-notify.mjs` | inline in `scripts/emails/catalog.mjs` |
 
 Nothing is sent: the gallery calls the builders directly, and the withdrawal
 mail gets a fetch stub. Each card shows the subject and preheader; a red

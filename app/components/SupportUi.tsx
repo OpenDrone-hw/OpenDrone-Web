@@ -105,7 +105,7 @@ export function FilePicker({
 
   return (
     <div className={`sp-files${compact ? ' sp-files-compact' : ''}`}>
-      <label ref={addRef} className="sp-files-add od-btn od-btn-secondary od-btn-sm" aria-disabled={disabled || files.length >= MAX_FILES}>
+      <label ref={addRef} className="sp-files-add btn-secondary btn-sm" aria-disabled={disabled || files.length >= MAX_FILES}>
         <Paperclip size={14} aria-hidden="true" />
         {t('files_add')}
         <input
@@ -240,7 +240,7 @@ export function CopyLink({url}: {url: string}) {
         aria-labelledby={labelId}
         onFocus={(e) => e.currentTarget.select()}
       />
-      <button type="button" className="od-btn od-btn-primary od-btn-sm sp-copy-btn" onClick={() => void copy()}>
+      <button type="button" className="btn-primary btn-sm sp-copy-btn" onClick={() => void copy()}>
         {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
         <span aria-live="polite">{copied ? t('copied') : t('copy')}</span>
       </button>
@@ -275,21 +275,21 @@ export function MessageBox({
   const over = length > LIMITS.message;
   return (
     <label className="sp-field">
-      <span className="sp-label">{label}</span>
+      <span className="field-label">{label}</span>
       <textarea
         name={name}
         rows={rows}
         dir="auto"
         placeholder={placeholder}
         defaultValue={defaultValue}
-        className="sp-input sp-textarea"
+        className="field sp-textarea"
         aria-invalid={invalid || over || undefined}
         aria-describedby={[describedBy, countId].filter(Boolean).join(' ')}
         onInput={(e) => setLength(normalizeText(e.currentTarget.value).length)}
       />
       <span id={countId} className={`sp-count${over ? ' is-over' : ''}`} aria-live={over ? 'polite' : 'off'}>
         {length > LIMITS.message * 0.75 ? `${length.toLocaleString('en')} / ${LIMITS.message.toLocaleString('en')}` : ''}
-        {over ? ` · ${t('err_too_long')}` : ''}
+        {over ? `, ${t('err_too_long')}` : ''}
       </span>
     </label>
   );
@@ -421,7 +421,7 @@ export function SupportError() {
         <p className="page-description">{t('error_body')}</p>
       </header>
       <div className="sp-actions">
-        <a href={typeof window === 'undefined' ? '/support' : window.location.pathname} className="od-btn od-btn-primary">
+        <a href={typeof window === 'undefined' ? '/support' : window.location.pathname} className="btn-primary">
           {t('error_retry')}
         </a>
       </div>

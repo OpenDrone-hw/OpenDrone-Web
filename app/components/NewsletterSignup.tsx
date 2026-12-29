@@ -362,29 +362,13 @@ export function NewsletterSignup({
             onChange={markInteracted}
             aria-describedby={message ? statusId : undefined}
             aria-invalid={messageTone === 'error' || undefined}
-            className={isInline ? 'newsletter-inline-input' : [
-              'flex-1 bg-[var(--color-bg)] border border-[var(--color-field-border)]',
-              'text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]',
-              'font-mono text-sm px-3 py-2.5 min-h-[44px] rounded-sm',
-              'focus:outline-none focus:border-[var(--color-gold)]',
-              'disabled:opacity-50 disabled:cursor-not-allowed',
-            ].join(' ')}
+            className="field"
           />
           <button
             type="submit"
             disabled={isSubmitting}
-            className={isInline ? 'btn-primary newsletter-inline-submit' : [
-              'font-mono text-xs uppercase tracking-[0.14em] font-bold',
-              // The footer form sits under every page's own gold action, so
-              // it takes a neutral outline: gold stays on the page's action.
-              isFooter
-                ? 'border border-[var(--color-border-strong)] text-[var(--color-text)] bg-transparent hover:border-[var(--color-text)]'
-                : 'bg-[var(--color-gold-fill)] text-[var(--color-on-accent)] hover:bg-[var(--color-gold-fill-hover)]',
-              'px-5 py-2.5 min-h-[44px] inline-flex items-center justify-center rounded-sm',
-              'transition-colors',
-              'disabled:opacity-60 disabled:cursor-not-allowed',
-              isWide || isFooter ? 'sm:shrink-0' : '',
-            ].join(' ')}
+            // The footer form sits under every page's own gold action.
+            className={`${isFooter ? 'btn-secondary' : 'btn-primary'} sm:shrink-0`}
           >
             <Txt
               id={

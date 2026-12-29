@@ -1,6 +1,6 @@
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {useSearchParams} from 'react-router';
-import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 import {SmoothImage} from './SmoothImage';
 import {Txt} from './Txt';
 import {copyText} from '~/lib/copy';
@@ -174,6 +174,7 @@ export function ProductGallery({
               key={key}
               className={`product-gallery-slide${active ? ' is-active' : ''}`}
               aria-hidden={active ? undefined : 'true'}
+              style={{'--wash': `url("${shopifyImageUrl(img.url, 64)}")`} as CSSProperties}
             >
               <SmoothImage
                 data={img}
@@ -183,7 +184,8 @@ export function ProductGallery({
                   ''
                 }
                 aspectRatio="1/1"
-                sizes="(min-width: 960px) 600px, 85vw"
+                // A phone shows the square picture in a 4:3 frame.
+                sizes="(min-width: 960px) 600px, (min-width: 720px) 90vw, 70vw"
                 maxWidth={1080}
                 // The active slide is the PDP's LCP element: without an
                 // explicit priority it competes with the route chunk + fonts

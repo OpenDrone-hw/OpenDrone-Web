@@ -1,13 +1,5 @@
 /* Route-only rules split out of app.css by scripts: loaded with the route module, so other pages do not pay for them. */
 
-.editorial-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-  margin: 0 0 1rem
-}
 /* Launch card: a still from the scan with the call to enter. The game
    never runs inside the article; it opens over the whole window. */
 .visit-launch {
@@ -74,23 +66,6 @@
   line-height: 1.5;
   color: rgb(244 241 234 / 0.85)
 }
-.visit-launch-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.85rem 1.75rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--color-gold-fill);
-  color: var(--color-on-accent);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: var(--ls-label);
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease
-}
 .visit-launch-button::before {
   content: '';
   width: 0;
@@ -98,10 +73,6 @@
   border-left: 9px solid currentColor;
   border-top: 6px solid transparent;
   border-bottom: 6px solid transparent
-}
-.visit-launch-button:hover {
-  background: var(--color-gold-fill-hover);
-  transform: translateY(-1px)
 }
 .visit-launch-meta {
   margin: 0;
@@ -133,10 +104,6 @@
 .visit-game-close:hover,
 .visit-game-close:focus-visible {
   opacity: 1
-}
-.visit-scan-meta {
-  font-size: 0.85rem;
-  color: var(--color-text-muted)
 }
 /* One hours card per width: inline under the intro below the shell's
    two-column breakpoint (1120px), the sticky side card above it. */

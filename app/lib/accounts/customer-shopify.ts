@@ -53,7 +53,7 @@ export type OrderMoney = {amount: string; currencyCode: string};
 
 /** The ship promise an order waits for: the latest of its lines' batches. */
 export type OrderPromise = {
-  /** `target`: a funding batch (the confirmed March 2027 batch, ships by `shipsBy`); `date`: a placed supplier order or stock. */
+  /** `target`: a pre-order batch (ships by `shipsBy`); `date`: a placed supplier order or stock. */
   kind: 'target' | 'date';
   /** Sortable day, YYYY-MM-DD; "late" or no qualifier resolves to the month end. */
   day: string;

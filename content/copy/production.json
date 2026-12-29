@@ -1,27 +1,25 @@
 {
   "$route": "/production",
   "$title": "Production",
-  "meta_title": "Production: Where the boards are made",
-  "meta_description": "OpenDrone boards are designed in the open, fabricated and assembled in China, then tested and inspected before they ship to you.",
-  "eyebrow": "Production",
-  "title": "Made where we say it's made.",
+  "meta_title": "Production: Where FCs and ESCs are made",
+  "meta_description": "OpenDrone FCs and ESCs are designed in the open, fabricated and assembled in China, then tested and inspected before they ship to you.",
+  "title": "How we make it",
   "lead": "As Incutec we aim to be as transparent as possible, so that you know who and what you are supporting when buying the products.",
   "s2_title": "Today",
   "s2_body": [
-    "Fabrication and assembly happen in China. The BOM is written around parts you can actually order, so a self-build is a real option, not a theoretical one. Each board's KiCad project is published in its GitHub repository, linked from its product page.",
-    "Manufacturing, quality control and sales are Incutec's side of the project: the things a community cannot do alone. [Finished products](/collections/all) are tested, inspected and packed before they ship to you."
+    "We design everything in Leuven and have it made in China. Making, testing and selling it is what we do as a company, because a community can’t really do that part on its own.",
+    "We only use parts you can order yourself, so you can also build your own."
   ],
-  "s3_title": "The future",
+  "s3_title": "What we want to make ourselves",
   "s3_body": [
-    "We want more of this made in-house, closer to home. The obstacle is not ambition, it is capital: every step on the ladder is equipment, floor space and people. So the plan is to buy it with what we earn, one capability at a time, cheapest and most useful first.",
-    "PCB assembly is the first because it is genuinely approachable at our scale and pays for itself fastest. It also buys freedom: we choose the parts instead of designing around what a fab stocks, and a revision takes days instead of weeks.",
-    "We can start stocking a standard library of components for the community to design around for rapid prototyping.",
-    "After that it gets harder and more expensive. CNC carbon is mostly a filtration and enclosure problem. Aluminium means a 5-axis machine and a chemical line to anodise what comes off it. Motors are the deep end: stamping and stacking steel laminations, coating and winding them, bonding magnets into a flux ring, machining bells and bases, balancing the rotors. One can dream.",
-    "This is also why the community half of the project matters. Every design a maintainer takes on is engineering time we can spend on manufacturing instead of on the next schematic. We would rather be the people who build it well than be the only people allowed to design it."
+    "We want to make more of this ourselves, closer to home. The profit from the shop goes into that and into R&D, so we start with what costs the least and helps the most."
   ],
-  "cta_primary": "Why the files are public →",
+  "stair_now_line": "We do this in Leuven.",
+  "stair_pcba_line": "Then a new revision takes days instead of weeks.",
+  "stair_carbon_line": "The cutting is the easy part, the dust is the hard part.",
+  "stair_alu_line": "For this we need a 5-axis machine and a way to anodise.",
+  "stair_motor_line": "Stamping, winding, gluing magnets and balancing.",
+  "cta_primary": "Why our designs are open →",
   "cta_secondary": "See the roadmap →",
-  "ladder_now_when": "Now",
-  "ladder_now_title": "Test, inspect, ship",
-  "ladder_note": "Targets, not promises"
+  "series_hook": "Where our FCs and ESCs are made, and what we want to make ourselves."
 }

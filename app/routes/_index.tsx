@@ -31,6 +31,8 @@ import {copyText} from '~/lib/copy';
 import {CommunitySection} from '~/components/Discord';
 import {fetchDiscordCounts, type DiscordCounts} from '~/lib/discord-community';
 import {stockShipsTo} from '~/lib/sales-model';
+import {loadPriceSteps} from '~/lib/price-steps';
+import type {AdminEnv} from '~/lib/preorder-fulfilment';
 import '../styles/routes/home.css';
 
 /**
@@ -83,12 +85,13 @@ export async function loader({request, context}: Route.LoaderArgs) {
   // Flagship line for the mobile showcase and the hero build card, from one
   // catalog read (awaited below). Catch resolves to [] so a catalog hiccup
   // just drops the cards instead of blanking the page.
+  const priceSteps = loadPriceSteps(context.env as unknown as Partial<AdminEnv>);
   const home: Promise<{
     featured: HomeProduct[];
     heroBuilds: HeroBuild[];
   }> = context.catalog
     .forBuyer()
-    .then((catalog) => {
+    .then(async (catalog) => {
       const card = (handle: string): HomeProduct | null => {
         const entry = byHandle(catalog, handle);
         return entry ? toCard(catalog, entry) : null;
@@ -107,7 +110,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
         // surfaced as a note on the showcase, not as a separate flagship slot.
         featured: [d.fc, d.esc, d.rx, d.motor, d.frame].filter(keep),
         heroBuilds: withBuildMotor(
-          resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env)),
+          resolveHeroBuilds(BUILDS, catalog, batchChoiceOn(context.env), await priceSteps),
           new URL(request.url).searchParams.get('motor'),
         ),
       };
@@ -196,8 +199,7 @@ function DesktopHome({
   const scrollRef = useRef(0);
   const rafId = useRef(0);
   const heroVarRef = useRef<HTMLDivElement | null>(null);
-  // Which airframe the hero shows - 5-inch or 3-inch. Toggling swaps the
-  // GLB trio loaded by HeroScene.
+  // Which airframe the hero shows, 5-inch or 3-inch.
   const [heroSize, setHeroSize] = useHeroSize();
   const [activePart, setActivePart] = useState<string | null>(null);
   // The new size's scene starts at its intro and never reports "no beat", so
@@ -213,10 +215,6 @@ function DesktopHome({
     setCanInspect(Boolean(seek));
   }, []);
   const handleBeat = useCallback((beat: {id: string} | null) => setActivePart(beat?.id.split(':')[0] ?? null), []);
-  // Live drag fraction (0→1) while the size slider is dragged, else null. A ref
-  // (not state) so dragging it 60×/s doesn't re-render the page - the render
-  // loop reads it each frame. The slider writes it; HeroScene reads it.
-  const heroScrubRef = useRef<number | null>(null);
   // Splash starts centered and large. It settles when the 3D scene has
   // finished loading AND a minimum wait has elapsed (so the wordmark
   // always gets a readable beat), or when a max timeout fires as a
@@ -734,13 +732,13 @@ function DesktopHome({
             <HeroSizeSlider
               value={heroSize}
               onChange={changeHeroSize}
-              scrubRef={heroScrubRef}
               busy={heroBuilding}
             />
           </div>
 
         </div>
       </div>
+      <Txt id="home.what" as="p" className="home-what" />
       <CommunitySection counts={discord} />
     </div>
   );
