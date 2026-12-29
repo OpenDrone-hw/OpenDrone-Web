@@ -54,11 +54,27 @@ describe('shop terms', () => {
   it('asks Shopify again for an order, whatever is kept, and keeps that answer for the page', async () => {
     const fresh = (fetcher: typeof fetch) => loadShopTerms(env, null, fetcher, 1000, true);
     await loadShopTerms(env, null, shopify().fetcher, 0);
-    assert.equal(await fresh(shopify({status: 'DRAFT'}).fetcher), null);
     assert.equal(await fresh(down), null);
     const later = {off: 30, minimum: 340};
     assert.deepEqual(await fresh(shopify({off: '30', percent: priceListPercent(30)}).fetcher), later);
     assert.deepEqual(await loadShopTerms(env, null, down, 2000), later);
+  });
+
+  it('drops both kept copies when Shopify says the terms do not hold, and keeps them when it does not answer', async () => {
+    const stored = new Map<string, Response>();
+    const cache = {
+      match: async (key: Request) => stored.get(key.url)?.clone(),
+      put: async (key: Request, value: Response) => void stored.set(key.url, value),
+      delete: async (key: Request) => stored.delete(key.url),
+    } as unknown as Cache;
+    const load = (fetcher: typeof fetch, now: number, fresh = false) => loadShopTerms(env, cache, fetcher, now, fresh);
+    for (const wrong of [{status: 'DRAFT'}, {percent: 10}]) {
+      const terms = await load(shopify().fetcher, 0);
+      assert.equal(await load(down, 1000, true), null);
+      assert.deepEqual([await load(down, 2000), stored.size], [terms, 1]);
+      assert.equal(await load(shopify(wrong).fetcher, 3000, true), null);
+      assert.deepEqual([await load(down, 4000), stored.size], [null, 0], JSON.stringify(wrong));
+    }
   });
 
   it('has none, never an old number, when Shopify does not answer after ten minutes', async () => {

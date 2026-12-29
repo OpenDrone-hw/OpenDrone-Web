@@ -1,7 +1,8 @@
 /**
  * Something the site reads from Shopify's Admin API and keeps for a while:
  * asked again after FRESH_SECONDS, and served for at most `staleSeconds`
- * while Shopify does not answer. In memory and in the Worker cache.
+ * while Shopify does not answer. In memory and in the Worker cache. An answer
+ * that `parse` refuses drops both.
  */
 import {adminGraphql, type AdminEnv} from './preorder-fulfilment.ts';
 
@@ -31,8 +32,11 @@ export function shopifyCopy<D, T>(name: string, query: string, parse: (data: D) 
       if (age(hit) < age(memo)) memo = hit;
       if (!fresh && memo && age(memo) < FRESH_SECONDS * 1000) return memo.value;
       if (!env.SHOPIFY_STORE_DOMAIN?.trim() || !env.SHOPIFY_ADMIN_API_TOKEN?.trim()) return null;
+      let answered = false;
       try {
-        memo = {at: now, value: parse(await adminGraphql<D>(env as AdminEnv, query, {}, fetcher))};
+        const answer = await adminGraphql<D>(env as AdminEnv, query, {}, fetcher);
+        answered = true;
+        memo = {at: now, value: parse(answer)};
         if (cache) {
           await cache
             .put(key, new Response(JSON.stringify(memo), {headers: {'content-type': 'application/json', 'cache-control': `max-age=${staleSeconds}`}}))
@@ -41,6 +45,11 @@ export function shopifyCopy<D, T>(name: string, query: string, parse: (data: D) 
         return memo.value;
       } catch (error) {
         console.error(`[${name}]`, error instanceof Error ? error.message : 'error');
+        if (answered) {
+          // Shopify says it is not so any more: what is kept is wrong, not just old.
+          memo = null;
+          await cache?.delete(key).catch(() => false);
+        }
         return !fresh && memo && age(memo) < staleSeconds * 1000 ? memo.value : null;
       }
     },

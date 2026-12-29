@@ -30,10 +30,10 @@ export type StudioFile = {
 export type FileChange = Change & {file: string; sent: boolean};
 
 type Answer = {status: number; body: {text?: string; error?: string; disk?: string; conflicts?: Conflict[]}};
-type StateAnswer = {own: boolean; shopAdmin: string | null; files: Record<string, {text: string; base: string; head: string}>};
+type StateAnswer = {own: boolean; folder: string; shopAdmin: string | null; files: Record<string, {text: string; base: string; head: string}>};
 export type Server = {
   state(): Promise<StateAnswer>;
-  save(file: string, from: string, to: string, settled?: Settled): Promise<Answer>;
+  save(file: string, from: string, to: string, settled: Settled | undefined, folder: string): Promise<Answer>;
 };
 
 export async function call<T>(path: string, body?: unknown): Promise<{status: number; body: T & {error?: string}}> {
@@ -47,7 +47,7 @@ export async function call<T>(path: string, body?: unknown): Promise<{status: nu
 
 const HTTP: Server = {
   state: async () => (await call<StateAnswer>('/state')).body,
-  save: (file, from, to, settled) => call('/save', {file, from, to, settled}),
+  save: (file, from, to, settled, folder) => call('/save', {file, from, to, settled, folder}),
 };
 
 /** Half-typed JSON waits in the editor: it can be on no page. */
@@ -64,9 +64,14 @@ function notJson(name: string, text: string): string | undefined {
 const KEPT = 'opendrone-studio';
 type Kept = Record<string, {from: string; text: string}>;
 /** The open tabs of the studio: each holds a lock of its own name until it closes. */
-type Tabs = {hold(name: string): void; open(): Promise<string[]>};
+type Tabs = {hold(name: string): () => void; open(): Promise<string[]>};
 const TABS: Tabs = {
-  hold: (name) => void navigator.locks.request(name, () => new Promise(() => {})),
+  hold: (name) => {
+    let release = () => {};
+    const closed = new Promise<void>((done) => (release = done));
+    void navigator.locks.request(name, () => closed);
+    return release;
+  },
   open: async () => ((await navigator.locks.query()).held ?? []).map((lock) => lock.name ?? ''),
 };
 
@@ -85,15 +90,17 @@ export class StudioFiles {
   private storage: Record<string, string> | null;
   private delay: number;
   private tabs: Tabs;
-  /** What this tab keeps in the browser stands under its own name. */
-  private tab = `${KEPT} ${crypto.randomUUID()}`;
+  /** The folder the server runs in: the same address can be another checkout tomorrow. */
+  private folder = '';
+  /** What this tab keeps in the browser stands under its own name and that of the folder. */
+  private tab = '';
+  private release = () => {};
 
   constructor(server: Server = HTTP, storage: Record<string, string> | null = typeof localStorage === 'undefined' ? null : localStorage, delay = 500, tabs = TABS) {
     this.server = server;
     this.storage = storage;
     this.delay = delay;
     this.tabs = tabs;
-    if (storage) tabs.hold(this.tab);
   }
 
   subscribe = (listener: () => void) => {
@@ -109,7 +116,7 @@ export class StudioFiles {
   }
 
   private keep(tab: string, kept: Kept) {
-    if (!this.storage) return;
+    if (!this.storage || !tab) return;
     if (Object.keys(kept).length) this.storage[tab] = JSON.stringify(kept);
     else delete this.storage[tab];
   }
@@ -117,9 +124,15 @@ export class StudioFiles {
   /** Read every file again. Texts that are not on disk yet stay in the editor, and those of a closed tab come back. */
   async load() {
     try {
-      const {files, own, shopAdmin} = await this.server.state();
+      const {files, own, shopAdmin, folder} = await this.server.state();
+      if (folder !== this.folder) {
+        // What was typed for another folder waits in the browser until that one runs again.
+        this.release();
+        Object.assign(this, {folder, files: {}, tab: `${KEPT} ${folder} ${crypto.randomUUID()}`});
+        if (this.storage) this.release = this.tabs.hold(this.tab);
+      }
       const open = this.storage ? await this.tabs.open() : [];
-      const closed = Object.keys(this.storage ?? {}).filter((key) => key.startsWith(KEPT) && key !== this.tab && !open.includes(key));
+      const closed = Object.keys(this.storage ?? {}).filter((key) => key.startsWith(`${KEPT} ${folder} `) && key !== this.tab && !open.includes(key));
       const kept: Kept = {};
       const left = closed.map((tab) => {
         const all = Object.entries(JSON.parse(this.storage![tab]!) as Kept);
@@ -194,14 +207,16 @@ export class StudioFiles {
     if (this.saving.has(name)) return this.saveSoon(name, this.delay);
     this.saving.add(name);
     const sent = file.text;
+    const {folder} = this;
     try {
-      const {status, body} = await this.server.save(name, file.from, sent, file.settled);
+      const {status, body} = await this.server.save(name, file.from, sent, file.settled, folder);
+      if (folder !== this.folder) return;
       const now = this.files[name]!;
       let next: StudioFile;
       if (status === 200) {
         // Typed on while it was saved: the rest goes with the next one.
         const same = now.text === sent;
-        next = {...now, from: same ? body.text! : sent, text: same ? body.text! : now.text, problem: undefined, settled: undefined};
+        next = {...now, from: same ? body.text! : sent, text: same ? body.text! : now.text, problem: same ? undefined : now.problem, settled: undefined};
       } else next = {...now, problem: body.error, conflicts: body.conflicts, disk: body.disk, settled: undefined};
       this.offline = false;
       this.files = {...this.files, [name]: next};

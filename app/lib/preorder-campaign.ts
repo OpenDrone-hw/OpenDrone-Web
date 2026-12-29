@@ -271,10 +271,10 @@ export function soldUnderEras(config: Pick<CampaignConfig, 'soldUnder'>): SoldUn
 export function configSoldUnder(config: CampaignConfig, createdAt: string | undefined): CampaignConfig {
   const old = createdAt ? soldUnderEras(config).find((era) => Date.parse(createdAt) < Date.parse(era.before)) : undefined;
   if (!old) return config;
-  // An entry with a ship-by date and no delivery dates had the usual days
-  // after it, on the batches that follow the campaign's date.
+  // An entry without delivery dates had the usual days after its ship-by date,
+  // on the batches that follow the campaign's date. What it does not name did not differ.
   const days = old.deliveryDays ?? config.deliveryDays;
-  const then = old.shipsBy && !old.deliveryBy && days ? deliveryDates(old.shipsBy, days) : null;
+  const then = !old.deliveryBy && days ? deliveryDates(old.shipsBy ?? config.shipsBy, days) : null;
   const now = config.deliveryDays ? deliveryDates(config.shipsBy, config.deliveryDays) : null;
   const dated = (day: string | null | undefined, field: keyof DeliveryDates, own?: string) =>
     own ?? (then && now && day === now[field] ? then[field] : day);
