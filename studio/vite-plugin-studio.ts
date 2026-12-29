@@ -32,7 +32,7 @@ import {parseBuilds} from '../app/lib/build-recommendations.ts';
 import {isDay} from '../app/lib/geo-availability.ts';
 import type {ProductContent} from '../app/lib/product-content.ts';
 import {salesModel} from '../app/lib/sales-model.ts';
-import {mergeFile} from './merge.ts';
+import {mergeFile, type Settled} from './merge.ts';
 import {baseOf, changedFiles, inTurn, isEditable, pullRequest, runTests, send as sendPullRequest, toNewestMain, toSend, type PullRequest} from './pull-request.ts';
 
 /** URL prefix the studio talks to. Underscored so it cannot collide with a route. */
@@ -306,7 +306,7 @@ async function writeChecked(server: ViteDevServer, host: string, file: string, a
   return null;
 }
 
-async function makePullRequest(repoRoot: string, title: string, draft: boolean, approved: boolean) {
+async function makePullRequest(repoRoot: string, title: string, draft: boolean, approved: Record<string, string>) {
   Object.assign(job, {step: 'Running the tests', failed: [], error: null, merged: null});
   try {
     const parcel = await toSend(repoRoot, draft, approved);
@@ -339,15 +339,17 @@ async function handle(
 
     /**
      * One change of one file: `from` is the text the change was made on. What
-     * somebody else changed in the file since then stays.
+     * somebody else changed in the file since then stays. `settled` is what a
+     * person chose for the texts both changed, looking at `disk`: it counts
+     * only while that is still what stands there.
      */
     if (route === 'POST /save') {
-      const {file = '', from, to} = await body<{file: string; from: string; to: string}>();
+      const {file = '', from, to, settled} = await body<{file: string; from: string; to: string; settled: Settled}>();
       const abs = await editablePath(repoRoot, file);
       if (!abs || typeof from !== 'string' || typeof to !== 'string') return send(res, 400, {error: 'This file cannot be changed here.'});
       return await inTurn(async () => {
         const disk = await fs.readFile(abs, 'utf8').catch(() => '');
-        const {text, conflicts} = await mergeFile(file, from, to, disk);
+        const {text, conflicts} = await mergeFile(file, from, to, disk, settled?.disk === disk ? settled.keep : undefined);
         if (conflicts.length) return send(res, 409, {error: 'Somebody else changed the same text.', disk, conflicts});
         const problem = (await problemWith(repoRoot, file, text)) ?? (text === disk ? null : await writeChecked(server, host, file, abs, disk, text));
         return problem ? send(res, 422, {error: problem}) : send(res, 200, {text});
@@ -379,13 +381,15 @@ async function handle(
       if (!own) return send(res, 409, {error: 'Start the studio with npm run studio: this folder belongs to other work.'});
       if (job.step) return send(res, 409, {error: 'One is being made already.'});
       if (route === 'POST /newest') {
-        const {conflicts} = await toNewestMain(repoRoot, job.pr?.state === 'MERGED');
+        const pr = await pullRequest(repoRoot);
+        if (pr?.state === 'OPEN') return send(res, 409, {error: `Pull request #${pr.number} is still open.`});
+        const {conflicts} = await toNewestMain(repoRoot, pr?.state === 'MERGED');
         Object.assign(job, {pr: null, error: null, failed: []});
         return conflicts.length ? send(res, 409, {error: `The shop changed the same texts: ${conflicts.join(', ')}`}) : send(res, 200, job);
       }
-      const {title, draft, approved} = await body<{title: string; draft: boolean; approved: boolean}>();
+      const {title, draft, approved} = await body<{title: string; draft: boolean; approved: Record<string, string>}>();
       if (!title?.trim()) return send(res, 400, {error: 'It needs a title.'});
-      void makePullRequest(repoRoot, title.trim(), draft === true, approved === true);
+      void makePullRequest(repoRoot, title.trim(), draft === true, approved ?? {});
       return send(res, 200, job);
     }
 

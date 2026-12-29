@@ -78,11 +78,15 @@ export type PullRequest = {
 
 const branchOf = async (root: string) => (await git(root, 'branch', '--show-current')).trim();
 
-/** The pull request of the branch the studio is on; null while it has none. */
+/** The pull request of the branch the studio is on; null only when GitHub says it has none. */
 export async function pullRequest(root: string): Promise<PullRequest | null> {
   const branch = await branchOf(root);
   if (!branch) return null;
-  const answer = await gh(root, 'pr', 'view', branch, '--json', 'number,url,state,isDraft,statusCheckRollup').catch(() => '');
+  const answer = await gh(root, 'pr', 'view', branch, '--json', 'number,url,state,isDraft,statusCheckRollup').catch(({stderr, message}: {stderr?: string; message: string}) => {
+    if (stderr?.startsWith('no pull requests found')) return '';
+    // No network or no sign-in says nothing about it, and going on would leave an open one behind.
+    throw new Error(`GitHub did not say whether there is a pull request. ${stderr?.trim() || message}`);
+  });
   if (!answer) return null;
   const pr = JSON.parse(answer) as {number: number; url: string; state: PullRequest['state']; isDraft: boolean; statusCheckRollup: Array<{conclusion?: string; state?: string}> | null};
   const results = (pr.statusCheckRollup ?? []).map((c) => c.conclusion || c.state || '');
@@ -171,9 +175,10 @@ export type Parcel = {pr: PullRequest | null; files: ChangedFile[]; fresh: Chang
 /**
  * Look up what goes to GitHub, before the tests run on it. A finished pull
  * request is left behind first. The repository is public, so a legal page goes
- * only with a person's word that its text is approved, and never as a draft.
+ * only when a person approved exactly the text that is on disk now (`approved`,
+ * by file), and never as a draft.
  */
-export async function toSend(root: string, draft: boolean, approved: boolean): Promise<Parcel> {
+export async function toSend(root: string, draft: boolean, approved: Record<string, string>): Promise<Parcel> {
   let pr = await pullRequest(root);
   if (pr && pr.state !== 'OPEN') {
     const {conflicts} = await toNewestMain(root, pr.state === 'MERGED');
@@ -186,9 +191,10 @@ export async function toSend(root: string, draft: boolean, approved: boolean): P
     fresh: await changedFiles(root, 'HEAD'),
   }));
   if (!files.length && !fresh.length) throw new Error('Nothing is changed.');
-  const legal = files.filter(isLegal).map((f) => f.file).join(', ');
+  const pages = files.filter(isLegal);
+  const legal = pages.map((f) => f.file).join(', ');
   if (legal && (draft || pr?.draft)) throw new Error(`A legal page never goes to GitHub as a draft, everybody can read it there. Undo it first: ${legal}`);
-  if (legal && !approved) throw new Error(`Everybody can read this on GitHub at once. Say first that the text is approved: ${legal}`);
+  if (pages.some(({file, disk}) => approved[file] !== disk)) throw new Error(`Everybody can read this on GitHub at once. Say first that the text is approved as it is now: ${legal}`);
   return {pr, files, fresh};
 }
 

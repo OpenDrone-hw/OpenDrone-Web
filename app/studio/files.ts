@@ -3,11 +3,12 @@
  *
  * A change is written half a second after the last key, so the preview beside
  * it is always the real page. Until it is on disk it also stands in this
- * browser: another tab, a reload or a stopped server loses nothing. What
- * somebody else changed in the same file stays (studio/merge.ts); the same text
- * changed twice waits for a person.
+ * browser, apart for each tab: a closed tab, a reload or a stopped server
+ * loses nothing. What somebody else changed in the same file stays
+ * (studio/merge.ts); the same text changed twice waits for a person.
  */
 import {createContext, useContext, useSyncExternalStore} from 'react';
+import type {Settled} from '../../studio/merge.ts';
 import {changesIn, setAt, type Change} from './leaves.ts';
 
 export type Conflict = {path: string; theirs: string; mine: string};
@@ -23,6 +24,8 @@ export type StudioFile = {
   problem?: string;
   conflicts?: Conflict[];
   disk?: string;
+  /** What a person chose for the conflicts, until it is saved. */
+  settled?: Settled;
 };
 export type FileChange = Change & {file: string; sent: boolean};
 
@@ -30,7 +33,7 @@ type Answer = {status: number; body: {text?: string; error?: string; disk?: stri
 type StateAnswer = {own: boolean; shopAdmin: string | null; files: Record<string, {text: string; base: string; head: string}>};
 export type Server = {
   state(): Promise<StateAnswer>;
-  save(file: string, from: string, to: string): Promise<Answer>;
+  save(file: string, from: string, to: string, settled?: Settled): Promise<Answer>;
 };
 
 export async function call<T>(path: string, body?: unknown): Promise<{status: number; body: T & {error?: string}}> {
@@ -44,7 +47,7 @@ export async function call<T>(path: string, body?: unknown): Promise<{status: nu
 
 const HTTP: Server = {
   state: async () => (await call<StateAnswer>('/state')).body,
-  save: (file, from, to) => call('/save', {file, from, to}),
+  save: (file, from, to, settled) => call('/save', {file, from, to, settled}),
 };
 
 /** Half-typed JSON waits in the editor: it can be on no page. */
@@ -59,7 +62,13 @@ function notJson(name: string, text: string): string | undefined {
 }
 
 const KEPT = 'opendrone-studio';
-type Storage = {getItem(key: string): string | null; setItem(key: string, value: string): void};
+type Kept = Record<string, {from: string; text: string}>;
+/** The open tabs of the studio: each holds a lock of its own name until it closes. */
+type Tabs = {hold(name: string): void; open(): Promise<string[]>};
+const TABS: Tabs = {
+  hold: (name) => void navigator.locks.request(name, () => new Promise(() => {})),
+  open: async () => ((await navigator.locks.query()).held ?? []).map((lock) => lock.name ?? ''),
+};
 
 export class StudioFiles {
   files: Record<string, StudioFile> = {};
@@ -73,13 +82,18 @@ export class StudioFiles {
   private saving = new Set<string>();
 
   private server: Server;
-  private storage: Storage | null;
+  private storage: Record<string, string> | null;
   private delay: number;
+  private tabs: Tabs;
+  /** What this tab keeps in the browser stands under its own name. */
+  private tab = `${KEPT} ${crypto.randomUUID()}`;
 
-  constructor(server: Server = HTTP, storage: Storage | null = typeof localStorage === 'undefined' ? null : localStorage, delay = 500) {
+  constructor(server: Server = HTTP, storage: Record<string, string> | null = typeof localStorage === 'undefined' ? null : localStorage, delay = 500, tabs = TABS) {
     this.server = server;
     this.storage = storage;
     this.delay = delay;
+    this.tabs = tabs;
+    if (storage) tabs.hold(this.tab);
   }
 
   subscribe = (listener: () => void) => {
@@ -90,19 +104,30 @@ export class StudioFiles {
 
   private changed() {
     this.version++;
-    // Before the first load this list is empty, and what the browser kept is not read yet.
-    if (this.loaded) {
-      const waiting = Object.entries(this.files).filter(([, f]) => f.text !== f.from);
-      this.storage?.setItem(KEPT, JSON.stringify(Object.fromEntries(waiting.map(([name, {from, text}]) => [name, {from, text}]))));
-    }
+    this.keep(this.tab, Object.fromEntries(this.waiting().map((name) => [name, {from: this.files[name]!.from, text: this.files[name]!.text}])));
     for (const listener of this.listeners) listener();
   }
 
-  /** Read every file again. Texts that are not on disk yet stay in the editor. */
+  private keep(tab: string, kept: Kept) {
+    if (!this.storage) return;
+    if (Object.keys(kept).length) this.storage[tab] = JSON.stringify(kept);
+    else delete this.storage[tab];
+  }
+
+  /** Read every file again. Texts that are not on disk yet stay in the editor, and those of a closed tab come back. */
   async load() {
     try {
       const {files, own, shopAdmin} = await this.server.state();
-      const kept = this.loaded ? {} : (JSON.parse(this.storage?.getItem(KEPT) || '{}') as Record<string, {from: string; text: string}>);
+      const open = this.storage ? await this.tabs.open() : [];
+      const closed = Object.keys(this.storage ?? {}).filter((key) => key.startsWith(KEPT) && key !== this.tab && !open.includes(key));
+      const kept: Kept = {};
+      const left = closed.map((tab) => {
+        const all = Object.entries(JSON.parse(this.storage![tab]!) as Kept);
+        // One text of a file at a time: another one waits in the browser until this one is on disk.
+        const now = all.filter(([name]) => files[name] && !kept[name] && !this.waiting().includes(name));
+        Object.assign(kept, Object.fromEntries(now));
+        return [tab, Object.fromEntries(all.filter((one) => !now.includes(one)))] as const;
+      });
       this.files = Object.fromEntries(
         Object.entries(files).map(([name, {text, base, head}]) => {
           const mine = kept[name] ?? this.files[name];
@@ -112,7 +137,8 @@ export class StudioFiles {
       );
       Object.assign(this, {own, shopAdmin, loaded: true, offline: false});
       this.changed();
-      for (const name of Object.keys(kept)) if (this.files[name]) this.saveSoon(name, 0);
+      for (const [tab, rest] of left) this.keep(tab, rest);
+      for (const name of Object.keys(kept)) this.saveSoon(name, 0);
     } catch {
       this.offline = true;
       this.changed();
@@ -122,7 +148,7 @@ export class StudioFiles {
   edit(name: string, text: string) {
     const file = this.files[name];
     if (!file || file.text === text) return;
-    this.files = {...this.files, [name]: {...file, text, problem: notJson(name, text)}};
+    this.files = {...this.files, [name]: {...file, text, problem: notJson(name, text), conflicts: undefined, settled: undefined}};
     this.changed();
     this.saveSoon(name, this.delay);
   }
@@ -133,16 +159,12 @@ export class StudioFiles {
     if (file) this.edit(name, setAt(file.text, path, value));
   }
 
-  /** Both sides changed the same text: go on with mine, or with what is on disk. */
+  /** Both sides changed the same text: go on with mine, or with what is on disk. The other changes of both stay. */
   settle(name: string, mine: boolean) {
     const file = this.files[name];
     if (!file?.conflicts || file.disk === undefined) return;
-    let {text} = file;
-    if (mine && !file.conflicts.some((c) => c.path === '')) {
-      const from = JSON.parse(file.from) as unknown;
-      text = changesIn(from, JSON.parse(file.text)).reduce((t, c) => setAt(t, c.path, c.to), file.disk);
-    }
-    this.files = {...this.files, [name]: {...file, from: file.disk, text: mine ? text : file.disk, problem: undefined, conflicts: undefined, disk: undefined}};
+    const settled: Settled = {keep: mine ? 'mine' : 'theirs', disk: file.disk};
+    this.files = {...this.files, [name]: {...file, settled, problem: undefined, conflicts: undefined, disk: undefined}};
     this.changed();
     this.saveSoon(name, 0);
   }
@@ -165,14 +187,14 @@ export class StudioFiles {
     this.saving.add(name);
     const sent = file.text;
     try {
-      const {status, body} = await this.server.save(name, file.from, sent);
+      const {status, body} = await this.server.save(name, file.from, sent, file.settled);
       const now = this.files[name]!;
       let next: StudioFile;
       if (status === 200) {
         // Typed on while it was saved: the rest goes with the next one.
         const same = now.text === sent;
-        next = {...now, from: same ? body.text! : sent, text: same ? body.text! : now.text, problem: undefined};
-      } else next = {...now, problem: body.error, conflicts: body.conflicts, disk: body.disk};
+        next = {...now, from: same ? body.text! : sent, text: same ? body.text! : now.text, problem: undefined, settled: undefined};
+      } else next = {...now, problem: body.error, conflicts: body.conflicts, disk: body.disk, settled: undefined};
       this.offline = false;
       this.files = {...this.files, [name]: next};
       this.changed();

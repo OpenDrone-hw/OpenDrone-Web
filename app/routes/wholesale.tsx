@@ -12,7 +12,7 @@ import {useTurnstile} from '~/lib/use-turnstile';
 import {sameOrigin} from '~/lib/accounts/config';
 import type {AdminEnv} from '~/lib/preorder-fulfilment';
 import {loadShopTerms, type ShopTerms} from '~/lib/shop-terms';
-import {euro, TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
+import {euro, shownPrices, TRADE_COUNTRIES, submitTradeApplication, tradeConfigured, tradeProducts, validateTradeApplication, type TradeField, type TradeProductGroup} from '~/lib/trade';
 
 const t = (key: string) => copyText(`wholesale.${key}`) ?? '';
 export const meta: Route.MetaFunction = () => buildSeoMeta({title: t('meta_title'), description: t('meta_description'), canonical: `${SITE_ORIGIN}/wholesale`});
@@ -41,7 +41,7 @@ export async function loader({context}: Route.LoaderArgs) {
 type TradeResult = {
   ok: boolean;
   errors?: Partial<Record<TradeField, string>>;
-  failure?: 'rejected' | 'rate_limited' | 'turnstile_failed' | 'not_configured' | 'unavailable';
+  failure?: 'changed' | 'rejected' | 'rate_limited' | 'turnstile_failed' | 'not_configured' | 'unavailable';
 };
 
 export async function action({request, context}: Route.ActionArgs) {
@@ -52,6 +52,8 @@ export async function action({request, context}: Route.ActionArgs) {
   if (!checkRateLimit(`trade:${ip}`, 5, 60 * 60 * 1000).allowed) return data<TradeResult>({ok: false, failure: 'rate_limited'}, {status: 429});
   const {terms, products} = await loadOffer(context);
   if (!terms || !products.length) return data<TradeResult>({ok: false, failure: 'unavailable'}, {status: 503});
+  // Not an error status: after one of those the page keeps the old prices.
+  if (form.get('shown') !== shownPrices(products)) return data<TradeResult>({ok: false, failure: 'changed'});
   const valid = validateTradeApplication(form, products, terms.minimum);
   if (!valid.ok) return data<TradeResult>({ok: false, errors: valid.errors}, {status: 400});
   const human = await verifyTurnstile(context.env, String(form.get('cf-turnstile-response') ?? ''), ip);
@@ -85,7 +87,7 @@ function ApplicationForm() {
     if (!result) return;
     reset();
     if (result.ok) successRef.current?.focus();
-    else formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    else formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"][tabindex]')?.focus();
   }, [result, reset]);
 
   if (result?.ok) return (
@@ -101,10 +103,11 @@ function ApplicationForm() {
 
   return (
     <Form ref={formRef} method="post" className="grid gap-5" onFocus={() => setInteracted(true)}>
-      {result?.failure ? <p role="alert" className="m-0 text-sm text-[var(--color-error)]">{t(result.failure)} <a href={`mailto:${email}`} className="underline">{email}</a></p> : null}
+      {result?.failure ? <p role="alert" tabIndex={-1} className="m-0 text-sm outline-none text-[var(--color-error)]">{t(result.failure)} <a href={`mailto:${email}`} className="underline">{email}</a></p> : null}
       {Object.keys(errors).length ? <p role="alert" className="m-0 text-sm text-[var(--color-error)]">{t('check_fields')}</p> : null}
       {!ready ? <p className="m-0 text-sm text-[var(--color-text-muted)]">{t('offline')} <a href={`mailto:${email}`} className="underline">{email}</a>.</p> : null}
       <div className="hidden" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+      <input type="hidden" name="shown" value={shownPrices(products)} />
       <label className={label}>{t('company')}
         <input name="company" required maxLength={200} autoComplete="organization" className={field} aria-invalid={!!errors.company} aria-describedby={errors.company ? 'company-error' : undefined} />
         <FieldError id="company-error" message={errors.company} />

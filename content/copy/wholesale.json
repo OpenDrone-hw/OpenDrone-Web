@@ -32,6 +32,7 @@
   "browse": "All products",
   "contact_lead": "Something else?",
   "check_fields": "Check the highlighted fields.",
+  "changed": "The prices changed after you opened this page. Check them and send your list again, or contact",
   "rejected": "We could not accept this form. Contact us at",
   "rate_limited": "Too many attempts. Try again later, or contact",
   "turnstile_failed": "Please complete the security check and try again. You can also contact",

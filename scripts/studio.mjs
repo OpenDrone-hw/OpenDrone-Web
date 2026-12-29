@@ -18,7 +18,7 @@ const say = (line) => process.stdout.write(`studio: ${line}\n`);
 const checkout = path.resolve(import.meta.dirname, '..');
 const here = process.argv.includes('--here');
 
-const answer = await fetch(`http://localhost:${PORT}/__studio/pull-request`).then((r) => r.status, () => 0);
+const answer = await fetch(`http://localhost:${PORT}/__studio/state`).then((r) => r.status, () => 0);
 if (answer) {
   if (answer !== 200) {
     say(`port ${PORT} is in use by something else`);
@@ -38,7 +38,10 @@ if (!here) {
     await git(checkout, 'worktree', 'add', '-q', '--lock', '--reason', 'the studio (npm run studio)', '--detach', root, 'origin/main');
     say(`made ${root}`);
   } else {
-    const pr = await pullRequest(root);
+    const pr = await pullRequest(root).catch((error) => {
+      say(error.message);
+      process.exit(1);
+    });
     if (pr?.state === 'OPEN') say(`pull request #${pr.number} is open, going on in it`);
     else {
       const {conflicts} = await toNewestMain(root, pr?.state === 'MERGED');

@@ -7,11 +7,11 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Readable} from 'node:stream';
 import type {ViteDevServer} from 'vite';
-import {baseOf, changedFiles, changeTable, inTurn, isEditable, send, toNewestMain, toSend} from '../../studio/pull-request.ts';
+import {baseOf, changedFiles, changeTable, inTurn, isEditable, pullRequest, send, toNewestMain, toSend} from '../../studio/pull-request.ts';
 
 // A GitHub of its own: a bare repository, and a `gh` that keeps one pull request in a file.
 const dir = fs.mkdtempSync(path.join(tmpdir(), 'studio-pr-'));
-const [remote, work, bin, prFile] = ['remote.git', 'work', 'bin', 'pr.json'].map((name) => path.join(dir, name));
+const [remote, work, bin, prFile, down] = ['remote.git', 'work', 'bin', 'pr.json', 'down'].map((name) => path.join(dir, name));
 const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim();
 const HOME = 'content/copy/home.json';
 const LEGAL = 'app/content/legal/en/privacy.md';
@@ -28,11 +28,12 @@ fs.writeFileSync(
   path.join(bin!, 'gh'),
   `#!/usr/bin/env node
 const fs = require('node:fs'), file = ${JSON.stringify(prFile)}, a = process.argv.slice(2), of = (n) => a[a.indexOf(n) + 1];
+if (fs.existsSync(${JSON.stringify(down)})) { console.error('HTTP 502: Bad Gateway'); process.exit(1); }
 const now = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : null;
 if (a[1] === 'create') fs.writeFileSync(file, JSON.stringify({state: 'OPEN', head: of('--head'), title: of('--title'), body: of('--body'), draft: a.includes('--draft')}));
 else if (a[1] === 'edit') fs.writeFileSync(file, JSON.stringify({...now, title: of('--title'), body: of('--body')}));
 else if (a[1] === 'view' && now?.head === a[2]) console.log(JSON.stringify({number: 7, url: 'https://example.com/7', state: now.state, isDraft: now.draft, statusCheckRollup: []}));
-else process.exit(1);
+else { console.error('no pull requests found for branch "' + a[2] + '"'); process.exit(1); }
 `,
   {mode: 0o755},
 );
@@ -53,7 +54,7 @@ git(work!, 'push', '-q', 'origin', 'main');
 git(work!, 'switch', '-q', '--detach', 'origin/main');
 after(() => fs.rmSync(dir, {recursive: true, force: true}));
 
-const push = async (title: string, now?: Date) => send(work!, title, false, await toSend(work!, false, false), now);
+const push = async (title: string, now?: Date) => send(work!, title, false, await toSend(work!, false, {}), now);
 
 /** Somebody else puts something on main. */
 const onMain = (file: string, change: (text: string) => string) => {
@@ -103,6 +104,20 @@ describe('the pull request of the studio', () => {
     await push('Two new words');
   });
 
+  it('stops when GitHub does not answer, and does not take that for no pull request', async () => {
+    const before = [git(work!, 'branch', '--show-current'), git(work!, 'rev-parse', 'HEAD')];
+    write(work!, HOME, read(HOME).replace('zwei', 'zwo'));
+    fs.writeFileSync(down!, '');
+    await assert.rejects(push('Down'), /GitHub did not say whether there is a pull request\. HTTP 502/);
+    fs.rmSync(down!);
+    assert.deepEqual([git(work!, 'branch', '--show-current'), git(work!, 'rev-parse', 'HEAD')], before);
+    git(work!, 'checkout', '-q', '--', HOME);
+    git(work!, 'switch', '-q', '-c', 'without-one');
+    assert.equal(await pullRequest(work!), null);
+    git(work!, 'switch', '-q', before[0]!);
+    git(work!, 'branch', '-q', '-D', 'without-one');
+  });
+
   it('starts again from the shop once it is merged, with what came after it', async () => {
     onMain(HOME, () => read(HOME).replace('"b": "zwei"', '"b": "zwei",\n  "c": "three"'));
     setPr({state: 'MERGED'});
@@ -122,7 +137,7 @@ describe('the pull request of the studio', () => {
 
   it('sends nothing when a text changed while the tests ran', async () => {
     write(work!, HOME, read(HOME).replace('three', 'drei'));
-    const parcel = await toSend(work!, false, false);
+    const parcel = await toSend(work!, false, {});
     write(work!, HOME, read(HOME).replace('drei', 'drei, untested'));
     const before = git(work!, 'rev-parse', 'HEAD');
     await assert.rejects(send(work!, 'Three', false, parcel), /changed while the tests ran/);
@@ -132,9 +147,12 @@ describe('the pull request of the studio', () => {
 
   it('sends a legal page only with a yes, and never as a draft', async () => {
     write(work!, LEGAL, 'two\n');
-    await assert.rejects(toSend(work!, true, true), /never goes to GitHub as a draft/);
-    await assert.rejects(toSend(work!, false, false), /Say first that the text is approved/);
-    assert.deepEqual((await toSend(work!, false, true)).files.map((f) => f.file), [LEGAL]);
+    await assert.rejects(toSend(work!, true, {[LEGAL]: 'two\n'}), /never goes to GitHub as a draft/);
+    await assert.rejects(toSend(work!, false, {}), /Say first that the text is approved/);
+    assert.deepEqual((await toSend(work!, false, {[LEGAL]: 'two\n'})).files.map((f) => f.file), [LEGAL]);
+    // Another letter on disk than the one a person said yes to.
+    write(work!, LEGAL, 'two!\n');
+    await assert.rejects(toSend(work!, false, {[LEGAL]: 'two\n'}), /Say first that the text is approved/);
     git(work!, 'checkout', '-q', '--', LEGAL);
   });
 

@@ -15,6 +15,9 @@ const run = promisify(execFile);
 /** `theirs` and `mine` of the texts both sides changed; `path` is empty for a file merged by lines. */
 export type Conflict = {path: string; theirs: string; mine: string};
 export type Merge = {text: string; conflicts: Conflict[]};
+/** Whose text a person kept where both changed the same, and the text on disk they saw then. */
+export type Settled = {keep: 'mine' | 'theirs'; disk: string};
+type Keep = Settled['keep'] | undefined;
 
 /** How many values two rows have in common, each at its own place. */
 function common(a: unknown, b: unknown): number {
@@ -35,7 +38,7 @@ function sameRow(before: unknown[], after: unknown[], at: number): boolean {
  * them stands: then its number says nothing about which row it is. The same
  * number of rows in another order says nothing either: a person decides.
  */
-function mergeValues(base: string, mine: string, theirs: string): Merge | null {
+function mergeValues(base: string, mine: string, theirs: string, keep: Keep): Merge | null {
   const [b, m, t] = [spans(base), spans(mine), spans(theirs)];
   const isValue = (v: unknown) => v === null || typeof v !== 'object';
   const fields = (side: typeof b) => [...side].filter(([, s]) => isValue(s.value)).map(([p]) => p);
@@ -59,19 +62,20 @@ function mergeValues(base: string, mine: string, theirs: string): Merge | null {
       return [ours, after].some((rows) => !sameRow(before, rows as unknown[], Number(key)));
     });
     if (moved) return {text: theirs, conflicts: [{path: '', theirs, mine}]};
-    if (other === was) text = setAt(text, at, now);
-    else conflicts.push({path: at, theirs: String(other), mine: String(now)});
+    if (other === was || keep === 'mine') text = setAt(text, at, now);
+    else if (!keep) conflicts.push({path: at, theirs: String(other), mine: String(now)});
   }
   return {text, conflicts};
 }
 
 /** Merge by line, as Git does. */
-async function mergeLines(base: string, mine: string, theirs: string): Promise<Merge> {
+async function mergeLines(base: string, mine: string, theirs: string, keep?: Keep): Promise<Merge> {
   const dir = await mkdtemp(path.join(tmpdir(), 'studio-merge-'));
   try {
     const files = ['theirs', 'base', 'mine'].map((name) => path.join(dir, name));
     await Promise.all([theirs, base, mine].map((text, i) => writeFile(files[i]!, text)));
-    const {stdout} = await run('git', ['merge-file', '-p', ...files], {maxBuffer: 20_000_000});
+    // For Git the file on disk is "ours": it comes first.
+    const {stdout} = await run('git', ['merge-file', '-p', ...(keep ? [keep === 'mine' ? '--theirs' : '--ours'] : []), ...files], {maxBuffer: 20_000_000});
     return {text: stdout, conflicts: []};
   } catch {
     return {text: theirs, conflicts: [{path: '', theirs, mine}]};
@@ -80,13 +84,22 @@ async function mergeLines(base: string, mine: string, theirs: string): Promise<M
   }
 }
 
-export async function mergeFile(file: string, base: string, mine: string, theirs: string): Promise<Merge> {
+/**
+ * With `keep` there is no conflict left: only where both changed the same text
+ * one side wins. Where the whole file is the conflict, that is the whole file.
+ */
+export async function mergeFile(file: string, base: string, mine: string, theirs: string, keep?: Keep): Promise<Merge> {
+  const merged = await merge(file, base, mine, theirs, keep);
+  return keep && merged.conflicts.length ? {text: keep === 'mine' ? mine : theirs, conflicts: []} : merged;
+}
+
+async function merge(file: string, base: string, mine: string, theirs: string, keep: Keep): Promise<Merge> {
   if (mine === base || mine === theirs) return {text: theirs, conflicts: []};
   if (theirs === base) return {text: mine, conflicts: []};
   // The file is gone on one side: a person decides.
   if (!base || !mine || !theirs) return {text: theirs, conflicts: [{path: '', theirs, mine}]};
-  if (!file.endsWith('.json')) return mergeLines(base, mine, theirs);
-  const byValue = mergeValues(base, mine, theirs);
+  if (!file.endsWith('.json')) return mergeLines(base, mine, theirs, keep);
+  const byValue = mergeValues(base, mine, theirs, keep);
   if (byValue) return byValue;
   const byLine = await mergeLines(base, mine, theirs);
   try {

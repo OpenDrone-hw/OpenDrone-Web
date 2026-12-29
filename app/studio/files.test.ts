@@ -13,27 +13,30 @@ const TEXT = '{\n  "a": "one",\n  "b": "two",\n  "c": "three"\n}\n';
 function shop() {
   const disk: Record<string, string> = {[HOME]: TEXT, [LEGAL]: 'one\n\ntwo\n\nthree\n', 'content/team.json': '["x"]\n'};
   const kept: Record<string, string> = {};
+  const openTabs = new Set<string>();
   const server: Server & {up: boolean; refuse?: string} = {
     up: true,
     state: async () => {
       if (!server.up) throw new Error('down');
       return {own: true, shopAdmin: null, files: Object.fromEntries(Object.entries(disk).map(([f, text]) => [f, {text, base: f === HOME ? TEXT : text, head: text}]))};
     },
-    save: async (file, from, to) => {
+    save: async (file, from, to, settled) => {
       if (!server.up) throw new Error('down');
       if (server.refuse) return {status: 422, body: {error: server.refuse}};
-      const {text, conflicts} = await mergeFile(file, from, to, disk[file]!);
+      const {text, conflicts} = await mergeFile(file, from, to, disk[file]!, settled?.disk === disk[file] ? settled?.keep : undefined);
       if (conflicts.length) return {status: 409, body: {error: 'both', disk: disk[file], conflicts}};
       disk[file] = text;
       return {status: 200, body: {text}};
     },
   };
-  const open = async () => {
-    const store = new StudioFiles(server, {getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v)}, 1);
+  /** Open it again, or in a second tab beside the one that is open. */
+  const open = async (beside = false) => {
+    if (!beside) openTabs.clear();
+    const store = new StudioFiles(server, kept, 1, {hold: (name) => void openTabs.add(name), open: async () => [...openTabs]});
     await store.load();
     return store;
   };
-  return {disk, server, open};
+  return {disk, kept, server, open};
 }
 const saved = () => new Promise((done) => setTimeout(done, 60));
 
@@ -77,6 +80,28 @@ describe('the files of the studio', () => {
     assert.equal(disk[HOME], TEXT.replace('one', 'eins'));
   });
 
+  it('keeps what two tabs did not save apart, and finds both again', async () => {
+    const {disk, kept, server, open} = shop();
+    const [one, two] = [await open(), await open(true)];
+    server.up = false;
+    one.set(HOME, 'a', 'eins');
+    two.set(HOME, 'c', 'drei');
+    await saved();
+    assert.equal(Object.keys(kept).length, 2);
+    // A tab that is open keeps its own: the third one takes nothing over.
+    server.up = true;
+    server.refuse = 'not now';
+    assert.deepEqual((await open(true)).waiting(), []);
+    server.refuse = undefined;
+    const again = await open();
+    await saved();
+    // The studio reads again after every change on disk.
+    await again.load();
+    await saved();
+    assert.equal(disk[HOME], TEXT.replace('one', 'eins').replace('three', 'drei'));
+    assert.deepEqual([again.waiting(), kept], [[], {}]);
+  });
+
   it('knows a change that is taken back is still in the pull request', async () => {
     const {disk, server, open} = shop();
     const {files} = await server.state();
@@ -106,11 +131,40 @@ describe('the files of the studio', () => {
       store.set(HOME, 'b', 'mine');
       await saved();
       assert.match(disk[HOME]!, /"b": "theirs"/);
-      assert.deepEqual(store.files[HOME]!.conflicts, [{path: 'b', theirs: 'theirs', mine: 'mine'}]);
+      store.set(HOME, 'a', 'mine too');
+      await saved();
+      assert.deepEqual([store.files[HOME]!.problem, store.files[HOME]!.conflicts], ['both', [{path: 'b', theirs: 'theirs', mine: 'mine'}]]);
       store.settle(HOME, mine);
       await saved();
-      assert.equal(disk[HOME], TEXT.replace('two', mine ? 'mine' : 'theirs').replace('three', 'theirs too'));
+      assert.equal(disk[HOME], TEXT.replace('one', 'mine too').replace('two', mine ? 'mine' : 'theirs').replace('three', 'theirs too'));
+      assert.deepEqual([store.waiting(), store.files[HOME]!.text], [[], disk[HOME]]);
     }
+  });
+
+  it('keeps the other lines of both in a legal page', async () => {
+    for (const mine of [true, false]) {
+      const {disk, open} = shop();
+      const store = await open();
+      disk[LEGAL] = 'theirs\n\ntheirs\n\nthree\n';
+      store.edit(LEGAL, 'one\n\nmine\n\nmine too\n');
+      await saved();
+      store.settle(LEGAL, mine);
+      await saved();
+      assert.equal(disk[LEGAL], `theirs\n\n${mine ? 'mine' : 'theirs'}\n\nmine too\n`);
+    }
+  });
+
+  it('asks again when the file changed once more before the choice', async () => {
+    const {disk, open} = shop();
+    const store = await open();
+    disk[HOME] = TEXT.replace('two', 'theirs');
+    store.set(HOME, 'b', 'mine');
+    await saved();
+    disk[HOME] = TEXT.replace('two', 'theirs, later');
+    store.settle(HOME, true);
+    await saved();
+    assert.match(disk[HOME]!, /theirs, later/);
+    assert.deepEqual(store.files[HOME]!.conflicts, [{path: 'b', theirs: 'theirs, later', mine: 'mine'}]);
   });
 
   it('keeps a refused or half-typed text in the editor and says why', async () => {

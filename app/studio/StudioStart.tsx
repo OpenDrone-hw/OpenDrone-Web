@@ -74,7 +74,7 @@ export function StudioStart() {
   const inPr = pr?.state === 'OPEN';
   const make = (draft: boolean) => {
     setMoved(null);
-    void ask('/pull-request', {title: title ?? suggested, draft, approved: legal.length > 0 && legalYes});
+    void ask('/pull-request', {title: title ?? suggested, draft, approved: legalYes ? Object.fromEntries(legal.map((c) => [c.file, c.to])) : {}});
   };
 
   const lines = (c: FileChange): Array<[string, string]> => {

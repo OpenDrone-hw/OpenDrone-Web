@@ -90,6 +90,11 @@ export function tradeProducts(catalog: {products: ReadonlyArray<{handle?: string
   return groups;
 }
 
+/** Every price on the form in one text. The form sends it along, so a price that changed after the page was opened is noticed. */
+export function shownPrices(products: readonly TradeProductGroup[]): string {
+  return products.flatMap(({items}) => items.map(({sku, price}) => `${sku} ${price}`)).sort().join(', ');
+}
+
 /** Whether a variant title ("Gemini") names a version of the product that is
  *  not in production (`paused` in its content file). */
 function pausedTitle(handle: string, title: string): boolean {
