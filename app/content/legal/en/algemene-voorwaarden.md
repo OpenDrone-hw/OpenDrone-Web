@@ -213,4 +213,4 @@
 
 ---
 
-*Version: 3.0; applies to new orders from publication. Earlier orders retain their accepted terms.*
+*Version: 3.0, published 2026-12-29; applies to new orders from publication. Earlier orders retain their accepted terms.*

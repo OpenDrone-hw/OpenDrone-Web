@@ -211,4 +211,4 @@
 
 ---
 
-*Versie: 3.0; geldt voor nieuwe bestellingen vanaf publicatie. Eerdere bestellingen behouden de aanvaarde voorwaarden.*
+*Versie: 3.0, gepubliceerd op 2026-12-29; geldt voor nieuwe bestellingen vanaf publicatie. Eerdere bestellingen behouden de aanvaarde voorwaarden.*
