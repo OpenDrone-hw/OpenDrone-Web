@@ -514,11 +514,15 @@ describe('spec sheet', () => {
 });
 
 describe('EU launch claims', () => {
-  it('uses the EU firmware setting for each OpenRX model sold', () => {
+  it('gives the telemetry power of the standard ExpressLRS release for each OpenRX model sold', () => {
     const c = PRODUCT_CONTENT.openrx;
-    for (const model of ['Lite-UFL', 'Mono']) {
-      const power = new Map(columnSpecs(c, model)).get('Telemetry power');
-      assert.match(power ?? '', /EU firmware/, model);
+    for (const [model, power] of [
+      ['Lite-UFL', '13 dBm (20 mW)'],
+      ['Mono', '10 mW (the maximum in the EU)'],
+    ] as const) {
+      const specs = new Map(columnSpecs(c, model));
+      assert.equal(specs.get('ELRS version'), '4.1.0+');
+      assert.equal(specs.get('Telemetry power'), power);
       assert.equal(new Map(c.variants![model].highlights).get('Telemetry power'), power);
     }
     assert.doesNotMatch(JSON.stringify(c), /22 dBm|158 mW/);

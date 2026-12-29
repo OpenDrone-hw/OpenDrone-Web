@@ -235,7 +235,7 @@
         ],
         [
           "Telemetry power",
-          "Fixed in EU firmware"
+          "13 dBm (20 mW)"
         ],
         [
           "Dimensions",
@@ -248,18 +248,8 @@
           "U.FL (ELRS), ceramic (Wi-Fi)"
         ],
         [
-          "Telemetry power",
-          "13 dBm SX1281 setting (no PA), 5 dBm in EU firmware"
-        ],
-        [
           "Dimensions",
           "10.6 × 11.8 mm"
-        ]
-      ],
-      "specsExtra": [
-        [
-          "Telemetry power",
-          "Fixed in EU firmware"
         ]
       ],
       "inTheBox": [
@@ -421,7 +411,7 @@
         ],
         [
           "Telemetry power",
-          "Fixed per band in EU firmware"
+          "10 mW (the maximum in the EU)"
         ],
         [
           "Dimensions",
@@ -443,7 +433,7 @@
         ],
         [
           "Telemetry power",
-          "Fixed per band in EU firmware"
+          "10 mW (the maximum in the EU)"
         ],
         [
           "Dimensions",
