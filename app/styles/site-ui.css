@@ -2688,6 +2688,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   .homepage:has(.hero-build-guide) .hp-stage .hp-copy {
     left: calc((100% - var(--rail-width)) / 2);
     top: calc(var(--header-height) + 4.25rem);
+    width: min(360px, calc(var(--rail-width) / 2 - 170px));
   }
 }
 /* High enough for it: the text about a part stands right above the list it
