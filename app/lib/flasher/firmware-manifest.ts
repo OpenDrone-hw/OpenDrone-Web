@@ -22,12 +22,16 @@
  * served from public/firmware/ by Workers assets. The file in public/ must
  * hash to the pinned SHA-256 (firmware-publish.test.ts checks it).
  *
- * Every firmware fact a customer or support agent needs per board (family,
- * the build boards ship with, the matching upstream file, advice) lives in
- * BOARDS below, once. /guides/flash, the guides and GET /api/firmware.json read
- * it from here (firmwareFacts()); do not restate a version or target elsewhere.
+ * What a product ships with and which official release has it stands in the
+ * firmware table of its own README; `npm run sync:specs` mirrors that table into
+ * content/firmware.json, for the products with `firmware` in
+ * scripts/repo-sync.config.json (the OpenESC 30x30). The facts of the other
+ * products live in BOARDS below, once. /guides/flash, the guides and
+ * GET /api/firmware.json read them from here (firmwareFacts()); do not restate a
+ * version or target elsewhere.
  */
 
+import readmeFirmware from '../../../content/firmware.json' with {type: 'json'};
 import {
   isPublished,
   PLACEHOLDER_SHA256,
@@ -203,23 +207,38 @@ const MINI_QC: readonly QcBuild[] = [
   {version: '2026.6.3', git: 'f5f05a4', target: 'OPENFC_LITE_MINI_RP2350A', manufacturerId: 'OPDR', sha256: 'd489c7a7f2aca037af8bce38565ba8daab54338bbd73aadcc2047e39e1eedf53'},
 ];
 
+/** The firmware table of an OpenESC README (scripts/import-specs.mjs FIRMWARE_ROWS). */
+type EscFacts = {
+  shipsWith: string;
+  /** The first official AM32 release with this ESC: "2.22 or newer". */
+  officialRelease: string;
+  /** The name the ESC reports. am32.ca only offers it the file with that name. */
+  target: string;
+  bootloader: string;
+};
+
 /**
- * Both OpenESC sizes ship the same image: AM32 2.21 from the OpenDrone AM32
- * fork, target OPENESC_20_F421 (the name slot cannot tell the sizes apart), on
- * bootloader F421 PB4 V17 with EEPROM v4 defaults (testing Records/qc/esc-qc.csv).
- * Upstream AM32 has OPENESC_20_F421 and OPENESC_30_F421 from 2.22 on, with the
- * same settings under two names:
+ * Both OpenESC sizes ship the same image, target OPENESC_20_F421 (the name slot
+ * cannot tell the sizes apart), so both update with that file. AM32 2.22 also has
+ * OPENESC_30_F421, the same settings under another name:
  * https://github.com/am32-firmware/AM32/blob/v2.22/Inc/targets.h#L2239-L2257
- * am32.ca only offers an ESC the file with the name it reports, so both sizes
- * update with OPENESC_20_F421.
  */
-const ESC_SHIPPED_VERSION = '2.21';
-const ESC_BOOTLOADER = 'F421 PB4 V17';
+const ESC_20: EscFacts = {
+  shipsWith: '2.21',
+  officialRelease: '2.22 or newer',
+  target: 'OPENESC_20_F421',
+  bootloader: 'F421 PB4 V17',
+};
 const AM32_RELEASES = 'https://github.com/am32-firmware/AM32/releases';
 
-function escBoard(target: string, line: string, size: string): BoardFirmware {
+function escBoard(target: string, line: string, size: string, facts: EscFacts): BoardFirmware {
   const esc = escTarget(target);
-  const upstream: UpstreamBuild = {family: 'AM32', firstVersion: '2.22', target: esc.firmwareName, releasesUrl: AM32_RELEASES};
+  const upstream: UpstreamBuild = {
+    family: 'AM32',
+    firstVersion: facts.officialRelease.split(' ')[0],
+    target: facts.target,
+    releasesUrl: AM32_RELEASES,
+  };
   return {
     kind: 'am32-hex',
     family: 'AM32',
@@ -227,9 +246,9 @@ function escBoard(target: string, line: string, size: string): BoardFirmware {
     line,
     size,
     channelWhileUnpinned: 'stable',
-    shipped: {version: ESC_SHIPPED_VERSION, target: esc.firmwareName, bootloader: ESC_BOOTLOADER},
+    shipped: {version: facts.shipsWith, target: facts.target, bootloader: facts.bootloader},
     upstream,
-    advice: `A working board needs no flashing: keep AM32 ${ESC_SHIPPED_VERSION} and change settings on am32.ca. To update, use ${upstreamFileName(upstream)} from AM32 ${upstream.firstVersion} or newer, never a generic AT32 target.`,
+    advice: `A working ESC needs no update, and settings change on am32.ca without one. To update, click Flash firmware on am32.ca and pick AM32 ${upstream.firstVersion} or newer: it takes the file ${upstreamFileName(upstream)} by itself. Never flash a generic AT32 target.`,
   };
 }
 
@@ -241,8 +260,8 @@ export function upstreamFileName(u: UpstreamBuild): string {
 const BOARDS = {
   OPENFC_LITE_RP2350B: fcBoard('OPENFC_LITE_RP2350B', 'OpenFC Lite', '30×30', LITE_QC, LITE_PIN),
   OPENFC_LITE_MINI_RP2350A: fcBoard('OPENFC_LITE_MINI_RP2350A', 'OpenFC Lite', '20×20', MINI_QC, MINI_PIN),
-  OPENESC_20_F421: escBoard('OPENESC_20_F421', 'OpenESC', '20×20'),
-  OPENESC_30X30: escBoard('OPENESC_30X30', 'OpenESC', '30×30'),
+  OPENESC_20_F421: escBoard('OPENESC_20_F421', 'OpenESC', '20×20', ESC_20),
+  OPENESC_30X30: escBoard('OPENESC_30X30', 'OpenESC', '30×30', readmeFirmware['openesc-30x30']),
 } as const satisfies Record<string, BoardFirmware>;
 
 export type PinnedTarget = keyof typeof BOARDS;

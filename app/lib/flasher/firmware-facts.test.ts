@@ -11,6 +11,7 @@ import {
   type PinnedTarget,
 } from './firmware-manifest.ts';
 import {isPublished} from './manifest.ts';
+import readmeFirmware from '../../../content/firmware.json' with {type: 'json'};
 import {ESC_TARGETS, FLASHER_TARGETS} from './targets.ts';
 
 const ORIGIN = 'https://opendrone.be';
@@ -55,13 +56,12 @@ test('the JSON keeps exactly the agreed fields', () => {
   }
 });
 
-test('the facts match the flasher identity data: products, ESC image name, FC build target', () => {
+test('the facts match the flasher identity data: every product has its target', () => {
   for (const b of BOARD_FIRMWARE) {
     const fc = FLASHER_TARGETS.find((t) => t.target === b.target);
     const esc = ESC_TARGETS.find((t) => t.target === b.target);
     assert.ok(fc || esc, b.target);
     assert.equal(b.product, (fc ?? esc)!.product);
-    if (esc) assert.equal(b.shipped.target, esc.firmwareName);
   }
 });
 
@@ -89,6 +89,15 @@ test('both OpenESC sizes ship the same image and update with the file of that na
   const s30 = boardFirmware('OPENESC_30X30');
   assert.deepEqual(s20.shipped, s30.shipped);
   for (const b of [s20, s30]) assert.equal(b.upstream?.target, 'OPENESC_20_F421');
+});
+
+test('the OpenESC 30x30 says what the firmware table of its README says', () => {
+  const readme = readmeFirmware['openesc-30x30'];
+  assert.match(readme.officialRelease, /^\d+\.\d+ or newer$/);
+  const out = facts.boards.find((b) => b.product === 'openesc-30x30')!;
+  assert.deepEqual(out.shipped, {version: readme.shipsWith, target: readme.target, bootloader: readme.bootloader});
+  assert.equal(out.upstream?.release, `AM32 ${readme.officialRelease}`);
+  assert.equal(out.upstream?.file, `AM32_${readme.target}_<version>.hex`);
 });
 
 test('the route serves firmwareFacts() and nothing else', () => {

@@ -51,6 +51,7 @@ export const ROOTS: Array<{dir: string; ext: string}> = [
 /** Files written by sync scripts or the campaign, not by an editor. */
 const GENERATED = new Set([
   'content/contributors.json',
+  'content/firmware.json',
   'content/votes.json',
   'content/registrations.json',
   'content/preorders.json',

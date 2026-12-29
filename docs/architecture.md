@@ -96,7 +96,8 @@ each PCB (`scripts/boards.config.json` maps handles to `.kicad_pcb` paths
 relative to the directory holding the board checkouts, `../hardware` by default,
 `OPENDRONE_HARDWARE` overrides). `npm run sync:specs` reads each mapped
 README's `## Specifications` table (`scripts/repo-sync.config.json`) into the
-product JSON. Rows a README does not carry go in `specsExtra` (product or
+product JSON, and the firmware table of a README marked `firmware` there into
+`content/firmware.json`. Rows a README does not carry go in `specsExtra` (product or
 tier), accessory rows in `content/accessories.json`. Keys named in a
 `placeholders` array are values awaiting the final figure, never marked on the
 page; `npm run specs:placeholders` lists them.

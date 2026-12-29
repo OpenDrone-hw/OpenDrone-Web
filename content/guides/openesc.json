@@ -108,7 +108,7 @@
     {
       "problem": "Do I need the Flash firmware button on am32.ca?",
       "fix": [
-        "No. You can change settings without updating the firmware. Keep the {{esc_firmware}} build your ESC came with. If you do flash, leave \"Ignore current mcu layout\" off."
+        "No. You can change settings and fly with the {{esc_firmware}} your ESC came with. To update, do steps 1 to 4, click **Flash firmware**, pick the newest release and click **Start flash**. am32.ca picks the right file by itself, so leave \"Ignore current mcu layout\" off."
       ]
     },
     {
