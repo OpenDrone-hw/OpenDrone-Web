@@ -318,6 +318,68 @@ export function ClassArt() {
   );
 }
 
+/** Before you connect anything: props off, battery, USB. */
+export function PropsOffArt() {
+  return (
+    <Art>
+      <circle className="ink" cx={110} cy={65} r={9} />
+      <path className="ink" d="M104 58 C78 40 62 16 74 8 C90 4 108 34 113 56 M119 65 C146 50 176 54 176 68 C172 82 138 80 117 71 M106 73 C102 104 84 128 72 120 C64 106 84 82 102 69" />
+      <path className="ink-cut" d="M58 14 L162 118" />
+    </Art>
+  );
+}
+
+export function BatteryArt() {
+  return (
+    <Art>
+      <rect className="ink" x={22} y={36} width={84} height={52} rx={4} />
+      <path className="ink thin" d="M36 36 v52 M92 36 v52" />
+      <path className="ink-fill" d="M68 44 l-14 22 h10 l-4 16 l14 -22 h-10 z" />
+      <path className="ink-power" d="M106 52 h16 C132 52 130 58 140 58 h6" />
+      <path className="ink-ground" d="M106 72 h16 C132 72 130 66 140 66 h6" />
+      <image href={fcArt} x={148} y={32} width={60} height={60} />
+    </Art>
+  );
+}
+
+export function UsbArt() {
+  return (
+    <Art>
+      <path className="ink" d="M14 62 h34" />
+      <rect className="ink" x={48} y={46} width={44} height={32} rx={4} />
+      <rect className="ink" x={92} y={51} width={24} height={22} rx={6} />
+      <path className="ink thin" d="M98 62 h12" />
+      <path className="ink" d="M124 62 h14 m-7 -5 l7 5 l-7 5" />
+      <image href={fcArt} x={148} y={32} width={60} height={60} />
+    </Art>
+  );
+}
+
+/** A shop order: the list, and the mail with a link to pay. */
+export function ListArt() {
+  return (
+    <Art>
+      <path className="ink" d="M72 10 h62 l14 14 v96 h-76 z M134 10 v14 h14" />
+      {[42, 66, 90].map((y, i) => (
+        <g key={y}>
+          <MiniFc x={80} y={y - 11} filled={i !== 1} />
+          <path className="ink thin" d={`M112 ${y + 2} h26`} />
+        </g>
+      ))}
+    </Art>
+  );
+}
+
+export function PayLinkArt() {
+  return (
+    <Art>
+      <path className="ink" d="M44 30 h112 v74 h-112 z M44 30 l56 42 l56 -42" />
+      <rect className="ink-fill" x={126} y={82} width={62} height={28} rx={14} />
+      <path className="ink-on-fill" d="M142 96 l9 8 l18 -16" />
+    </Art>
+  );
+}
+
 /** What an order holds: the stack from stock, the rest of a build, or everything. */
 export function PartsArt({show}: {show: 'stack' | 'rest' | 'all'}) {
   const rest = show === 'all' ? 206 : 4;
@@ -347,9 +409,9 @@ export function PartsArt({show}: {show: 'stack' | 'rest' | 'all'}) {
 export type DrawnStep = {key: string; art: ReactNode; title: string; line?: string};
 
 /** Steps in a row, joined by the ink; `back` closes the loop to the first. */
-export function DrawnFlow({steps, back = null}: {steps: DrawnStep[]; back?: ReactNode}) {
+export function DrawnFlow({steps, back = null, small = false}: {steps: DrawnStep[]; back?: ReactNode; small?: boolean}) {
   return (
-    <div className="drawn-flow">
+    <div className={`drawn drawn-flow${small ? ' is-small' : ''}`}>
       <ol className="drawn-steps" data-n={steps.length}>
         {steps.map((s, i) => (
           <li key={s.key} className="drawn-step">
@@ -375,13 +437,15 @@ export function DrawnPair({left, right, over, back}: {left: DrawnStep; right: Dr
     </div>
   );
   return (
-    <div className="drawn-pair">
-      {side(left)}
-      <div className="drawn-between">
-        <span className="drawn-over">{over}</span>
-        <span className="drawn-return">{back}</span>
+    <div className="drawn">
+      <div className="drawn-pair">
+        {side(left)}
+        <div className="drawn-between">
+          <span className="drawn-over">{over}</span>
+          <span className="drawn-return">{back}</span>
+        </div>
+        {side(right)}
       </div>
-      {side(right)}
     </div>
   );
 }
@@ -389,27 +453,31 @@ export function DrawnPair({left, right, over, back}: {left: DrawnStep; right: Dr
 /** Panels that do not follow each other, and what one thing is made of. */
 export function DrawnPanels({panels}: {panels: DrawnStep[]}) {
   return (
-    <ul className="drawn-panels">
-      {panels.map((s) => (
-        <li key={s.key} className="drawn-step">
-          {s.art}
-          <h3 className="drawn-title">{s.title}</h3>
-          {s.line ? <p className="drawn-line">{s.line}</p> : null}
-        </li>
-      ))}
-    </ul>
+    <div className="drawn">
+      <ul className="drawn-panels">
+        {panels.map((s) => (
+          <li key={s.key} className="drawn-step">
+            {s.art}
+            <h3 className="drawn-title">{s.title}</h3>
+            {s.line ? <p className="drawn-line">{s.line}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 export function DrawnParts({art, parts}: {art: ReactNode; parts: string[]}) {
   return (
-    <div className="drawn-made-of">
-      {art}
-      <ul>
-        {parts.map((part) => (
-          <li key={part}>{part}</li>
-        ))}
-      </ul>
+    <div className="drawn">
+      <div className="drawn-made-of">
+        {art}
+        <ul>
+          {parts.map((part) => (
+            <li key={part}>{part}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -419,17 +487,19 @@ export type DrawnStair = {key: string; art: ReactNode; title: string; tag?: stri
 /** A staircase: where we stand, the next step, and the ones after it. */
 export function DrawnStairs({stairs}: {stairs: DrawnStair[]}) {
   return (
-    <ol className="drawn-stairs">
-      {stairs.map((s) => (
-        <li key={s.key} className="drawn-stair" data-state={s.state}>
-          {s.art}
-          <span className="drawn-stair-box">
-            {s.tag ? <span className="drawn-tag">{s.tag}</span> : null}
-            <strong>{s.title}</strong>
-            {s.line ? <span className="drawn-stair-line">{s.line}</span> : null}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div className="drawn">
+      <ol className="drawn-stairs">
+        {stairs.map((s) => (
+          <li key={s.key} className="drawn-stair" data-state={s.state}>
+            {s.art}
+            <span className="drawn-stair-box">
+              {s.tag ? <span className="drawn-tag">{s.tag}</span> : null}
+              <strong>{s.title}</strong>
+              {s.line ? <span className="drawn-stair-line">{s.line}</span> : null}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

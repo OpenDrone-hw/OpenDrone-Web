@@ -38,9 +38,10 @@ const GITHUB_ORG = 'https://github.com/OpenDrone-hw';
  * spec-table language. Every row is a fact already published elsewhere on
  * the site (open-source page, PDP downloads); the design count is derived
  * from the product-content registry so it can't drift. */
-const OPEN_DESIGN_COUNT = Object.values(PRODUCT_CONTENT).filter(
-  (c) => c.fileNumber !== '-' && c.editorial !== false,
-).length;
+const OPEN_DESIGN_COUNT = Object.values(PRODUCT_CONTENT).reduce(
+  (n, c) => n + (c.oshwaUid ? 1 : 0) + Object.values(c.variants ?? {}).filter((v) => v.oshwaUid).length,
+  0,
+);
 
 /* Row order and which row is derived. Labels are copy
  * (`home.m_ledger_<key>_label`), and so is every value EXCEPT the design

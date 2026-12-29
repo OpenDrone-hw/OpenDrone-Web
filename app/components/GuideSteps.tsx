@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {BatteryArt, DrawnFlow, PropsOffArt, UsbArt} from '~/components/Drawn';
 import {GuideText} from '~/components/GuideText';
 import {copyText} from '~/lib/copy';
 import {BOARD_NAMES, type Guide, type GuideStep, type Trouble} from '~/lib/guides';
@@ -168,9 +169,17 @@ export function GuideSteps({guide}: {guide: Guide}) {
 export function GuideNeeds({guide}: {guide: Guide}) {
   return (
     <>
-      <p className="gd-safety">
-        <GuideText value={guide.safety} />
-      </p>
+      <div className="gd-safety">
+        <DrawnFlow
+          small
+          steps={[
+            {key: 'props', art: <PropsOffArt />, title: t('safety_props')},
+            {key: 'battery', art: <BatteryArt />, title: t('safety_battery')},
+            {key: 'usb', art: <UsbArt />, title: t('safety_usb')},
+          ]}
+        />
+        <p><GuideText value={guide.safety} /></p>
+      </div>
       <div className="gd-need">
         <p>{t('you_need_heading')}</p>
         <ul>

@@ -1,6 +1,6 @@
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {useSearchParams} from 'react-router';
-import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 import {SmoothImage} from './SmoothImage';
 import {Txt} from './Txt';
 import {copyText} from '~/lib/copy';
@@ -174,6 +174,7 @@ export function ProductGallery({
               key={key}
               className={`product-gallery-slide${active ? ' is-active' : ''}`}
               aria-hidden={active ? undefined : 'true'}
+              style={{'--wash': `url("${shopifyImageUrl(img.url, 64)}")`} as CSSProperties}
             >
               <SmoothImage
                 data={img}

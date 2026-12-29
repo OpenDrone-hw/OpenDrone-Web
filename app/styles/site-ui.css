@@ -919,8 +919,17 @@
 
 @media (max-width: 767px) {
   .product-page .product-gallery { display: block; position: relative; }
-  .product-page .product-gallery-slide .smooth-media { width: 100%; height: 100%; }
-  .product-page .product-gallery-deck { position: absolute; bottom: 8px; left: 8px; right: 8px; }
+  .product-page .product-gallery-slide .smooth-media { z-index: 1; width: 100%; height: 100%; }
+  /* The picture is square and the frame wide: its own edges run on to the sides. */
+  .product-page .product-gallery-slide::before,
+  .product-page .product-gallery-slide::after { content: ''; position: absolute; top: 0; bottom: 0; width: 50%; background: var(--wash) left / 3200% 100%; }
+  .product-page .product-gallery-slide::before { left: 0; }
+  .product-page .product-gallery-slide::after { right: 0; background-position: right; }
+  /* A render has room around it, so it fills the frame. */
+  .product-page .product-hero-media.is-render .product-gallery-slide::before,
+  .product-page .product-hero-media.is-render .product-gallery-slide::after { display: none; }
+  .product-page .product-hero-media.is-render .product-gallery-main img { object-fit: cover; }
+  .product-page .product-gallery-deck { z-index: 2; position: absolute; bottom: 8px; left: 8px; right: 8px; }
   .catalog-toolbar .catalog-sort { flex: 0 1 126px; width: auto; min-width: 0; margin: 0; }
   .catalog-toolbar .catalog-sort select { width: 100%; max-width: 126px; padding-inline: 12px 26px; }
   .catalog-toolbar { gap: 8px; }
@@ -2621,15 +2630,13 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 }
 
 /* An odd last card in a two-up phone grid takes the full row (no orphan
-   beside an empty cell), with a wide image area so it is not twice as tall;
-   the photo is contained, never cropped. */
+   beside an empty cell): the square photo left, the words beside it. */
 @media (max-width: 599px) {
   .home-mobile-grid > :last-child:nth-child(odd),
   .catalog-main .products-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .home-mobile-grid > :last-child:nth-child(odd) .product-card-media,
-  .catalog-main .products-grid > :last-child:nth-child(odd) .product-card-media { aspect-ratio: 2 / 1; }
-  .home-mobile-grid > :last-child:nth-child(odd) .product-card-media img,
-  .catalog-main .products-grid > :last-child:nth-child(odd) .product-card-media img { object-fit: contain; }
+  :is(.home-mobile-grid, .catalog-main .products-grid) > .product-card:last-child:nth-child(odd),
+  :is(.home-mobile-grid, .catalog-main .products-grid) > :last-child:nth-child(odd) .product-card { flex-direction: row; }
+  :is(.home-mobile-grid, .catalog-main .products-grid) > :last-child:nth-child(odd) .product-card-media { flex: 0 0 50%; }
 }
 
 /* One gap between cards in every card grid: 16 px, 12 px on a phone. */

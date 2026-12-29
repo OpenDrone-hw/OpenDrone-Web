@@ -177,7 +177,7 @@
       "rows": [
         [
           "Consumer orders",
-          "Stock ships to the EU only; outside the EU, preorders"
+          "Stock ships to the EU only; outside the EU, pre-orders"
         ],
         [
           "Pickup",
@@ -196,7 +196,7 @@
           "Shipping shown before payment; import VAT and duties are paid by the buyer on delivery"
         ],
         [
-          "Preorders",
+          "Pre-orders",
           "Date at checkout and in the order confirmation"
         ],
         [
