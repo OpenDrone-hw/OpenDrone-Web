@@ -917,9 +917,19 @@
   .product-page .product-hero-name { font-size: 28px; margin: 0; }
 }
 
+/* A wide photo in the square frame: its own top and bottom edge run on. */
+@media (min-width: 768px) {
+  .product-page .product-hero-media:not(.is-render) .product-gallery-slide::before,
+  .product-page .product-hero-media:not(.is-render) .product-gallery-slide::after { content: ''; position: absolute; left: 0; right: 0; height: 50%; background: var(--wash) top / 100% 3200%; }
+  .product-page .product-hero-media:not(.is-render) .product-gallery-slide::before { top: 0; }
+  .product-page .product-hero-media:not(.is-render) .product-gallery-slide::after { bottom: 0; background-position: bottom; }
+}
+.product-page .product-hero-media:not(.is-render) .product-gallery-slide { isolation: isolate; }
+.product-page .product-hero-media:not(.is-render) .smooth-media { z-index: 1; }
+
 @media (max-width: 767px) {
   .product-page .product-gallery { display: block; position: relative; }
-  .product-page .product-gallery-slide .smooth-media { z-index: 1; width: 100%; height: 100%; }
+  .product-page .product-gallery-slide .smooth-media { width: 100%; height: 100%; }
   /* The picture is square and the frame wide: its own edges run on to the sides. */
   .product-page .product-gallery-slide::before,
   .product-page .product-gallery-slide::after { content: ''; position: absolute; top: 0; bottom: 0; width: 50%; background: var(--wash) left / 3200% 100%; }
@@ -929,7 +939,7 @@
   .product-page .product-hero-media.is-render .product-gallery-slide::before,
   .product-page .product-hero-media.is-render .product-gallery-slide::after { display: none; }
   .product-page .product-hero-media.is-render .product-gallery-main img { object-fit: cover; }
-  .product-page .product-gallery-deck { z-index: 2; position: absolute; bottom: 8px; left: 8px; right: 8px; }
+  .product-page .product-gallery-deck { position: absolute; bottom: 8px; left: 8px; right: 8px; }
   .catalog-toolbar .catalog-sort { flex: 0 1 126px; width: auto; min-width: 0; margin: 0; }
   .catalog-toolbar .catalog-sort select { width: 100%; max-width: 126px; padding-inline: 12px 26px; }
   .catalog-toolbar { gap: 8px; }
