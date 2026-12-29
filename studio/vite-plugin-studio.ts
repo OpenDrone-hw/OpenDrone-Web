@@ -370,7 +370,7 @@ async function handle(
         job.pr = await pullRequest(repoRoot);
         // It is in the shop: go on from there, with what was typed since.
         if (job.pr?.state === 'MERGED') {
-          const {conflicts} = await toNewestMain(repoRoot, true);
+          const {conflicts} = await toNewestMain(repoRoot, job.pr);
           if (!conflicts.length) Object.assign(job, {merged: job.pr, pr: null});
         }
       }
@@ -383,7 +383,7 @@ async function handle(
       if (route === 'POST /newest') {
         const pr = await pullRequest(repoRoot);
         if (pr?.state === 'OPEN') return send(res, 409, {error: `Pull request #${pr.number} is still open.`});
-        const {conflicts} = await toNewestMain(repoRoot, pr?.state === 'MERGED');
+        const {conflicts} = await toNewestMain(repoRoot, pr);
         Object.assign(job, {pr: null, error: null, failed: []});
         return conflicts.length ? send(res, 409, {error: `The shop changed the same texts: ${conflicts.join(', ')}`}) : send(res, 200, job);
       }

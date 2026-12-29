@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
-import {TRADE_COUNTRIES, euro, orderTotal, priceListPercent, shopPrice, shownPrices, tradeProducts, validateTradeApplication as validate, submitTradeApplication, type TradeApplication} from './trade.ts';
+import {TRADE_COUNTRIES, euro, orderTotal, priceListPercent, shopPrice, shownOffer, tradeProducts, validateTradeApplication as validate, submitTradeApplication, type TradeApplication} from './trade.ts';
 
 const CATALOG = {products: [
   {title: 'OpenFC Lite', variants: [{sku: 'OPENFC-LITE-3030', title: '30×30 / Buy now', price: 39}, {sku: 'OPENFC-LITE-3030', title: '30×30 / Pre-order', price: 39}, {sku: 'OPENFC-LITE-2020', title: '20×20', price: 29}]},
@@ -47,17 +47,18 @@ describe('order request validation', () => {
     // Read back from a Shopify price list at 50.41%.
     for (const [price, net] of [[1, 0.5], [2.5, 1.24], [27, 13.39], [29, 14.38], [39, 19.34], [49, 24.3], [59, 29.26]]) assert.equal(shopPrice(price, 40), net);
   });
-  it('notices a price, a discount or a product that changed after the page was opened', () => {
-    const at = (change: (catalog: typeof CATALOG) => void, off = OFF) => {
+  it('notices a price, a discount, a product or a smallest order that changed after the page was opened', () => {
+    const at = (change: (catalog: typeof CATALOG) => void, off = OFF, minimum = MINIMUM) => {
       const catalog = structuredClone(CATALOG);
       change(catalog);
-      return shownPrices(tradeProducts(catalog, off));
+      return shownOffer(tradeProducts(catalog, off), minimum);
     };
-    const shown = shownPrices(PRODUCTS);
+    const shown = shownOffer(PRODUCTS, MINIMUM);
     assert.equal(at((c) => c.products.reverse()), shown);
     assert.notEqual(at((c) => (c.products[1].variants[0].price = 61)), shown);
     assert.notEqual(at((c) => c.products.splice(1, 1)), shown);
     assert.notEqual(at(() => {}, OFF - 5), shown);
+    assert.notEqual(at(() => {}, OFF, MINIMUM + 50), shown);
   });
   it('refuses a list under the smallest order and says what it comes to', () => {
     const one = validateTradeApplication(form({...fields, 'qty_OPENFC-LITE-3030': '1', 'qty_OPENESC-3030': ''}), PRODUCTS);

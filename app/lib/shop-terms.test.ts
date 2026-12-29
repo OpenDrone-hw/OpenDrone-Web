@@ -6,16 +6,16 @@ import {priceListPercent} from './trade.ts';
 const env = {SHOPIFY_STORE_DOMAIN: 'example.myshopify.com', SHOPIFY_ADMIN_API_TOKEN: 'x'} as Parameters<typeof followShopTerms>[0];
 const down = (async () => new Response('', {status: 500})) as unknown as typeof fetch;
 
-type Setup = {off?: string | null; minimum?: string | null; percent?: number; status?: string; tax?: string; usedBy?: string[]; handle?: string; fixed?: number};
+type Setup = {off?: string | null; minimum?: string | null; percent?: number; status?: string; tax?: string; usedBy?: string[]; handle?: string; fixed?: number; more?: boolean};
 
 /** Shopify with another company market beside "shops"; keeps what is written. */
-function shopify({off = '40.0', minimum = '340.0', percent = priceListPercent(40), status = 'ACTIVE', tax = 'ADD_TAXES_AT_CHECKOUT', usedBy = ['shops'], handle = 'shops', fixed = 0}: Setup = {}) {
+function shopify({off = '40.0', minimum = '340.0', percent = priceListPercent(40), status = 'ACTIVE', tax = 'ADD_TAXES_AT_CHECKOUT', usedBy = ['shops'], handle = 'shops', fixed = 0, more = false}: Setup = {}) {
   const written: Array<{id: string; value: number}> = [];
   const market = (name: string, id: string, value: number, users: string[]) => ({
     handle: name,
     status,
     priceInclusions: {inclusiveTaxPricingStrategy: tax},
-    catalogs: {nodes: [{status, markets: {nodes: users.map((user) => ({handle: user}))}, priceList: {id, fixedPricesCount: fixed, parent: {adjustment: {type: 'PERCENTAGE_DECREASE', value}}}}]},
+    catalogs: {pageInfo: {hasNextPage: more}, nodes: [{status, markets: {nodes: users.map((user) => ({handle: user}))}, priceList: {id, fixedPricesCount: fixed, parent: {adjustment: {type: 'PERCENTAGE_DECREASE', value}}}}]},
   });
   const fetcher = (async (_url: string, init: RequestInit) => {
     const {query, variables} = JSON.parse(String(init.body)) as {query: string; variables: {id: string; value: number}};
@@ -46,7 +46,7 @@ describe('shop terms', () => {
   });
 
   it('has none while a draft order would not get the shop price', async () => {
-    for (const wrong of [{status: 'DRAFT'}, {percent: 10}, {tax: 'INCLUDES_TAXES_IN_PRICE'}, {handle: 'gone'}, {fixed: 1}]) {
+    for (const wrong of [{status: 'DRAFT'}, {percent: 10}, {tax: 'INCLUDES_TAXES_IN_PRICE'}, {handle: 'gone'}, {fixed: 1}, {more: true}]) {
       assert.equal(await loadShopTerms(env, null, shopify(wrong).fetcher), null, JSON.stringify(wrong));
     }
   });
@@ -79,8 +79,8 @@ describe('the price list of the market "shops"', () => {
     assert.deepEqual(same.written, []);
   });
 
-  it('is never written from an empty field, when another market uses it, with VAT inside or under another handle', async () => {
-    for (const wrong of [{off: null}, {usedBy: ['shops', 'us']}, {tax: 'INCLUDES_TAXES_IN_PRICE'}, {handle: 'gone'}]) {
+  it('is never written from an empty field, when another market uses it, with VAT inside, under another handle or with more catalogs than it read', async () => {
+    for (const wrong of [{off: null}, {usedBy: ['shops', 'us']}, {tax: 'INCLUDES_TAXES_IN_PRICE'}, {handle: 'gone'}, {more: true}]) {
       const shop = shopify({percent: 10, ...wrong});
       await assert.rejects(followShopTerms(env, shop.fetcher), JSON.stringify(wrong));
       assert.deepEqual(shop.written, []);

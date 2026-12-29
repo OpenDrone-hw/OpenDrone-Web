@@ -32,7 +32,7 @@ if (fs.existsSync(${JSON.stringify(down)})) { console.error('HTTP 502: Bad Gatew
 const now = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : null;
 if (a[1] === 'create') fs.writeFileSync(file, JSON.stringify({state: 'OPEN', head: of('--head'), title: of('--title'), body: of('--body'), draft: a.includes('--draft')}));
 else if (a[1] === 'edit') fs.writeFileSync(file, JSON.stringify({...now, title: of('--title'), body: of('--body')}));
-else if (a[1] === 'view' && now?.head === a[2]) console.log(JSON.stringify({number: 7, url: 'https://example.com/7', state: now.state, isDraft: now.draft, statusCheckRollup: []}));
+else if (a[1] === 'view' && now?.head === a[2]) console.log(JSON.stringify({number: 7, url: 'https://example.com/7', state: now.state, isDraft: now.draft, statusCheckRollup: [], headRefOid: require('node:child_process').execFileSync('git', ['-C', ${JSON.stringify(remote)}, 'rev-parse', now.head], {encoding: 'utf8'}).trim()}));
 else { console.error('no pull requests found for branch "' + a[2] + '"'); process.exit(1); }
 `,
   {mode: 0o755},
@@ -78,7 +78,7 @@ describe('the pull request of the studio', () => {
     git(work!, 'add', 'app/code.ts');
     const main = git(remote!, 'rev-parse', 'main');
     const made = await push('A new word', new Date('2026-12-28T14:05:00Z'));
-    assert.deepEqual(made, {number: 7, url: 'https://example.com/7', state: 'OPEN', draft: false, checks: 'none'});
+    assert.deepEqual(made, {number: 7, url: 'https://example.com/7', state: 'OPEN', draft: false, checks: 'none', head: git(remote!, 'rev-parse', 'studio-20261228-1405')});
     assert.equal(pr().head, 'studio-20261228-1405');
     assert.match(pr().body, /\| Home, a \| one \| eins \\\| 1 \|/);
     assert.equal(git(remote!, 'diff', '--name-only', 'main', 'studio-20261228-1405'), HOME);
@@ -137,7 +137,7 @@ describe('the pull request of the studio', () => {
     onMain(HOME, () => read(HOME).replace('"b": "zwei"', '"b": "zwei",\n  "c": "three"'));
     setPr({state: 'MERGED'});
     write(work!, HOME, read(HOME).replace('zwei', 'zwei!'));
-    const {conflicts} = await toNewestMain(work!, true);
+    const {conflicts} = await toNewestMain(work!, await pullRequest(work!));
     assert.deepEqual(conflicts, []);
     assert.equal(git(work!, 'rev-parse', 'HEAD'), git(remote!, 'rev-parse', 'main'));
     assert.deepEqual(JSON.parse(read(HOME)), {$title: 'Home', a: 'eins | 1', b: 'zwei!', c: 'three'});
@@ -146,7 +146,7 @@ describe('the pull request of the studio', () => {
   it('moves nothing when the shop changed the same text', async () => {
     const before = [git(work!, 'rev-parse', 'HEAD'), read(HOME)];
     onMain(HOME, (text) => text.replace('zwei', 'due'));
-    assert.deepEqual(await toNewestMain(work!, false), {conflicts: [HOME]});
+    assert.deepEqual(await toNewestMain(work!, null), {conflicts: [HOME]});
     assert.deepEqual([git(work!, 'rev-parse', 'HEAD'), read(HOME)], before);
   });
 
@@ -179,7 +179,7 @@ describe('the pull request of the studio', () => {
       await new Promise((done) => setTimeout(done, 700));
       write(work!, HOME, text.replace('three', 'drei'));
     });
-    const [{conflicts}] = await Promise.all([toNewestMain(work!, false), saving]);
+    const [{conflicts}] = await Promise.all([toNewestMain(work!, null), saving]);
     assert.deepEqual(conflicts, []);
     assert.match(read(HOME), /drei/);
     assert.match(read(HOME), /"new": "four"/);
@@ -188,7 +188,7 @@ describe('the pull request of the studio', () => {
   it('leaves a file away that was taken away', async () => {
     const file = 'content/copy/site.json';
     fs.rmSync(path.join(work!, file));
-    assert.deepEqual(await toNewestMain(work!, false), {conflicts: []});
+    assert.deepEqual(await toNewestMain(work!, null), {conflicts: []});
     assert.equal(fs.existsSync(path.join(work!, file)), false);
     // Nobody saw that in the list of changes.
     await assert.rejects(toSend(work!, false, {}), /gone from the folder of the studio.*site\.json/);
@@ -201,6 +201,30 @@ describe('the pull request of the studio', () => {
     await push('From main', new Date('2026-12-29T10:00:00Z'));
     assert.equal(git(remote!, 'rev-parse', 'main'), main);
     assert.equal(pr().head, 'studio-20261229-1000');
+  });
+
+  it('keeps a commit that never got to GitHub when the pull request is merged without it', async () => {
+    const hook = path.join(remote!, 'hooks/pre-receive');
+    write(work!, HOME, read(HOME).replace('four', 'five'));
+    await push('Merged');
+    // Somebody else adds to it on GitHub.
+    const other = path.join(dir, 'other-repair');
+    execFileSync('git', ['clone', '-q', '-b', pr().head, remote!, other], {stdio: 'ignore'});
+    write(other, LEGAL, 'one, repaired\n');
+    git(other, 'commit', '-q', '-am', 'repair');
+    git(other, 'push', '-q', 'origin', 'HEAD');
+    // The next one from here does not get there, and then it is merged.
+    const mine = read(HOME).replace('due', 'zwei');
+    write(work!, HOME, mine);
+    fs.writeFileSync(hook, '#!/bin/sh\nexit 1\n', {mode: 0o755});
+    await assert.rejects(push('Only here'));
+    fs.rmSync(hook);
+    git(other, 'push', '-q', 'origin', 'HEAD:main');
+    setPr({state: 'MERGED'});
+    assert.deepEqual(await toNewestMain(work!, await pullRequest(work!)), {conflicts: []});
+    assert.equal(git(work!, 'rev-parse', 'HEAD'), git(remote!, 'rev-parse', 'main'));
+    assert.deepEqual((await changedFiles(work!, 'HEAD')).map((f) => [f.file, f.disk]), [[HOME, mine]]);
+    assert.equal(read(LEGAL), 'one, repaired\n');
   });
 
   it('writes the old and new text of every change', () => {

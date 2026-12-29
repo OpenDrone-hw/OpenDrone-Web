@@ -28,6 +28,7 @@ const QUERY = `#graphql
         status
         priceInclusions { inclusiveTaxPricingStrategy }
         catalogs(first: 5) {
+          pageInfo { hasNextPage }
           nodes {
             status
             ... on MarketCatalog { markets(first: 2) { nodes { handle } } }
@@ -54,6 +55,7 @@ type Data = {
       status: string;
       priceInclusions: {inclusiveTaxPricingStrategy: string} | null;
       catalogs: {
+        pageInfo: {hasNextPage: boolean};
         nodes: Array<{
           status: string;
           markets?: {nodes: Array<{handle: string}>};
@@ -71,8 +73,8 @@ function read({shop, markets}: Data) {
   if (!(off > 0 && off < 100 && minimum >= 0)) throw new Error('no discount or smallest order for shops in Shopify');
   const market = markets.nodes.find(({handle}) => handle === 'shops');
   const catalogs = market?.catalogs.nodes.filter(({priceList}) => priceList) ?? [];
-  // Never a list another market uses too, one whose prices have the VAT inside, or one with a price of its own for a product.
-  if (!market || catalogs.length !== 1 || catalogs[0].markets?.nodes.length !== 1 || catalogs[0].priceList!.fixedPricesCount !== 0 || market.priceInclusions?.inclusiveTaxPricingStrategy !== 'ADD_TAXES_AT_CHECKOUT') {
+  // Never when there are more catalogs than were asked for, a list another market uses too, one whose prices have the VAT inside, or one with a price of its own for a product.
+  if (!market || market.catalogs.pageInfo.hasNextPage || catalogs.length !== 1 || catalogs[0].markets?.nodes.length !== 1 || catalogs[0].priceList!.fixedPricesCount !== 0 || market.priceInclusions?.inclusiveTaxPricingStrategy !== 'ADD_TAXES_AT_CHECKOUT') {
     throw new Error('the Shopify market "shops" needs one price list of its own, without VAT and without fixed prices');
   }
   const [{priceList, status}] = catalogs;

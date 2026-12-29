@@ -74,6 +74,8 @@ export type PullRequest = {
   state: 'OPEN' | 'MERGED' | 'CLOSED';
   draft: boolean;
   checks: 'none' | 'running' | 'red' | 'green';
+  /** The last commit GitHub has of it. */
+  head: string;
 };
 
 const branchOf = async (root: string) => (await git(root, 'branch', '--show-current')).trim();
@@ -89,13 +91,13 @@ export async function sentCommit(root: string): Promise<string> {
 export async function pullRequest(root: string): Promise<PullRequest | null> {
   const branch = await branchOf(root);
   if (!branch) return null;
-  const answer = await gh(root, 'pr', 'view', branch, '--json', 'number,url,state,isDraft,statusCheckRollup').catch(({stderr, message}: {stderr?: string; message: string}) => {
+  const answer = await gh(root, 'pr', 'view', branch, '--json', 'number,url,state,isDraft,headRefOid,statusCheckRollup').catch(({stderr, message}: {stderr?: string; message: string}) => {
     if (stderr?.startsWith('no pull requests found')) return '';
     // No network or no sign-in says nothing about it, and going on would leave an open one behind.
     throw new Error(`GitHub did not say whether there is a pull request. ${stderr?.trim() || message}`);
   });
   if (!answer) return null;
-  const pr = JSON.parse(answer) as {number: number; url: string; state: PullRequest['state']; isDraft: boolean; statusCheckRollup: Array<{conclusion?: string; state?: string}> | null};
+  const pr = JSON.parse(answer) as {number: number; url: string; state: PullRequest['state']; isDraft: boolean; headRefOid: string; statusCheckRollup: Array<{conclusion?: string; state?: string}> | null};
   const results = (pr.statusCheckRollup ?? []).map((c) => c.conclusion || c.state || '');
   const checks = !results.length
     ? 'none'
@@ -104,23 +106,27 @@ export async function pullRequest(root: string): Promise<PullRequest | null> {
       : results.every((r) => /SUCCESS|NEUTRAL|SKIPPED/.test(r))
         ? 'green'
         : 'running';
-  return {number: pr.number, url: pr.url, state: pr.state, draft: pr.isDraft, checks};
+  return {number: pr.number, url: pr.url, state: pr.state, draft: pr.isDraft, checks, head: pr.headRefOid};
 }
 
 /**
  * Put the studio on the newest main and keep what is not on it yet. Nothing
  * moves when main changed the same text: the files stay as they are and the
- * answer names them.
+ * answer names them. Of a merged pull request (`pr`) only what GitHub had of
+ * it is in main: a later commit that never got there is still a change.
  */
-export async function toNewestMain(root: string, merged: boolean): Promise<{conflicts: string[]}> {
+export async function toNewestMain(root: string, pr: PullRequest | null): Promise<{conflicts: string[]}> {
   await git(root, 'fetch', '-q', 'origin', 'main');
+  const merged = pr?.state === 'MERGED' ? pr.head : null;
+  // Somebody else can have added a commit to it on GitHub.
+  if (merged) await git(root, 'cat-file', '-e', `${merged}^{commit}`).catch(() => git(root, 'fetch', '-q', 'origin', merged));
   return inTurn(() => moveToMain(root, merged));
 }
 
-async function moveToMain(root: string, merged: boolean): Promise<{conflicts: string[]}> {
+async function moveToMain(root: string, merged: string | null): Promise<{conflicts: string[]}> {
   const other = lines(await git(root, 'diff', '--name-only', 'HEAD')).filter((file) => !isEditable(file));
   if (other.length) throw new Error(`Files that are not the studio's are changed here: ${other.join(', ')}`);
-  const files = await changedFiles(root, merged ? 'HEAD' : await baseOf(root, true));
+  const files = await changedFiles(root, merged ? (await git(root, 'merge-base', 'HEAD', merged)).trim() : await baseOf(root, true));
   const kept = await Promise.all(
     files.map(async ({file, base, disk}) => ({file, ...(await mergeFile(file, base, disk, await versionAt(root, MAIN, file)))})),
   );
@@ -193,7 +199,7 @@ export type Parcel = {pr: PullRequest | null; files: ChangedFile[]; fresh: Chang
 export async function toSend(root: string, draft: boolean, approved: Record<string, string>): Promise<Parcel> {
   let pr = await pullRequest(root);
   if (pr && pr.state !== 'OPEN') {
-    const {conflicts} = await toNewestMain(root, pr.state === 'MERGED');
+    const {conflicts} = await toNewestMain(root, pr);
     if (conflicts.length) throw new Error(`The shop changed the same texts in the meantime: ${conflicts.join(', ')}`);
     pr = null;
   }

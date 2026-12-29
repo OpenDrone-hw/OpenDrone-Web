@@ -44,7 +44,7 @@ if (!here) {
     });
     if (pr?.state === 'OPEN') say(`pull request #${pr.number} is open, going on in it`);
     else {
-      const {conflicts} = await toNewestMain(root, pr?.state === 'MERGED');
+      const {conflicts} = await toNewestMain(root, pr);
       if (conflicts.length) say(`not on the newest shop: it changed the same texts in ${conflicts.join(', ')}`);
     }
   }
