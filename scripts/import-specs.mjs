@@ -155,6 +155,8 @@ function overridesAgainst(base, rows) {
 }
 
 let drift = false;
+/** What --write changes, written only after every README parsed: [path, text]. */
+const writes = [];
 
 // Guard pass first, over every mapped checkout, so --write is all-or-nothing:
 // a trouble found on the last repo must not leave the first one half-written.
@@ -185,10 +187,7 @@ if (fs.existsSync(firmwarePath) && fs.readFileSync(firmwarePath, 'utf8') === fir
   drift = true;
   console.log('firmware: DRIFT');
   console.log('  repo:', JSON.stringify(firmware));
-  if (mode === 'write') {
-    fs.writeFileSync(firmwarePath, firmwareText);
-    console.log(`  wrote ${path.relative(WEB_ROOT, firmwarePath)}`);
-  }
+  writes.push([firmwarePath, firmwareText]);
 }
 
 for (const product of cfg.products) {
@@ -243,9 +242,13 @@ for (const product of cfg.products) {
   console.log(`${product.handle}: DRIFT`);
   console.log('  now :', before);
   console.log('  repo:', after);
-  if (mode === 'write') {
-    fs.writeFileSync(jsonPath, JSON.stringify(next, null, 2) + '\n');
-    console.log(`  wrote ${path.relative(WEB_ROOT, jsonPath)}`);
+  writes.push([jsonPath, JSON.stringify(next, null, 2) + '\n']);
+}
+
+if (mode === 'write') {
+  for (const [file, text] of writes) {
+    fs.writeFileSync(file, text);
+    console.log(`wrote ${path.relative(WEB_ROOT, file)}`);
   }
 }
 
