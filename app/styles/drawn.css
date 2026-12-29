@@ -237,7 +237,7 @@
 .drawn-flow.is-small .drawn-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .drawn-flow.is-small .drawn-step { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 14px 8px 8px; }
 .drawn-flow.is-small .drawn-art { grid-row: auto; width: 100%; }
-.drawn-flow.is-small .drawn-title { align-self: auto; margin: 0; font-size: 0.875rem; text-align: center; }
+.drawn-flow.is-small .drawn-steps .drawn-title { grid-row: auto; align-self: auto; margin: 0; font-size: 0.875rem; text-align: center; }
 .drawn-flow.is-small .drawn-n { left: 50%; translate: -50% 0; }
 .drawn-flow.is-small .drawn-step:not(:last-child)::after { top: 50%; left: 100%; width: calc(var(--gap) - 7px); height: 0; border-top: 1px solid var(--color-gold); border-left: 0; }
 .drawn-flow.is-small .drawn-step:not(:last-child)::before { top: calc(50% - 4.5px); left: calc(100% + var(--gap) - 9px); border: 5px solid transparent; border-right: 0; border-left: 9px solid var(--color-gold); }

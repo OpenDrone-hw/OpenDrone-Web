@@ -6,9 +6,7 @@
   "title": "What we're building.",
   "lead": "The goal is to cover the whole FPV drone, starting with the basics: flight controller, ESC, receiver, frame, motors and video. This page shows where each product stands.",
   "s1_title": "How this works",
-  "s1_body": [
-    "Everything starts as a conversation on [the OpenDrone Discord](@discord): what the market needs, which specs make sense, what can realistically be produced. Agreeing before anyone draws is the point. It stops two people building the same thing, and it kills bad ideas before someone spends weeks on a layout. When you want to do more than talk, [the contributing page](/contributing) is the manual."
-  ],
+  "s1_body": ["Everything starts on [the OpenDrone Discord](@discord). We agree there before anyone draws, so nobody makes the same thing twice."],
   "s2_title": "Where every product stands",
   "s2_body": [
     "Each product has one status, explained below. It is the same status as the status-* topic on the product's GitHub repo."
@@ -49,7 +47,7 @@
   "gate_in-progress": "design iterations",
   "gate_planned": "design requirements",
   "votes_title": "What you want next",
-  "votes_body": "Tell us on [the OpenDrone Discord](@discord) which of the planned and in-progress projects on this page you want next. What the community asks for steers our priorities; engineering reality can still overrule it, and when it does we say so instead of silently dropping a project.",
+  "votes_body": "Tell us on Discord. We follow what most of you ask for, and when we can’t make it we say why.",
   "votes_empty": "Tell us what OpenDrone should design next: [vote on Discord](@discord).",
   "votes_ballots_label": "ballots counted",
   "votes_count_label": "votes",

@@ -7920,7 +7920,8 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
    row, the subtotal, Checkout. */
 .cart-added-overlay {
   position: fixed;
-  inset: 0;
+  /* Below the two lines at the very top, which stay in front. */
+  inset: calc(var(--test-banner-h, 0px) + var(--avail-bar-h, 0px)) 0 0;
   z-index: 90;
   display: flex;
   justify-content: flex-end;

@@ -1,4 +1,4 @@
-import {data, redirect, useActionData, useLoaderData} from 'react-router';
+import {data, Link, redirect, useActionData, useLoaderData} from 'react-router';
 import type {Route} from './+types/account.login';
 import {accountsEnabled, safeReturnTo} from '~/lib/accounts/config';
 import {identityProvider} from '~/lib/accounts/idp';
@@ -44,8 +44,19 @@ export async function loader({request, context}: Route.LoaderArgs) {
 }
 
 export default function AccountLoginRoute() {
-  const loaded = useLoaderData<typeof loader>();
+  // startLogin answers with plain text when sign-in is off or its server is down.
+  const loaded = useLoaderData<typeof loader>() as ReturnType<typeof useLoaderData<typeof loader>> | string;
   const done = useActionData<typeof action>();
+  if (typeof loaded === 'string') {
+    return (
+      <div className="page-shell sp-page">
+        <header className="page-header">
+          <h1 className="page-title">Sign in with your OpenDrone account</h1>
+          <p className="page-description" role="alert">{loaded} You can always <Link to="/support">open a support ticket</Link>.</p>
+        </header>
+      </div>
+    );
+  }
   if ('appReturnTo' in loaded) {
     return <SignInForm returnTo={loaded.appReturnTo} sent={Boolean(done && 'sent' in done && done.sent)} email={done?.email ?? ''} problem={done?.problem ?? null} />;
   }
