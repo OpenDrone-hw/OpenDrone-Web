@@ -59,12 +59,12 @@ export async function baseOf(root: string, own: boolean): Promise<string> {
   return own ? (await git(root, 'merge-base', 'HEAD', MAIN)).trim() : 'HEAD';
 }
 
-/** Every editable file that differs from `base`, with the version there, in the last commit and on disk. */
-export async function changedFiles(root: string, base: string): Promise<ChangedFile[]> {
+/** Every editable file that differs from `base`, with the version there, in the last commit (or `head`) and on disk. */
+export async function changedFiles(root: string, base: string, head = 'HEAD'): Promise<ChangedFile[]> {
   const [tracked, added] = await Promise.all([git(root, 'diff', '--name-only', base), git(root, 'ls-files', '--others', '--exclude-standard', 'content')]);
   const files = [...new Set([...lines(tracked), ...lines(added)])].filter(isEditable).sort();
   return Promise.all(
-    files.map(async (file) => ({file, base: await versionAt(root, base, file), head: await versionAt(root, 'HEAD', file), disk: await onDisk(root, file)})),
+    files.map(async (file) => ({file, base: await versionAt(root, base, file), head: await versionAt(root, head, file), disk: await onDisk(root, file)})),
   );
 }
 
@@ -77,6 +77,13 @@ export type PullRequest = {
 };
 
 const branchOf = async (root: string) => (await git(root, 'branch', '--show-current')).trim();
+
+/** The commit GitHub has of this branch: a push that failed leaves the last commit here only. Before the first push the last commit. */
+export async function sentCommit(root: string): Promise<string> {
+  const branch = await branchOf(root);
+  const sent = branch && (await git(root, 'rev-parse', '--verify', '-q', `refs/remotes/origin/${branch}`).catch(() => ''));
+  return sent ? sent.trim() : 'HEAD';
+}
 
 /** The pull request of the branch the studio is on; null only when GitHub says it has none. */
 export async function pullRequest(root: string): Promise<PullRequest | null> {
@@ -195,7 +202,10 @@ export async function toSend(root: string, draft: boolean, approved: Record<stri
     // Against the last commit, not main: a change that is taken back has to go out of the pull request too.
     fresh: await changedFiles(root, 'HEAD'),
   }));
-  if (!files.length && !fresh.length) throw new Error('Nothing is changed.');
+  if (!files.length && !fresh.length && !(await changedFiles(root, await sentCommit(root))).length) throw new Error('Nothing is changed.');
+  // The list of changes shows texts: a file that is gone would go out unseen.
+  const gone = new Set([...files, ...fresh].filter((f) => !f.disk).map((f) => f.file));
+  if (gone.size) throw new Error(`These files are gone from the folder of the studio, and it does not take files away. Put them back first: ${[...gone].join(', ')}`);
   const pages = files.filter(isLegal);
   const legal = pages.map((f) => f.file).join(', ');
   if (legal && (draft || pr?.draft)) throw new Error(`A legal page never goes to GitHub as a draft, everybody can read it there. Undo it first: ${legal}`);

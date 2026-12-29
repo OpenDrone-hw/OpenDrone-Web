@@ -118,6 +118,21 @@ describe('the pull request of the studio', () => {
     git(work!, 'branch', '-q', '-D', 'without-one');
   });
 
+  it('still has to send what a failed push left behind', async () => {
+    const [text, hook] = [read(HOME), path.join(remote!, 'hooks/pre-receive')];
+    write(work!, HOME, text.replace('zwei', 'zwo'));
+    fs.writeFileSync(hook, '#!/bin/sh\nexit 1\n', {mode: 0o755});
+    await assert.rejects(push('Not there yet'));
+    fs.rmSync(hook);
+    assert.equal(git(work!, 'show', `HEAD:${HOME}`), read(HOME).trim());
+    assert.equal((await state(work!)).files[HOME]!.head, text);
+    await push('There now');
+    assert.equal((await state(work!)).files[HOME]!.head, read(HOME));
+    assert.match(git(remote!, 'show', `${pr().head}:${HOME}`), /zwo/);
+    write(work!, HOME, text);
+    await push('Two new words');
+  });
+
   it('starts again from the shop once it is merged, with what came after it', async () => {
     onMain(HOME, () => read(HOME).replace('"b": "zwei"', '"b": "zwei",\n  "c": "three"'));
     setPr({state: 'MERGED'});
@@ -175,6 +190,8 @@ describe('the pull request of the studio', () => {
     fs.rmSync(path.join(work!, file));
     assert.deepEqual(await toNewestMain(work!, false), {conflicts: []});
     assert.equal(fs.existsSync(path.join(work!, file)), false);
+    // Nobody saw that in the list of changes.
+    await assert.rejects(toSend(work!, false, {}), /gone from the folder of the studio.*site\.json/);
     git(work!, 'checkout', '-q', '--', file);
   });
 

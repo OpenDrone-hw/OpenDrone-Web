@@ -26,7 +26,7 @@ async function loadOffer(context: Route.LoaderArgs['context'], fresh = false): P
   const terms = await loadShopTerms(context.env as unknown as Partial<AdminEnv>, undefined, undefined, undefined, fresh);
   try {
     // The EU catalog, whatever the visitor's country: the shop price comes off the euro retail price.
-    return {terms, products: terms ? tradeProducts(await context.catalog.get(), terms.off) : []};
+    return {terms, products: terms ? tradeProducts(await (fresh ? context.catalog.fresh : context.catalog).get(), terms.off) : []};
   } catch {
     console.warn('[wholesale] catalog unavailable');
     return {terms, products: []};
@@ -50,7 +50,7 @@ export async function action({request, context}: Route.ActionArgs) {
   if (String(form.get('website') || '')) return data<TradeResult>({ok: false, failure: 'rejected'}, {status: 400});
   const ip = clientIp(request);
   if (!checkRateLimit(`trade:${ip}`, 5, 60 * 60 * 1000).allowed) return data<TradeResult>({ok: false, failure: 'rate_limited'}, {status: 429});
-  // The terms of this moment, not the kept ones: the draft order gets those.
+  // The terms and prices of this moment, not the kept ones: the draft order gets those.
   const {terms, products} = await loadOffer(context, true);
   if (!terms || !products.length) return data<TradeResult>({ok: false, failure: 'unavailable'}, {status: 503});
   // Not an error status: after one of those the page keeps the old prices.

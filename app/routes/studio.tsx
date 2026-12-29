@@ -103,8 +103,8 @@ function Shell({place}: {place: Place}) {
       </header>
 
       {stuck.map((name) => {
-        const {problem, conflicts} = store.files[name]!;
-        const what = name.endsWith('.json') ? 'whole file as it is' : 'lines you both changed, as they are';
+        const {problem, conflicts, disk} = store.files[name]!;
+        const what = name.endsWith('.json') || !disk ? 'whole file as it is' : 'lines you both changed, as they are';
         return (
           <div key={name} className="studio-problem">
             <p>
@@ -115,7 +115,7 @@ function Shell({place}: {place: Place}) {
                 {conflicts.map((c) => (
                   <dl key={c.path}>
                     <dt>Theirs</dt>
-                    <dd>{c.path ? c.theirs : `the ${what} on disk`}</dd>
+                    <dd>{c.path ? c.theirs : disk ? `the ${what} on disk` : 'the file is gone'}</dd>
                     <dt>Yours</dt>
                     <dd>{c.path ? c.mine : `the ${what} here`}</dd>
                   </dl>

@@ -23,8 +23,8 @@ function shop() {
     save: async (file, from, to, settled) => {
       if (!server.up) throw new Error('down');
       if (server.refuse) return {status: 422, body: {error: server.refuse}};
-      const {text, conflicts} = await mergeFile(file, from, to, disk[file]!, settled?.disk === disk[file] ? settled?.keep : undefined);
-      if (conflicts.length) return {status: 409, body: {error: 'both', disk: disk[file], conflicts}};
+      const {text, conflicts} = await mergeFile(file, from, to, disk[file] ?? '', settled?.disk === (disk[file] ?? '') ? settled?.keep : undefined);
+      if (conflicts.length) return {status: 409, body: {error: 'both', disk: disk[file] ?? '', conflicts}};
       disk[file] = text;
       return {status: 200, body: {text}};
     },
@@ -151,6 +151,25 @@ describe('the files of the studio', () => {
       store.settle(LEGAL, mine);
       await saved();
       assert.equal(disk[LEGAL], `theirs\n\n${mine ? 'mine' : 'theirs'}\n\nmine too\n`);
+    }
+  });
+
+  it('keeps what was typed when somebody takes the file away, and asks', async () => {
+    for (const mine of [true, false]) {
+      const {disk, kept, open} = shop();
+      const store = await open();
+      store.set(HOME, 'b', 'mine');
+      delete disk[HOME];
+      await store.load();
+      await saved();
+      assert.deepEqual([store.files[HOME]!.conflicts?.length, Object.keys(kept).length], [1, 1]);
+      const again = await open();
+      await saved();
+      again.settle(HOME, mine);
+      await saved();
+      await again.load();
+      assert.equal(disk[HOME], mine ? TEXT.replace('two', 'mine') : undefined);
+      assert.deepEqual([again.files[HOME]?.text, again.waiting(), kept], [disk[HOME], [], {}]);
     }
   });
 

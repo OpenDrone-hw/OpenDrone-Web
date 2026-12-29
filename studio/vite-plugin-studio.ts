@@ -33,7 +33,7 @@ import {isDay} from '../app/lib/geo-availability.ts';
 import type {ProductContent} from '../app/lib/product-content.ts';
 import {salesModel} from '../app/lib/sales-model.ts';
 import {mergeFile, type Settled} from './merge.ts';
-import {baseOf, changedFiles, inTurn, isEditable, pullRequest, runTests, send as sendPullRequest, toNewestMain, toSend, type PullRequest} from './pull-request.ts';
+import {baseOf, changedFiles, inTurn, isEditable, pullRequest, runTests, send as sendPullRequest, sentCommit, toNewestMain, toSend, type PullRequest} from './pull-request.ts';
 
 /** URL prefix the studio talks to. Underscored so it cannot collide with a route. */
 const API = '/__studio';
@@ -225,7 +225,7 @@ async function listFiles(repoRoot: string): Promise<string[]> {
 
 /** Everything the studio shows: each file as it is on disk, and as it was where it is changed. */
 export async function state(repoRoot: string) {
-  const [files, changed, unsent] = await Promise.all([listFiles(repoRoot), baseOf(repoRoot, own).then((base) => changedFiles(repoRoot, base)), changedFiles(repoRoot, 'HEAD')]);
+  const [files, changed, unsent] = await Promise.all([listFiles(repoRoot), baseOf(repoRoot, own).then((base) => changedFiles(repoRoot, base)), (own ? sentCommit(repoRoot) : Promise.resolve('HEAD')).then((commit) => changedFiles(repoRoot, commit, commit))]);
   const inShop = new Map(changed.map((f) => [f.file, f.base]));
   // A change that is taken back equals the shop again, and is still in the pull request.
   const sent = new Map(unsent.map((f) => [f.file, f.head]));

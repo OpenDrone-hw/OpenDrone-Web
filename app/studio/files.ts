@@ -124,12 +124,15 @@ export class StudioFiles {
       const left = closed.map((tab) => {
         const all = Object.entries(JSON.parse(this.storage![tab]!) as Kept);
         // One text of a file at a time: another one waits in the browser until this one is on disk.
-        const now = all.filter(([name]) => files[name] && !kept[name] && !this.waiting().includes(name));
+        const now = all.filter(([name]) => !kept[name] && !this.waiting().includes(name));
         Object.assign(kept, Object.fromEntries(now));
         return [tab, Object.fromEntries(all.filter((one) => !now.includes(one)))] as const;
       });
+      // Taken away on disk while there is something of it here: a person decides, at the next save.
+      const gone = [...Object.keys(kept), ...this.waiting()].filter((name) => !files[name]);
+      const missing = gone.map((name) => [name, {text: '', base: this.files[name]?.base ?? '', head: this.files[name]?.head ?? ''}] as const);
       this.files = Object.fromEntries(
-        Object.entries(files).map(([name, {text, base, head}]) => {
+        [...Object.entries(files), ...missing].map(([name, {text, base, head}]) => {
           const mine = kept[name] ?? this.files[name];
           const waits = mine && mine.text !== mine.from;
           return [name, waits ? {...mine, base, head} : {from: text, text, base, head}];
@@ -163,6 +166,11 @@ export class StudioFiles {
   settle(name: string, mine: boolean) {
     const file = this.files[name];
     if (!file?.conflicts || file.disk === undefined) return;
+    if (!mine && !file.disk) {
+      // Theirs is that the file is gone.
+      this.files = Object.fromEntries(Object.entries(this.files).filter(([other]) => other !== name));
+      return this.changed();
+    }
     const settled: Settled = {keep: mine ? 'mine' : 'theirs', disk: file.disk};
     this.files = {...this.files, [name]: {...file, settled, problem: undefined, conflicts: undefined, disk: undefined}};
     this.changed();
