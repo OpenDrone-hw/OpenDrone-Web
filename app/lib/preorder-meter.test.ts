@@ -113,13 +113,13 @@ describe('ladderText', () => {
   it('writes the whole ladder as plain text', () => {
     assert.equal(
       ladderText(priceLadder(39, TIERS), euro),
-      '€31.20 for units 1-100 · €35.10 for units 101-250 · €39.00 from unit 251',
+      '€31.20 for units 1-100, €35.10 for units 101-250, €39.00 from unit 251',
     );
   });
   it('takes its words from the copy lookup', () => {
     const text = (key: string) =>
       ({ladder_step: '{from} tot {to}: {price}', ladder_last: 'vanaf {from}: {price}'})[key];
-    assert.equal(ladderText(priceLadder(10, [{upTo: 5, off: 0.5}]), euro, text), '1 tot 5: €5.00 · vanaf 6: €10.00');
+    assert.equal(ladderText(priceLadder(10, [{upTo: 5, off: 0.5}]), euro, text), '1 tot 5: €5.00, vanaf 6: €10.00');
   });
   it('is the price alone without steps', () => {
     assert.equal(ladderText(priceLadder(10, []), euro), '€10.00');

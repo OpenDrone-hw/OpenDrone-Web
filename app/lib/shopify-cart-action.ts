@@ -674,7 +674,7 @@ export const CART_CHECK = {
 /** The add field naming the offer of a board: `preorder` or `buy_now` (the default). */
 export const OFFER_FIELD = 'offer';
 /** Why an add of an in-stock board is refused. */
-export const BUY_NOW_NOT_IN_CART = 'In-stock boards are bought now from their product page and do not go in the cart.';
+export const BUY_NOW_NOT_IN_CART = 'In-stock FCs and ESCs are bought now from their product page and do not go in the cart.';
 /**
  * True when a board bought as "Buy now" (retail, batch 1 stock) shares the
  * cart with a line of the March batch. `settleOffers` prevents it, so only

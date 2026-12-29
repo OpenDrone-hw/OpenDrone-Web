@@ -1748,7 +1748,7 @@ export function BoardArt({
                   stack you are) - and each is tappable to jump straight there. */}
               <div
                 className="board-deck-dots"
-                aria-label={copyText('product-chrome.board_deck_aria') ?? 'Board layer'}
+                aria-label={copyText('product-chrome.board_deck_aria') ?? 'PCB layer'}
               >
                 {sheets.map((s, i) => (
                   <button
@@ -1801,7 +1801,7 @@ export function BoardArt({
       ) : null}
       {failed ? (
         <p className="board-art-fallback">
-          {copyText('product-chrome.board_unavailable') ?? 'Board art unavailable.'}{' '}
+          {copyText('product-chrome.board_unavailable') ?? 'Drawing unavailable.'}{' '}
           {inspectUrl ? (
             <a href={inspectUrl} target="_blank" rel="noopener noreferrer">
               {copyText('product-chrome.board_kicanvas_link') ?? 'Open on KiCanvas ↗'}

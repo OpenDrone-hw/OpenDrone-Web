@@ -176,7 +176,7 @@ export function CountryPicker({
 
   const label = t('chrome.country_picker_label', 'Ship to');
   const pill = shown ? pickerLabel(shown) : 'Country';
-  const fieldText = current ? `${countryName(current)} · ${shown?.currency ?? 'EUR'}` : t('cart.ship_to_pick', 'Choose a country');
+  const fieldText = current ? `${countryName(current)} (${shown?.currency ?? 'EUR'})` : t('cart.ship_to_pick', 'Choose a country');
   const activeId = options[active] ? `${ids}-o-${options[active].code}` : undefined;
   let index = -1;
 

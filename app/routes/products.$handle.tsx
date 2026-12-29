@@ -1974,7 +1974,7 @@ function ProductPage() {
               preventScrollReset
             >
               {v.selectedOptions.map((o) => o.value).join(' / ')}
-              {' · '}
+              {', '}
               {v.availableForSale
                 ? formatPrice(v.price.amount, v.price.currencyCode)
                 : say('product-chrome.ladder_flag_sold_out', 'Sold out')}
@@ -2013,7 +2013,7 @@ function ProductPage() {
                   className="product-buy-sku"
                   {...(hi >= 0 ? prodEdit(`variants.${activeTier}.highlights.${hi}.1`) : {})}
                 >
-                  {hs?.[hi]?.[1] ?? `OpenFC-Lite + OpenESC · ${activeTier}`}
+                  {hs?.[hi]?.[1] ?? `OpenFC Lite + OpenESC, ${activeTier}`}
                 </span>
               );
             })()
@@ -2021,7 +2021,7 @@ function ProductPage() {
         </div>
       ) : null}
       {/* A version not for sale keeps the note of its product file, never a batch promise. */}
-      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? (retired || campaign ? null : shipPromise) : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', 'Board {revision}', {revision: statusRevision}) : null} />
+      <BuyStatus kind={state.kind} label={stateWords.label} detail={later ? (retired || campaign ? null : shipPromise) : stateWords.detail} revision={statusRevision ? say('product-chrome.status_board_revision', '{revision}', {revision: statusRevision}) : null} />
       {status === 'idea' ? (
         <Txt id="product-chrome.buy_idea_pitch" as="p" className="buybox-note" />
       ) : null}

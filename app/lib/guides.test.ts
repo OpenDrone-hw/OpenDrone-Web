@@ -94,9 +94,9 @@ test('OpenFC: the whole update is on the page, for both sizes', () => {
   assert.match(OPENFC_GUIDE.lead.join(' '), /wipes your settings/);
   assert.match(OPENFC_GUIDE.steps[0].title, /Back up/, 'the backup comes before the update');
   assert.match(OPENFC_GUIDE.steps[2].text.join(' '), /Leave the cable and the battery in until the drive disappears/);
-  assert.match(OPENFC_GUIDE.steps[3].text.join(' '), /board name or manufacturer ID/);
+  assert.match(OPENFC_GUIDE.steps[3].text.join(' '), /`board_name` or `manufacturer_id`/);
   assert.match(OPENFC_GUIDE.steps[4].text.join(' '), /receiver and your motor direction/);
-  assert.match(fix(OPENFC_GUIDE, /cable came out/), /isn't broken.*ROM.*Hold BOOT/);
+  assert.match(fix(OPENFC_GUIDE, /cable came out/), /isn't broken.*ROM.*hold BOOT/);
   assert.doesNotMatch(t, /not published yet|comes later|switched off|one button|\bbeta\b|alpha|bench|pending|Betaflight app/i);
 });
 
@@ -142,9 +142,9 @@ const batteryFirst = (line: string) => {
   return [...words.matchAll(/(?<!un)plug (?:in )?USB|then USB|USB after that/gi)].every((m) => /(?<!un)plug (?:in )?the battery|battery in\b/i.test(words.slice(0, m.index)));
 };
 
-test('USB never goes in before the battery: without one it can break a board before rev3.4', () => {
+test('USB never goes in before the battery: without one it can break an FC before rev3.4', () => {
   for (const g of GUIDES) {
-    assert.match(plainText([g.safety, ...g.steps[0].text].join(' ')), /plug in the battery before USB.*before rev3\.4/, g.path);
+    assert.match(plainText([g.safety, ...g.steps[0].text].join(' ')), /plug in the battery first, then USB/i, g.path);
     for (const line of [...g.steps.flatMap((s) => [s.text.join(' '), s.noDrive ?? '']), ...g.trouble.map((t) => t.fix.join(' '))]) assert.ok(batteryFirst(line), `${g.path}: ${line}`);
   }
   for (const wrong of ['Plug in USB, open Betaflight.', 'Unplug USB and the battery, wait five seconds and plug USB back in.', 'Hold BOOT, plug in USB, then the battery.', 'Unplug the battery, then plug in USB.']) assert.ok(!batteryFirst(wrong), wrong);

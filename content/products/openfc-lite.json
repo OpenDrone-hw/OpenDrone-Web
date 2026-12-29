@@ -230,7 +230,7 @@
   "inTheBox": [
     {
       "qty": "1×",
-      "item": "OpenFC Lite board"
+      "item": "OpenFC Lite"
     },
     {
       "qty": "1×",
@@ -240,7 +240,7 @@
   "downloads": [
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 30×30",
+      "label": "Schematic (PDF), 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.4/OpenFC-Lite-rev3.4-schematic.pdf",
       "note": "OpenFC-Lite rev3.4",
       "revision": "rev3.4",
@@ -249,7 +249,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 30×30",
+      "label": "STEP model, 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.4/OpenFC-Lite-rev3.4.step",
       "note": "OpenFC-Lite rev3.4",
       "revision": "rev3.4",
@@ -258,7 +258,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 30×30",
+      "label": "Schematic (PDF), 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.3/OpenFC-Lite-rev3.3-schematic.pdf",
       "note": "OpenFC-Lite rev3.3",
       "revision": "rev3.3",
@@ -267,7 +267,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 30×30",
+      "label": "STEP model, 30×30",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite/releases/download/rev3.3/OpenFC-Lite-rev3.3.step",
       "note": "OpenFC-Lite rev3.3",
       "revision": "rev3.3",
@@ -276,7 +276,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 20×20",
+      "label": "Schematic (PDF), 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.4/OpenFC-Lite-Mini-rev3.4-schematic.pdf",
       "note": "OpenFC-Lite-Mini rev3.4",
       "revision": "rev3.4",
@@ -285,7 +285,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 20×20",
+      "label": "STEP model, 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.4/OpenFC-Lite-Mini-rev3.4.step",
       "note": "OpenFC-Lite-Mini rev3.4",
       "revision": "rev3.4",
@@ -294,7 +294,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · 20×20",
+      "label": "Schematic (PDF), 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.3/OpenFC-Lite-Mini-rev3.3-schematic.pdf",
       "note": "OpenFC-Lite-Mini rev3.3",
       "revision": "rev3.3",
@@ -303,7 +303,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · 20×20",
+      "label": "STEP model, 20×20",
       "href": "https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/releases/download/rev3.3/OpenFC-Lite-Mini-rev3.3.step",
       "note": "OpenFC-Lite-Mini rev3.3",
       "revision": "rev3.3",

@@ -22,7 +22,7 @@ export const SITE = 'https://opendrone.be';
  *  Absolute, as mail clients need. */
 export const WORDMARK = `${SITE}/email/opendrone-wordmark-email-blackgold.png`;
 export const COMPANY_LINE =
-  'Incutec BV · Stapelhuisstraat 15, 3000 Leuven, Belgium · KBO 1038.934.039 · BTW BE 1038.934.039';
+  'Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, KBO 1038.934.039, BTW BE 1038.934.039';
 export const COMPANY_LINE_TEXT =
   'Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium. KBO 1038.934.039. BTW BE 1038.934.039';
 

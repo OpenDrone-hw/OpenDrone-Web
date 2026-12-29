@@ -14,7 +14,7 @@
   "why_proven_line": "Batch 1 is built and tested. It has shipped to EU customers and the rest is in stock.",
   "why_proven_link": "How we test",
   "why_open_title": "Open and inspectable",
-  "why_open_line": "The boards are open source and OSHWA certified.",
+  "why_open_line": "The FCs, ESCs and receivers are open source and OSHWA certified.",
   "why_open_link": "Open source",
   "how_title": "How to order",
   "lane_stock_title": "In stock: the {{stock_lines}} stack",

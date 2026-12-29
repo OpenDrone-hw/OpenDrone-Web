@@ -242,14 +242,14 @@ function identityLine(customer: CustomerContext, verifiedBy: string | null): str
           : 'no Shopify customer account (guest order)';
     // Order numbers are sequential and printed on shipping labels: a match
     // is a strong hint, not proof that the writer owns the mailbox.
-    return `email and order ${verifiedBy} match (not proof of identity) · ${who}`;
+    return `email and order ${verifiedBy} match (not proof of identity), ${who}`;
   }
   if (customer.match === 'unverified') {
     return '**email not verified**: a Shopify customer uses this email, but no order of it was given. Ask for the order number before sharing any order details.';
   }
-  if (customer.match === 'multiple') return 'email not verified · several Shopify customers share this email';
-  if (customer.match === 'none') return 'email not verified · no Shopify customer with this email';
-  return 'email not verified · Shopify not checked';
+  if (customer.match === 'multiple') return 'email not verified, several Shopify customers share this email';
+  if (customer.match === 'none') return 'email not verified, no Shopify customer with this email';
+  return 'email not verified, Shopify not checked';
 }
 
 export function staffCard(opts: {
@@ -263,8 +263,8 @@ export function staffCard(opts: {
   const {env, ref, input, customer, order, earlier = []} = opts;
   const role = env.SUPPORT_MOD_ROLE_ID ? ` <@&${env.SUPPORT_MOD_ROLE_ID}>` : '';
   const lines = [
-    `**${ref}** · ${TOPIC_LABEL[input.topic]}${role}`,
-    `From **${escapeDiscord(firstName(input.name))}** · ${identityLine(customer, order ? order.name : null)}`,
+    `**${ref}**: ${TOPIC_LABEL[input.topic]}${role}`,
+    `From **${escapeDiscord(firstName(input.name))}**, ${identityLine(customer, order ? order.name : null)}`,
   ];
   // Before the order details: Discord cuts the card at 1990 characters and this line must survive.
   if (order) lines.push('Do not change the address or refund on this ticket alone: wait for a reply from the email on the Shopify order.');
@@ -302,7 +302,7 @@ export function staffCard(opts: {
  */
 export function customerPost(name: string, text: string): string[] {
   const body = customerBody(text) || '(attachment)';
-  return chunkMessage(body, 1800).map((chunk, i) => `${i === 0 ? `**${escapeDiscord(firstName(name))} · customer**\n` : ''}>>> ${chunk}`);
+  return chunkMessage(body, 1800).map((chunk, i) => `${i === 0 ? `**${escapeDiscord(firstName(name))}, customer**\n` : ''}>>> ${chunk}`);
 }
 
 // --------------------------------------------------------------------------
@@ -438,8 +438,8 @@ export async function createTicket(deps: Deps, input: NewTicketInput, files: Out
       const id = await deps.discord.postToChannel(
         metaChannel,
         [
-          `**${ref}** · ${TOPIC_LABEL[input.topic]}`,
-          `${escapeDiscord(cleanText(input.name))} <${escapeDiscord(input.email)}> · ${order ? `email and order ${order.name} match (not proof of identity)` : 'email not verified'}`,
+          `**${ref}**: ${TOPIC_LABEL[input.topic]}`,
+          `${escapeDiscord(cleanText(input.name))} <${escapeDiscord(input.email)}>, ${order ? `email and order ${order.name} match (not proof of identity)` : 'email not verified'}`,
           customerId ? `Shopify: ${customerAdminUrl(deps.env, customerId) ?? customerId}` : `Shopify: ${customer.match}`,
           `Thread: ${threadUrl(deps.env, threadId)}`,
         ].join('\n'),

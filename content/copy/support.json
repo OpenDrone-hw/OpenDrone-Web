@@ -32,7 +32,7 @@
   "field_message": "What happened?",
   "message_placeholder_order": "What do you need to know or change about your order?",
   "message_placeholder_product": "What you are building, what you expected and what happens instead.",
-  "message_placeholder_warranty": "What happened, when, and how the board was powered. Photos or a short video help a lot.",
+  "message_placeholder_warranty": "What happened, when, and how it was powered. Photos or a short video help a lot.",
   "message_placeholder_other": "How can we help?",
   "field_files": "Attachments",
   "files_hint": "Up to 5 files, 8 MB each: photos, video, logs, blackbox, firmware.",

@@ -21,7 +21,7 @@
   "family_motors_long": "Motors",
   "family_frame_short": "Frame",
   "family_frame_long": "Frames",
-  "family_fallback_short": "board",
+  "family_fallback_short": "product",
   "family_pod_aria": "{family} products",
   "stack_companion_openesc_short": "ESC",
   "stack_companion_openfc-lite_short": "FC",

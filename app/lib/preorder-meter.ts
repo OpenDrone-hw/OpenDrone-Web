@@ -137,5 +137,5 @@ export function ladderText(
             to: step.to,
           }),
     )
-    .join(' · ');
+    .join(', ');
 }

@@ -160,15 +160,15 @@ const LEGAL_LABELS_FALLBACK: Record<
   },
   security: {
     en: {
-      title: 'Security · Vulnerability Disclosure',
+      title: 'Security: Vulnerability Disclosure',
       description: 'How to report a vulnerability in OpenDrone hardware, firmware, or the webshop.',
     },
     nl: {
-      title: 'Beveiliging · Kwetsbaarheidsmelding',
+      title: 'Beveiliging: Kwetsbaarheidsmelding',
       description: 'Hoe u een kwetsbaarheid kunt melden in OpenDrone-hardware, firmware of de webshop.',
     },
     fr: {
-      title: 'Sécurité · Divulgation de Vulnérabilités',
+      title: 'Sécurité : Divulgation de Vulnérabilités',
       description: 'Comment signaler une vulnérabilité dans le matériel, le firmware ou la boutique OpenDrone.',
     },
   },

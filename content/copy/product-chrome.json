@@ -20,7 +20,7 @@
   "buy_replaced_by": "Replaced by",
   "buy_cta_preorder": "Pre-order",
   "buy_cta_add": "Add to cart",
-  "buy_bundle_cta": "Add the stack: both boards",
+  "buy_bundle_cta": "Add the stack: FC and ESC",
   "buy_qty_aria": "Quantity",
   "buy_qty_decrease": "Decrease quantity",
   "buy_qty_increase": "Increase quantity",
@@ -61,7 +61,7 @@
   "os_link_story": "Open Source at OpenDrone →",
   "commit_history_title": "Commit history ↗",
   "teardown_tour_heading": "Components",
-  "teardown_tour_hint": "Tap to find it on the board",
+  "teardown_tour_hint": "Tap to find it",
   "teardown_side_top": "Top",
   "teardown_side_bottom": "Bottom",
   "teardown_side_top_aria": "Top-side components",
@@ -69,9 +69,9 @@
   "teardown_io_tag": "I/O",
   "teardown_inspect_cta": "Inspect interactively ↗",
   "teardown_scope_tag": "KiCad design files",
-  "in_the_box_bundle_body": "OpenFC Lite + OpenESC in one parcel. Same boards as sold separately.",
+  "in_the_box_bundle_body": "OpenFC Lite + OpenESC in one parcel. Same FC and ESC as sold separately.",
   "bundle_component_firmware_label": "Firmware:",
-  "bundle_component_more": "View the board →",
+  "bundle_component_more": "View product →",
   "provenance_aria": "Where this is made",
   "provenance_label": "Provenance",
   "provenance_designed_label": "Designed",
@@ -168,12 +168,12 @@
   "gpsr_warnings_electronics_en": [
     "LiPo batteries can ignite when damaged, shorted or overcharged; never charge unattended.",
     "Remove propellers before bench testing, configuration or firmware updates.",
-    "Observe the voltage and current limits in the specifications; reverse polarity destroys the board."
+    "Observe the voltage and current limits in the specifications; reverse polarity destroys the electronics."
   ],
   "gpsr_warnings_electronics_nl": [
     "LiPo-batterijen kunnen ontbranden bij beschadiging, kortsluiting of overladen; laad nooit zonder toezicht.",
     "Verwijder propellers vóór benchtests, configuratie of firmware-updates.",
-    "Respecteer de spannings- en stroomlimieten in de specificaties; omgekeerde polariteit vernietigt het board."
+    "Respecteer de spannings- en stroomlimieten in de specificaties; omgekeerde polariteit vernietigt de elektronica."
   ],
   "gpsr_warnings_electronics_fr": [
     "Les batteries LiPo peuvent s’enflammer en cas de dommage, de court-circuit ou de surcharge ; ne chargez jamais sans surveillance.",
@@ -181,11 +181,11 @@
     "Respectez les limites de tension et de courant des spécifications ; une inversion de polarité détruit la carte."
   ],
   "gpsr_warnings_frame_en": [
-    "Carbon fibre conducts electricity: insulate wiring and boards from the plates and arms.",
+    "Carbon fibre conducts electricity: insulate wiring and electronics from the plates and arms.",
     "Carbon edges can be sharp; carbon dust from cutting or sanding is harmful to breathe, so work wet and wear a mask."
   ],
   "gpsr_warnings_frame_nl": [
-    "Koolstofvezel geleidt elektriciteit: isoleer bedrading en boards van de platen en armen.",
+    "Koolstofvezel geleidt elektriciteit: isoleer bedrading en elektronica van de platen en armen.",
     "Koolstofranden kunnen scherp zijn; koolstofstof van zagen of schuren is schadelijk om in te ademen, werk nat en draag een mondmasker."
   ],
   "gpsr_warnings_frame_fr": [
@@ -564,11 +564,11 @@
   "board_layer_top_cu": "Top Cu",
   "board_layer_bottom_cu": "Bottom Cu",
   "board_rail_aria": "Copper layer",
-  "board_deck_aria": "Board layer",
+  "board_deck_aria": "PCB layer",
   "board_show_layer": "Show {layer} layer",
   "board_swipe_hint": "Swipe ←/→",
   "board_loading": "Loading the layer view…",
-  "board_unavailable": "Board art unavailable.",
+  "board_unavailable": "Drawing unavailable.",
   "board_kicanvas_link": "Open on KiCanvas ↗",
   "connectors_title": "Plugs and pin order",
   "plugs_jst_sh": "JST-SH {n}-pin",
@@ -608,14 +608,14 @@
   "choose_country_lead": "In the EU?",
   "choose_country_link": "Choose your country to buy in stock",
   "express_sold_out": "Not enough left in stock just now. Nothing was charged. Try fewer, or pre-order.",
-  "express_eu_only": "In-stock boards ship to {{stock_scope}} addresses only. Pre-order ships worldwide.",
+  "express_eu_only": "In-stock FCs and ESCs ship to {{stock_scope}} addresses only. Pre-order ships worldwide.",
   "offer_addon_name": "Add the {name}",
   "full_build_link": "See the full {size}-inch build",
   "full_build_link_discount": "Full {size}-inch build, {amount} off",
   "offer_in_stock": "In stock",
   "offer_preorder": "Pre-order",
   "status_order_detail": "Ships from {{stock_from}}",
-  "status_board_revision": "Board {revision}",
+  "status_board_revision": "{revision}",
   "buy_cta_buy_now": "Buy now",
   "offer_stack_total": "Stack total",
   "build_total": "Total",

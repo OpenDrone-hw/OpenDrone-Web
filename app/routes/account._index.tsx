@@ -285,8 +285,8 @@ function OrderCard({order}: {order: AccountOrder}) {
       </dl>
       {shown.length > 0 ? (
         <p className="account-hub-items">
-          {shown.map((item) => `${item.quantity}× ${item.name}${item.variant ? ` ${item.variant}` : ''}`).join(' · ')}
-          {more > 0 ? ` · +${more} more` : null}
+          {shown.map((item) => `${item.quantity}× ${item.name}${item.variant ? ` ${item.variant}` : ''}`).join(', ')}
+          {more > 0 ? `, +${more} more` : null}
         </p>
       ) : null}
       {status.note ? <p className="account-hub-items">{status.note}</p> : null}

@@ -10,10 +10,10 @@ const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8'
 
 describe('country picker: the pill', () => {
   it('reads the country and the currency, compact', () => {
-    assert.equal(pickerLabel(regionFor('BE', 'geo', true)), 'BE · EUR');
-    assert.equal(pickerLabel(regionFor('US', 'geo', true)), 'US · USD');
-    assert.equal(pickerLabel(regionFor('CH', 'geo', true)), 'CH · EUR');
-    assert.equal(pickerLabel(regionFor(null, 'default', true)), 'Country · EUR');
+    assert.equal(pickerLabel(regionFor('BE', 'geo', true)), 'BE (EUR)');
+    assert.equal(pickerLabel(regionFor('US', 'geo', true)), 'US (USD)');
+    assert.equal(pickerLabel(regionFor('CH', 'geo', true)), 'CH (EUR)');
+    assert.equal(pickerLabel(regionFor(null, 'default', true)), 'Country (EUR)');
   });
 });
 

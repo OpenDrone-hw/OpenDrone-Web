@@ -20,7 +20,7 @@ import {formatDay} from '~/lib/format-day';
 export const meta: Route.MetaFunction = ({loaderData}) => {
   const card = loaderData?.result?.card;
   return buildSeoMeta({
-    title: card ? `${card.summary.title} · ${loaderData.result!.product.name}` : copyText('testing.meta_title') ?? 'Testing',
+    title: card ? `${card.summary.title}, ${loaderData.result!.product.name}` : copyText('testing.meta_title') ?? 'Testing',
     description: card ? card.summary.finding : copyText('testing.meta_description') ?? '',
     canonical: card ? `${SITE_ORIGIN}/testing?figure=${card.id}` : `${SITE_ORIGIN}/testing`,
   });

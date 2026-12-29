@@ -89,8 +89,8 @@ const SORT_OPTIONS: Array<{value: string; copyId: string; label: string}> = [
   {value: 'newest', copyId: 'collections-all.sort_newest', label: 'Newest'},
   {value: 'price-asc', copyId: 'collections-all.sort_price_asc', label: 'Price: low to high'},
   {value: 'price-desc', copyId: 'collections-all.sort_price_desc', label: 'Price: high to low'},
-  {value: 'name-asc', copyId: 'collections-all.sort_name_asc', label: 'Name: A–Z'},
-  {value: 'name-desc', copyId: 'collections-all.sort_name_desc', label: 'Name: Z–A'},
+  {value: 'name-asc', copyId: 'collections-all.sort_name_asc', label: 'Name: A to Z'},
+  {value: 'name-desc', copyId: 'collections-all.sort_name_desc', label: 'Name: Z to A'},
 ];
 
 export async function loader({request, context}: Route.LoaderArgs) {

@@ -1,7 +1,7 @@
 {
   "$route": "/owners",
   "$title": "Owners map",
-  "meta_title": "OpenDrone owners map: where the boards fly",
+  "meta_title": "OpenDrone owners map: where they fly",
   "meta_description": "Where OpenDrone owners are, by country and US state. The map shows where, not how many.",
   "nav": "Owners map",
   "title": "OpenDrone owners",

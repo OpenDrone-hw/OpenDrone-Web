@@ -134,7 +134,7 @@ function selfShortFor(type: string): string {
   const label = CATEGORY_LINKS.find((c) => c.type === type)?.label;
   return label
     ? familyShort(type, label)
-    : (copyText('chrome.family_fallback_short') ?? 'board');
+    : (copyText('chrome.family_fallback_short') ?? 'product');
 }
 
 export function Header({

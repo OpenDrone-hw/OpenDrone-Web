@@ -14,19 +14,18 @@
     "Your OpenESC, plugged into a flight controller that runs Betaflight",
     "A charged battery"
   ],
-  "safety": "Take all four props off first. The ESC runs on the battery, not on USB, so the motors can spin. Unplug the battery as soon as you are done.",
+  "safety": "Props off, the motors can spin. Plug in the battery first, then USB. Unplug the battery as soon as you are done.",
   "steps": [
     {
       "title": "Props off, plug in the battery",
       "text": [
-        "Keep your hands and the cables away from the motors. They beep as soon as the ESC has power.",
-        "Always plug in the battery before USB. On an OpenFC Lite before rev3.4, plugging in USB without a battery can break the voltage regulators."
+        "Keep your hands and the cables away from the motors. They beep as soon as the ESC has power."
       ]
     },
     {
       "title": "Plug in USB",
       "text": [
-        "Plug the flight controller into the computer. Don't press BOOT, it has to run Betaflight. Close Betaflight Configurator, only one app can use the board."
+        "Plug the flight controller into the computer. Don't press BOOT, it has to run Betaflight. Close Betaflight Configurator, only one app can use the FC."
       ]
     },
     {
@@ -65,7 +64,7 @@
     {
       "problem": "There is no port in the list",
       "fix": [
-        "The flight controller has to run Betaflight, not boot mode. Close Betaflight Configurator and any other tab that uses the board, and try another cable."
+        "The flight controller has to run Betaflight, not boot mode. Close Betaflight Configurator and any other tab that uses the FC, and try another cable."
       ]
     },
     {
@@ -109,7 +108,7 @@
     {
       "problem": "Do I need the Flash firmware button on am32.ca?",
       "fix": [
-        "No. You can change settings without updating the firmware. Keep the {{esc_firmware}} build your board came with. If you do flash, leave \"Ignore current mcu layout\" off."
+        "No. You can change settings without updating the firmware. Keep the {{esc_firmware}} build your ESC came with. If you do flash, leave \"Ignore current mcu layout\" off."
       ]
     },
     {
@@ -121,7 +120,7 @@
     {
       "problem": "Still stuck",
       "fix": [
-        "Open a [support ticket](/support) and tell us which board you have, what you tried and what you saw. Or ask on our [Discord](@discord)."
+        "Open a [support ticket](/support) and tell us which product you have, what you tried and what you saw. Or ask on our [Discord](@discord)."
       ]
     }
   ]

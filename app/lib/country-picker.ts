@@ -18,9 +18,9 @@ export const OPEN_COUNTRY_PICKER_EVENT = 'od:open-country-picker';
 /** Where "How prices and shipping work" goes. */
 export const MARKETS_PATH = '/markets';
 
-/** The pill: "BE · EUR"; with no known country, "Country · EUR". */
+/** The pill: "BE (EUR)"; with no known country, "Country (EUR)". */
 export function pickerLabel(region: Pick<Region, 'country' | 'currency'>): string {
-  return `${region.country ?? 'Country'} · ${region.currency}`;
+  return `${region.country ?? 'Country'} (${region.currency})`;
 }
 
 export type PickerGroup = {id: 'pinned' | 'eu' | 'world'; label: string; options: ShipCountryOption[]};

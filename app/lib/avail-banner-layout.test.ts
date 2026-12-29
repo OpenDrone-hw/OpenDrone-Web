@@ -17,10 +17,10 @@ test('the availability bar skips tools, guides and its own destination pages', (
 test('bar text: one availability line for the visitor, no market label or tax sentence, a shorter phone line', () => {
   assert.equal(geoBarText('eu', 'en', false, 'stock'), 'In stock in Belgium');
   assert.equal(geoBarText('eu', 'en', true, 'stock'), 'In stock in Belgium');
-  assert.equal(geoBarText('eu', 'en', false, 'mixed'), 'Boards in stock · Batch 2 open for pre-order');
-  assert.equal(geoBarText('eu', 'en', true, 'mixed'), 'Boards in stock · Pre-order batch 2');
-  assert.equal(geoBarText('eu', 'nl', false, 'mixed'), 'Boards op voorraad · Batch 2 open voor pre-order');
-  assert.equal(geoBarText('eu', 'fr', false, 'mixed'), 'Cartes en stock · Lot 2 ouvert en précommande');
+  assert.equal(geoBarText('eu', 'en', false, 'mixed'), 'FC and ESC in stock, batch 2 open for pre-order');
+  assert.equal(geoBarText('eu', 'en', true, 'mixed'), 'FC and ESC in stock, pre-order batch 2');
+  assert.equal(geoBarText('eu', 'nl', false, 'mixed'), 'FC en ESC op voorraad, batch 2 open voor pre-order');
+  assert.equal(geoBarText('eu', 'fr', false, 'mixed'), 'FC et ESC en stock, lot 2 ouvert en précommande');
   const banner = read('../components/AvailabilityBanner.tsx');
   assert.match(banner, /announcement\.link : note \|\| geo\.region === 'us' \? MARKETS_PATH : ordinary \? '\/products' : '\/preorder'/);
   for (const region of ['eu', 'import', 'intl'] as const) {

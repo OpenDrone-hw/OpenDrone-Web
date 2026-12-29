@@ -118,7 +118,7 @@
   "inTheBox": [
     {
       "qty": "1×",
-      "item": "OpenRX board"
+      "item": "OpenRX receiver"
     },
     {
       "qty": "4×",
@@ -132,7 +132,7 @@
   "downloads": [
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · Lite-UFL",
+      "label": "Schematic (PDF), Lite-UFL",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.4/OpenRX-Lite-UFL-rev2.4-schematic.pdf",
       "note": "OpenRX-Lite-UFL rev2.4",
       "revision": "rev2.4",
@@ -141,7 +141,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · Lite-UFL",
+      "label": "STEP model, Lite-UFL",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Lite-UFL/releases/download/rev2.4/OpenRX-Lite-UFL-rev2.4.step",
       "note": "OpenRX-Lite-UFL rev2.4",
       "revision": "rev2.4",
@@ -150,7 +150,7 @@
     },
     {
       "kind": "schematic",
-      "label": "Schematic (PDF) · Mono",
+      "label": "Schematic (PDF), Mono",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.3/OpenRX-Mono-rev2.3-schematic.pdf",
       "note": "OpenRX-Mono rev2.3",
       "revision": "rev2.3",
@@ -159,7 +159,7 @@
     },
     {
       "kind": "step",
-      "label": "STEP model · Mono",
+      "label": "STEP model, Mono",
       "href": "https://github.com/OpenDrone-hw/OpenRX-Mono/releases/download/rev2.3/OpenRX-Mono-rev2.3.step",
       "note": "OpenRX-Mono rev2.3",
       "revision": "rev2.3",
@@ -178,7 +178,7 @@
     ],
     [
       "Antenna",
-      "On-board ceramic"
+      "Built-in ceramic"
     ],
     [
       "Telemetry power",
@@ -599,7 +599,7 @@
       }
     },
     "Lite": {
-      "subtitle": "ExpressLRS receiver, 2.4 GHz, antenna on the board",
+      "subtitle": "ExpressLRS receiver, 2.4 GHz, built-in antenna",
       "repoUrl": "https://github.com/OpenDrone-hw/OpenRX-Lite",
       "oshwaUid": "BE000030",
       "highlights": [

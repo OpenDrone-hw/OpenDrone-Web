@@ -256,15 +256,15 @@ export function barOffers(products: readonly RootCard[], handle?: string): BarOf
 const BAR = {
   en: (batch: string, short: boolean) => ({
     preorder: `${capital(batch)} is open for pre-order`,
-    mixed: short ? `Boards in stock · Pre-order ${batch}` : `Boards in stock · ${capital(batch)} open for pre-order`,
+    mixed: short ? `FC and ESC in stock, pre-order ${batch}` : `FC and ESC in stock, ${batch} open for pre-order`,
   }),
   nl: (batch: string, short: boolean) => ({
     preorder: `${capital(batch)} is open voor pre-order`,
-    mixed: short ? `Boards op voorraad · Pre-order ${batch}` : `Boards op voorraad · ${capital(batch)} open voor pre-order`,
+    mixed: short ? `FC en ESC op voorraad, pre-order ${batch}` : `FC en ESC op voorraad, ${batch} open voor pre-order`,
   }),
   fr: (batch: string, short: boolean) => ({
     preorder: `Le ${batch} est ouvert en précommande`,
-    mixed: short ? `En stock · ${capital(batch)} en précommande` : `Cartes en stock · ${capital(batch)} ouvert en précommande`,
+    mixed: short ? `En stock, ${batch} en précommande` : `FC et ESC en stock, ${batch} ouvert en précommande`,
   }),
 };
 

@@ -155,7 +155,7 @@ export function ProductPods({
         if (!it.buy) return link;
 
         const self =
-          it.buy.selfShort ?? copyText('chrome.family_fallback_short') ?? 'board';
+          it.buy.selfShort ?? copyText('chrome.family_fallback_short') ?? 'product';
         const outOfStock = copyText('product-chrome.pod_out_of_stock') ?? 'Out of stock';
         return (
           <div

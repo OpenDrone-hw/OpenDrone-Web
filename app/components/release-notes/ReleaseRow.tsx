@@ -49,7 +49,7 @@ export function ReleaseRow({article}: {article: ReleaseRowArticle}) {
       >
         <span className="rn-date">{date}</span>
         <VersionChip version={version} />
-        {!version ? <span className="mark rn-empty-mark">·</span> : null}
+        {!version ? <span className="mark rn-empty-mark">{"\u00a0"}</span> : null}
         <div className="rn-body">
           <h3 className="rn-headline">{article.title}</h3>
           {article.excerpt ? (

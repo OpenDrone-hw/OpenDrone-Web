@@ -189,7 +189,7 @@ function Source({board}: {board: Board}) {
   if (!release?.source) return null;
   return (
     <p className="gd-source">
-      {release.url?.split('/').pop()} · SHA-256 {release.sha256} · Betaflight is GPL-3.0:{' '}
+      {release.url?.split('/').pop()}, SHA-256 {release.sha256}. Betaflight is GPL-3.0:{' '}
       <a href={release.source.firmwareUrl} target="_blank" rel="noopener noreferrer">
         source
       </a>

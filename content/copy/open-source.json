@@ -4,7 +4,7 @@
   "meta_title": "Open Source: OpenDrone and Incutec",
   "meta_description": "Where to find OpenDrone designs on GitHub, how to contribute and what Incutec does when you order a part.",
   "title": "We sell hardware. The designs are yours.",
-  "lead": "You can download the board and frame designs from GitHub. Incutec, the Belgian company that started OpenDrone, runs this shop.",
+  "lead": "You can download the FC, ESC, receiver and frame designs from GitHub. Incutec, the Belgian company that started OpenDrone, runs this shop.",
   "s1_title": "Job one: the community designs it",
   "s1_body": [
     "The community designs, reviews, tests and decides where OpenDrone goes, and Incutec supports it.",
@@ -31,8 +31,8 @@
   ],
   "s6_title": "Why CERN-OHL-S",
   "s6_body": [
-    "CERN-OHL-S v2 is a copyleft open-hardware licence: anyone may ship a modified board, and must hand its sources to whoever asks, on the same terms.",
-    "Eight boards are OSHWA certified, BE000026 to BE000033 (both flight controllers, both ESCs, all four receivers), each linked from its product page."
+    "CERN-OHL-S v2 is a copyleft open-hardware licence: anyone may ship a modified version, and must hand its sources to whoever asks, on the same terms.",
+    "Eight designs are OSHWA certified, BE000026 to BE000033 (both flight controllers, both ESCs, all four receivers), each linked from its product page."
   ],
   "s7_title": "What this means for you",
   "s7_list": [
@@ -47,5 +47,5 @@
     "This store is a public repository too: [OpenDrone-hw/OpenDrone-Web](https://github.com/OpenDrone-hw/OpenDrone-Web).",
     ""
   ],
-  "series_hook": "Who designs the boards, who sells them, and why those are two different jobs."
+  "series_hook": "Who designs the products, who sells them, and why those are two different jobs."
 }

@@ -47,7 +47,7 @@ export const meta: Route.MetaFunction = () =>
   buildSeoMeta({
     title:
       copyText('roadmap.meta_title') ??
-      'Roadmap · What we build and how to help',
+      'Roadmap: what we build and how to help',
     description: copyText('roadmap.meta_description') ?? '',
     canonical: `${SITE_ORIGIN}/roadmap`,
   });

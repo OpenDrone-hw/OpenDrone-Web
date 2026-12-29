@@ -288,7 +288,7 @@ export function AskChatFPV({onEscalate, product}: {onEscalate: (question: string
                   <a href={c.url} target="_blank" rel="noopener noreferrer nofollow">
                     {c.title}
                   </a>
-                  {c.source ? <span className="sp-hint"> · {c.source}</span> : null}
+                  {c.source ? <span className="sp-hint"> ({c.source})</span> : null}
                 </li>
               ))}
             </ol>

@@ -128,11 +128,11 @@ export async function agentFeed(
 
   const body = `# OpenDrone
 
-> Open-Source FPV drone hardware, sold as assembled boards. Every OpenDrone
-> board's full design source (schematic, PCB, BOM, 3D STEP) is public on GitHub
+> Open-Source FPV drone hardware, sold assembled. Every OpenDrone
+> product's full design source (schematic, PCB, BOM, 3D STEP) is public on GitHub
 > under CERN-OHL-S v2; firmware is upstream Open Source (Betaflight, AM32,
 > ExpressLRS).
-> OpenDrone is a community-run open hardware project. The shop and the boards
+> OpenDrone is a community-run open hardware project. The products
 > are manufactured, sold and supported by Incutec BV, Stapelhuisstraat 15,
 > 3000 Leuven, Belgium (VAT BE 1038.934.039). Prices in EUR, VAT included.
 

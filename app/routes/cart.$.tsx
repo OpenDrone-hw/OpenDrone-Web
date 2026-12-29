@@ -246,7 +246,7 @@ const CHECK_NOTICES: Record<CartCheck, () => string> = {
   [CART_CHECK.price]: () => t('check_price', 'A price changed. Check the total below.'),
   [CART_CHECK.priceAndDate]: () => t('check_price_and_date', 'Your cart and its total were updated. Check them below.'),
   [CART_CHECK.mixedDates]: () => t('parcel_note', 'Your order ships in one parcel, when its last item is ready.'),
-  [CART_CHECK.batchChoice]: () => t('check_batch_choice', 'An in-stock board could not be moved to pre-order. Remove it here, or buy it from its product page.'),
+  [CART_CHECK.batchChoice]: () => t('check_batch_choice', 'An in-stock FC or ESC could not be moved to pre-order. Remove it here, or buy it from its product page.'),
   [CART_CHECK.usEuOnly]: () => t('check_us_eu_only', 'An item in your cart ships to {{stock_scope}} addresses only. Remove it or choose an {{stock_scope}} delivery country.'),
   [CART_CHECK.market]: () => t('check_market', "Your cart moved to your delivery country's prices. Check the total below."),
 };
@@ -286,7 +286,7 @@ export default function CartPage() {
       {/* Every cart message: at the top, in the site's notice. */}
       {movedToPreorder ? (
         <Notice dismissible>
-          {t('moved_elsewhere', 'In-stock boards ship to EU addresses only, so for this country they ship with the pre-order batch.')}
+          {t('moved_elsewhere', 'In-stock FCs and ESCs ship to EU addresses only, so for this country they ship with the pre-order batch.')}
         </Notice>
       ) : null}
       {notPriced ? (
@@ -730,8 +730,8 @@ function PopulatedCart({
                   later={stockLater}
                   label={
                     buildDiscount?.applied
-                      ? t('split_stock_build', 'Want the in-stock boards first? Order them separately: shipping twice, no {percent}% build discount.', {percent: buildDiscount.percent})
-                      : t('split_stock', 'Want the in-stock boards first? Order them separately: shipping twice.')
+                      ? t('split_stock_build', 'Want the in-stock FC and ESC first? Order them separately: shipping twice, no {percent}% build discount.', {percent: buildDiscount.percent})
+                      : t('split_stock', 'Want the in-stock FC and ESC first? Order them separately: shipping twice.')
                   }
                   onSplit={onSplit}
                 />

@@ -289,7 +289,7 @@ export function MessageBox({
       />
       <span id={countId} className={`sp-count${over ? ' is-over' : ''}`} aria-live={over ? 'polite' : 'off'}>
         {length > LIMITS.message * 0.75 ? `${length.toLocaleString('en')} / ${LIMITS.message.toLocaleString('en')}` : ''}
-        {over ? ` · ${t('err_too_long')}` : ''}
+        {over ? `, ${t('err_too_long')}` : ''}
       </span>
     </label>
   );

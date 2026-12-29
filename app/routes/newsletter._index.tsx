@@ -47,7 +47,7 @@ export const meta: Route.MetaFunction = () => {
       tagName: 'link',
       rel: 'alternate',
       type: 'application/rss+xml',
-      title: copyText('newsletter.rss_link_title') ?? 'OpenDrone · Newsletter',
+      title: copyText('newsletter.rss_link_title') ?? 'OpenDrone newsletter',
       href: '/newsletter.rss',
     },
   ];
