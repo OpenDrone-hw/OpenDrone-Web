@@ -251,7 +251,7 @@ export const OPENESC_GUIDE: Guide = {
       title: 'Disconnect and test the motors',
       text: [
         'Click **Disconnect** and leave the battery in. Open the **Motors** tab in Betaflight Configurator, accept the safety notice and spin each motor for a moment at low speed.',
-        'Then unplug the battery, and USB after that.',
+        'Then unplug the battery and USB.',
       ],
       see: 'Every motor runs smoothly and turns the way the picture in the Motors tab shows.',
     },
