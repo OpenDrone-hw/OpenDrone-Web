@@ -16,7 +16,7 @@
 | Numéro de TVA | BE 1038.934.039 |
 | Courriel | contact@opendrone.be |
 | Téléphone | +32 491 97 83 61 |
-| Site web | opendrone.be (boutique) · incutec.eu |
+| Site web | opendrone.be (boutique), incutec.eu |
 | IBAN | BE94 7310 7599 3714 (KBC) |
 
 ### Article 2 : Champ d’application

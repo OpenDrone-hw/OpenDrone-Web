@@ -14,7 +14,7 @@
 | BTW-nummer | BE 1038.934.039 |
 | E-mail | contact@opendrone.be |
 | Telefoon | +32 491 97 83 61 |
-| Website | opendrone.be (webshop) · incutec.eu |
+| Website | opendrone.be (webshop), incutec.eu |
 | IBAN | BE94 7310 7599 3714 (KBC) |
 
 ### Artikel 2: Toepassingsgebied
