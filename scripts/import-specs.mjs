@@ -102,20 +102,31 @@ function parseTable(readmePath, heading) {
 
 const parseSpecTable = (readmePath) => parseTable(readmePath, 'Specifications').map(([k, v]) => [k, normalize(v)]);
 
-/** The rows of a README firmware table the shop uses, and their keys in content/firmware.json. */
+/** Per firmware, the rows of a README firmware table the shop uses, and their keys in content/firmware.json. */
 const FIRMWARE_ROWS = {
-  'Ships with': 'shipsWith',
-  'Official release': 'officialRelease',
-  'Name on am32.ca': 'target',
-  Bootloader: 'bootloader',
+  AM32: {
+    'Ships with': 'shipsWith',
+    'Official release': 'officialRelease',
+    'Name on am32.ca': 'target',
+    Bootloader: 'bootloader',
+  },
+  Betaflight: {
+    'Ships with': 'shipsWith',
+    'Name in the CLI': 'target',
+    'Our file': 'ourFile',
+    'SHA-256': 'sha256',
+  },
 };
 
 /** Those rows as plain text: a link keeps its label, code loses its backticks. */
 function parseFirmwareTable(readmePath) {
   const rows = new Map(parseTable(readmePath, 'Firmware'));
+  const plain = (label) => (rows.get(label) ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replaceAll('`', '');
+  const used = FIRMWARE_ROWS[plain('Firmware')];
+  if (!used) throw new Error(`${readmePath}: the Firmware table names no firmware the shop knows`);
   return Object.fromEntries(
-    Object.entries(FIRMWARE_ROWS).map(([label, key]) => {
-      const value = (rows.get(label) ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replaceAll('`', '');
+    Object.entries(used).map(([label, key]) => {
+      const value = plain(label);
       if (!value) throw new Error(`${readmePath}: the Firmware table has no "${label}"`);
       return [key, value];
     }),

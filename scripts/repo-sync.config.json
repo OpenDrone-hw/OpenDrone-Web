@@ -8,7 +8,8 @@
         {
           "tier": "20×20",
           "repo": "OpenESC-20x20",
-          "sku": "OPENESC-2020"
+          "sku": "OPENESC-2020",
+          "firmware": "openesc-20x20"
         },
         {
           "tier": "30×30",
@@ -24,12 +25,14 @@
         {
           "tier": "30×30",
           "repo": "OpenFC-Lite",
-          "sku": "OPENFC-LITE-3030"
+          "sku": "OPENFC-LITE-3030",
+          "firmware": "openfc-lite"
         },
         {
           "tier": "20×20",
           "repo": "OpenFC-Lite-Mini",
-          "sku": "OPENFC-LITE-2020"
+          "sku": "OPENFC-LITE-2020",
+          "firmware": "openfc-lite-mini"
         }
       ]
     },
