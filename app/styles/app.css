@@ -8463,7 +8463,7 @@ a.cart-added-suggestion-name:hover {
 /* The team, as a row of small portraits under "Who is behind it". */
 .team-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--sp-4, 1.25rem);
   margin: var(--sp-4, 1.25rem) 0 0;
   padding: 0;
@@ -8479,7 +8479,7 @@ a.cart-added-suggestion-name:hover {
   height: auto;
   aspect-ratio: 1 / 1;
   object-fit: cover;
-  border-radius: var(--r-sm);
+  border-radius: 50%;
   background: var(--color-bg-elevated);
   margin-bottom: 0.35rem;
 }
