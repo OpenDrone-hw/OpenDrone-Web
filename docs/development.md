@@ -20,6 +20,7 @@ Commands, layout, the studio and the test shop. Start with the [README](../READM
 | `npm run gen:board-art` | export every PCB as layered SVG and copper rasters (needs KiCad and cwebp) |
 | `npm run gen:components` | regenerate only `public/boards/<handle>/components.json` from the PCBs |
 | `npm run gen:box-art` | render the in-the-box flat-lays into `public/boxes/` from `scripts/in-the-box/specs/` (needs Blender, cwebp and ImageMagick) |
+| `npm run gen:drawn` | make the pictures of `app/components/Drawn.tsx` into `public/drawn/` from the board art, box renders and photos in `public/`; run it after the two above |
 | `npm run gen:schematics` | render the schematic sheets from the board checkouts |
 | `npm run sync:specs` / `sync:specs:check` | mirror each board README's `## Specifications` table into `content/products/<handle>.json` and its firmware table into `content/firmware.json`, or diff |
 | `npm run specs:placeholders` | list every spec value still marked as a placeholder |

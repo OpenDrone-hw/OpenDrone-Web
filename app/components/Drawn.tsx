@@ -24,7 +24,7 @@ const SIZES = {
   layers: [537, 574],
   made: [560, 560],
   motor: [536, 520],
-  tray: [849, 530],
+  tray: [600, 600],
   'two-sizes': [643, 341],
 } as const;
 export type DrawnPicture = keyof typeof SIZES;

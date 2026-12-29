@@ -28,24 +28,15 @@ async function layers() {
   await save(canvas(width, height + step * (files.length - 1)).composite(parts.map((p, i) => ({input: p.data, left: 0, top: i * step})).reverse()), 'layers');
 }
 
-/** A tray of FCs: the batch, with one place lifted out. */
+/** A tray of FCs seen from above: the batch, and the one that is yours. */
 async function tray() {
   const cell = 200;
-  const [cols, rows, pick] = [3, 3, [1, 1]];
-  const fc = await fit(board('openfc-lite'), 170);
-  const dim = await sharp(fc).modulate({saturation: 0.45, brightness: 0.6}).png().toBuffer();
-  const at = (c, r) => ({left: c * cell + 15, top: r * cell + 15});
-  const cells = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (c !== pick[0] || r !== pick[1]) cells.push({input: dim, ...at(c, r)});
-  const mark = Buffer.from(`<svg width="${cols * cell}" height="${rows * cell}"><rect x="${pick[0] * cell + 6}" y="${pick[1] * cell + 6}" width="${cell - 12}" height="${cell - 12}" fill="none" stroke="${GOLD}" stroke-width="5"/></svg>`);
-  const floor = await lay(await canvas(cols * cell, rows * cell).composite([...cells, {input: mark, left: 0, top: 0}]).png().toBuffer());
-  const own = await lay(fc);
-  // Where the middle of the picked cell lands after laying it down.
-  const [x, y] = [(pick[0] + 0.5) * cell, (pick[1] + 0.5) * cell];
-  const cx = 0.7071 * x - 0.7071 * y + 0.7071 * rows * cell;
-  const cy = 0.4082 * (x + y);
-  const lift = 62;
-  await save(canvas(floor.info.width, floor.info.height + 40).composite([{input: floor.data, left: 0, top: 40}, {input: own.data, left: Math.round(cx - own.info.width / 2), top: Math.round(cy + 40 - own.info.height / 2 - lift)}]), 'tray');
+  const n = 3;
+  const fc = await fit(board('openfc-lite'), 168);
+  const dim = await sharp(fc).modulate({saturation: 0.3, brightness: 0.45}).png().toBuffer();
+  const cells = Array.from({length: n * n}, (_, i) => ({input: i === 4 ? fc : dim, left: (i % n) * cell + 16, top: Math.floor(i / n) * cell + 16}));
+  const own = Buffer.from(`<svg width="${n * cell}" height="${n * cell}"><rect x="${cell + 2}" y="${cell + 2}" width="${cell - 4}" height="${cell - 4}" fill="none" stroke="${GOLD}" stroke-width="4"/></svg>`);
+  await save(canvas(n * cell, n * cell).composite([...cells, {input: own}]), 'tray');
 }
 
 /** The ESC while it is made: bare copper on one side, finished on the other. */
