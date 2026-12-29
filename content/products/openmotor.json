@@ -160,11 +160,11 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "Mounting screws, M2 × 6 mm"
+          "item": "Motor screws, M2 × 6"
         },
         {
           "qty": "2×",
-          "item": "Propeller screws, M2 × 7 mm"
+          "item": "Prop screws, M2 × 7"
         }
       ],
       "bySecond": {
@@ -330,15 +330,15 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "Mounting screws, M3 × 8 mm"
+          "item": "Motor screws, M3 × 8"
         },
         {
           "qty": "4×",
-          "item": "Mounting screws, M3 × 9 mm"
+          "item": "Motor screws, M3 × 9"
         },
         {
           "qty": "1×",
-          "item": "Prop nut, M5 nylock"
+          "item": "Prop nut"
         }
       ],
       "bySecond": {

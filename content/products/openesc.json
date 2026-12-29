@@ -438,23 +438,24 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "XT30 battery connector, ESC-side half"
+          "item": "XT30 plug"
         },
         {
           "qty": "2×",
-          "item": "Silicone power wire, 16 AWG, 100 mm, red and black"
+          "item": "Power wires"
         },
         {
           "qty": "1×",
-          "item": "Low-ESR electrolytic capacitor, 470 µF 35 V"
+          "item": "Capacitor"
         },
         {
           "qty": "4×",
-          "item": "Rubber mounts (soft-mount grommets), M2"
+          "item": "Soft mounts"
         },
         {
           "qty": "4×",
-          "item": "Rubber O-rings, M2, 1 mm, 70 Shore A (Batch 2 boxes)"
+          "item": "O-rings",
+          "from": "rev3.4"
         },
         {
           "qty": "1×",
@@ -839,23 +840,24 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "XT60 battery connector, ESC-side half"
+          "item": "XT60 plug"
         },
         {
           "qty": "2×",
-          "item": "Silicone power wire, 12 AWG, 100 mm, red and black"
+          "item": "Power wires"
         },
         {
           "qty": "1×",
-          "item": "Low-ESR electrolytic capacitor, 470 µF 50 V"
+          "item": "Capacitor"
         },
         {
           "qty": "4×",
-          "item": "Rubber mounts (soft-mount grommets), M3"
+          "item": "Soft mounts"
         },
         {
           "qty": "4×",
-          "item": "Rubber O-rings, M3, 2 mm, 70 Shore A (Batch 2 boxes)"
+          "item": "O-rings",
+          "from": "rev3.4"
         },
         {
           "qty": "1×",

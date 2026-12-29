@@ -90,23 +90,23 @@
     },
     {
       "qty": "3×",
-      "item": "Carbon plates: bottom, middle, top"
+      "item": "Carbon plates"
     },
     {
       "qty": "1×",
-      "item": "CNC aluminium camera mount pair"
+      "item": "Camera mounts"
     },
     {
       "qty": "1×",
-      "item": "TPU parts set"
+      "item": "TPU parts"
     },
     {
       "qty": "2×",
-      "item": "Anti-slip battery pads"
+      "item": "Battery pads"
     },
     {
       "qty": "1×",
-      "item": "Hardware kit, with spares"
+      "item": "Screws and spares"
     },
     {
       "qty": "1×",
@@ -204,11 +204,11 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "5\" carbon arms, 6 mm"
+          "item": "Carbon arms"
         },
         {
           "qty": "2×",
-          "item": "Battery straps, 20 × 220 mm"
+          "item": "Battery straps"
         }
       ],
       "inTheBoxImage": {
@@ -408,11 +408,11 @@
       "inTheBox": [
         {
           "qty": "4×",
-          "item": "3\" carbon arms, 4 mm"
+          "item": "Carbon arms"
         },
         {
           "qty": "2×",
-          "item": "Battery straps, 15 × 200 mm"
+          "item": "Battery straps"
         }
       ],
       "inTheBoxImage": {

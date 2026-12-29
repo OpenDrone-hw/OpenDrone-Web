@@ -966,6 +966,13 @@
   min-width: 0;
   box-sizing: border-box
 }
+.in-the-box-from {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--color-gold-text)
+}
 .in-the-box-figure {
   margin: 0;
   max-width: 60rem
@@ -1011,8 +1018,8 @@
 }
 @media (min-width: 880px) {
   .in-the-box-layout {
-    grid-template-columns: fit-content(34rem) minmax(0, 1fr);
-    column-gap: clamp(var(--sp-5), 4vw, var(--sp-7))
+    grid-template-columns: 17rem minmax(0, 1fr);
+    column-gap: clamp(var(--sp-5), 3vw, var(--sp-6))
   }
   .in-the-box-layout .in-the-box-figure {
     grid-column: 2;
@@ -1288,6 +1295,45 @@
   justify-content: space-between;
   gap: var(--sp-2) var(--sp-4);
   margin-bottom: var(--sp-3)
+}
+.plugs-revs {
+  display: inline-flex;
+  margin-right: auto;
+  border: 1px solid var(--ink-line)
+}
+.plugs-rev {
+  padding: 5px 12px;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  cursor: pointer
+}
+.plugs-rev[aria-pressed='true'] {
+  background: var(--color-gold);
+  color: var(--color-on-gold, #0d0d0f)
+}
+.plugs-rev:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px
+}
+.plug-cut {
+  fill: none;
+  stroke: var(--color-bg);
+  stroke-width: 2.5
+}
+.plugs-cut {
+  width: 12px;
+  height: 10px
+}
+.plugs-cut .plug-cut {
+  stroke: var(--color-text);
+  stroke-width: 1.5
+}
+.plug-meta.is-warn {
+  color: var(--pin-power)
 }
 .plugs-legend li {
   display: inline-flex;

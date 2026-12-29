@@ -579,6 +579,8 @@
   "plugs_legend_ground": "Ground",
   "plugs_legend_signal": "Signal",
   "plugs_legend_motor": "Motor",
+  "plugs_legend_cut": "Take out with a receiver",
+  "plugs_revision": "Revision",
   "plugs_legend_nc": "Not connected",
   "gpsr_other_languages": "Other EU languages",
   "buy_closed": "Orders are not open for {country}",

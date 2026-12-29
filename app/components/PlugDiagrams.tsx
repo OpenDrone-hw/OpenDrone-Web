@@ -1,5 +1,6 @@
+import {useState} from 'react';
 import {copyFill, copyText} from '~/lib/copy';
-import {PLUG_PIN_KINDS, type Plug, type PlugPin, type PlugPinKind} from '~/lib/product-content';
+import {PLUG_PIN_KINDS, type Plug, type PlugPin, type PlugPinKind, type VariantContent} from '~/lib/product-content';
 
 /*
  * The Specs chapter's plug drawings: each JST-SH plug as a housing outline
@@ -93,6 +94,7 @@ function JstDrawing({plug, base, edit}: {plug: Plug; base: string; edit: EditFn}
             rx={1}
           />
           {pin.kind === 'nc' ? <Hatch x={cx(i) - PITCH / 2 + 6} y={35} w={PITCH - 12} h={15} /> : null}
+          {pin.cut ? <path className="plug-cut" d={`M${cx(i) - 7} 36.5 l14 12 m0 -12 l-14 12`} /> : null}
           <text className="plug-label" x={cx(i)} y={74} {...edit(`${base}.pins.${i}.label`)}>
             {pin.label}
           </text>
@@ -114,7 +116,7 @@ function PlugCard({plug, base, edit}: {plug: Plug; base: string; edit: EditFn}) 
         <span className="plug-name" {...edit(`${base}.name`)}>
           {plug.name}
         </span>
-        <span className="plug-meta">{meta}</span>
+        <span className={`plug-meta${plug.warn ? ' is-warn' : ''}`}>{plug.warn ?? meta}</span>
       </div>
       {plug.kind === 'jst-sh' ? <JstDrawing plug={plug} base={base} edit={edit} /> : null}
       {plug.kind === 'rail' ? (
@@ -143,7 +145,9 @@ export function PlugDiagrams({
   editBase,
   edit,
   title,
-  note = null,
+  revision = null,
+  older = {},
+  start = null,
   allPads = null,
 }: {
   plugs: Plug[];
@@ -151,18 +155,36 @@ export function PlugDiagrams({
   editBase: string;
   edit: EditFn;
   title: string;
-  /** What differs on the board for sale, with its own path in the product file. */
-  note?: {text: string; path: string} | null;
+  /** The revision `plugs` draws. */
+  revision?: string | null;
+  /** The plugs that differ on an older revision (product JSON `plugRevisions`). */
+  older?: NonNullable<VariantContent['plugRevisions']>;
+  /** The revision this visitor would buy: the drawing opens on it. */
+  start?: string | null;
   /** The board's own list of every pad and port. */
   allPads?: string | null;
 }) {
-  const used = new Set(plugs.flatMap((p) => (p.pins ?? []).map((pin) => pin.kind)));
-  if (plugs.some((p) => p.kind === 'rail')) used.add('power');
+  const revisions = revision && Object.keys(older).length ? [revision, ...Object.keys(older)] : [];
+  const [picked, setPicked] = useState<string | null>(null);
+  const shown = [picked, start].find((r) => r && revisions.includes(r)) ?? revision;
+  const drawn = plugs.map((plug) => ({...plug, ...(shown ? older[shown]?.[plug.name] : null)}));
+  const used = new Set(drawn.flatMap((p) => (p.pins ?? []).map((pin) => pin.kind)));
+  if (drawn.some((p) => p.kind === 'rail')) used.add('power');
+  const cut = drawn.some((p) => p.pins?.some((pin) => pin.cut));
   const legend = PLUG_PIN_KINDS.filter((k) => used.has(k));
   return (
     <div className="plugs">
       <div className="plugs-top">
         <h3 className="plugs-title">{title}</h3>
+        {revisions.length ? (
+          <div className="plugs-revs" role="group" aria-label={copyText('product-chrome.plugs_revision') ?? 'Revision'}>
+            {revisions.map((r) => (
+              <button key={r} type="button" className="plugs-rev" aria-pressed={r === shown} onClick={() => setPicked(r)}>
+                {r}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <ul className="plugs-legend">
           {legend.map((k) => (
             <li key={k} className={`plug-pin--${k}`}>
@@ -170,14 +192,21 @@ export function PlugDiagrams({
               {legendWord(k)}
             </li>
           ))}
+          {cut ? (
+            <li>
+              <svg className="plugs-cut" viewBox="0 0 12 10" aria-hidden="true">
+                <path className="plug-cut" d="M1 1 l10 8 m0 -8 l-10 8" />
+              </svg>
+              {copyText('product-chrome.plugs_legend_cut') ?? 'Take out with a receiver'}
+            </li>
+          ) : null}
         </ul>
       </div>
       <ul className="plugs-grid">
-        {plugs.map((plug, i) => (
+        {drawn.map((plug, i) => (
           <PlugCard key={`${plug.name}-${i}`} plug={plug} base={`${editBase}.${i}`} edit={edit} />
         ))}
       </ul>
-      {note ? <p className="specs-note" {...edit(note.path)}>{note.text}</p> : null}
       {allPads ? (
         <p className="specs-note">
           <a className="text-link" href={allPads} target="_blank" rel="noopener noreferrer">

@@ -58,7 +58,8 @@ export type ChapterPin = {
  * things that genuinely ship. No speculative filler. One line per item:
  * a count and a name, no second line.
  */
-export type BoxItem = {qty?: string; item: string};
+/** `from`: the first revision whose box has it; a box of an older one does not. */
+export type BoxItem = {qty?: string; item: string; from?: string};
 
 /**
  * Flat-lay render of everything in the box, shown beside the list.
@@ -344,9 +345,9 @@ export type VariantContent = {
   /** Per-tier plugs. They replace the product's `plugs` while this tier
    *  is picked. */
   plugs?: Plug[];
-  /** What differs from the drawn plugs on another board revision, shown under
-   *  them while that revision is the one for sale. */
-  plugsNote?: {revision: string; text: string};
+  /** Plugs that differ on an older revision, by revision and plug name. The
+   *  visitor switches between the revisions; `plugs` draws the newest. */
+  plugRevisions?: Record<string, Record<string, Partial<Pick<Plug, 'pins' | 'warn'>>>>;
 };
 
 export type ProductContent = {
@@ -538,6 +539,8 @@ export type PlugPin = {
   kind: PlugPinKind;
   /** The full name, shown as the pin's tooltip: "Battery voltage". */
   title?: string;
+  /** Take this wire out of the cable when a receiver is fitted. */
+  cut?: boolean;
 };
 
 /** One regulated output of an on-board supply. */
@@ -557,6 +560,8 @@ export type Plug = {
   kind: 'jst-sh' | 'rail';
   pins?: PlugPin[];
   rails?: PlugRail[];
+  /** One short warning in the card's corner: "Not for a GPS". */
+  warn?: string;
 };
 
 export const PLUG_KINDS: ReadonlyArray<Plug['kind']> = ['jst-sh', 'rail'];

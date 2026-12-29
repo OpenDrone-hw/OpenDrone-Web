@@ -118,15 +118,15 @@
   "inTheBox": [
     {
       "qty": "1×",
-      "item": "OpenRX receiver"
+      "item": "OpenRX"
     },
     {
       "qty": "4×",
-      "item": "Silicone wires, 28 AWG"
+      "item": "Wires"
     },
     {
       "qty": "3×",
-      "item": "Heat-shrink sleeves, clear"
+      "item": "Heat shrink"
     }
   ],
   "downloads": [
@@ -265,7 +265,7 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "2.4 GHz U.FL T-dipole antenna"
+          "item": "Antenna"
         },
         {
           "qty": "1×",
@@ -453,7 +453,7 @@
       "inTheBox": [
         {
           "qty": "1×",
-          "item": "2.4 GHz + 900 MHz U.FL T-dipole antenna"
+          "item": "Antenna"
         },
         {
           "qty": "1×",
@@ -812,7 +812,7 @@
       "inTheBox": [
         {
           "qty": "2×",
-          "item": "2.4 GHz + 900 MHz U.FL T-dipole antenna"
+          "item": "Antenna"
         },
         {
           "qty": "1×",

@@ -2907,9 +2907,9 @@ function ProductPage() {
               editBase={plugsEditBase}
               edit={prodEdit}
               title={say('product-chrome.connectors_title', 'Plugs and pin order')}
-              note={statusRevision && activeVariant?.plugsNote?.revision === statusRevision
-                ? {text: activeVariant.plugsNote.text, path: `variants.${activeTier}.plugsNote.text`}
-                : null}
+              revision={boardRevision(preorders, revisionsJson, pickedVariant?.sku, 'preorder')}
+              older={activeVariant?.plugRevisions}
+              start={statusRevision}
             />
           ) : null}
           {/* Questions go to the community, well away from the buy box. */}
@@ -2968,6 +2968,10 @@ function ProductPage() {
                     >
                       {it.item}
                     </span>
+                    {/* Only the box of a newer revision has it. */}
+                    {it.from && statusRevision && it.from !== statusRevision ? (
+                      <span className="in-the-box-from">{it.from}</span>
+                    ) : null}
                   </>
                 );
               }}
