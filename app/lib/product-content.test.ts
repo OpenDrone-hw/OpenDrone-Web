@@ -86,9 +86,9 @@ function assertBoxItems(items: BoxItem[], where: string) {
     assert.equal(typeof item.item, 'string', `${where}: inTheBox[${i}].item`);
     assert.notEqual(item.item, '', `${where}: inTheBox[${i}].item is empty`);
     assert.deepEqual(
-      Object.keys(item).filter((k) => k !== 'qty' && k !== 'item'),
+      Object.keys(item).filter((k) => !['qty', 'item', 'from'].includes(k)),
       [],
-      `${where}: inTheBox[${i}] carries only qty and item`,
+      `${where}: inTheBox[${i}] carries only qty, item and the revision it starts with`,
     );
   }
 }

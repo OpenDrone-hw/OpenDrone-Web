@@ -56,12 +56,6 @@
   "votes_added_prefix": "listed",
   "votes_graduated_title": "Voted up, already moving",
   "votes_method": "Ranked choice: 3 points for a first pick, 2 for a second, 1 for a third.",
-  "goals_title": "Where the money goes",
-  "goals_body": "Shop profit goes to R&D and manufacturing, and we would rather show that than say it. So here is what we are saving for, one goal at a time. ",
-  "goals_status_done": "Done",
-  "goals_status_current": "Saving for this",
-  "goals_status_next": "Up next",
-  "goals_target_prefix": "Target:",
   "cta_primary": "How contributing works →",
   "cta_secondary": "Join the Discord ↗",
   "series_hook": "Every product's status, the community vote, and where the money goes."

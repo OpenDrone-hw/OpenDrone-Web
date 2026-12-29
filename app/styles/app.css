@@ -74,14 +74,6 @@
   --color-text: var(--od-color-neutral-paper);
   --color-text-muted: #9a9a9a;
   --color-text-dim: #8b8b91;
-  /* Ink for the hand-drawn margin sketches and the masked partner logos.
-     Dark needs a brighter, more opaque line than light: 38% of #e5e5e5 on
-     #0d0d10 gives ~3.2:1, enough for a 1.5px stroke to register without the
-     drawing competing with the prose it sits behind. */
-  --art-ink: color-mix(in srgb, var(--color-text) 38%, transparent);
-  /* A filled logo carries far more ink than a stroke sketch, so it tints
-     lighter than --art-ink and still holds its shape. */
-  --art-logo-ink: color-mix(in srgb, var(--color-text) 26%, transparent);
   /* ONE gold, both themes, no exceptions (maintainer 2026-08-14).
 
      Source of truth is OpenDrone-Brand/tokens.json, which carries the reasoning,
@@ -6704,28 +6696,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 :lang(nl) a[target='_blank']:not(.open-source-card, .trust-chip-link)::after { content: ' (opent in een nieuw tabblad)'; }
 :lang(fr) a[target='_blank']:not(.open-source-card, .trust-chip-link)::after { content: " (s'ouvre dans un nouvel onglet)"; }
 
-/* Partner logos as margin art: a currentColor mask so brand marks take the
-   same dim tint as the hand-drawn emblems in either theme. */
-.section-art-logo {
-  display: block;
-  /* A filled logo carries far more ink than a stroke sketch: at the full
-     22rem figure width a square mark swallowed half the page, so cap it
-     well below the sketches' footprint and cut the opacity harder. */
-  width: min(100%, 13rem);
-  background: var(--art-logo-ink);
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-}
-/* Sections can stack several marks (Discord over GitHub, the firmware trio);
-   air between them keeps the column reading as texture, not a logo wall. */
-.section-art-logo + .section-art-logo {
-  margin-top: 2.5rem;
-}
-
 /* Reading cascade: blocks in the prose column arrive as the reader does.
    The classes are armed by EditorialShell at runtime; --rv-d is the
    block's slot in its viewport batch, so a fully visible page cascades
@@ -6742,42 +6712,6 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
 .reveal-item.is-revealed {
   opacity: 1;
   transform: none;
-}
-
-/* Draw-in: armed by MarginArt at runtime (pathLength=1 + --art-i on every
-   element, .will-draw on the figure), then .is-drawn fires the strokes in
-   plotter order when the section scrolls into view. No JS, no .will-draw:
-   the sketch is simply complete from first paint. */
-.section-art.will-draw svg :is(path, rect, circle, line, polyline, polygon) {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  fill-opacity: 0;
-}
-.section-art.is-drawn svg :is(path, rect, circle, line, polyline, polygon) {
-  animation: art-draw 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  /* Starts on the section's reading-cascade slot, then strokes in order. */
-  animation-delay: calc(var(--rv-d, 0ms) + var(--art-i, 0) * 70ms);
-}
-@keyframes art-draw {
-  0% {
-    stroke-dashoffset: 1;
-    fill-opacity: 0;
-  }
-  60% {
-    fill-opacity: 0;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    fill-opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .section-art.will-draw svg :is(path, rect, circle, line, polyline, polygon) {
-    stroke-dasharray: none;
-    stroke-dashoffset: 0;
-    fill-opacity: 1;
-    animation: none;
-  }
 }
 
 /* The provenance watermark behind the editorial pages: both brand marks on
@@ -6804,68 +6738,7 @@ a[target='_blank']:not(.open-source-card, .trust-chip-link)::after {
   );
 }
 
-/* Margin art: one stroke-only drawing per section, floated into the free
-   canvas right of the prose column and aligned with its section's top.
-   Dim gray linework: it should register as a sketch in the margin, not
-   an image. Hidden when the viewport has no spare right margin. */
-.editorial-section {
-  position: relative;
-  /* Stacking context so the sketch's z-index:-1 stays inside the section
-     instead of dropping behind the page background. */
-  z-index: 0;
-}
-
-.section-art {
-  display: none;
-  position: absolute;
-  /* Tucks under the prose column's right edge: the text floats over the
-     sketch, the sketch spills into the margin. z-index -1 keeps it behind
-     the copy inside the section's own stacking context (the section carries
-     position:relative + z-index:0 for exactly this). */
-  left: calc(100% - 6rem);
-  top: 0;
-  bottom: 0;
-  margin: auto 0;
-  height: fit-content;
-  width: 22rem;
-  z-index: -1;
-  /* Tint via --art-ink, not a fixed mix: 45% of the muted grey reads as a
-     pencil line on paper, but on the dark page the same mix lands at 2.2:1
-     against the background and the sketches disappear. Dark therefore tints
-     off --color-text; light keeps the muted grey. */
-  color: var(--art-ink);
-  pointer-events: none;
-}
-
-.section-art svg {
-  width: 100%;
-  height: auto;
-}
-
-/* Plate-sized where the viewport has real whitespace to spend. */
-@media (min-width: 1480px) {
-  .section-art {
-    left: calc(100% - 7rem);
-    width: 28rem;
-  }
-}
-
-/* Pages WITHOUT a side visual (open-source and friends): the sketches ARE
-   the right column. They move fully clear of the prose into the reserved
-   aside track, so the text is balanced by the drawing instead of
-   overlapped by it. */
-@media (min-width: 1120px) {
-  .editorial-shell.is-narrow .section-art {
-    left: calc(100% + var(--sp-7));
-    width: 19rem;
-  }
-}
-
-@media (min-width: 1180px) {
-  .section-art {
-    display: block;
-  }
-}
+.editorial-section { position: relative; }
 
 /* Bonded to its section: generous air above, little below (>=3:1), so
    the gap itself draws the section boundaries. */

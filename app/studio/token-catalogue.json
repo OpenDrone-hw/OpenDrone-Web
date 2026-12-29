@@ -1,7 +1,7 @@
 {
   "$generated": "npm run studio:tokens — do not hand-edit",
   "$source": "app/styles/app.css @theme",
-  "count": 77,
+  "count": 75,
   "tokens": [
     {
       "name": "--color-bg",
@@ -42,22 +42,6 @@
       "value": "#8b8b91",
       "group": "colour",
       "derivedFrom": []
-    },
-    {
-      "name": "--art-ink",
-      "value": "color-mix(in srgb, var(--color-text) 38%, transparent)",
-      "group": "other",
-      "derivedFrom": [
-        "--color-text"
-      ]
-    },
-    {
-      "name": "--art-logo-ink",
-      "value": "color-mix(in srgb, var(--color-text) 26%, transparent)",
-      "group": "other",
-      "derivedFrom": [
-        "--color-text"
-      ]
     },
     {
       "name": "--color-gold",

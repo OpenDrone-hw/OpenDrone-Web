@@ -63,8 +63,7 @@ export function EditorialShell({
   // Reading cascade. Every block in the prose column reveals as the reader
   // reaches it: blocks that enter the viewport together (a whole page on a
   // tall screen) stagger top-to-bottom at reading pace, blocks that arrive
-  // by scrolling appear on cue. The margin sketch of a section starts its
-  // stroke draw on the same cue, so drawing and reading share a clock.
+  // by scrolling appear on cue. 
   // Armed entirely at runtime: without JS everything is simply visible, and
   // reduced-motion readers never enter the system at all.
   useBeforePaint(() => {
@@ -81,7 +80,7 @@ export function EditorialShell({
     if (seenSlugs.has(slug)) {
       root
         .querySelectorAll('.reveal-item')
-        .forEach((el) => el.classList.add('is-revealed', 'is-drawn'));
+        .forEach((el) => el.classList.add('is-revealed'));
       root.classList.add('cascade-armed');
       return;
     }
@@ -106,8 +105,6 @@ export function EditorialShell({
         entering.forEach((el, i) => {
           el.style.setProperty('--rv-d', `${Math.min(i, 4) * 40}ms`);
           el.classList.add('is-revealed');
-          if (el.classList.contains('section-art'))
-            el.classList.add('is-drawn');
           io.unobserve(el);
         });
       },
