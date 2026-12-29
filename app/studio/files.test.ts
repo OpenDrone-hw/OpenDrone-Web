@@ -124,6 +124,19 @@ describe('the files of the studio', () => {
     assert.deepEqual([one.disk[HOME], one.kept], [TEXT.replace('one', 'eins'), {}]);
   });
 
+  it('keeps what is open when the server answers with an error', async (t) => {
+    const {server} = shop();
+    let answer = Response.json(await server.state());
+    t.mock.method(globalThis, 'fetch', async () => answer);
+    const store = new StudioFiles(undefined, {}, 1, {hold: () => () => {}, open: async () => []});
+    await store.load();
+    const {files} = store;
+    answer = Response.json({error: 'git is busy'}, {status: 500});
+    await store.load();
+    assert.deepEqual([store.offline, store.files], [true, files]);
+    assert.ok(files[HOME]);
+  });
+
   it('says what is wrong with a newer text while an older one is saved', async () => {
     const {server, open} = shop();
     const store = await open();

@@ -276,8 +276,9 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
   const days = old.deliveryDays ?? config.deliveryDays;
   const then = !old.deliveryBy && days ? deliveryDates(old.shipsBy ?? config.shipsBy, days) : null;
   const now = config.deliveryDays ? deliveryDates(config.shipsBy, config.deliveryDays) : null;
-  const dated = (day: string | null | undefined, field: keyof DeliveryDates, own?: string) =>
-    own ?? (then && now && day === now[field] ? then[field] : day);
+  // A batch with a promise of its own and no date for a region was never given one.
+  const dated = (b: CampaignBatch, field: keyof DeliveryDates, own?: string) =>
+    own ?? (then && now && b[field] === now[field] && (b[field] || !b.ships?.trim()) ? then[field] : b[field]);
   const skus: CampaignConfig['skus'] = {};
   for (const [sku, entry] of Object.entries(config.skus)) {
     skus[sku] = {
@@ -287,9 +288,9 @@ export function configSoldUnder(config: CampaignConfig, createdAt: string | unde
           ? {...b, inStock: undefined, ships: old.paidShips, deliveryBy: old.paidDeliveryBy ?? b.deliveryBy}
           : {
               ...b,
-              deliveryBy: dated(b.deliveryBy, 'deliveryBy', old.deliveryBy),
-              deliveryByUS: dated(b.deliveryByUS, 'deliveryByUS', old.deliveryByUS),
-              deliveryByINT: dated(b.deliveryByINT, 'deliveryByINT'),
+              deliveryBy: dated(b, 'deliveryBy', old.deliveryBy),
+              deliveryByUS: dated(b, 'deliveryByUS', old.deliveryByUS),
+              deliveryByINT: dated(b, 'deliveryByINT'),
             },
       ),
     };

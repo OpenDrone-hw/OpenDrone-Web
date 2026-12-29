@@ -46,7 +46,11 @@ export async function call<T>(path: string, body?: unknown): Promise<{status: nu
 }
 
 const HTTP: Server = {
-  state: async () => (await call<StateAnswer>('/state')).body,
+  state: async () => {
+    const {status, body} = await call<StateAnswer>('/state');
+    if (status !== 200) throw new Error(body.error);
+    return body;
+  },
   save: (file, from, to, settled, folder) => call('/save', {file, from, to, settled, folder}),
 };
 
