@@ -128,6 +128,7 @@ test('OpenESC: both sizes run the same AM32 build and the settings need no updat
   const update = fix(OPENESC_GUIDE, /Flash firmware/);
   assert.doesNotMatch(update, /https?:|\.hex\b|\.bin\b/i);
   assert.ok(update.includes(ESC_FIRMWARE));
+  assert.match(update, /pick the newest release/);
   assert.match(update, /leave "Ignore current mcu layout" off/);
 });
 

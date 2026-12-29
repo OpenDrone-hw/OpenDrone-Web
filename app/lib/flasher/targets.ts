@@ -36,26 +36,21 @@ export function targetByName(name: string): FlasherTarget | undefined {
 }
 
 /**
- * ESC targets (AM32). `firmwareName` is AM32's FILE_NAME, the name the ESC
- * reports and the release file carries. Both sizes ship the same image, so
- * `OPENESC_30X30` is a key of ours only. What they ship and which upstream file
- * fits: firmware-manifest.ts BOARDS.
+ * ESC targets (AM32). `target` is a key of ours: the name an ESC reports, what it
+ * ships with and which official file fits stand in firmware-manifest.ts BOARDS.
  */
 export type EscTarget = {
   target: string;
-  firmwareName: string;
   product: string;
 };
 
 export const ESC_TARGETS: readonly EscTarget[] = [
   {
     target: 'OPENESC_20_F421',
-    firmwareName: 'OPENESC_20_F421',
     product: 'openesc-20x20',
   },
   {
     target: 'OPENESC_30X30',
-    firmwareName: 'OPENESC_20_F421',
     product: 'openesc-30x30',
   },
 ] as const;
