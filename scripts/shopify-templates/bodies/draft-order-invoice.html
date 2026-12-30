@@ -1,0 +1,15 @@
+<od-head kicker="Order {{ name }}">Your order is ready to pay</od-head>
+<od-p>We’ve put your order together. You can check it and pay with the button below.</od-p>
+{% if custom_message != blank %}
+<od-card>
+  <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #c5c5c5; white-space: pre-line;">{{ custom_message }}</p>
+</od-card>
+{% endif %}
+<od-card>
+  <od-label>Total</od-label>
+  <p style="margin: 0; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; font-weight: 700; color: #ffb700;">{{ total_price | money }}</p>
+</od-card>
+{% if reserve_inventory_until %}
+<od-p small>We keep the items for you until {{ reserve_inventory_until | date: "%-d %B %Y" }}.</od-p>
+{% endif %}
+<od-button href="{{ invoice_url }}">Check and pay</od-button>

@@ -15,7 +15,13 @@
       "customer-account-invite",
       "customer-account-password-reset",
       "return-request-received",
-      "return-request-declined"
+      "return-request-declined",
+      "ready-for-pickup",
+      "pickup-receipt",
+      "draft-order-invoice",
+      "order-invoice",
+      "return-created",
+      "return-request-approved"
     ]
   },
   "fulfillment": {

@@ -366,7 +366,7 @@ problems, or when `out/` is behind its sources.
 Shopify has no Admin API or CLI for notification templates: they are edited
 only in Shopify admin (Settings, Notifications, Edit code). The "Paste into
 Shopify" table copies each template's HTML (what `gen:shopify-templates`
-writes to `out/`) and its Liquid subject, and links its admin page. After a paste, `npm run emails:hash` prints the sha256 of what the repo holds: copy the "Email body (HTML)" field from Shopify admin into a file and compare `shasum -a 256` with it. Email dates are read from `content/preorders.json` by `app/lib/email-shell.ts`; the gallery watches that file too. Search the gallery by email or scenario, then filter by channel or audience. The notifications without a body (return created, return approved, draft order invoice, order invoice, payment reminder, order payment receipt, customer email change) keep Shopify's default because that default carries a label or link variable the repo cannot verify.
+writes to `out/`) and its Liquid subject, and links its admin page. After a paste, `npm run emails:hash` prints the sha256 of what the repo holds: copy the "Email body (HTML)" field from Shopify admin into a file and compare `shasum -a 256` with it. Email dates are read from `content/preorders.json` by `app/lib/email-shell.ts`; the gallery watches that file too. Search the gallery by email or scenario, then filter by channel or audience. The notifications without a body (payment reminder, order payment receipt, customer email change and what is not in `mappings.json`) keep Shopify's default, with the logo of Settings, Notifications, Customize email templates.
 
 ### Paste into Shopify admin
 

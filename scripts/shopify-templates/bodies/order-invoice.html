@@ -1,0 +1,12 @@
+<od-head kicker="Order {{ order_name }}">There’s still something to pay</od-head>
+<od-p>Your order {{ order_name }} isn’t fully paid yet. You can pay the rest with the button below.</od-p>
+{% if custom_message != blank %}
+<od-card>
+  <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #c5c5c5; white-space: pre-line;">{{ custom_message }}</p>
+</od-card>
+{% endif %}
+<od-card>
+  <od-label>Still to pay</od-label>
+  <p style="margin: 0; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; font-weight: 700; color: #ffb700;">{{ total_outstanding | money }}</p>
+</od-card>
+<od-button href="{{ checkout_payment_collection_url }}">Pay the rest</od-button>

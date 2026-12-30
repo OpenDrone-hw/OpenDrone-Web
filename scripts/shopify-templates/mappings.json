@@ -1,5 +1,5 @@
 {
-  "_doc": "Maps each body file to its Shopify notification admin name, page-level title/preheader, and the Shopify admin-path segment used in /email_templates/<adminPath>/edit. Body files live in scripts/shopify-templates/bodies/<key>.html and use the <od-*> macros of app/lib/email-shell.ts. Generated templates land in scripts/shopify-templates/out/<key>.html. phase 1 = has a body and is pasted; phase 2 = Shopify's default stays live (its default carries a link or label variable we cannot verify: return created, return approved, draft order invoice, order invoice, payment reminder, order payment receipt, customer email change).",
+  "_doc": "Maps each body file to its Shopify notification admin name, page-level title/preheader, and the Shopify admin-path segment used in /email_templates/<adminPath>/edit. Body files live in scripts/shopify-templates/bodies/<key>.html and use the <od-*> macros of app/lib/email-shell.ts. Generated templates land in scripts/shopify-templates/out/<key>.html. phase 1 = has a body and is pasted; phase 2 = Shopify's default stays live (payment reminder, order payment receipt and customer email change; they carry the logo of Settings, Notifications, Customize email templates).",
   "templates": [
     {
       "key": "customer-account-welcome",
@@ -79,9 +79,9 @@
       "shopifyName": "Return created",
       "adminPath": "return_created",
       "emailSubject": "Your return for order {{ order.name }}",
-      "title": "Return created",
-      "preheader": "Your return has been created. Shipping label and instructions inside.",
-      "phase": 2
+      "title": "Your return",
+      "preheader": "Where to send it.",
+      "phase": 1
     },
     {
       "key": "return-request-received",
@@ -97,10 +97,10 @@
       "key": "return-request-approved",
       "shopifyName": "Return request approved",
       "adminPath": "return_approved",
-      "emailSubject": "Your return is approved",
-      "title": "Return approved",
-      "preheader": "Your return request is approved. Next steps inside.",
-      "phase": 2
+      "emailSubject": "You can send back your return for order {{ order.name }}",
+      "title": "You can send it back",
+      "preheader": "Where to send it.",
+      "phase": 1
     },
     {
       "key": "return-request-declined",
@@ -142,19 +142,19 @@
       "key": "draft-order-invoice",
       "shopifyName": "Draft order invoice",
       "adminPath": "draft_order_invoice",
-      "emailSubject": "Your OpenDrone order is ready to pay",
-      "title": "Your invoice",
-      "preheader": "Here is your invoice. Pay below to complete the order.",
-      "phase": 2
+      "emailSubject": "Your OpenDrone order {{ name }} is ready to pay",
+      "title": "Your order is ready to pay",
+      "preheader": "You can check it and pay online.",
+      "phase": 1
     },
     {
       "key": "order-invoice",
       "shopifyName": "Order invoice",
       "adminPath": "order_invoice",
       "emailSubject": "There’s still something to pay on order {{ name }}",
-      "title": "Outstanding balance",
-      "preheader": "Your order has an outstanding balance.",
-      "phase": 2
+      "title": "There’s still something to pay",
+      "preheader": "You can pay the rest online.",
+      "phase": 1
     },
     {
       "key": "order-edited",
@@ -199,6 +199,24 @@
       "emailSubject": "Your order {{ name }} has arrived",
       "title": "Delivered",
       "preheader": "If something is missing or damaged, let us know.",
+      "phase": 1
+    },
+    {
+      "key": "ready-for-pickup",
+      "shopifyName": "Ready for local pickup",
+      "adminPath": "ready_for_pickup",
+      "emailSubject": "Your order {{ name }} is ready for pickup",
+      "title": "Your order is ready for pickup",
+      "preheader": "Where it is and how to book a time.",
+      "phase": 1
+    },
+    {
+      "key": "pickup-receipt",
+      "shopifyName": "Picked up by customer",
+      "adminPath": "pickup_receipt",
+      "emailSubject": "You picked up your order {{ name }}",
+      "title": "You picked up your order",
+      "preheader": "Thanks for coming by.",
       "phase": 1
     },
     {
