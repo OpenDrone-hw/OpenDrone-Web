@@ -38,7 +38,7 @@
   "status_beta_label": "Beta",
   "status_beta_legend": "Launched, first production batch. You can buy it in the shop, and the design can still get updates between batches.",
   "status_alpha_label": "Alpha",
-  "status_alpha_legend": "The community tests prototypes. Check the product page for availability.",
+  "status_alpha_legend": "Made, and the community is testing it. Some are open for pre-order.",
   "status_in-progress_label": "In progress",
   "status_in-progress_legend": "Review the first design on GitHub or suggest a change.",
   "status_planned_label": "Planned",

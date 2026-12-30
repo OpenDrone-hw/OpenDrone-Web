@@ -102,13 +102,15 @@ export async function loader({params, context}: Route.LoaderArgs) {
   const env = context.env as unknown as Record<string, string | undefined>;
   const token = env.GITHUB_STATUS_TOKEN;
   const link = `https://github.com/OpenDrone-hw/${repo}`;
-  const item = ROADMAP.find((r) => r.link === link || r.repo === repo);
+  const item = ROADMAP.find(
+    (r) => r.link === link || r.repo === repo || (r.external && r.link?.endsWith(`/${repo}`)),
+  );
   let status: ProductStatus | undefined;
   if (item?.link) {
     const flags = await fetchStatusFlags(token, context.waitUntil).catch(
       () => ({}) as Record<string, ProductStatus>,
     );
-    status = flags[link] ?? item.status;
+    status = flags[item.link] ?? item.status;
   } else if (item) {
     status = item.status;
   } else {
