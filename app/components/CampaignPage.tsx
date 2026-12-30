@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import {Link, useRouteLoaderData, useSearchParams} from 'react-router';
 import type {RootLoader} from '~/root';
 import {AddToCartButton} from '~/components/AddToCartButton';
+import {useAside} from '~/lib/aside-context';
 import {BuyStatus} from '~/components/BuyStatus';
 import {CapabilityStairs} from '~/components/CapabilityStairs';
 import {ChoiceLadder} from '~/components/ChoiceLadder';
@@ -139,6 +140,8 @@ export function CampaignPage({data}: {data: CampaignData}) {
   const faq = FAQ.filter((key) => key !== 'first' || options.some((o) => o.kind === 'order'));
   const sentinel = useRef<HTMLDivElement>(null);
   const pinned = usePinned(sentinel);
+  // The bar makes way for the menu and the cart drawer.
+  const {type: aside} = useAside();
   const box = (compact: boolean) => option ? <BuyBox options={options} option={option} onPick={pick} data={data} batch={batch} compact={compact} /> : null;
 
   return (
@@ -171,7 +174,7 @@ export function CampaignPage({data}: {data: CampaignData}) {
             <li><Link to="/testing" prefetch="intent" className="trust-chip trust-chip-link">{say('chip_testing', 'Test results')}</Link></li>
             <li><Link to="/reviews" prefetch="intent" className="trust-chip trust-chip-link">{copyText('chrome.nav_reviews') ?? 'Reviews'}</Link></li>
           </ul>
-          {pinned && option ? createPortal(<div className="buy-rail is-pinned">{box(true)}</div>, document.body) : null}
+          {pinned && option ? createPortal(<div className={`buy-rail is-pinned${aside === 'closed' ? '' : ' is-suppressed'}`}>{box(true)}</div>, document.body) : null}
         </div>
       </section>
 

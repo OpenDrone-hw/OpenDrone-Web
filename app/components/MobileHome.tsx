@@ -165,7 +165,7 @@ export function MobileHome({
 
       <section
         className="home-mobile-build"
-        id="build-guide"
+        id="build"
       >
         <div
           className="hero-build-sizes"

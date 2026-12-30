@@ -18,7 +18,7 @@ describe('short links', () => {
   });
   it('keeps the query string for internal targets, so ?ref= survives', () => {
     assert.equal(shortLinkTarget('/ESC/', '?ref=yt-s01'), '/products/openesc?ref=yt-s01');
-    assert.equal(shortLinkTarget('/kit', '?ref=x'), '/?ref=x#build-guide');
+    assert.equal(shortLinkTarget('/kit', '?ref=x'), '/?ref=x#build');
   });
   it('leaves unknown paths alone', () => {
     assert.equal(shortLinkTarget('/nope', ''), null);
