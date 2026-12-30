@@ -6,10 +6,15 @@ import {copyFill} from '~/lib/copy';
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** Whether /preorder has a batch to show: once nothing is on pre-order it sends its visitors to the products. */
+export function useBatchOpen(): boolean {
+  const root = useRouteLoaderData<RootLoader>('root');
+  return Boolean(root && !root.comingSoon && !root.ordinaryShop);
+}
+
 /** The way to /preorder from the home hero and the product pages. Gone once nothing is on pre-order, as that page is. */
 export function CampaignCard({className = ''}: {className?: string}) {
-  const root = useRouteLoaderData<RootLoader>('root');
-  if (!root || root.comingSoon || root.ordinaryShop) return null;
+  if (!useBatchOpen()) return null;
   return (
     <Link to="/preorder" prefetch="intent" className={`campaign-card${className ? ` ${className}` : ''}`}>
       <img src={assetUrl('/campaign/s-quads-480.webp')} alt="" width={84} height={63} loading="lazy" decoding="async" />

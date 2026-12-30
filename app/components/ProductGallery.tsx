@@ -120,7 +120,8 @@ export function ProductGallery({
   const setIndex = (n: number) => {
     armNeighbours();
     const next = new URLSearchParams(searchParams);
-    if (n === 0) next.delete(IMAGE_PARAM);
+    // The photo shown without the parameter is the picked version's, not always the first.
+    if (n === fallbackIndex) next.delete(IMAGE_PARAM);
     else next.set(IMAGE_PARAM, String(n));
     setSearchParams(next, {replace: true, preventScrollReset: true});
   };

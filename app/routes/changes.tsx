@@ -1,5 +1,6 @@
 import {Link, useSearchParams} from 'react-router';
 import type {Route} from './+types/changes';
+import {useBatchOpen} from '~/components/CampaignCard';
 import {SmoothImage} from '~/components/SmoothImage';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {copyText} from '~/lib/copy';
@@ -47,6 +48,7 @@ const t = (key: string) => copyText(`changes.${key}`) ?? '';
 
 export default function Changes({loaderData}: Route.ComponentProps) {
   const {changes, asOf, photos} = loaderData;
+  const batchOpen = useBatchOpen();
   const [params, setParams] = useSearchParams();
   const filters = PARTS.filter((p) => changes?.some((c) => c.part === p.handle));
   const active = filters.find((p) => p.handle === params.get('part'))?.handle ?? null;
@@ -81,7 +83,7 @@ export default function Changes({loaderData}: Route.ComponentProps) {
       </ol>
 
       <p className="fb-source">
-        <Link to="/preorder" prefetch="intent">{t('link_batch')}</Link>
+        {batchOpen ? <Link to="/preorder" prefetch="intent">{t('link_batch')}</Link> : null}
         <Link to="/testing" prefetch="intent">{t('link_testing')}</Link>
       </p>
 

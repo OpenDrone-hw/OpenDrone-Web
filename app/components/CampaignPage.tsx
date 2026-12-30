@@ -128,13 +128,13 @@ export function CampaignPage({data}: {data: CampaignData}) {
   const [picked, setPicked] = useState(() => options.find((o) => o.key === '5-inch')?.key ?? options[0]?.key);
   const option = options.find((o) => o.key === picked) ?? options[0];
   // A pick shows its own photo, also after the visitor stepped through the gallery (`?image`).
-  const [, setSearchParams] = useSearchParams();
+  const [params, setSearchParams] = useSearchParams();
   const pick = (key: string) => {
     setPicked(key);
-    setSearchParams((params) => {
-      params.delete('image');
-      return params;
-    }, {replace: true, preventScrollReset: true});
+    if (!params.has('image')) return;
+    const next = new URLSearchParams(params);
+    next.delete('image');
+    setSearchParams(next, {replace: true, preventScrollReset: true});
   };
   const faq = FAQ.filter((key) => key !== 'first' || options.some((o) => o.kind === 'order'));
   const sentinel = useRef<HTMLDivElement>(null);
@@ -213,7 +213,7 @@ export function CampaignPage({data}: {data: CampaignData}) {
         <TeamStrip />
       </Chapter>
 
-      <Chapter title="faq_title" id="faq">
+      <Chapter title="faq_title" id="questions">
         <div className="camp-faq">
           {faq.map((key) => (
             <details key={key}>

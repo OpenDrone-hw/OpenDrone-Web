@@ -2,7 +2,7 @@ import type {Route} from './+types/preorder';
 import {ChatFpvWidget} from '~/components/ChatFpvWidget';
 import {chatFpvWidgetSrc} from '~/lib/support/chatfpv';
 import {InfoHint} from '~/components/InfoHint';
-import {Link, redirect, useLoaderData, useRouteLoaderData} from 'react-router';
+import {Link, redirect, useLoaderData, useRouteLoaderData, type ShouldRevalidateFunctionArgs} from 'react-router';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {EditorialShell} from '~/components/EditorialShell';
@@ -103,6 +103,17 @@ function variantUrl(handle: string, options: SelectedOption[]): string {
       .map((o): [string, string] => [o.name, o.value]),
   ).toString();
   return `/products/${handle}${query ? `?${query}` : ''}`;
+}
+
+/** Stepping through the photos (`?image`) changes nothing the loader reads. */
+export function shouldRevalidate({currentUrl, nextUrl, formAction, defaultShouldRevalidate}: ShouldRevalidateFunctionArgs) {
+  if (formAction || currentUrl.pathname !== nextUrl.pathname || currentUrl.search === nextUrl.search) return defaultShouldRevalidate;
+  const withoutImage = (url: URL) => {
+    const params = new URLSearchParams(url.search);
+    params.delete('image');
+    return params.toString();
+  };
+  return withoutImage(currentUrl) !== withoutImage(nextUrl) && defaultShouldRevalidate;
 }
 
 export async function loader({context}: Route.LoaderArgs) {
