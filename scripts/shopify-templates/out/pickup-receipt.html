@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" style="color-scheme: dark;">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="supported-color-schemes" content="dark" />
+    <title>You picked up your order</title>
+    <style>
+      :root { color-scheme: dark; supported-color-schemes: dark; }
+      a { color: #ffb700; }
+      @media only screen and (max-width: 480px) {
+        .od-outer { padding: 8px 8px !important; }
+        .od-px { padding-left: 20px !important; padding-right: 20px !important; }
+        .od-h1 { font-size: 24px !important; }
+      }
+    </style>
+  </head>
+  <body
+    bgcolor="#0d0d10"
+    style="margin: 0; padding: 0; background-color: #0d0d10; color: #e5e5e5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-text-size-adjust: 100%;"
+  >
+    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #0d0d10; opacity: 0;">
+      Thanks for coming by.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0d0d10" style="background-color: #0d0d10;">
+      <tr>
+        <td class="od-outer" align="center" style="padding: 32px 16px;">
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#141417" style="width: 100%; max-width: 600px; background-color: #141417; border: 1px solid #2a2a30;">
+            <!-- HEADER: Gmail in dark mode turns colours around but never pictures. The logo
+                 has its own dark ground and the band is a gradient, which Gmail leaves alone. -->
+            <tr>
+              <td class="od-px" bgcolor="#141417" style="padding: 16px 32px; background-color: #141417; background-image: linear-gradient(#141417, #141417); border-bottom: 1px solid #2a2a30;">
+                <img src="https://opendrone.be/email/opendrone-wordmark-email-dark.png" alt="OpenDrone" width="176" height="44" style="display: block; border: 0; outline: none; text-decoration: none; height: 44px; width: 176px; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #e5e5e5;" />
+              </td>
+            </tr>
+
+            <!-- BODY -->
+            <tr>
+              <td class="od-px" style="padding: 28px 32px 0 32px;">
+                <p style="margin: 0 0 10px 0; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #ffb700;">
+                  Order {{ order_name }}
+                </p>
+                <h1 class="od-h1" style="margin: 0 0 14px 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; color: #e5e5e5;">
+                  You picked up your order
+                </h1>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="od-px" style="padding: 0 32px 20px 32px;">
+                <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #c5c5c5;">
+                  Thanks for coming by. You can find our guides and firmware at <a href="https://opendrone.be/guides" style="color: #ffb700;">opendrone.be/guides</a>. Happy flying!
+                </p>
+              </td>
+            </tr>
+
+
+            <!-- FOOTER -->
+            <tr>
+              <td class="od-px" style="padding: 18px 32px; border-top: 1px solid #2a2a30; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.5; color: #a0a0a0;">
+                <p style="margin: 0 0 10px 0; font-size: 13px; color: #c5c5c5;">Questions? Just reply to this email.</p>
+                <p style="margin: 0 0 10px 0;">
+                  Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, KBO 1038.934.039, BTW BE 1038.934.039
+                </p>
+                <p style="margin: 0; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; letter-spacing: 0.1em;">
+                  <a href="https://opendrone.be" style="color: #ffb700; text-decoration: none;">opendrone.be</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

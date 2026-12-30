@@ -130,5 +130,24 @@
   "custom_message": "",
   "url": "https://opendrone.be/checkout/preview-cart",
   "checkout_payment_collection_url": "https://opendrone.be/checkout/preview-pay",
-  "id": 1234567890123
+  "id": 1234567890123,
+  "item_count": 1,
+  "prepared_package": {
+    "item_count": 1
+  },
+  "location": {
+    "name": "OpenDrone Leuven",
+    "address1": "Stapelhuisstraat 15",
+    "address2": null,
+    "zip": "3000",
+    "city": "Leuven"
+  },
+  "pickup_instructions": "",
+  "invoice_url": "https://opendrone.be/preview-invoice",
+  "reserve_inventory_until": null,
+  "total_outstanding": 1250,
+  "order": {
+    "name": "#9001",
+    "order_status_url": "https://opendrone.be/preview-order"
+  }
 }

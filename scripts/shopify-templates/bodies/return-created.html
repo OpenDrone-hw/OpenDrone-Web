@@ -1,0 +1,8 @@
+<od-head kicker="Order {{ order.name }}">Your return</od-head>
+<od-p>We’ve registered your return for order {{ order.name }}.</od-p>
+<od-card>
+  <od-label>Send it to</od-label>
+  <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #c5c5c5;">Incutec BV<br>Stapelhuisstraat 15<br>3000 Leuven, Belgium</p>
+</od-card>
+<od-p small last>Pack it well and put your order number in the box. If there is a label from us, you can find it on your order page.</od-p>
+<od-button href="{{ order.order_status_url }}">View your order</od-button>

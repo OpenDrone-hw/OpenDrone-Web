@@ -80,6 +80,14 @@ describe('Shopify notification templates', async () => {
     }
   });
 
+  it('says when only part of an order is ready for pickup, and never calls it the whole order', () => {
+    const tpl = templates.find((t) => t.key === 'ready-for-pickup')!;
+    const of = (id: string) => renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context).output;
+    assert.match(of('pickup-partial'), /Part of your order is ready/);
+    assert.match(of('status-eu'), /Your order is ready/);
+    assert.match(tpl.emailSubject, /^A package from your order/);
+  });
+
   it('states the delivery date once for a mixed order', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
     const {output} = renderLiquid(tpl.html, fixtures.find((f) => f.id === 'mixed-be')!.context);

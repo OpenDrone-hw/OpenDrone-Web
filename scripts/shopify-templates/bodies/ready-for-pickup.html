@@ -1,0 +1,10 @@
+<od-head kicker="Order {{ order_name }}">{% if prepared_package.item_count == item_count %}Your order is ready{% else %}Part of your order is ready{% endif %}</od-head>
+<od-p>You can pick it up in Leuven. Please book a time first with a <a href="https://opendrone.be/support" style="color: #ffb700;">support ticket</a>, and bring your order number.</od-p>
+<od-card>
+  <od-label>Where</od-label>
+  <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #c5c5c5;">{{ location.name }}<br>{{ location.address1 }}{% if location.address2 != blank %}, {{ location.address2 }}{% endif %}<br>{{ location.zip }} {{ location.city }}</p>
+  {% if pickup_instructions != blank %}
+  <p style="margin: 10px 0 0 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #c5c5c5; white-space: pre-line;">{{ pickup_instructions }}</p>
+  {% endif %}
+</od-card>
+<od-button href="{{ order_status_url }}">View your order</od-button>
