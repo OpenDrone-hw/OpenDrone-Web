@@ -76,6 +76,7 @@ describe('Shopify notification templates', async () => {
       const {output} = renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context);
       assert.ok(output.includes(`version ${version}, `), id);
       assert.match(output, /href="https:\/\/opendrone\.be\/en\/algemene-voorwaarden"/);
+      assert.match(output, /commits\/main\/app\/content\/legal\/en"/);
       assert.doesNotMatch(output, /Article 19: Language/);
     }
   });

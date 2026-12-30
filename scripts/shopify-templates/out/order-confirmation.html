@@ -52,7 +52,7 @@
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
                 <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #c5c5c5;">
-                  We got your order and your payment. We’ll send you the tracking when it ships.
+                  We got your order and your payment. {% if shipping_address == blank %}We’ll let you know when it’s ready.{% else %}We’ll send you the tracking when it ships.{% endif %}
                 </p>
               </td>
             </tr>
@@ -272,7 +272,7 @@
       <p style="margin: 0 0 10px;">If you live in {% if shipping_address == blank or eu_countries contains shipping_address.country_code %}the EU{% elsif shipping_address.country_code == 'GB' %}the UK{% else %}{{ shipping_address.country | escape }}{% endif %} and bought this as a consumer, you can change your mind until 14 days after you receive your order, and you don’t have to give a reason. Let us know before those 14 days are over, <a href="https://opendrone.be/en/herroepingsrecht#withdraw" style="color: #ffb700; text-decoration: underline;">online</a>, by email or by post, and send it back within 14 days after that. You pay for sending it back.</p>
       <p style="margin: 0 0 10px;">We refund everything you paid, including standard shipping, the same way you paid and within 14 days after you let us know. We can wait until we have it back or you’ve shown us that you sent it. If you used it more than needed to check it, we can refund less.</p>
       {% unless shipping_address.country_code == 'TR' %}
-      <p style="margin: 0 0 10px;">You also have a legal guarantee of 2 years. If something is wrong, <a href="https://opendrone.be/support?topic=warranty" style="color: #ffb700; text-decoration: underline;">open a ticket</a>. We repair or replace it for free, and if that isn’t possible you get your money back, in part or in full. <a href="https://europa.eu/youreurope/guarantees" style="color: #ffb700; text-decoration: underline;">More about your guarantee in the EU</a>.</p>
+      <p style="margin: 0 0 10px;">If you live there, you also have a legal guarantee of 2 years. If something is wrong, <a href="https://opendrone.be/support?topic=warranty" style="color: #ffb700; text-decoration: underline;">open a ticket</a>. We repair or replace it for free, and if that isn’t possible you get your money back, in part or in full. <a href="https://europa.eu/youreurope/guarantees" style="color: #ffb700; text-decoration: underline;">More about your guarantee in the EU</a>.</p>
       {% endunless %}
       {% elsif shipping_address.country_code == 'US' %}
       <p style="margin: 0 0 10px;">If you live in the US, you can return an unused item within 14 days after delivery. We refund its price, and you pay for sending it back. A pre-order can’t be cancelled without a reason. <a href="https://opendrone.be/en/algemene-voorwaarden#art-7ter" style="color: #ffb700; text-decoration: underline;">More about orders in the US</a>.</p>
@@ -281,7 +281,7 @@
       <p style="margin: 0 0 10px;">Returns and the guarantee follow the law of the country where you live. <a href="https://opendrone.be/en/algemene-voorwaarden#art-7quater" style="color: #ffb700; text-decoration: underline;">More about orders in your country</a>.</p>
       <p style="margin: 0 0 10px;">If you live in the EU, you can change your mind until 14 days after you receive your order. <a href="https://opendrone.be/en/herroepingsrecht" style="color: #ffb700; text-decoration: underline;">This is how</a>.</p>
       {% endif %}
-      <p style="margin: 0 0 10px;">Everything else is in our <a href="https://opendrone.be/en/algemene-voorwaarden" style="color: #ffb700; text-decoration: underline;">terms</a> (version 3.0, 29 December 2026), on the <a href="https://opendrone.be/en/shipping" style="color: #ffb700; text-decoration: underline;">shipping page</a> and in the <a href="https://opendrone.be/en/end-use" style="color: #ffb700; text-decoration: underline;">end-use policy</a>. Keep this email, it’s the proof of your order. You can also reach us at contact@opendrone.be or +32 491 97 83 61.</p>
+      <p style="margin: 0 0 10px;">Everything else is in our <a href="https://opendrone.be/en/algemene-voorwaarden" style="color: #ffb700; text-decoration: underline;">terms</a> (version 3.0, 29 December 2026), on the <a href="https://opendrone.be/en/shipping" style="color: #ffb700; text-decoration: underline;">shipping page</a> and in the <a href="https://opendrone.be/en/end-use" style="color: #ffb700; text-decoration: underline;">end-use policy</a>. If we change them later, you can still find <a href="https://github.com/OpenDrone-hw/OpenDrone-Web/commits/main/app/content/legal/en" style="color: #ffb700; text-decoration: underline;">the version of today</a>. Keep this email, it’s the proof of your order. You can also reach us at contact@opendrone.be or +32 491 97 83 61.</p>
       {% if with_withdrawal %}
       <p style="margin: 14px 0 0; font-size: 11px; line-height: 1.5; color: #a0a0a0;"><strong>Model withdrawal form</strong> (complete and return this form only if you wish to withdraw from the contract; you don’t have to use it)<br />
       To Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, contact@opendrone.be:<br />

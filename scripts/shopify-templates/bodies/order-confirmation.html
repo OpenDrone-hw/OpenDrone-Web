@@ -1,5 +1,5 @@
 <od-head kicker="Order {{ name | escape }}">Thanks{% if customer.first_name %}, {{ customer.first_name | escape }}{% endif %}</od-head>
-<od-p last>We got your order and your payment. We’ll send you the tracking when it ships.</od-p>
+<od-p last>We got your order and your payment. {% if shipping_address == blank %}We’ll let you know when it’s ready.{% else %}We’ll send you the tracking when it ships.{% endif %}</od-p>
 {% assign eu_countries = 'AT,BE,BG,CY,CZ,DE,DK,EE,ES,FI,FR,GR,HR,HU,IE,IT,LT,LU,LV,MT,NL,PL,PT,RO,SE,SI,SK' | split: ',' %}
 {% assign delivery_region = 'INT' %}
 {% if shipping_address == blank or eu_countries contains shipping_address.country_code %}{% assign delivery_region = 'EU' %}{% elsif shipping_address.country_code == 'US' %}{% assign delivery_region = 'US' %}{% elsif shipping_address.country_code == 'GB' or shipping_address.country_code == 'CH' or shipping_address.country_code == 'NO' %}{% assign delivery_region = 'NEAR' %}{% endif %}
