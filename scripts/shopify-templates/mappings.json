@@ -205,8 +205,8 @@
       "key": "ready-for-pickup",
       "shopifyName": "Ready for local pickup",
       "adminPath": "ready_for_pickup",
-      "emailSubject": "Your order {{ name }} is ready for pickup",
-      "title": "Your order is ready for pickup",
+      "emailSubject": "A package from your order {{ name }} is ready for pickup",
+      "title": "Ready for pickup",
       "preheader": "Where it is and how to book a time.",
       "phase": 1
     },

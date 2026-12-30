@@ -1,0 +1,13 @@
+{
+  "_scenario": {
+    "title": "Part of the order is ready for pickup",
+    "description": "One of two items is prepared for pickup in Leuven.",
+    "templates": [
+      "ready-for-pickup"
+    ]
+  },
+  "item_count": 2,
+  "prepared_package": {
+    "item_count": 1
+  }
+}
