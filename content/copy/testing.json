@@ -3,5 +3,8 @@
   "$title": "Testing",
   "meta_title": "Testing: Incutec bench data",
   "meta_description": "Measured bench and field data for OpenDrone products in the Incutec testing workspace, with the setup and caveats of each run.",
-  "chapter_title": "Testing"
+  "chapter_title": "Testing",
+  "series_hook": "What we measured, on which setup, with the raw data.",
+  "link_changes": "What we changed because of it",
+  "link_production": "How we make it"
 }

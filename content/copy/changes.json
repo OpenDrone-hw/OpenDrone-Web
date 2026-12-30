@@ -25,5 +25,7 @@
   "state_released": "In the shop",
   "as_of": "GitHub isn't answering, so this list is from",
   "unavailable": "Couldn't load this from GitHub, try again in a bit.",
-  "source": "Every change on GitHub"
+  "source": "Every change on GitHub",
+  "link_batch": "Where the next batch stands",
+  "link_testing": "How we test"
 }

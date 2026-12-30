@@ -280,15 +280,16 @@ Turning it on, in this order: this code live with the flag off; the `Buy now` va
 ## The campaign page
 
 `/preorder` (`app/components/CampaignPage.tsx`) is built as a product page: our
-photos, a buy box with the builds and the stacks, and chapters that tell where
-each batch stands, what the money is for and what is new. The home hero and the
+photos, a buy box with the builds and the stacks, and chapters that tell how
+we got here, where the batch stands, what the money is for and what is new. The home hero and the
 product pages link to it (`CampaignCard.tsx`).
 
 | To | Do |
 |---|---|
 | post an update | publish a post in Shopify (Content, Blog posts, blog `news`). The three newest show on the page, all of them on `/newsletter` |
 | move the batch one step | change `stage` in `content/campaign.json` to `order`, `make`, `test` or `ship` |
-| change a photo | replace it in `public/campaign/`: `g-` is the gallery (square, 1200 wide), `s-` a step (4:3, 480 and 960 wide). Only a real photo of that step, without customer data, supplier names or people who did not agree |
+| add a step to the timeline | a `Step` in `CampaignPage.tsx` with its two texts in `content/copy/preorder.json`; a film goes in `films` in `content/campaign.json` |
+| change a photo | replace it in `public/campaign/`: `g-` is the gallery (square, 1200 wide), `s-` a step (16:9, 480 and 960 wide). Only a real photo of that step, without customer data, supplier names or people who did not agree |
 | change a text | `content/copy/preorder.json`, or `npm run studio` |
 
 The number of people and countries is the milestone of the owners map

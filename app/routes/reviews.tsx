@@ -66,6 +66,7 @@ export default function Reviews({loaderData}: Route.ComponentProps) {
             </p>
           ) : null}
           {reviews.length ? <ReviewItems reviews={shown} products={products} /> : <p>{copyText('reviews.none') ?? 'No reviews yet.'}</p>}
+          <p className="review-more"><Link to="/changes" prefetch="intent" className="text-link">{copyText('reviews.link_feedback') ?? 'Something not right? Tell us'}</Link></p>
         </div>
         {photos.length ? (
           <aside className="reviews-parts" aria-label={copyText('reviews.parts_label') ?? 'Our parts'}>

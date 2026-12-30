@@ -417,6 +417,9 @@ button.gd-pick:hover {
 }
 .gd-cards-note,
 .fb-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
   margin-top: var(--sp-5);
   color: var(--color-text-muted);
   font-size: var(--fs-sm);

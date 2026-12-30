@@ -7,11 +7,14 @@ import {useEffect, useLayoutEffect, useRef} from 'react';
 // server (no layout), fall back so React doesn't warn.
 const useBeforePaint =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-import {Link} from 'react-router';
+import {Link, useRouteLoaderData} from 'react-router';
+import type {RootLoader} from '~/root';
 import {BrandWatermark} from '~/components/BrandWatermark';
 import {Txt} from '~/components/Txt';
 import {copyText} from '~/lib/copy';
 import {EDITORIAL_SERIES, nextInSeries} from '~/lib/editorial-index';
+import {jsonLd} from '~/lib/guides';
+import {buildBreadcrumbJsonLd} from '~/lib/seo';
 
 /**
  * Three-column reading frame for the long-form pages.
@@ -59,6 +62,7 @@ export function EditorialShell({
   reveal?: boolean;
 }) {
   const shellRef = useRef<HTMLDivElement>(null);
+  const entry = EDITORIAL_SERIES.find((e) => e.slug === slug);
 
   // Reading cascade. Every block in the prose column reveals as the reader
   // reaches it: blocks that enter the viewport together (a whole page on a
@@ -155,6 +159,12 @@ export function EditorialShell({
       className={`editorial-shell${aside ? '' : ' is-narrow'}${reveal ? '' : ' cascade-armed'}`}
       ref={shellRef}
     >
+      {entry ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{__html: jsonLd(buildBreadcrumbJsonLd([{name: 'OpenDrone', path: '/'}, {name: entry.title, path: `/${slug}`}]))}}
+        />
+      ) : null}
       {backdrop ?? <BrandWatermark />}
       <div
         className={`editorial-page${pageClassName ? ` ${pageClassName}` : ''}`}
@@ -178,13 +188,16 @@ export function EditorialShell({
  * of small text competing with the article.
  */
 export function SeriesRail({slug}: {slug: string}) {
+  // Nothing on pre-order: that page sends its visitors on to the products.
+  const ordinary = Boolean(useRouteLoaderData<RootLoader>('root')?.ordinaryShop);
+  const series = EDITORIAL_SERIES.filter((entry) => !ordinary || entry.slug !== 'preorder');
   return (
     <nav
       className="series-rail"
       aria-label={copyText('chrome.editorial_series_aria') ?? 'Reading series'}
     >
       <ol className="series-rail-list">
-        {EDITORIAL_SERIES.map((entry, i) => {
+        {series.map((entry, i) => {
           const current = entry.slug === slug;
           return (
             <li key={entry.slug} className={current ? 'is-current' : undefined}>

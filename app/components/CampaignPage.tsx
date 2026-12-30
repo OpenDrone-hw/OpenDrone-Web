@@ -18,8 +18,11 @@ import {campaignStages, type StageState} from '~/lib/campaign-page';
 import {cartAddUrl, formatPrice} from '~/lib/catalog';
 import {useProductStatusResolver} from '~/lib/coming-soon';
 import {copyFill, copyText} from '~/lib/copy';
+import {EDITORIAL_SERIES} from '~/lib/editorial-index';
+import {jsonLd} from '~/lib/guides';
 import {buildModes, buildPartName, buildTotal, modeAddUrl, stackOffer, type HeroBuild, type HeroBuildPart} from '~/lib/hero-build';
 import {isPurchasableStatus} from '~/lib/product-content';
+import {buildBreadcrumbJsonLd} from '~/lib/seo';
 import {paysEuVat} from '~/lib/visitor-country';
 import campaign from '../../content/campaign.json';
 import '~/styles/routes/preorder.css';
@@ -38,7 +41,6 @@ export type CampaignData = {
 
 const say = (key: string, fallback: string, vars: Record<string, string | number> = {}) =>
   copyFill(`preorder.${key}`, fallback, vars);
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The post about the in-stock orders that went out late. */
 const LATE_POST = '/newsletter/shipping-update-november-2026';
@@ -141,6 +143,10 @@ export function CampaignPage({data}: {data: CampaignData}) {
 
   return (
     <div className="product-page camp">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{__html: jsonLd(buildBreadcrumbJsonLd([{name: 'OpenDrone', path: '/'}, {name: copyText('chrome.nav_preorder') ?? 'Pre-orders', path: '/preorder'}]))}}
+      />
       <section className="product-hero">
         <div className="product-hero-gallery-col">
           <div className="product-hero-media">
@@ -162,18 +168,23 @@ export function CampaignPage({data}: {data: CampaignData}) {
           </div>
           <ul className="trust-chips">
             <li><Link to="/open-source" prefetch="viewport" className="trust-chip trust-chip-link">{copyText('product-chrome.trust_chip_open_source') ?? 'Open Source'}</Link></li>
-            <li><Link to="/visit" prefetch="viewport" className="trust-chip trust-chip-link">{say('chip_visit', 'Visit us in Leuven')}</Link></li>
+            <li><Link to="/testing" prefetch="intent" className="trust-chip trust-chip-link">{say('chip_testing', 'Test results')}</Link></li>
+            <li><Link to="/reviews" prefetch="intent" className="trust-chip trust-chip-link">{copyText('chrome.nav_reviews') ?? 'Reviews'}</Link></li>
           </ul>
           {pinned && option ? createPortal(<div className="buy-rail is-pinned">{box(true)}</div>, document.body) : null}
         </div>
       </section>
 
-      <Chapter title="story_why_title" media={<WatchCard videoId={campaign.video.id} title={campaign.video.title} />}>
+      <Chapter title="story_why_title" media={<WatchCard videoId={campaign.films.launch.id} title={campaign.films.launch.title} />}>
         <Txt id="preorder.story_why" as="p" className="chapter-body" />
       </Chapter>
 
       <Chapter title="trace_title">
-        <Trace batch={capital(batch)} />
+        <Trace />
+        <p className="camp-more camp-links">
+          <Link to="/timeline" prefetch="intent" className="text-link">{say('trace_link_timeline', 'Every date, with the proof')}</Link>
+          <Link to="/roadmap" prefetch="intent" className="text-link">{say('trace_link_roadmap', 'What comes after this')}</Link>
+        </p>
       </Chapter>
 
       <Chapter title="story_money_title">
@@ -212,6 +223,10 @@ export function CampaignPage({data}: {data: CampaignData}) {
             </details>
           ))}
         </div>
+      </Chapter>
+
+      <Chapter title="more_title">
+        <MorePages />
       </Chapter>
     </div>
   );
@@ -259,7 +274,7 @@ function Progress({people, countries}: {people: number | null; countries: number
           <li key={key} data-state={state} aria-current={state === 'now' ? 'step' : undefined}>{say(`stage_${key}`, key)}</li>
         ))}
       </ol>
-      {people && countries ? <p>{say('people_line', '{people}+ people in {countries}+ countries have ordered so far.', {people, countries})}</p> : null}
+      {people && countries ? <p><Link to="/owners" prefetch="intent" className="text-link is-quiet">{say('people_line', '{people}+ people in {countries}+ countries have ordered so far.', {people, countries})}</Link></p> : null}
     </div>
   );
 }
@@ -334,6 +349,7 @@ function BuyBox({options, option, onPick, data, batch, compact}: {options: Optio
   );
 }
 
+/** Two photos or films beside a step, all in one shape. */
 const photo = (name: string, alt: string) => (
   <img
     key={name}
@@ -342,7 +358,7 @@ const photo = (name: string, alt: string) => (
     sizes="(min-width: 768px) 340px, 100vw"
     alt={alt}
     width={480}
-    height={360}
+    height={270}
     loading="lazy"
     decoding="async"
   />
@@ -361,54 +377,59 @@ function JigClip({alt}: {alt: string}) {
     io.observe(video);
     return () => io.disconnect();
   }, []);
-  return <video ref={ref} src={assetUrl('/campaign/jig.mp4')} poster={assetUrl('/campaign/jig-720.webp')} aria-label={alt} width={720} height={540} muted loop playsInline preload="none" />;
+  return <video ref={ref} src={assetUrl('/campaign/jig.mp4')} poster={assetUrl('/campaign/jig-854.webp')} aria-label={alt} width={854} height={480} muted loop playsInline preload="none" />;
 }
 
-/** One step on the trace: a pad, when, what and the photos of it. */
-function Step({state, when, title, line, photos}: {state: StageState; when?: string; title: string; line: string; photos?: ReactNode}) {
+/** One step on the trace: a pad, when, what and the photos or the film of it. */
+function Step({state, when, title, line, media}: {state: StageState; when?: string; title: string; line: string; media?: ReactNode}) {
   return (
     <li className="camp-step" data-state={state} aria-current={state === 'now' ? 'step' : undefined}>
       <div className="camp-step-text">
-        <h4>{title}</h4>
+        <h3>{title}</h3>
         {when ? <span className="camp-when">{when}</span> : null}
         <Txt id={`preorder.${line}`} as="p" />
       </div>
-      {photos ? <div className="camp-step-photos">{photos}</div> : null}
+      {media ? <div className="camp-step-media">{media}</div> : null}
     </li>
   );
 }
 
-/** Batch 1 and the pre-order batch as one trace: solid up to where we are, dashed after it. */
-function Trace({batch}: {batch: string}) {
+/** From the first ESC to the batch that is open now, as one trace: solid up to where we are, dashed after it. */
+function Trace() {
+  const film = (key: keyof typeof campaign.films) => <WatchCard videoId={campaign.films[key].id} title={campaign.films[key].title} />;
   return (
-    <div className="camp-trace">
-      <h3>{say('batch1_title', 'Batch 1')}</h3>
-      <ol>
-        <Step state="done" when={say('month_aug', 'August')} title={say('log_rig', 'We built a test rig')} line="log_rig_line" photos={photo('rig', say('photo_rig', 'Four motors with propellers in a clear cage'))} />
-        <Step
-          state="done"
-          when={say('month_oct', 'October')}
-          title={say('log_test', 'We tested it')}
-          line="log_test_line"
-          photos={<><JigClip alt={say('photo_jig', 'An ESC being pressed into the test jig')} />{photo('fcs', say('photo_fcs', 'Flight controllers in two rows next to a laptop'))}</>}
-        />
-        <Step
-          state="done"
-          when={say('month_nov', 'November')}
-          title={say('batch1_ship', 'In stock and shipping')}
-          line="batch1_ship_line"
-          photos={<>{photo('bags', say('photo_bags', 'Bags, labels and boxes on the table'))}{photo('office', say('photo_office', 'Our new office in Leuven'))}</>}
-        />
-      </ol>
-      <h3>{batch}</h3>
-      <ol>
-        <Step state="done" when={say('month_sep', 'September')} title={say('log_frame', 'The first frames')} line="log_frame_line" photos={photo('frame', say('photo_frame', 'A carbon frame in a hand'))} />
-        <Step state="done" when={say('month_nov', 'November')} title={say('log_factory', 'To the factories')} line="log_factory_line" photos={photo('factory', say('photo_factory', 'Stan between two assembly lines'))} />
-        <Step state="done" when={say('month_dec', 'December')} title={say('log_quads', 'Built with our own parts')} line="log_quads_line" photos={photo('quads', say('photo_quads', 'A 5-inch and a 3-inch quad on the bench'))} />
-        {STAGES.map(({key, state}) => (
-          <Step key={key} state={state} title={say(`stage_${key}`, key)} line={`stage_${key}_line`} />
-        ))}
-      </ol>
-    </div>
+    <ol className="camp-trace">
+      <Step state="done" when={say('month_mar', 'March')} title={say('log_esc', 'It started with an ESC')} line="log_esc_line" media={film('esc')} />
+      <Step state="done" when={say('month_apr', 'April')} title={say('log_discord', 'The Discord opened')} line="log_discord_line" />
+      <Step state="done" when={say('month_may', 'May')} title={say('log_fc', 'Then a flight controller')} line="log_fc_line" media={film('fc')} />
+      <Step state="done" when={say('month_jun', 'June')} title={say('log_company', 'We started a company')} line="log_company_line" />
+      <Step state="done" when={say('month_jul', 'July')} title={say('log_rx', 'Then receivers')} line="log_rx_line" media={film('rx')} />
+      <Step state="done" when={say('month_aug', 'August')} title={say('log_rig', 'We built a test rig')} line="log_rig_line" media={<>{photo('rig', say('photo_rig', 'Four motors with propellers in a clear cage'))}{photo('scope', say('photo_scope', 'The rig on the bench, wired to a scope'))}</>} />
+      <Step state="done" when={say('month_sep', 'September')} title={say('log_batch1', 'We bought the first batch')} line="log_batch1_line" media={photo('frame', say('photo_frame', 'A carbon frame in a hand'))} />
+      <Step state="done" when={say('month_oct', 'October')} title={say('log_launch', 'We opened the shop, with pre-orders')} line="log_launch_line" media={photo('stall', say('photo_stall', 'Our table with the drones and the test rig outside in Leuven'))} />
+      <Step state="done" when={say('month_oct', 'October')} title={say('log_test', 'We tested batch 1')} line="log_test_line" media={<><JigClip alt={say('photo_jig', 'An ESC being pressed into the test jig')} />{photo('fcs', say('photo_fcs', 'Flight controllers in two rows next to a laptop'))}</>} />
+      <Step state="done" when={say('month_nov', 'November')} title={say('log_factory', 'To the factories')} line="log_factory_line" media={<>{photo('factory', say('photo_factory', 'Stan between two assembly lines'))}{photo('check', say('photo_check', 'Stan looking at receivers through a magnifier'))}</>} />
+      <Step state="done" when={say('month_nov', 'November')} title={say('batch1_ship', 'In stock and shipping')} line="batch1_ship_line" media={<>{photo('bags', say('photo_bags', 'Bags, labels and boxes on the table'))}{photo('office', say('photo_office', 'Our new office in Leuven'))}</>} />
+      <Step state="done" when={say('month_dec', 'December')} title={say('log_quads', 'Out to reviewers')} line="log_quads_line" media={<>{photo('quads', say('photo_quads', 'A 5-inch and a 3-inch quad on the bench'))}{photo('open', say('photo_open', 'A 5-inch quad with the top plate off'))}</>} />
+      {STAGES.map(({key, state}) => (
+        <Step key={key} state={state} title={say(`stage_${key}`, key)} line={`stage_${key}_line`} />
+      ))}
+    </ol>
+  );
+}
+
+/** The pages with the whole story, from the same list as the strip on those pages. */
+function MorePages() {
+  return (
+    <ul className="camp-more-pages">
+      {EDITORIAL_SERIES.filter((entry) => entry.slug !== 'preorder').map((entry) => (
+        <li key={entry.slug}>
+          <Link to={`/${entry.slug}`} prefetch="intent">
+            <strong>{entry.title}</strong>
+            <Txt id={entry.hook} />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

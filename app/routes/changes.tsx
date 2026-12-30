@@ -80,6 +80,11 @@ export default function Changes({loaderData}: Route.ComponentProps) {
         ))}
       </ol>
 
+      <p className="fb-source">
+        <Link to="/preorder" prefetch="intent">{t('link_batch')}</Link>
+        <Link to="/testing" prefetch="intent">{t('link_testing')}</Link>
+      </p>
+
       <section aria-labelledby="fb-changed">
         <h2 id="fb-changed" className="fb-title">{t('changed_title')}</h2>
         {asOf ? <p className="gd-note">{`${t('as_of')} ${asOf}.`}</p> : null}

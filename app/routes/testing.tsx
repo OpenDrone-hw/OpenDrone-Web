@@ -172,6 +172,11 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
           </div>
         </>
       )}
+      <p className="testing-links">
+        <a className="text-link testing-card-link" href="/changes">{copyText('testing.link_changes') ?? 'What we changed because of it'}</a>
+        <a className="text-link testing-card-link" href="/production">{copyText('testing.link_production') ?? 'How we make it'}</a>
+        <a className="text-link testing-card-link" href="/preorder">{copyText('chrome.nav_preorder') ?? 'Pre-orders'}</a>
+      </p>
     </main>
   );
 }
