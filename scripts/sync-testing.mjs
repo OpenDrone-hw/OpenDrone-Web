@@ -26,7 +26,7 @@
  *     and GET /api/fields. Any other path throws before a request is made.
  *     The app may be driving a real rig; nothing here arms, runs or saves.
  *   - The testing repository, for the views and the revision. TESTING_REPO
- *     (default /Users/stan/Incutec/testing).
+ *     (default ~/Incutec/testing).
  *   - The capture files, for the thrust stand holds only (the app's own hold
  *     reduction needs a current clamp, which that stand does not have).
  *     TESTING_DATA (default TESTING_REPO).
@@ -57,6 +57,7 @@
  *   about the whole run and is stated once under the run's setup.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {execFileSync} from 'node:child_process';
@@ -70,7 +71,7 @@ const OUT_DIR = process.env.TESTING_OUT || path.join(WEB_ROOT, 'public', 'testin
 const HELD_FILE = process.env.TESTING_HELD || path.join(WEB_ROOT, '.testing-held', 'held.json');
 const LOG_FILE = process.env.TESTING_LOG || path.join(HERE, 'testing-log.json');
 const API = (process.env.TESTING_API || 'http://127.0.0.1:8787').replace(/\/$/, '');
-const REPO = process.env.TESTING_REPO || '/Users/stan/Incutec/testing';
+const REPO = process.env.TESTING_REPO || path.join(os.homedir(), 'Incutec', 'testing');
 const DATA = process.env.TESTING_DATA || REPO;
 
 const mode = process.argv.includes('--write') ? 'write' : process.argv.includes('--check') ? 'check' : null;
