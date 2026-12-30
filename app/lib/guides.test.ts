@@ -146,7 +146,7 @@ const batteryFirst = (line: string) => {
   });
 };
 
-test('USB never goes in before the battery: without one it can break an FC before rev3.4', () => {
+test('USB never goes in before the battery (OpenFC-Lite#125)', () => {
   for (const g of GUIDES) {
     assert.match(plainText([g.safety, ...g.steps[0].text].join(' ')), /plug in the battery first, then USB/i, g.path);
     for (const line of [...g.steps.flatMap((s) => [s.text.join(' '), s.noDrive ?? '']), ...g.trouble.map((t) => t.fix.join(' '))]) assert.ok(batteryFirst(line), `${g.path}: ${line}`);

@@ -79,20 +79,16 @@ test('a live read has no date and is one request for every repo', async () => {
   assert.deepEqual(a.changes?.map((c) => c.number), [1]);
 });
 
-test('GitHub down: every request shows the snapshot with its date', async () => {
+test('GitHub down and nothing read before: there is no list', async () => {
   globalThis.fetch = async () => {
     throw new Error('offline');
   };
-  for (let i = 0; i < 3; i++) {
-    const r = await fetchChanges();
-    assert.match(r.asOf ?? '', /^\d+ \w+ 20\d\d$/);
-    assert.ok(r.changes?.length);
-  }
+  for (let i = 0; i < 3; i++) assert.deepEqual(await fetchChanges(), {changes: null, asOf: null});
 });
 
-test('an incomplete search answer is not shown as current', async () => {
+test('an incomplete search answer is not shown', async () => {
   globalThis.fetch = async () => answer([issue(1)], {incomplete_results: true});
-  assert.ok((await fetchChanges()).asOf);
+  assert.equal((await fetchChanges()).changes, null);
 });
 
 test('a later failure keeps the last good list and dates it', async (t) => {

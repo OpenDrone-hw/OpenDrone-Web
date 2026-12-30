@@ -19,7 +19,7 @@ const ABOUT: Record<string, {what: string; page: string}> = {
   goals: {what: 'The goals on Production.', page: '/production'},
 };
 /** Files a script fills, so a change here would be lost, and the ones with a tab of their own. */
-const ELSEWHERE = ['changes-snapshot', 'contributors', 'revisions', 'votes', 'theme', 'chapters'];
+const ELSEWHERE = ['contributors', 'revisions', 'votes', 'theme', 'chapters'];
 
 export function StudioData({file}: {file?: string}) {
   const {store, open} = useStudio();

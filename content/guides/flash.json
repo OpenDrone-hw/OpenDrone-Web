@@ -14,7 +14,7 @@
     "A charged battery, with the FC connected to your ESC",
     "About five minutes"
   ],
-  "safety": "Props off. Plug in the battery first, then USB. USB alone can break an FC before rev3.4.",
+  "safety": "Props off. Plug in the battery first, then USB.",
   "steps": [
     {
       "title": "Back up your settings",
