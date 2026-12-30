@@ -277,6 +277,24 @@ Counting: from `choiceFrom` in `content/preorders.json` on, an order line whose 
 
 Turning it on, in this order: this code live with the flag off; the `Buy now` variants created in Shopify; then one PR that sets `BATCH_CHOICE = "1"` in `wrangler.production.toml` and `choiceFrom` (the UTC instant of that deploy) in `content/preorders.json`. `app/lib/batch-choice.test.ts` fails if one is set without the other.
 
+## The campaign page
+
+`/preorder` (`app/components/CampaignPage.tsx`) is built as a product page: our
+photos, a buy box with the builds and the stacks, and chapters that tell where
+each batch stands, what the money is for and what is new. The home hero and the
+product pages link to it (`CampaignCard.tsx`).
+
+| To | Do |
+|---|---|
+| post an update | publish a post in Shopify (Content, Blog posts, blog `news`). The three newest show on the page, all of them on `/newsletter` |
+| move the batch one step | change `stage` in `content/campaign.json` to `order`, `make`, `test` or `ship` |
+| change a photo | replace it in `public/campaign/`: `g-` is the gallery (square, 1200 wide), `s-` a step (4:3, 480 and 960 wide). Only a real photo of that step, without customer data, supplier names or people who did not agree |
+| change a text | `content/copy/preorder.json`, or `npm run studio` |
+
+The number of people and countries is the milestone of the owners map
+(docs/accounts.md "Owners map"), never a count. The page names no date: a
+date is in a post or on the order line at checkout.
+
 ## Fulfil a batch
 
 Paid preorder orders stay on hold until their batch is released. Verify in

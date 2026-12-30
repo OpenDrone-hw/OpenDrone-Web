@@ -38,6 +38,7 @@ import {
 } from '~/lib/catalog';
 import {AddonRow} from '~/components/OfferChoice';
 import {BuyStatus} from '~/components/BuyStatus';
+import {CampaignCard} from '~/components/CampaignCard';
 import {boardRevision} from '~/lib/board-revision';
 import revisionsJson from '../../content/revisions.json';
 import {buyState, buyStateWords} from '~/lib/buy-state';
@@ -2125,6 +2126,7 @@ function ProductPage() {
       {/* No known country: pre-order only, and one quiet way to say where (founder 2026-11-11). */}
       {choiceOn && !isBundle && !notDirect && rootData?.region && rootData.region.country == null && !(rootData as {ordinaryShop?: boolean}).ordinaryShop ? <ChooseCountryLine /> : null}
       {notDirect || later || !dutiesNote ? null : <p className="product-buy-ship">{dutiesNote}</p>}
+      {later || isBundle ? null : <CampaignCard className="buybox-campaign" />}
       <ChatFpvInlineLink />
     </div>
   );

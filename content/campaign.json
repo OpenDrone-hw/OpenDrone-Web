@@ -1,0 +1,6 @@
+{
+  "$comment": "/preorder (app/components/CampaignPage.tsx). `stage`: where the pre-order batch stands, one of `stages`; everything before it reads as done. Move it by changing this one word. The words of each stage are `preorder.stage_<name>` and `preorder.stage_<name>_line` in content/copy/preorder.json, the batches themselves are in content/preorders.json.",
+  "video": {"id": "4xEBHzfRSr0", "title": "Who Owns Your Drone?"},
+  "stages": ["order", "make", "test", "ship"],
+  "stage": "order"
+}

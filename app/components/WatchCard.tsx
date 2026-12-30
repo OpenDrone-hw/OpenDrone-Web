@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {copyFill} from '~/lib/copy';
+import '~/styles/watch-card.css';
 
 /**
  * The "Watch" bubble in the Open-for-learning chapter. A 16:9 card showing just

@@ -1,0 +1,66 @@
+/* /preorder (components/CampaignPage.tsx): a product page. The hero, buy box
+   and chapters are the shop's own; here is only what a product page lacks. */
+.camp .product-hero-sub { max-width: 34rem; line-height: 1.5; }
+
+/* Where the batch stands: one part of the bar per step. */
+.camp-progress { margin-top: var(--sp-2); }
+.camp-progress ol { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.camp-progress li { margin: 0; padding-top: 8px; border-top: 5px solid var(--color-border-strong); color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.3; }
+.camp-progress [data-state='done'] { border-color: var(--color-gold); }
+.camp-progress [data-state='now'] { border-image: linear-gradient(90deg, var(--color-gold) 60%, var(--color-border-strong) 60%) 1; color: var(--color-text); font-weight: 600; }
+.camp-progress p { margin: var(--sp-3) 0 0; color: var(--color-text-muted); font-size: var(--fs-sm); }
+
+.camp .variant-ladder-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.camp-parts { margin: 0; color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.5; }
+.buy-rail.is-pinned .camp-parts { display: none; }
+
+.camp .chapter { padding-block: calc(var(--sp-8) * 0.95); }
+.camp .chapter-title { margin-bottom: var(--sp-5); }
+.camp .chapter[data-no-media] .chapter-body-col { max-width: none; }
+.camp .chapter :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
+.camp .drawn { margin-top: var(--sp-5); }
+.camp-more { margin: var(--sp-4) 0 0; }
+.camp-links { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
+
+/* The trace: solid to where we are, dashed after it. */
+.camp-trace { --pad: 22px; --rail: 3.25rem; }
+.camp-trace h3 { position: relative; margin: 0; padding: 0 0 var(--sp-5) var(--rail); color: var(--color-gold-text); font-size: var(--fs-lg); font-weight: 600; }
+.camp-trace h3::before, .camp-step::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--pad) / 2 - 1.5px); border-left: 3px solid var(--color-gold); }
+.camp-trace > h3:first-child::before { top: 0.9em; }
+.camp-step { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 43rem); gap: var(--sp-6); margin: 0; padding: 0 0 var(--sp-6) var(--rail); }
+.camp-step::after { content: ''; position: absolute; top: 0; left: 0; width: var(--pad); height: var(--pad); border: 6px solid var(--color-gold); border-radius: 50%; background: var(--color-bg); }
+.camp-step[data-state='now']::after { background: var(--color-text); box-shadow: 0 0 0 6px var(--color-gold-soft); }
+.camp-step:is([data-state='now'], [data-state='next'])::before { left: calc(var(--pad) / 2 - 1px); border-left: 2px dashed color-mix(in srgb, var(--color-gold) 45%, transparent); }
+.camp-step[data-state='next']::after { border: 2px solid color-mix(in srgb, var(--color-gold) 45%, transparent); }
+.camp-step:not(:has(.camp-step-photos)) { grid-template-columns: minmax(0, 34rem); padding-bottom: var(--sp-5); }
+.camp-trace > ol:last-child > .camp-step:last-child { padding-bottom: 0; }
+.camp-trace > ol:last-child > .camp-step:last-child::before { display: none; }
+.camp-step-text { display: flex; flex-direction: column; gap: var(--sp-1); }
+.camp-step h4 { margin: 0; font-size: var(--fs-md); font-weight: 600; line-height: var(--pad); }
+.camp-when { order: -1; color: var(--color-gold-text); font: 12px/1.4 var(--font-mono); }
+.camp-step:has(.camp-when)::after { top: 1px; }
+.camp-step p { margin: var(--sp-1) 0 0; color: var(--color-text-muted); line-height: 1.6; }
+.camp-step p a { color: var(--color-text); }
+.camp-step[data-state='next'] h4 { color: var(--color-text-muted); }
+.camp-step-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.camp-step-photos > * { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-md); background: var(--color-bg-card); }
+
+.camp-faq { max-width: 46rem; border-top: 1px solid var(--color-border); }
+.camp-faq details { border-bottom: 1px solid var(--color-border); }
+.camp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: 54px; font-weight: 500; cursor: pointer; list-style: none; }
+.camp-faq summary::-webkit-details-marker { display: none; }
+.camp-faq summary::after { content: '+'; color: var(--color-gold-text); font: 20px/1 var(--font-mono); }
+.camp-faq [open] > summary::after { content: '−'; }
+.camp-faq p { margin: 0; padding-bottom: var(--sp-4); color: var(--color-text-muted); line-height: 1.6; }
+.camp-faq p a { color: var(--color-text); }
+
+@media (max-width: 1023px) {
+  /* Eight photos: the bars under the picture share its width, on a tablet too. */
+  .camp .board-deck-dots { display: flex; gap: 6px; }
+  .camp .board-deck-dot { position: relative; flex: 1 1 0; min-width: 0; padding: 0; border: 0; border-radius: var(--r-xs); }
+  .camp-step { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+}
+@media (max-width: 767px) {
+  .camp-trace { --pad: 18px; --rail: 2rem; }
+  .camp-step-photos > :only-child { grid-column: 1 / -1; }
+}

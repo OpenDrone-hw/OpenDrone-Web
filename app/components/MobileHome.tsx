@@ -14,6 +14,7 @@ import {assetUrl} from '~/lib/asset-url';
 import {HeroBuildGuide} from '~/components/HeroBuildGuide';
 import {HeroBuildChoice} from '~/components/HeroBuildChoice';
 import {HeroStackOffer} from '~/components/HeroStackOffer';
+import {CampaignCard} from '~/components/CampaignCard';
 import type {HeroBuild} from '~/lib/hero-build';
 import {HERO_AIRFRAMES, airframeLabel} from '~/lib/hero-airframes';
 import {useHeroSize} from '~/components/HeroSizeSlider';
@@ -158,6 +159,8 @@ export function MobileHome({
           <HeroWordmark progress={1} className="is-filled" />
         </h1>
       </section>
+
+      <CampaignCard />
 
 
       <section
