@@ -10,15 +10,14 @@ const LEGAL = 'app/content/legal/en/privacy.md';
 const TEXT = '{\n  "a": "one",\n  "b": "two",\n  "c": "three"\n}\n';
 
 /** A disk and a browser of its own, with the merge the real server uses. */
-function shop() {
+function shop(folder = 'here', kept: Record<string, string> = {}) {
   const disk: Record<string, string> = {[HOME]: TEXT, [LEGAL]: 'one\n\ntwo\n\nthree\n', 'content/team.json': '["x"]\n'};
-  const kept: Record<string, string> = {};
   const openTabs = new Set<string>();
   const server: Server & {up: boolean; refuse?: string} = {
     up: true,
     state: async () => {
       if (!server.up) throw new Error('down');
-      return {own: true, shopAdmin: null, files: Object.fromEntries(Object.entries(disk).map(([f, text]) => [f, {text, base: f === HOME ? TEXT : text, head: text}]))};
+      return {own: true, folder, shopAdmin: null, files: Object.fromEntries(Object.entries(disk).map(([f, text]) => [f, {text, base: f === HOME ? TEXT : text, head: text}]))};
     },
     save: async (file, from, to, settled) => {
       if (!server.up) throw new Error('down');
@@ -32,7 +31,7 @@ function shop() {
   /** Open it again, or in a second tab beside the one that is open. */
   const open = async (beside = false) => {
     if (!beside) openTabs.clear();
-    const store = new StudioFiles(server, kept, 1, {hold: (name) => void openTabs.add(name), open: async () => [...openTabs]});
+    const store = new StudioFiles(server, kept, 1, {hold: (name) => (openTabs.add(name), () => void openTabs.delete(name)), open: async () => [...openTabs]});
     await store.load();
     return store;
   };
@@ -102,10 +101,63 @@ describe('the files of the studio', () => {
     assert.deepEqual([again.waiting(), kept], [[], {}]);
   });
 
+  it('brings a text back only in the folder it was typed in', async () => {
+    const one = shop('one');
+    const two = shop('two', one.kept);
+    const store = await one.open();
+    one.server.up = false;
+    store.set(HOME, 'a', 'eins');
+    await saved();
+    one.server.up = true;
+    const there = await two.open();
+    await saved();
+    assert.deepEqual([there.waiting(), two.disk[HOME], Object.keys(one.kept).length], [[], TEXT, 1]);
+    // The page that was open, when the other folder runs behind it: also nothing there, and all of it at home.
+    const {state} = one.server;
+    one.server.state = two.server.state;
+    await store.load();
+    await saved();
+    assert.deepEqual([store.waiting(), one.disk[HOME], Object.keys(one.kept).length], [[], TEXT, 1]);
+    one.server.state = state;
+    await store.load();
+    await saved();
+    assert.deepEqual([one.disk[HOME], one.kept], [TEXT.replace('one', 'eins'), {}]);
+  });
+
+  it('keeps what is open when the server answers with an error', async (t) => {
+    const {server} = shop();
+    let answer = Response.json(await server.state());
+    t.mock.method(globalThis, 'fetch', async () => answer);
+    const store = new StudioFiles(undefined, {}, 1, {hold: () => () => {}, open: async () => []});
+    await store.load();
+    const {files} = store;
+    answer = Response.json({error: 'git is busy'}, {status: 500});
+    await store.load();
+    assert.deepEqual([store.offline, store.files], [true, files]);
+    assert.ok(files[HOME]);
+  });
+
+  it('says what is wrong with a newer text while an older one is saved', async () => {
+    const {server, open} = shop();
+    const store = await open();
+    const {save} = server;
+    server.save = async (...args) => {
+      const answer = await save(...args);
+      store.edit('content/team.json', '["y", ');
+      return answer;
+    };
+    const problems: Array<string | undefined> = [];
+    store.edit('content/team.json', '["y"]\n');
+    store.subscribe(() => problems.push(store.files['content/team.json']!.problem));
+    await saved();
+    assert.ok(problems.length > 1);
+    for (const problem of problems) assert.match(problem ?? '', /not valid JSON/);
+  });
+
   it('knows a change that is taken back is still in the pull request', async () => {
     const {disk, server, open} = shop();
     const {files} = await server.state();
-    server.state = async () => ({own: true, shopAdmin: null, files: {...files, [HOME]: {text: TEXT, base: TEXT, head: TEXT.replace('one', 'eins')}}});
+    server.state = async () => ({own: true, folder: 'here', shopAdmin: null, files: {...files, [HOME]: {text: TEXT, base: TEXT, head: TEXT.replace('one', 'eins')}}});
     const store = await open();
     assert.deepEqual([store.changes(), store.unsent(), store.takenBack()], [[], true, [HOME]]);
     assert.equal(disk[HOME], TEXT);

@@ -250,6 +250,13 @@ describe('parseCampaignConfig', () => {
     assert.deepEqual(dates(configSoldUnder(config, '2026-02-01T00:00:00Z'), 'B'), ['2026-07-15', '2026-07-30', '2026-07-30'], 'a batch with its own date keeps it');
     const fewer = parseCampaignConfig({...raw, soldUnder: {...raw.soldUnder, deliveryDays: {EU: 10, US: 20, INT: 25}}});
     assert.deepEqual(dates(configSoldUnder(fewer, '2026-02-01T00:00:00Z'), 'A', 1), ['2026-05-10', '2026-05-20', '2026-05-25']);
+    // Only the days differed: they count from the ship-by date that is still the same.
+    const days = parseCampaignConfig({...raw, soldUnder: {...raw.soldUnder, shipsBy: undefined, deliveryDays: {EU: 10, US: 20, INT: 25}}});
+    assert.deepEqual(dates(configSoldUnder(days, '2026-02-01T00:00:00Z'), 'A', 1), ['2026-06-10', '2026-06-20', '2026-06-25']);
+    // US days of then, none now: the batch of the campaign gets them, one that promised a month still has no day.
+    const noUs = configSoldUnder(parseCampaignConfig({...raw, deliveryDays: {EU: 15, INT: 30}, soldUnder: {...raw.soldUnder, shipsBy: undefined, deliveryDays: {EU: 10, US: 20, INT: 25}}}), '2026-02-01T00:00:00Z');
+    assert.deepEqual(dates(noUs, 'A', 1), ['2026-06-10', '2026-06-20', '2026-06-25']);
+    assert.deepEqual(dates(noUs, 'C'), [undefined, undefined, undefined]);
     assert.deepEqual(dates(parseCampaignConfig({...raw, deliveryDays: {EU: 15, INT: 30}}), 'A', 1), ['2026-06-15', undefined, '2026-06-30'], 'a region without days has no delivery date');
     assert.throws(() => parseCampaignConfig({...raw, deliveryDays: {EU: 15}}), /deliveryDays/);
   });

@@ -243,12 +243,14 @@ describe('a save', () => {
     const plugin = studioPlugin();
     (plugin.configResolved as (config: object) => void)({root: work});
     (plugin.configureServer as unknown as {handler: (server: ViteDevServer) => void}).handler(server);
-    return (file: string, from: string, to: string) =>
-      new Promise<{status: number; body: {error?: string; text?: string}}>((done) => {
-        const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({file, from, to}))]), {url: '/__studio/save', method: 'POST', headers: {host: 'localhost:1', 'content-type': 'application/json'}});
+    return async (file: string, from: string, to: string, folder?: string) => {
+      const id = folder ?? (await state(work!)).folder;
+      return new Promise<{status: number; body: {error?: string; text?: string}}>((done) => {
+        const req = Object.assign(Readable.from([Buffer.from(JSON.stringify({file, from, to, folder: id}))]), {url: '/__studio/save', method: 'POST', headers: {host: 'localhost:1', 'content-type': 'application/json'}});
         const res = {statusCode: 0, setHeader: () => {}, end: (text: string) => done({status: res.statusCode, body: JSON.parse(text) as object})};
         answer(req, res, () => {});
       });
+    };
   })();
 
   it('keeps both changes when two tabs save the same file at once', async () => {
@@ -256,6 +258,14 @@ describe('a save', () => {
     const answers = await Promise.all([save(HOME, from, from.replace('eins', 'uno')), save(HOME, from, from.replace('drei', 'tre'))]);
     assert.deepEqual(answers.map((a) => a.status), [200, 200]);
     assert.match(read(HOME), /uno[\s\S]*tre/);
+  });
+
+  it('refuses a text that was typed for another folder', async () => {
+    const from = read(HOME);
+    const {status, body} = await save(HOME, from, from.replace('Home', 'House'), 'another');
+    assert.equal(status, 409);
+    assert.match(body.error ?? '', /another folder/);
+    assert.equal(read(HOME), from);
   });
 
   it('refuses a last day that is not written as a day', async () => {

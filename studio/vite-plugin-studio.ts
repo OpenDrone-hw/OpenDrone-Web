@@ -23,7 +23,7 @@
  * sign-in of this Mac, and nothing of it goes to the browser.
  */
 import fs from 'node:fs/promises';
-import {randomUUID} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import path from 'node:path';
 import {loadEnv, type Plugin, type ViteDevServer} from 'vite';
 import type {IncomingMessage, ServerResponse} from 'node:http';
@@ -223,6 +223,9 @@ async function listFiles(repoRoot: string): Promise<string[]> {
   return out.sort();
 }
 
+/** Which folder this is, for the texts the browser keeps: the same for as long as it stands there. */
+const folderId = async (repoRoot: string) => createHash('sha256').update(await fs.realpath(repoRoot)).digest('hex').slice(0, 12);
+
 /** Everything the studio shows: each file as it is on disk, and as it was where it is changed. */
 export async function state(repoRoot: string) {
   const [files, changed, unsent] = await Promise.all([listFiles(repoRoot), baseOf(repoRoot, own).then((base) => changedFiles(repoRoot, base)), (own ? sentCommit(repoRoot) : Promise.resolve('HEAD')).then((commit) => changedFiles(repoRoot, commit, commit))]);
@@ -232,6 +235,7 @@ export async function state(repoRoot: string) {
   const store = Object.values(loadEnv('development', repoRoot, ['PUBLIC_STORE_DOMAIN', 'SHOPIFY_STORE_DOMAIN'])).find((v) => v.endsWith('.myshopify.com'));
   return {
     own,
+    folder: await folderId(repoRoot),
     shopAdmin: store ? `https://admin.shopify.com/store/${store.replace('.myshopify.com', '')}` : null,
     files: Object.fromEntries(
       await Promise.all(
@@ -344,7 +348,8 @@ async function handle(
      * only while that is still what stands there.
      */
     if (route === 'POST /save') {
-      const {file = '', from, to, settled} = await body<{file: string; from: string; to: string; settled: Settled}>();
+      const {file = '', from, to, settled, folder} = await body<{file: string; from: string; to: string; settled: Settled; folder: string}>();
+      if (folder !== (await folderId(repoRoot))) return send(res, 409, {error: 'The studio runs in another folder now. Open the page again: this text comes back when the studio runs in its own folder.'});
       const abs = await editablePath(repoRoot, file);
       if (!abs || typeof from !== 'string' || typeof to !== 'string') return send(res, 400, {error: 'This file cannot be changed here.'});
       return await inTurn(async () => {
