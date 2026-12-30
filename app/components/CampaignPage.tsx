@@ -71,10 +71,14 @@ type Option = {
 /** The stacks from stock and the whole builds, as the four things to pick from. */
 function useOptions(builds: HeroBuild[]): Option[] {
   const status = useProductStatusResolver();
-  const buildDiscount = Boolean(useRouteLoaderData<RootLoader>('root')?.buildDiscount);
+  const root = useRouteLoaderData<RootLoader>('root');
+  const buildDiscount = Boolean(root?.buildDiscount);
+  const sellable = (parts: HeroBuildPart[]) => parts.every((part) => part.available && part.price !== null && isPurchasableStatus(status(part.handle)));
+  // The coming-soon gate shows no price and no button, as on the home page; closed too when root data is missing.
+  if (root?.comingSoon ?? true) return [];
   const whole = builds.flatMap((build): Option[] => {
     const parts = buildModes(build).preorder.parts;
-    if (!parts.length || !parts.every((part) => part.available && part.price !== null && isPurchasableStatus(status(part.handle)))) return [];
+    if (!parts.length || !sellable(parts)) return [];
     const total = buildTotal(parts, 1, buildDiscount);
     return [{
       key: build.id,
@@ -91,7 +95,7 @@ function useOptions(builds: HeroBuild[]): Option[] {
   });
   const stacks = builds.flatMap((build): Option[] => {
     const offer = stackOffer(build);
-    return offer
+    return offer && sellable(offer.parts)
       ? [{
           key: `${build.id}-stack`,
           name: say('pick_stack', '{size}-inch stack', {size: offer.size}),
@@ -148,7 +152,12 @@ export function CampaignPage({data}: {data: CampaignData}) {
           <Txt id="preorder.why_lead" as="p" className="product-hero-sub" />
           <Progress people={data.people} countries={data.countries} />
           <div className="buy-rail">
-            {box(false)}
+            {box(false) ?? (
+              <div className="product-buy buybox">
+                <Txt id="preorder.order_none" as="p" className="buybox-note" />
+                <Link to="/products" prefetch="intent" className="btn-primary">{say('order_all', 'All products')}</Link>
+              </div>
+            )}
             <div ref={sentinel} className="buy-rail-sentinel" aria-hidden="true" />
           </div>
           <ul className="trust-chips">
