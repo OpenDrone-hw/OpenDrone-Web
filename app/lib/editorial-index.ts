@@ -23,6 +23,12 @@ export type EditorialEntry = {
 
 export const EDITORIAL_SERIES: EditorialEntry[] = [
   {
+    slug: 'preorder',
+    title: 'Pre-orders',
+    hook: 'preorder.series_hook',
+    minutes: 4,
+  },
+  {
     slug: 'open-source',
     title: 'Open Source',
     hook: 'open-source.series_hook',
@@ -33,6 +39,12 @@ export const EDITORIAL_SERIES: EditorialEntry[] = [
     title: 'Production',
     hook: 'production.series_hook',
     minutes: 3,
+  },
+  {
+    slug: 'testing',
+    title: 'Testing',
+    hook: 'testing.series_hook',
+    minutes: 2,
   },
   {
     slug: 'visit',

@@ -2328,6 +2328,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .buy-rail.is-pinned .buybox-note,
 .buy-rail.is-pinned .offer-addon,
 .buy-rail.is-pinned .buybox-meta,
+.buy-rail.is-pinned .buybox-campaign,
 .buy-rail.is-pinned .chatfpv-entry-inline,
 .buy-rail.is-pinned .product-form-actions > .product-qty,
 .buy-rail.is-pinned .product-form-actions > .product-qty-note,
@@ -2403,50 +2404,14 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 }
 /* With the mode switch above it, the list gets less of a short laptop screen. */
 .hero-buy--guide .hero-build-choice .hero-build-parts { max-height: min(390px, calc(100svh - 420px)); }
-/* /preorder with buy now or pre-order on: "How ordering works". Two lanes
-   side by side, stacked on a phone; the type of the home build block. */
-.ho { display: grid; gap: var(--sp-5); }
-.ho-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); align-items: stretch; }
-.ho-lanes.is-single { grid-template-columns: minmax(0, 36rem); }
-@media (max-width: 720px) {
-  .ho-lanes { grid-template-columns: minmax(0, 1fr); }
-  .ho-lanes.is-single { grid-template-columns: minmax(0, 1fr); }
-}
-.ho-lane {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  min-width: 0;
-  padding: var(--sp-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--r-md);
-  background: var(--color-bg-card);
-}
-.ho-lane-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  color: var(--color-text);
-}
-.ho-line { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--color-text); }
-.ho-line.is-stock { color: var(--color-stock); }
-.ho-line.is-muted { color: var(--color-text-muted); }
-.ho-actions { display: grid; gap: var(--sp-2); margin-top: auto; padding-top: var(--sp-2); }
-.ho-actions .add-to-cart-form { display: flex; }
-.ho-actions .hero-build-add { flex: 1 1 auto; }
-.ho-actions a.hero-build-add .btn-label { justify-content: center; }
-/* "Why pre-order?": the lead, then the reason tiles. */
-.ho-head { display: grid; gap: var(--sp-2); }
-.ho-lead { margin: 0; max-width: 46rem; font-size: var(--fs-md, 1.0625rem); line-height: 1.5; color: var(--color-text-muted); }
-.ho-section-title { margin: clamp(2.5rem, 5vw, 4.5rem) 0 calc(-1 * var(--sp-1)); }
-.ho-head + .ho-section-title { margin-top: var(--sp-4); }
-.ho-more { width: fit-content; }
-.ho-lane .ho-lane-title { font-size: var(--fs-md, 1.0625rem); }
-.ho-pay-line { margin-top: calc(-1 * var(--sp-2)); }
-.ho-pay-line .text-link { min-height: 0; font-size: inherit; white-space: nowrap; }
+/* The way to the campaign page (/preorder), from the home hero and the buy box. */
+.campaign-card { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; padding: var(--sp-2); border: 1px solid var(--color-border-strong); border-radius: var(--r-md); background: var(--color-bg-card); color: var(--color-text); text-decoration: none; transition: border-color 0.15s; }
+.campaign-card:hover { border-color: var(--color-gold); }
+.campaign-card img { flex: none; width: 76px; height: 57px; object-fit: cover; border-radius: var(--r-xs); }
+.campaign-card-text { display: grid; gap: 2px; min-width: 0; line-height: 1.3; }
+.campaign-card-text strong { font-size: var(--fs-base); font-weight: 600; }
+.campaign-card-text > span { color: var(--color-text-muted); font-size: var(--fs-sm); }
+.campaign-card-arrow { margin-left: auto; padding-right: var(--sp-2); color: var(--color-gold-text); }
 
 /* ============================================
    Notice (site standard): one bordered line with an icon, at the top of
@@ -2633,7 +2598,7 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
   .offer-addon { min-height: 44px; }
   .spec-sheet-pick { min-height: 44px; padding-inline: 12px; }
   .trust-chip-link,
-  :is(.buybox-meta, .ho-pay-line) .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+  :is(.buybox-meta, .camp-pay) .text-link { display: inline-flex; align-items: center; min-height: 44px; }
   .product-card-quickadd-btn { min-height: var(--btn-h); }
   .buy-rail.is-pinned .variant-tier.variant-tier,
   .buy-rail.is-pinned .buybox .product-form .btn-primary { height: var(--btn-h); }
@@ -2659,7 +2624,6 @@ body:has(.avail-bar) #site-mobile-drawer aside .aside-body {
 .sp-tiles,
 .open-source-cards,
 .po-cards,
-.ho-lanes,
 .contributor-grid { gap: var(--grid-gap); }
 
 /* Catalog toolbar: Filters and the sort select are one height and one face

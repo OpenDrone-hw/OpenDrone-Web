@@ -2,7 +2,7 @@ import type {Route} from './+types/preorder';
 import {ChatFpvWidget} from '~/components/ChatFpvWidget';
 import {chatFpvWidgetSrc} from '~/lib/support/chatfpv';
 import {InfoHint} from '~/components/InfoHint';
-import {Link, redirect, useLoaderData, useRouteLoaderData} from 'react-router';
+import {Link, redirect, useLoaderData, useRouteLoaderData, type ShouldRevalidateFunctionArgs} from 'react-router';
 import {shopifyImageUrl} from '~/lib/shopify-image';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {EditorialShell} from '~/components/EditorialShell';
@@ -39,10 +39,14 @@ import {
 } from '~/lib/preorder-campaign';
 import {stepBarView} from '~/lib/preorder-meter';
 import {batchChoiceOn} from '~/lib/shopify-storefront';
-import {resolveHeroBuilds, stackOffer} from '~/lib/hero-build';
+import {resolveHeroBuilds} from '~/lib/hero-build';
 import {parseBuilds} from '~/lib/build-recommendations';
 import buildsJson from '../../content/builds.json';
-import {HowOrdering, type HowOrderingStack} from '~/components/HowOrdering';
+import {CampaignPage} from '~/components/CampaignPage';
+import {loadOwnerMap} from '~/lib/owner-map-data';
+import {archivePosts} from '~/lib/posts';
+import {loadPriceSteps} from '~/lib/price-steps';
+import type {AdminEnv} from '~/lib/preorder-fulfilment';
 import type {MoneyV2, ProductImage, SelectedOption} from '~/lib/product-shapes';
 
 /**
@@ -56,8 +60,8 @@ import type {MoneyV2, ProductImage, SelectedOption} from '~/lib/product-shapes';
  */
 export const meta: Route.MetaFunction = ({data}) =>
   buildSeoMeta({
-    title: data?.choice ? (copyText('preorder.why_meta_title') ?? 'Why pre-order') : (copyText('preorder.meta_title') ?? 'Pre-orders'),
-    description: copyText('preorder.meta_description') ?? '',
+    title: data?.campaign ? (copyText('preorder.camp_meta_title') ?? 'OpenDrone batch 2') : (copyText('preorder.meta_title') ?? 'Pre-orders'),
+    description: copyText(data?.campaign ? 'preorder.camp_meta_description' : 'preorder.meta_description') ?? '',
     // Its own 1200x630 card: /preorder is the page shared at launch.
     image: '/og-preorder.png',
     canonical: `${SITE_ORIGIN}/preorder`,
@@ -99,6 +103,17 @@ function variantUrl(handle: string, options: SelectedOption[]): string {
       .map((o): [string, string] => [o.name, o.value]),
   ).toString();
   return `/products/${handle}${query ? `?${query}` : ''}`;
+}
+
+/** Stepping through the photos (`?image`) changes nothing the loader reads. */
+export function shouldRevalidate({currentUrl, nextUrl, formAction, defaultShouldRevalidate}: ShouldRevalidateFunctionArgs) {
+  if (formAction || currentUrl.pathname !== nextUrl.pathname || currentUrl.search === nextUrl.search) return defaultShouldRevalidate;
+  const withoutImage = (url: URL) => {
+    const params = new URLSearchParams(url.search);
+    params.delete('image');
+    return params.toString();
+  };
+  return withoutImage(currentUrl) !== withoutImage(nextUrl) && defaultShouldRevalidate;
 }
 
 export async function loader({context}: Route.LoaderArgs) {
@@ -157,22 +172,31 @@ export async function loader({context}: Route.LoaderArgs) {
     }),
   );
 
-  // Buy now or pre-order: the stacks this visitor can buy now, per size.
   const choice = batchChoiceOn(context.env);
   // Nothing is pre-order any more (a batch has landed): the shop is an
   // ordinary shop and this page has nothing to explain. A failed catalog
   // read (no products) keeps the page.
   if (choice && catalog.products.length > 0 && !catalogHasPreorders(catalog)) throw redirect('/products', 302);
-  const stacks: HowOrderingStack[] = choice
-    ? resolveHeroBuilds(parseBuilds(buildsJson), catalog, true).flatMap((build) => {
-        const offer = stackOffer(build);
-        return offer ? [{size: offer.size, lines: offer.lines, price: offer.price, currency: offer.currency}] : [];
+  // Buy now or pre-order: the campaign page. It reads the posts and the published
+  // owners figures from where those pages read them.
+  const campaign = choice
+    ? await Promise.all([
+        archivePosts(context.env),
+        loadOwnerMap(context.env as unknown as Parameters<typeof loadOwnerMap>[0]),
+        loadPriceSteps(context.env as unknown as Partial<AdminEnv>),
+      ]).then(([posts, owners, priceSteps]) => {
+        return {
+          builds: resolveHeroBuilds(parseBuilds(buildsJson), catalog, true, priceSteps),
+          posts: posts.slice(0, 3).map((post) => ({id: post.handle, handle: post.handle, title: post.title, publishedAt: post.publishedAt, excerpt: post.excerpt, tags: post.tags, image: post.image})),
+          people: owners?.milestone ?? null,
+          countries: owners?.countriesFloor ?? null,
+          us,
+          international,
+        };
       })
-    : [];
+    : null;
   return {
-    choice,
-    stacks,
-    afterEndsOn: CAMPAIGN.afterEndsOn ?? 'retail',
+    campaign,
     rows,
     // The promise itself, so the page can read it as the visitor's region
     // does (in the EU: in stock, as the bar and the product page say).
@@ -181,12 +205,7 @@ export async function loader({context}: Route.LoaderArgs) {
     stackStock: stockPromise(stackShips),
     // Batch 2 is confirmed: no target, no deadline.
     confirmed: Boolean(CAMPAIGN.confirmed),
-    endsDay: CAMPAIGN.endsOn,
-    // A price step left anywhere: the early bird still runs.
-    earlyBird: Object.keys(CAMPAIGN.skus).some((sku) => tiersFor(CAMPAIGN, sku).length > 0),
     ends: shortCampaignDate(campaignDate(CAMPAIGN.endsOn)) ?? CAMPAIGN.endsOn,
-    // The server's day, so the page renders the same on hydration.
-    today: new Date().toISOString().slice(0, 10),
     unavailable: catalog.campaign_counts === 'unavailable',
     chatfpvWidget,
     // Present only for a US buyer: the US copy on this page.
@@ -228,22 +247,12 @@ export default function PreorderRoute() {
     .sort((a, b) => a.variant.localeCompare(b.variant) || b.product.localeCompare(a.product));
   const targetRows = rows.filter((r) => !r.campaign.paidStock);
 
-  if (data.choice) {
+  if (data.campaign) {
     return (
-      <EditorialShell slug="preorder" rail={false} reveal={false} pageClassName="preorder-page">
-        <HowOrdering
-          data={{
-            stacks: data.stacks,
-            endsDay: data.endsDay,
-            earlyBird: data.earlyBird,
-            afterEndsOn: data.afterEndsOn,
-            today: data.today,
-            us,
-            international,
-          }}
-        />
+      <>
+        <CampaignPage data={data.campaign} />
         <ChatFpvWidget src={data.chatfpvWidget} />
-      </EditorialShell>
+      </>
     );
   }
 

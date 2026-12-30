@@ -32,5 +32,6 @@
   "download_done": "Saved",
   "download_failed": "The download failed. Reload the page and try again.",
   "other_esc": "Got an OpenESC? You don't have to flash it, [change its settings here](/guides/openesc).",
-  "other_fc": "Looking for the flight controller? [Update Betaflight here](/guides/flash)."
+  "other_fc": "Looking for the flight controller? [Update Betaflight here](/guides/flash).",
+  "support_link": "Ask us for help"
 }

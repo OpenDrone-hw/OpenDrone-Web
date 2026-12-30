@@ -56,7 +56,7 @@ Only SKUs the policy sells as `preorder` are affected.
 Price steps and holds run from the `orders/paid` webhook
 (`/api/shopify/orders-paid`, HMAC-verified with `SHOPIFY_WEBHOOK_SECRET`,
 `503` without it) and from the Worker's five-minute `scheduled` reconcile.
-`/preorder` explains the model and tracks every target. The model is an
+`/preorder` is the campaign page (docs/selling.md "The campaign page"). The model is an
 ordinary Shopify order paid in full with custom batch logic, not Shopify's
 selling-plan preorders.
 

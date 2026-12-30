@@ -2,6 +2,7 @@ import {useEffect} from 'react';
 import {ArrowRight, ArrowUpRight} from 'lucide-react';
 import {data, useLocation, useNavigate} from 'react-router';
 import type {Route} from './+types/testing';
+import {useBatchOpen} from '~/components/CampaignCard';
 import {SiteWordmark} from '~/components/SiteWordmark';
 import {Finding, Plot} from '~/components/testing/ProductCard';
 import {StaticFigure} from '~/components/testing/StaticFigure';
@@ -83,6 +84,7 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
   // released result opens its report; any other route or saved graph goes
   // to the explorer with the fragment unchanged.
   const {hash} = useLocation();
+  const batchOpen = useBatchOpen();
   const navigate = useNavigate();
   const legacy = /^#\/analyse\/([^/?#]+)/.exec(hash)?.[1];
   const released = legacy !== undefined && groups.some((p) => p.graphs.some((g) => g.id === legacy));
@@ -172,6 +174,11 @@ export default function TestingRoute({loaderData}: Route.ComponentProps) {
           </div>
         </>
       )}
+      <p className="testing-links">
+        <a className="text-link testing-card-link" href="/changes">{copyText('testing.link_changes') ?? 'What we changed because of it'}</a>
+        <a className="text-link testing-card-link" href="/production">{copyText('testing.link_production') ?? 'How we make it'}</a>
+        {batchOpen ? <a className="text-link testing-card-link" href="/preorder">{copyText('chrome.nav_preorder') ?? 'Pre-orders'}</a> : null}
+      </p>
     </main>
   );
 }

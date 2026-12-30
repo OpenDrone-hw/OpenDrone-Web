@@ -214,3 +214,5 @@
 .testing-preview [data-axis="y2"] {
   margin-inline-start: auto;
 }
+
+.testing-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 2.5rem 0 0; }

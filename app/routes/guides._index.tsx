@@ -85,7 +85,8 @@ export default function GuidesIndex({loaderData}: Route.ComponentProps) {
         ))}
       </div>
       <p className="gd-cards-note">
-        {t('feedback_line')} <Link prefetch="intent" to="/changes">{t('feedback_link')}</Link>
+        {t('feedback_line')} <Link prefetch="intent" to="/changes">{t('feedback_link')}</Link>{' '}
+        <Link prefetch="intent" to="/support">{t('support_link')}</Link>
       </p>
     </article>
   );

@@ -206,6 +206,7 @@ its catalog line above.
 
 ## Learn more
 
+- [Pre-orders: how we got here, where the next batch stands and what can be ordered](${origin}/preorder)
 - [Open Source model and Incutec BV, the company behind the shop](${origin}/open-source)
 - [Firmware partners](${origin}/firmware-partners)
 - [Product roadmap, community vote and financial goals](${origin}/roadmap)
@@ -213,6 +214,11 @@ its catalog line above.
 - [Release timeline, everything that has shipped](${origin}/timeline)
 - [Testing, measured bench and field data with setup and caveats](${origin}/testing)
 - [Where the boards are made](${origin}/production)
+- [What changed between revisions, and how to report a problem](${origin}/changes)
+- [Reviews from buyers](${origin}/reviews)
+- [Where owners are, by country](${origin}/owners)
+- [Countries we ship to, with prices and taxes](${origin}/markets)
+- [Visit the workshop in Leuven](${origin}/visit)
 - [All products](${origin}/products)
 - [Newsletter / release notes](${origin}/newsletter)
 

@@ -1,5 +1,6 @@
-import {data, useLoaderData} from 'react-router';
+import {data, Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/newsletter._index';
+import {useBatchOpen} from '~/components/CampaignCard';
 import {buildSeoMeta, SITE_ORIGIN} from '~/lib/seo';
 import {checkRateLimit, clientIp, releaseRateLimit} from '~/lib/rate-limit';
 import {verifyTurnstile} from '~/lib/turnstile';
@@ -77,19 +78,25 @@ export async function loader({context}: Route.LoaderArgs) {
 
 export default function NewsletterPage() {
   const {groups} = useLoaderData<typeof loader>();
+  const batchOpen = useBatchOpen();
 
   return (
     <div className="page-shell">
       <header className="rn-archive-head">
         <div>
           <Txt id="newsletter.title" as="h1" className="page-title" />
-          <p className="flex gap-4">
+          <p className="flex flex-wrap gap-4">
             <a href="#newsletter-signup" className="text-link is-quiet">
               <Txt id="newsletter.subscribe_jump" />
             </a>
             <a href="/newsletter.rss" className="text-link is-quiet" rel="alternate">
               <Txt id="newsletter.rss_label" />
             </a>
+            {batchOpen ? (
+              <Link to="/preorder" prefetch="intent" className="text-link is-quiet">
+                <Txt id="newsletter.link_batch" />
+              </Link>
+            ) : null}
           </p>
         </div>
       </header>

@@ -88,5 +88,6 @@
   "confirm_busy": "Confirming",
   "confirm_submit": "Confirm",
   "signup_inline_label": "Notify me",
-  "signup_inline_done": "You're on the list. We will email you."
+  "signup_inline_done": "You're on the list. We will email you.",
+  "link_batch": "Where {{preorder_batch}} stands"
 }

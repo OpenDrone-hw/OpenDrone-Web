@@ -14,8 +14,8 @@ export const SHORT_LINKS: Record<string, string> = {
   '/frame': '/products/openframe',
   '/openmotor': '/products/openmotor',
   '/motors': '/products/openmotor',
-  '/build': '/#build-guide',
-  '/kit': '/#build-guide',
+  '/build': '/#build',
+  '/kit': '/#build',
   // 3D model folders (public/models/od3, od5) that people trim a .glb URL back to.
   // od5 is the 5-inch frame set, so the frame page is where the models are shown.
   '/models': '/products',
