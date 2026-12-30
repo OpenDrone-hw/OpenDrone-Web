@@ -18,30 +18,22 @@
     </style>
   </head>
   <body
-    bgcolor="#0a0a0a"
-    style="margin: 0; padding: 0; background-color: #0a0a0a; color: #e5e5e5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-text-size-adjust: 100%;"
+    bgcolor="#0d0d10"
+    style="margin: 0; padding: 0; background-color: #0d0d10; color: #e5e5e5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-text-size-adjust: 100%;"
   >
-    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #0a0a0a; opacity: 0;">
-      Your OpenDrone order is on its way. Tracking inside.
+    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #0d0d10; opacity: 0;">
+      You can follow your parcel from here.
     </div>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0a" style="background-color: #0a0a0a;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0d0d10" style="background-color: #0d0d10;">
       <tr>
         <td class="od-outer" align="center" style="padding: 32px 16px;">
-          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#101210" style="width: 100%; max-width: 600px; background-color: #101210; border: 1px solid #1a241a;">
-            <!-- HEADER: white band so the black and gold wordmark reads in every client. -->
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#141417" style="width: 100%; max-width: 600px; background-color: #141417; border: 1px solid #2a2a30;">
+            <!-- HEADER: Gmail in dark mode turns colours around but never pictures. The logo
+                 has its own dark ground and the band is a gradient, which Gmail leaves alone. -->
             <tr>
-              <td class="od-px" bgcolor="#ffffff" style="padding: 18px 32px; background-color: #ffffff;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #0a0a0a;">
-                      <img src="https://opendrone.be/email/opendrone-wordmark-email-blackgold.png" alt="OpenDrone" width="160" height="39" style="display: block; border: 0; outline: none; text-decoration: none; height: 39px; width: 160px; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #0a0a0a;" />
-                    </td>
-                    <td align="right" style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #4a4a4a;">
-                      Shipped
-                    </td>
-                  </tr>
-                </table>
+              <td class="od-px" bgcolor="#141417" style="padding: 16px 32px; background-color: #141417; background-image: linear-gradient(#141417, #141417); border-bottom: 1px solid #2a2a30;">
+                <img src="https://opendrone.be/email/opendrone-wordmark-email-dark.png" alt="OpenDrone" width="176" height="44" style="display: block; border: 0; outline: none; text-decoration: none; height: 44px; width: 176px; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #e5e5e5;" />
               </td>
             </tr>
 
@@ -52,7 +44,7 @@
                   Order {{ name }}
                 </p>
                 <h1 class="od-h1" style="margin: 0 0 14px 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; color: #e5e5e5;">
-                  {% if customer.first_name %}{{ customer.first_name }}, y{% else %}Y{% endif %}our order is on the way.
+                  {% if customer.first_name %}{{ customer.first_name }}, y{% else %}Y{% endif %}our order is on its way
                 </h1>
               </td>
             </tr>
@@ -60,7 +52,7 @@
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
                 <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #c5c5c5;">
-                  {% if fulfillment.item_count == 1 %}Your item has{% else %}Your items have{% endif %} shipped. Tested and inspected before it left us.
+                  We checked everything before it left. You can follow your parcel with the button below.
                 </p>
               </td>
             </tr>
@@ -68,7 +60,7 @@
 {% if fulfillment.tracking_numbers.size > 0 %}
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0a" style="background-color: #0a0a0a; border: 1px solid #1a241a;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0d0d10" style="background-color: #0d0d10; border: 1px solid #2a2a30;">
                   <tr>
                     <td style="padding: 14px 18px;">
                       <p style="margin: 0 0 6px 0; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; color: #a0a0a0;">{% if fulfillment.tracking_company %}{{ fulfillment.tracking_company }} tracking{% else %}Tracking{% endif %}</p>
@@ -88,8 +80,8 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td bgcolor="#ffb700" style="background-color: #ffb700; border-radius: 4px;">
-                      <a href="{{ fulfillment.tracking_url }}" style="display: inline-block; padding: 12px 24px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #0a0a0a; text-decoration: none;">
-                        Track shipment &rarr;
+                      <a href="{{ fulfillment.tracking_url }}" style="display: inline-block; padding: 12px 24px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #0d0d10; text-decoration: none;">
+                        Follow your parcel
                       </a>
                     </td>
                   </tr>
@@ -103,8 +95,8 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td bgcolor="#ffb700" style="background-color: #ffb700; border-radius: 4px;">
-                      <a href="{{ order_status_url }}" style="display: inline-block; padding: 12px 24px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #0a0a0a; text-decoration: none;">
-                        View order status &rarr;
+                      <a href="{{ order_status_url }}" style="display: inline-block; padding: 12px 24px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #0d0d10; text-decoration: none;">
+                        View your order
                       </a>
                     </td>
                   </tr>
@@ -116,11 +108,11 @@
             {% for line in fulfillment.fulfillment_line_items %}
             <tr>
               <td class="od-px" style="padding: 0 32px 0 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #1a241a;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #2a2a30;">
                   <tr>
                     <td valign="top" style="padding: 10px 0;">
                       <p style="margin: 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; color: #e5e5e5;">
-                        {{ line.line_item.product.title | default: line.line_item.title }}{% if line.line_item.variant.title != 'Default Title' %} <span style="font-weight: 400; color: #a0a0a0;">&middot; {{ line.line_item.variant.title }}</span>{% endif %} <span style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; font-weight: 400; color: #a0a0a0;">&times; {{ line.quantity }}</span>
+                        {{ line.line_item.product.title | default: line.line_item.title }}{% if line.line_item.variant.title != 'Default Title' %} <span style="font-weight: 400; color: #a0a0a0;">{{ line.line_item.variant.title }}</span>{% endif %} <span style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; font-weight: 400; color: #a0a0a0;">&times; {{ line.quantity }}</span>
                       </p>
                     </td>
                   </tr>
@@ -135,7 +127,7 @@
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
                 <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #a0a0a0;">
-                  <strong style="color: #c5c5c5;">Duties included.</strong> Import duties, taxes and handling are in the price. Nothing to pay on delivery.
+                  <strong style="color: #c5c5c5;">Duties included.</strong> Import duties, taxes and handling are in the price, so you don’t pay anything on delivery.
                 </p>
               </td>
             </tr>
@@ -144,7 +136,7 @@
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
                 <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #a0a0a0;">
-                  <strong style="color: #c5c5c5;">Import duties.</strong> No import duties or taxes were charged, so the carrier may ask you to pay them, plus a handling fee, on delivery.
+                  <strong style="color: #c5c5c5;">Import duties.</strong> We didn’t charge import duties or taxes, so the carrier can ask you to pay those on delivery, with a handling fee.
                 </p>
               </td>
             </tr>
@@ -154,7 +146,8 @@
 
             <!-- FOOTER -->
             <tr>
-              <td class="od-px" style="padding: 18px 32px; border-top: 1px solid #1a241a; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.5; color: #a0a0a0;">
+              <td class="od-px" style="padding: 18px 32px; border-top: 1px solid #2a2a30; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.5; color: #a0a0a0;">
+                <p style="margin: 0 0 10px 0; font-size: 13px; color: #c5c5c5;">Questions? Just reply to this email.</p>
                 <p style="margin: 0 0 10px 0;">
                   Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, KBO 1038.934.039, BTW BE 1038.934.039
                 </p>

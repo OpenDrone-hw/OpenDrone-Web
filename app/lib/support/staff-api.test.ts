@@ -512,7 +512,7 @@ describe('staff replies', {skip}, () => {
     const r = await call('POST', `/tickets/${t.ref}/resend-confirmation`);
     assert.equal(r.status, 200);
     assert.equal(sent.length, 1);
-    assert.ok(sent[0]!.body.includes('jan@example.com') && sent[0]!.body.includes('We received your OpenDrone ticket'));
+    assert.ok(sent[0]!.body.includes('jan@example.com') && sent[0]!.body.includes('We got your ticket'));
     const audit = await deps.store.auditFor(t.ref);
     assert.ok(audit.some((a) => a.actor === 'stan' && a.action === 'confirmation_sent'));
   });

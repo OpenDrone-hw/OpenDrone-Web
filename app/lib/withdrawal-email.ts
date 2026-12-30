@@ -10,6 +10,8 @@
  * that never arrived.
  */
 
+import {COMPANY_LINE_TEXT, SITE, button, card, escapeHtml, head, keyValues, para, shell} from './email-shell.ts';
+
 const RESEND_API = 'https://api.resend.com/emails';
 
 type Env = {
@@ -32,16 +34,47 @@ export type WithdrawalNotice = {
 };
 
 const CONFIRM_SUBJECT: Record<WithdrawalNotice['locale'], string> = {
-  nl: 'Ontvangstbevestiging van uw herroeping',
-  en: 'Confirmation of receipt of your withdrawal',
-  fr: 'Confirmation de réception de votre rétractation',
+  nl: 'We hebben uw herroeping ontvangen',
+  en: 'We received your withdrawal',
+  fr: 'Nous avons reçu votre rétractation',
 };
 
 const CONFIRM_BODY: Record<WithdrawalNotice['locale'], string> = {
-  nl: 'Wij hebben uw herroeping ontvangen op het tijdstip hieronder. Wat nu volgt, staat in de voorwaarden van uw bestelling.',
-  en: 'We received your withdrawal at the time below. What happens next is in the terms of your order.',
-  fr: 'Nous avons reçu votre rétractation à l’heure indiquée ci-dessous. La suite est décrite dans les conditions de votre commande.',
+  nl: 'We hebben uw herroeping ontvangen op het tijdstip hieronder. Hebt u de bestelling al, stuur ze dan binnen 14 dagen terug naar Incutec BV, Stapelhuisstraat 15, 3000 Leuven, België.',
+  en: 'We received your withdrawal at the time below. If you already have your order, please send it back within 14 days to Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium.',
+  fr: 'Nous avons reçu votre rétractation à l’heure indiquée ci-dessous. Si vous avez déjà reçu votre commande, renvoyez-la dans les 14 jours à Incutec BV, Stapelhuisstraat 15, 3000 Louvain, Belgique.',
 };
+
+const CONFIRM_MORE: Record<WithdrawalNotice['locale'], {label: string; help: string; lang: string; fields: [string, string, string, string, string, string, string]; whole: string}> = {
+  nl: {label: 'Wat er nu gebeurt', help: 'Vragen? Antwoord gewoon op deze e-mail.', lang: 'nl-BE', fields: ['Ontvangen op', 'Naam', 'E-mail', 'Bestelling', 'Producten', 'Geleverd op', 'Opmerkingen'], whole: 'de hele bestelling'},
+  en: {label: 'What happens next', help: 'Questions? Just reply to this email.', lang: 'en-GB', fields: ['Received', 'Name', 'Email', 'Order', 'Products', 'Delivered on', 'Remarks'], whole: 'the whole order'},
+  fr: {label: 'La suite', help: 'Une question ? Répondez simplement à cet e-mail.', lang: 'fr-BE', fields: ['Reçue le', 'Nom', 'E-mail', 'Commande', 'Produits', 'Livrée le', 'Remarques'], whole: 'toute la commande'},
+};
+
+/** The receipt a consumer gets: what they sent us and when, to keep. */
+export function withdrawalReceipt(notice: WithdrawalNotice): {subject: string; text: string; html: string} {
+  const more = CONFIRM_MORE[notice.locale];
+  const subject = CONFIRM_SUBJECT[notice.locale];
+  const url = `${SITE}/${notice.locale}/herroepingsrecht`;
+  const when = `${new Intl.DateTimeFormat(more.lang, {dateStyle: 'long', timeStyle: 'medium', timeZone: 'Europe/Brussels'}).format(new Date(notice.submittedAt))} (Leuven)`;
+  const values = [when, notice.name, notice.email, notice.orderNumber, notice.products || more.whole, notice.receivedOn || '-', notice.remarks || '-'];
+  const rows = more.fields.map((field, i): [string, string] => [field, values[i]]);
+  return {
+    subject,
+    text: [CONFIRM_BODY[notice.locale], '', `${more.label}: ${url}`, '', ...rows.map(([k, v]) => `${k}: ${v}`), '', more.help, '', COMPANY_LINE_TEXT, 'contact@opendrone.be'].join('\n'),
+    html: shell({
+      title: escapeHtml(subject),
+      preheader: escapeHtml(when),
+      lang: notice.locale,
+      help: more.help,
+      body:
+        head(escapeHtml(notice.orderNumber), escapeHtml(subject)) +
+        para(escapeHtml(CONFIRM_BODY[notice.locale])) +
+        card(keyValues(rows.map(([k, v]) => [escapeHtml(k), escapeHtml(v)]))) +
+        button(url, escapeHtml(more.label)),
+    }),
+  };
+}
 
 export type WithdrawalSendResult = {
   /** The notice to the shop inbox was accepted by the mail provider. */
@@ -52,7 +85,7 @@ export type WithdrawalSendResult = {
 
 async function send(
   env: Env,
-  opts: {to: string; subject: string; text: string; replyTo?: string},
+  opts: {to: string; subject: string; text: string; html?: string; replyTo?: string},
   fetcher: typeof fetch,
 ): Promise<boolean> {
   if (!env.RESEND_API_KEY) {
@@ -78,6 +111,7 @@ async function send(
         to: [opts.to],
         subject: opts.subject,
         text: opts.text,
+        ...(opts.html ? {html: opts.html} : {}),
         ...(opts.replyTo ? {reply_to: opts.replyTo} : {}),
       }),
     });
@@ -128,21 +162,8 @@ export async function sendWithdrawalNotice(
     env,
     {
       to: notice.email,
-      subject: CONFIRM_SUBJECT[notice.locale],
-      text: [
-        CONFIRM_BODY[notice.locale],
-        '',
-        `Submitted / Ingediend / Envoyé: ${notice.submittedAt}`,
-        `Name: ${notice.name}`,
-        `Email: ${notice.email}`,
-        `Order: ${notice.orderNumber}`,
-        `Products: ${notice.products || 'whole order'}`,
-        `Received on: ${notice.receivedOn || '-'}`,
-        `Remarks: ${notice.remarks || '-'}`,
-        '',
-        'Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium',
-        'contact@opendrone.be',
-      ].join('\n'),
+      ...withdrawalReceipt(notice),
+      replyTo: shopTo,
     },
     fetcher,
   );

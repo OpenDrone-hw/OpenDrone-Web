@@ -153,21 +153,21 @@ describe('preorder-notify', () => {
       locale: 'en',
     };
     const en = renderEmail('cancelled', fields);
-    assert.match(en.subject, /#1007: OpenRX Gemini is cancelled/);
-    assert.match(en.text, /We have stopped making OpenRX Gemini/);
-    assert.match(en.text, /REFUND: we cancel OpenRX Gemini/);
-    assert.match(en.text, /SWITCH: we replace it with OpenRX Mono \(quantity 1\)/);
-    assert.match(en.text, /by 3 January 2027, we cancel OpenRX Gemini and refund/);
-    assert.match(en.text, /The rest of your order does not change/);
+    assert.match(en.subject, /can’t deliver OpenRX Gemini in your order #1007/);
+    assert.match(en.text, /we stopped making OpenRX Gemini/);
+    assert.match(en.text, /REFUND: we take OpenRX Gemini out of your order/);
+    assert.match(en.text, /SWITCH: you get OpenRX Mono instead \(1 ×\)/);
+    assert.match(en.text, /by 3 January 2027, we take OpenRX Gemini out of your order and refund/);
+    assert.match(en.text, /The rest of your order stays the same/);
     assert.doesNotMatch(en.text, /United States/);
     assert.match(en.html, /<strong style="color: #ffb700;">SWITCH<\/strong>/);
     assert.doesNotMatch(en.text, /\u2014/);
     assert.match(renderEmail('cancelled', {...fields, others: false}).text, /refund includes the shipping costs/);
     const nl = renderEmail('cancelled', {...fields, locale: 'nl', replyBy: formatDate('2027-01-03', 'nl')});
-    assert.match(nl.text, /OMRUILEN: wij vervangen het door OpenRX Mono/);
+    assert.match(nl.text, /OMRUILEN: u krijgt OpenRX Mono in de plaats/);
     assert.match(nl.text, /vóór 3 januari 2027/);
     const fr = renderEmail('cancelled', {...fields, locale: 'fr', replyBy: formatDate('2027-01-03', 'fr')});
-    assert.match(fr.text, /ÉCHANGE : nous le remplaçons par OpenRX Mono/);
+    assert.match(fr.text, /ÉCHANGE : vous recevez OpenRX Mono à la place/);
     assert.match(fr.html, /<strong style="color: #ffb700;">ÉCHANGE<\/strong>/);
   });
 
@@ -215,16 +215,16 @@ describe('preorder-notify', () => {
       locale: 'en',
     };
     const en = renderEmail('replaced', fields);
-    assert.match(en.subject, /#2001: update on Gemfan Hurricane 51466 V2/);
-    assert.match(en.text, /it is replaced by HQProp 5x4\.3x3 V2S propeller set, 5 inch \(quantity 2\)/);
-    assert.match(en.text, /You do not need to do anything/);
+    assert.match(en.subject, /change to your order #2001/);
+    assert.match(en.text, /you get HQProp 5x4\.3x3 V2S propeller set, 5 inch instead \(2 ×\)/);
+    assert.match(en.text, /You don’t have to do anything/);
     assert.doesNotMatch(en.text, /REFUND|SWITCH|refund|If we do not hear/);
     assert.doesNotMatch(en.text, /\u2014/);
-    assert.match(en.html, /An update\./);
+    assert.match(en.html, /A small change to your order/);
     const nl = renderEmail('replaced', {...fields, locale: 'nl'});
-    assert.match(nl.text, /vervangen door HQProp 5x4\.3x3 V2S/);
+    assert.match(nl.text, /krijgt u HQProp 5x4\.3x3 V2S/);
     const fr = renderEmail('replaced', {...fields, locale: 'fr'});
-    assert.match(fr.text, /remplacé par HQProp 5x4\.3x3 V2S/);
+    assert.match(fr.text, /vous recevez HQProp 5x4\.3x3 V2S/);
   });
 
   it('masks addresses in the dry run', () => {

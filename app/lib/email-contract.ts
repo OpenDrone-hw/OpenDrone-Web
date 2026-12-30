@@ -1,73 +1,38 @@
 import {readFileSync} from 'node:fs';
-import {marked} from 'marked';
-import {COLOR, SITE, escapeHtml} from './email-shell.ts';
-import {LEGAL_GUARANTEE_NOTICE} from './legal-guarantee-notice.ts';
-import {WITHDRAWAL_COUNTRIES} from './offer-policies.ts';
+import {COLOR, SITE} from './email-shell.ts';
 
-type LegalDocument = 'algemene-voorwaarden' | 'herroepingsformulier' | 'warranty' | 'end-use-policy';
-
-/** The buyers the withdrawal page is for: the EU (`eu_countries` of the
- *  template) and the countries of terms 7quater.2. The guarantee page is for
- *  the same ones without Turkey (terms 9.6). */
-const WITHDRAWAL_BUYER = `shipping_address == blank or eu_countries contains shipping_address.country_code or withdrawal_countries contains shipping_address.country_code`;
-
-function documentHtml(slug: LegalDocument): string {
-  const source = readFileSync(new URL(`../content/legal/en/${slug}.md`, import.meta.url), 'utf8');
-  const renderer = new marked.Renderer();
-  renderer.html = ({text}) => escapeHtml(text);
-  const literalForm = source
-    .replace(/\(\*\)/g, '(&#42;)')
-    .replace(/_{3,}/g, (blank) => '&#95;'.repeat(blank.length));
-  const html = marked.parse(literalForm, {async: false, breaks: true, renderer});
-
-  return html
-    .replace(/<h([1-6])>/g, (_match, level: string) =>
-      `<h${level} style="margin: 20px 0 8px; font-size: ${Number(level) < 3 ? 18 : 14}px; line-height: 1.4; color: ${COLOR.text};">`,
-    )
-    .replace(/<p>/g, '<p style="margin: 0 0 10px;">')
-    .replace(/<([ou])l>/g, '<$1l style="margin: 0 0 10px; padding-left: 20px;">')
-    .replace(/<li>/g, '<li style="margin: 0 0 4px;">')
-    .replace(/<hr\s*\/?>/g, `<hr style="border: 0; border-top: 1px solid ${COLOR.line}; margin: 16px 0;" />`)
-    .replace(/<table>/g, '<table width="100%" cellpadding="0" cellspacing="0" style="width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0 0 12px;">')
-    .replace(/<(t[dh])>/g, '<$1 style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">')
-    .replace(/<a href="([^"]+)"/g, (_match, href: string) => {
-      const absolute = href.startsWith('/') ? `${SITE}${href}` : href;
-      if (!/^(https?:\/\/|mailto:|tel:|#)/i.test(absolute)) {
-        throw new Error(`email-contract: unsupported link in ${slug}`);
-      }
-      return `<a href="${absolute}" style="color: ${COLOR.accent}; text-decoration: underline; overflow-wrap: anywhere;"`;
-    });
+/** Version and day of publication, from the version line of the English terms. */
+function termsVersion(): string {
+  const source = readFileSync(new URL('../content/legal/en/algemene-voorwaarden.md', import.meta.url), 'utf8');
+  const [, version, day] = source.match(/^\*Version: ([\d.]+), published (\d{4}-\d{2}-\d{2});/m) ?? [];
+  if (!version) throw new Error('email-contract: the terms have no version line with a day of publication');
+  const date = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+  return `version ${version}, ${date}`;
 }
 
-/** Build-time copy of the legal sources, stored in the delivered email. */
-export function renderEmailContract(): string {
-  const notice = LEGAL_GUARANTEE_NOTICE.en;
-  const noticeText = notice.text.map((paragraph) =>
-    `<p style="margin: 0 0 10px;">${escapeHtml(paragraph)}</p>`,
-  ).join('\n');
+/** Every version of the terms and the end-use policy, with its day: the text a buyer accepted stays there. */
+const HISTORY = 'https://github.com/OpenDrone-hw/OpenDrone-Web/commits/main/app/content/legal/en';
 
-  return `{% assign withdrawal_countries = '${WITHDRAWAL_COUNTRIES.join(',')}' | split: ',' %}{% assign with_withdrawal = false %}{% if ${WITHDRAWAL_BUYER} %}{% assign with_withdrawal = true %}{% endif %}<tr>
+const link = (href: string, text: string) =>
+  `<a href="${href.startsWith('/') ? SITE + href : href}" style="color: ${COLOR.muted}; text-decoration: underline;">${text}</a>`;
+
+/**
+ * The small print under an order confirmation. Neutral and short on purpose:
+ * no heading, nothing that reads as an offer to return (founder, 30 Dec 2026).
+ *
+ * A consumer has to get the return right in the mail itself, not only as a
+ * link (Directive 2011/83/EU art. 8(7), CJEU C-49/11), so its term and how to
+ * use it stay here. The conditions, the refund and the form are linked. It says
+ * who it is for (terms 7quater.2): the order only knows where the parcel goes.
+ */
+export function renderEmailContract(): string {
+  return `<tr>
   <td class="od-px" style="padding: 0 32px 24px;">
-    <div style="border-top: 1px solid ${COLOR.line}; padding-top: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; color: ${COLOR.body}; word-wrap: break-word; overflow-wrap: anywhere;">
-      <h2 style="margin: 0 0 8px; font-size: 18px; color: ${COLOR.text};">Your contract documents</h2>
-      <p style="margin: 0 0 16px;">Keep this email with your order details. The terms and the end-use policy are included below{% if with_withdrawal %}, with the withdrawal instructions and the model form{% endif %}.</p>
-      {% if shipping_address == blank or eu_countries contains shipping_address.country_code %}
-      <h3 style="margin: 16px 0 8px; font-size: 14px; color: ${COLOR.text};">${escapeHtml(notice.title)}</h3>
-      <a href="${SITE}${notice.assetPath}" style="color: ${COLOR.accent};">
-        <img src="${SITE}${notice.assetPath}" alt="${escapeHtml(notice.image)}" width="536" style="display: block; width: 100%; max-width: 536px; height: auto; border: 0; margin: 0 0 12px;" />
-      </a>
-      ${noticeText}
-      <p style="margin: 0 0 16px;"><a href="${notice.url}" style="color: ${COLOR.accent}; text-decoration: underline;">${escapeHtml(notice.more)}</a></p>
-      {% endif %}
-      ${documentHtml('algemene-voorwaarden')}
-      {% if with_withdrawal %}
-      ${documentHtml('herroepingsformulier')}
-      {% unless shipping_address.country_code == 'TR' %}
-      ${documentHtml('warranty')}
-      {% endunless %}
-      {% endif %}
-      ${documentHtml('end-use-policy')}
-    </div>
+    <p style="margin: 0; border-top: 1px solid ${COLOR.line}; padding-top: 14px; font-family: Helvetica, Arial, sans-serif; font-size: 11px; line-height: 1.55; color: ${COLOR.muted}; word-wrap: break-word; overflow-wrap: anywhere;">
+      This order falls under our ${link('/en/algemene-voorwaarden', 'terms')} (${termsVersion()}, ${link(HISTORY, 'all versions')}), the ${link('/en/shipping', 'shipping page')} and the ${link('/en/end-use', 'end-use policy')}.
+      Consumers who live in the EU, the UK, Norway, Iceland, Liechtenstein or Turkey have a right of withdrawal of 14 days from delivery, by a clear statement to Incutec BV (address below, contact@opendrone.be), with return of the goods within 14 days after it at their own cost: ${link('/en/herroepingsrecht', 'conditions and form')}. Legal guarantee: ${link('/en/warranty', 'see here')}.
+      Incutec BV: contact@opendrone.be, +32 491 97 83 61.
+    </p>
   </td>
 </tr>`;
 }

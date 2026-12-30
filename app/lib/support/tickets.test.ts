@@ -614,7 +614,7 @@ describe('notifications', {skip}, () => {
     }) as unknown as typeof fetch;
     const t = await createTicket(deps, input());
     assert.equal(sent.length, 1, 'the ticket confirmation goes out at creation');
-    assert.match(sent[0]!.text, /Your support ticket OD-/);
+    assert.match(sent[0]!.text, /ticket:? OD-/);
     sent.length = 0;
     clock += 60_000;
     discord.staff(t.threadId, 'The secret answer is kumquat');
@@ -668,7 +668,7 @@ describe('notifications', {skip}, () => {
     }) as unknown as typeof fetch;
     const ok = await createTicket(deps, input({message: 'A very private kumquat question'}));
     assert.deepEqual(mails[0]!.to, ['jan@example.com']);
-    assert.match(mails[0]!.subject, /^We received your OpenDrone ticket OD-/);
+    assert.match(mails[0]!.subject, /^We got your ticket OD-/);
     assert.match(mails[0]!.text, /resume\?t=/);
     assert.doesNotMatch(mails[0]!.text, /kumquat/);
     assert.deepEqual((await deps.store.auditFor(ok.ref)).map((a) => [a.actor, a.action]), [['system', 'confirmation_sent']]);

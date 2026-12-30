@@ -23,7 +23,7 @@ describe('email shell', () => {
   });
 
   it('gives every mail alt text, a preheader and a phone breakpoint', () => {
-    const html = shell({title: 't', badge: 'b', preheader: 'pre', body: ''});
+    const html = shell({title: 't', preheader: 'pre', body: ''});
     assert.match(html, /alt="OpenDrone"/);
     assert.match(html, /max-width: 480px/);
     assert.match(html, />\s*pre\s*</);
@@ -73,9 +73,9 @@ describe('paste list', () => {
 
 describe('email wordmark', () => {
   it('is served by the site itself, absolute, and the file exists', () => {
-    assert.equal(WORDMARK, `${SITE}/email/opendrone-wordmark-email-blackgold.png`);
+    assert.equal(WORDMARK, `${SITE}/email/opendrone-wordmark-email-dark.png`);
     assert.ok(!WORDMARK.includes('shopify'));
-    const png = readFileSync(new URL('../../public/email/opendrone-wordmark-email-blackgold.png', import.meta.url));
+    const png = readFileSync(new URL('../../public/email/opendrone-wordmark-email-dark.png', import.meta.url));
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
   });
 });

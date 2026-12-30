@@ -2,7 +2,7 @@
 // Shopify notification template generator.
 //
 // Reads bodies/<key>.html, expands its <od-*> macros and wraps it in the shared
-// shell (app/lib/email-shell.ts) with the per-template title, badge and
+// shell (app/lib/email-shell.ts) with the per-template title and
 // preheader from mappings.json. Writes ready-to-paste HTML to
 // scripts/shopify-templates/out/<key>.html.
 //
@@ -28,21 +28,11 @@ export function composeTemplate(body, tpl) {
   const contractBody = body.includes('%%CONTRACT_PACKET%%')
     ? body.replaceAll('%%CONTRACT_PACKET%%', renderEmailContract())
     : body;
-  // Footer unsubscribe link for the marketing-flavored templates
-  // (mappings.json `unsubscribeFooter: true`). Notification Liquid has
-  // no unsubscribe variable, so the link goes to the site's manual
-  // form with the address prefilled. Transactional templates get none.
-  // The storefront is opendrone.be, not Shopify's shop.url, which the
-  // headless redirect theme sends to the home page.
-  const footerLinks = tpl.unsubscribeFooter
-    ? ' &middot;\n                  <a href="https://opendrone.be/newsletter/unsubscribe?email={{ customer.email | url_encode }}" style="color: #a0a0a0; text-decoration: underline;">unsubscribe</a>'
-    : '';
   return applyFacts(shell({
     title: tpl.title,
-    badge: tpl.badge,
     preheader: tpl.preheader,
     body: expandMacros(contractBody),
-    footerLinks,
+    ...(tpl.help === undefined ? {} : {help: tpl.help}),
   }));
 }
 

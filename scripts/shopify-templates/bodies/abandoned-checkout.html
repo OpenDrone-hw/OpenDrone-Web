@@ -1,12 +1,12 @@
-<od-head kicker="Your cart">Your cart is waiting.</od-head>
-<od-p>You left something in your cart. It is still here.</od-p>
+<od-head kicker="Your cart">Your cart is still here</od-head>
+<od-p>You left a few things in your cart. If you still want them, you can continue where you stopped.</od-p>
 {% for line in line_items %}
             <tr>
               <td class="od-px" style="padding: 0 32px 8px 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #1a241a;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #2a2a30;">
                   <tr>
                     <td valign="top" style="padding: 14px 0; font-family: Helvetica, Arial, sans-serif; font-size: 15px; color: #e5e5e5;">
-                      {{ line.title }}
+                      {{ line.title | replace: ' - ', ' ' }}
                       <span style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; color: #a0a0a0;"> &times; {{ line.quantity }}</span>
                     </td>
                   </tr>
@@ -14,5 +14,5 @@
               </td>
             </tr>
 {% endfor %}
-<od-p small last>Preorder items are charged in full at checkout.</od-p>
-<od-button href="{{ url }}">Return to your cart &rarr;</od-button>
+<od-p small last>Pre-orders are paid in full at checkout.</od-p>
+<od-button href="{{ url }}">Go to your cart</od-button>

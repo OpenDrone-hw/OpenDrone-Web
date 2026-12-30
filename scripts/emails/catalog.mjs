@@ -151,6 +151,7 @@ async function withdrawalCards() {
         source,
         locale,
         subject: receipt.subject,
+        html: receipt.html,
         text: receipt.text,
         notes: [`From ${receipt.from}`],
       }),

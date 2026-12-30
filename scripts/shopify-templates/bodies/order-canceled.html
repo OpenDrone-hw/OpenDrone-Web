@@ -1,10 +1,11 @@
-<od-head kicker="Order {{ name }}">Order canceled.</od-head>
-<od-p>Your order {{ name }} has been canceled.
-{% if financial_status == 'refunded' or financial_status == 'partially_refunded' %}
-Any charges have been refunded. Expect the funds to settle within 5&ndash;10 business days depending on your bank.
+<od-head kicker="Order {{ name }}">Your order is cancelled</od-head>
+<od-p last>We’ve cancelled your order {{ name }}.
+{% if financial_status == 'refunded' %}
+We’ve refunded your payment. It can take 5 to 10 working days before you see it, depending on your bank.
+{% elsif financial_status == 'partially_refunded' %}
+We’ve refunded part of your payment. It can take 5 to 10 working days before you see it, depending on your bank.
 {% else %}
-If you were charged, the refund will follow automatically.
+If you already paid, you get your money back automatically.
 {% endif %}
 </od-p>
-<od-p small last>Questions? Reply to this email and we&rsquo;ll sort it out.</od-p>
-<od-button href="{{ order_status_url }}">View order &rarr;</od-button>
+<od-button href="{{ order_status_url }}">View your order</od-button>

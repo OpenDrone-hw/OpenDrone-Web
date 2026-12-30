@@ -19,25 +19,25 @@ export function notifyEnabled(env: Env): boolean {
 
 export function replyMail(ref: string, link: string): {subject: string; text: string; html: string} {
   const html = shell({
-    title: `New reply on your OpenDrone ticket ${escapeHtml(ref)}`,
-    badge: 'Support',
-    preheader: `There is a new reply on your support ticket ${escapeHtml(ref)}.`,
+    title: `We answered your ticket ${escapeHtml(ref)}`,
+    help: null,
+    preheader: `Open your ticket to read it and write back.`,
     body:
-      head(`Ticket ${escapeHtml(ref)}`, 'You have a new reply.') +
-      para('Our team answered your support ticket. Open it to read the reply and answer.') +
-      para('For your privacy the message itself is only on the ticket page. This is an automatic message; replies to this email are not read.', {small: true, last: true}) +
-      button(escapeHtml(link), 'Open the ticket &rarr;'),
+      head(`Ticket ${escapeHtml(ref)}`, 'We answered your ticket') +
+      para('There’s a new reply on your ticket. Open it to read it and write back.') +
+      para('You can only read the message on the ticket page, to keep it private. Please answer there, because we don’t get replies to this email.', {small: true, last: true}) +
+      button(escapeHtml(link), 'Open your ticket'),
   });
   return {
     html,
-    subject: `New reply on your OpenDrone ticket ${ref}`,
+    subject: `We answered your ticket ${ref}`,
     text: [
-      `There is a new reply on your support ticket ${ref}.`,
+      `There’s a new reply on your ticket ${ref}.`,
       '',
-      `Read and answer it here: ${link}`,
+      `You can read it and write back here: ${link}`,
       '',
-      'For your privacy the message itself is only on the ticket page.',
-      'This is an automatic message; replies to this email are not read.',
+      'You can only read the message on the ticket page, to keep it private.',
+      'Please answer there, because we don’t get replies to this email.',
       '',
       'OpenDrone by Incutec BV',
     ].join('\n'),
@@ -47,28 +47,27 @@ export function replyMail(ref: string, link: string): {subject: string; text: st
 /** "We have your ticket" email, sent once when a ticket is opened. Carries no message content. */
 export function receivedMail(ref: string, link: string): {subject: string; text: string; html: string} {
   const html = shell({
-    title: `We received your OpenDrone ticket ${escapeHtml(ref)}`,
-    badge: 'Support',
-    preheader: `Your support ticket ${escapeHtml(ref)} is open. Keep this email: the link opens it.`,
+    title: `We got your ticket ${escapeHtml(ref)}`,
+    help: null,
+    preheader: `Keep this email, you need the link in it to open your ticket.`,
     body:
-      head(`Ticket ${escapeHtml(ref)}`, 'We have your request.') +
-      para('Thank you for contacting OpenDrone. Your ticket is open and our team will answer on the ticket page; we also send you an email when there is a reply.') +
-      para('Use the button to read the conversation, add details or files, and mark the ticket solved. Keep this email: the link is your way back.') +
-      para('For your privacy the message itself is not in this email. This is an automatic message; replies to this email are not read.', {small: true, last: true}) +
-      button(escapeHtml(link), 'Open your ticket &rarr;'),
+      head(`Ticket ${escapeHtml(ref)}`, 'We got your ticket') +
+      para('Thanks for your message. We’ll answer on the ticket page, and we email you when we do.') +
+      para('With the button below you can read everything, add photos or files, and close the ticket when it’s solved. Keep this email, because you need the link to get back.') +
+      para('Please write on the ticket page, because we don’t get replies to this email.', {small: true, last: true}) +
+      button(escapeHtml(link), 'Open your ticket'),
   });
   return {
     html,
-    subject: `We received your OpenDrone ticket ${ref}`,
+    subject: `We got your ticket ${ref}`,
     text: [
-      `Thank you for contacting OpenDrone. Your support ticket ${ref} is open.`,
+      `Thanks for your message. This is your ticket: ${ref}.`,
       '',
-      'Our team will answer on the ticket page, and we email you when there is a reply.',
-      `Open your ticket, add details or files: ${link}`,
+      'We’ll answer on the ticket page, and we email you when we do.',
+      `You can read everything and add photos or files here: ${link}`,
       '',
-      'Keep this email: the link is your way back.',
-      'For your privacy the message itself is not in this email.',
-      'This is an automatic message; replies to this email are not read.',
+      'Keep this email, because you need the link to get back.',
+      'Please write on the ticket page, because we don’t get replies to this email.',
       '',
       'OpenDrone by Incutec BV',
     ].join('\n'),
