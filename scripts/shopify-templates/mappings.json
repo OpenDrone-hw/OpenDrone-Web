@@ -11,22 +11,12 @@
       "phase": 1
     },
     {
-      "key": "customer-marketing-confirmation",
-      "shopifyName": "Customer marketing confirmation",
-      "adminPath": "customer_marketing_confirmation",
-      "emailSubject": "Confirm your subscription to our newsletter",
-      "title": "Confirm your subscription to our newsletter",
-      "preheader": "One click and you’re in.",
-      "unsubscribeFooter": true,
-      "phase": 1
-    },
-    {
       "key": "order-confirmation",
       "shopifyName": "Order confirmation",
       "adminPath": "order_confirmation",
       "emailSubject": "We got your order {{ name }}",
       "title": "Order confirmation",
-      "preheader": "What you ordered, when it ships and how returns work.",
+      "preheader": "What you ordered and when it ships.",
       "phase": 1
     },
     {
@@ -118,7 +108,7 @@
       "adminPath": "return_declined",
       "emailSubject": "About your return request",
       "title": "About your return request",
-      "preheader": "We can’t accept it like this, but let’s look for a solution.",
+      "preheader": "We looked at it. Here’s our answer.",
       "phase": 1
     },
     {

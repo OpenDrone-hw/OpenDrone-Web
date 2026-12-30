@@ -46,9 +46,9 @@ const CONFIRM_BODY: Record<WithdrawalNotice['locale'], string> = {
 };
 
 const CONFIRM_MORE: Record<WithdrawalNotice['locale'], {label: string; help: string; lang: string; fields: [string, string, string, string, string, string, string]; whole: string}> = {
-  nl: {label: 'Zo werkt de terugbetaling', help: 'Vragen? Antwoord gewoon op deze e-mail.', lang: 'nl-BE', fields: ['Ontvangen op', 'Naam', 'E-mail', 'Bestelling', 'Producten', 'Geleverd op', 'Opmerkingen'], whole: 'de hele bestelling'},
-  en: {label: 'How the refund works', help: 'Questions? Just reply to this email.', lang: 'en-GB', fields: ['Received', 'Name', 'Email', 'Order', 'Products', 'Delivered on', 'Remarks'], whole: 'the whole order'},
-  fr: {label: 'Comment fonctionne le remboursement', help: 'Une question ? Répondez simplement à cet e-mail.', lang: 'fr-BE', fields: ['Reçue le', 'Nom', 'E-mail', 'Commande', 'Produits', 'Livrée le', 'Remarques'], whole: 'toute la commande'},
+  nl: {label: 'Wat er nu gebeurt', help: 'Vragen? Antwoord gewoon op deze e-mail.', lang: 'nl-BE', fields: ['Ontvangen op', 'Naam', 'E-mail', 'Bestelling', 'Producten', 'Geleverd op', 'Opmerkingen'], whole: 'de hele bestelling'},
+  en: {label: 'What happens next', help: 'Questions? Just reply to this email.', lang: 'en-GB', fields: ['Received', 'Name', 'Email', 'Order', 'Products', 'Delivered on', 'Remarks'], whole: 'the whole order'},
+  fr: {label: 'La suite', help: 'Une question ? Répondez simplement à cet e-mail.', lang: 'fr-BE', fields: ['Reçue le', 'Nom', 'E-mail', 'Commande', 'Produits', 'Livrée le', 'Remarques'], whole: 'toute la commande'},
 };
 
 /** The receipt a consumer gets: what they sent us and when, to keep. */

@@ -131,9 +131,9 @@
 {% if shipping_address and shipping_address.country_code != blank %}{% unless eu_countries contains shipping_address.country_code %}
 {% if shipping_address.country_code == 'US' %}
 <od-p small><strong style="color: #c5c5c5;">Duties included.</strong> Import duties, taxes and handling are in the price, so you don’t pay anything on delivery.</od-p>
-<od-p small>Your order still has to clear US import. Some products, like flight controllers and receivers, also need FCC approval before we can deliver them. If we can’t get that, we cancel the item and refund it in full.</od-p>
+<od-p small>Delivery depends on US import clearance and, for products like flight controllers and receivers, on their FCC authorization. See <a href="https://opendrone.be/en/algemene-voorwaarden#art-7ter" style="color: #a0a0a0;">article 7ter of the terms</a>.</od-p>
 {% else %}
-<od-p small last><strong style="color: #c5c5c5;">Import charges.</strong> You pay import duties, import VAT/GST and carrier clearance fees on arrival, unless we already charged them at checkout. Tax in your total doesn’t always cover all of them. If the carrier asks for something you already paid, let us know and we’ll fix it.</od-p>
+<od-p small last><strong style="color: #c5c5c5;">Import charges.</strong> You pay import duties, import VAT/GST and carrier clearance fees on arrival, unless we already charged them at checkout. Tax in your total doesn’t always cover all of them. If the carrier asks for something you already paid, let us know.</od-p>
 {% endif %}
 {% endunless %}{% endif %}
 {% if shipping_address %}

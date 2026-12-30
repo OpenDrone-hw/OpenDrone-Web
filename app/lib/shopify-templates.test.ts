@@ -51,20 +51,19 @@ describe('Shopify notification templates', async () => {
     assert.equal(renderLiquid('{{ 123456 | money_with_currency }}', usd.context).output, '$1,234.56 USD');
   });
 
-  // Only a link is not enough: Directive 2011/83/EU art. 8(7), CJEU C-49/11.
-  it('says in the confirmation itself how to return something, with the model form', () => {
+  // Only a link is not enough: Directive 2011/83/EU art. 8(7), CJEU C-49/11. And no more than that: nothing that
+  // reads as an offer to return.
+  it('names the withdrawal right in the small print, for whom it is, and advertises no returns', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
-    for (const id of ['eu-preorder-be', 'uk-gross-receipt']) {
+    for (const id of ['eu-preorder-be', 'uk-gross-receipt', 'us-usd', 'international-ca']) {
       const {output, errors} = renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context);
       assert.deepEqual(errors, []);
-      assert.match(output, /until 14 days after you receive your order/);
-      assert.match(output, /You pay for sending it back/);
-      assert.match(output, /https:\/\/opendrone\.be\/en\/herroepingsrecht#withdraw/);
-      assert.match(output, /I\/We \((?:\*|&#42;)\) hereby give notice/);
-      assert.match(output, /\((?:\*|&#42;)\) Delete as appropriate\./);
-      assert.match(output, /legal guarantee of 2 years/);
+      assert.match(output, /Consumers who live in the EU, the UK, Norway, Iceland, Liechtenstein or Turkey have a right of withdrawal of 14 days from delivery/);
+      assert.match(output, /https:\/\/opendrone\.be\/en\/herroepingsrecht"/);
+      assert.match(output, /https:\/\/opendrone\.be\/en\/warranty"/);
       assert.match(output, /Stapelhuisstraat 15, 3000 Leuven/);
-      assert.match(output, /contact@opendrone\.be or \+32 491 97 83 61/);
+      assert.match(output, /contact@opendrone\.be, \+32 491 97 83 61/);
+      assert.doesNotMatch(output, /change your mind|money back|refund it|for free/, id);
     }
   });
 
@@ -78,18 +77,6 @@ describe('Shopify notification templates', async () => {
       assert.match(output, /href="https:\/\/opendrone\.be\/en\/algemene-voorwaarden"/);
       assert.match(output, /commits\/main\/app\/content\/legal\/en"/);
       assert.doesNotMatch(output, /Article 19: Language/);
-    }
-  });
-
-  it('gives a buyer outside those countries their own rule and no form', () => {
-    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
-    const of = (id: string) => renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context).output;
-    assert.match(of('us-usd'), /If you live in the US, you can return an unused item within 14 days after delivery/);
-    assert.match(of('us-usd'), /need FCC approval before we can deliver them/);
-    assert.match(of('us-usd'), /If you live in the EU, you can change your mind/);
-    assert.match(of('international-ca'), /follow the law of the country where you live/);
-    for (const id of ['us-usd', 'international-ca']) {
-      assert.doesNotMatch(of(id), /Model withdrawal form|legal guarantee of 2 years/, id);
     }
   });
 
