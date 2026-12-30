@@ -7,8 +7,8 @@
  * One GitHub search (GITHUB_STATUS_TOKEN, read-only) answers for every repo, so
  * the page is never part live and part old: the read works for all or for none.
  * Kept 10 minutes per isolate and per location (Cache API). A failed read shows
- * the last good list, else the committed snapshot (npm run sync:changes), and
- * the page names its date; the next read is tried after 2 minutes.
+ * the last good list and the page names its date, or says there is none; the
+ * next read is tried after 2 minutes. No copy of the list is kept in this repo.
  *
  * An issue closes when its check passed; the milestone closes when that
  * revision is on sale.
@@ -130,27 +130,6 @@ function slim(i: RawIssue): RawIssue {
   };
 }
 
-type Snapshot = {taken: string; issues: RawIssue[]};
-
-/** content/changes-snapshot.json, read the way build-discount.ts reads its file, so Vite and node:test agree. */
-function readSnapshot(): Snapshot | null {
-  if (import.meta.env) {
-    const files = import.meta.glob<{default: unknown}>('/content/changes-snapshot.json', {eager: true});
-    return (files['/content/changes-snapshot.json']?.default as Snapshot | undefined) ?? null;
-  }
-  const fs = (
-    globalThis as {process?: {getBuiltinModule?: (id: string) => unknown}}
-  ).process?.getBuiltinModule?.('node:fs') as {readFileSync: (url: URL, encoding: string) => string} | undefined;
-  if (!fs) return null;
-  return JSON.parse(fs.readFileSync(new URL(['..', '..', 'content', 'changes-snapshot.json'].join('/'), import.meta.url), 'utf8')) as Snapshot;
-}
-
-function loadSnapshot(): ChangeList | null {
-  const file = readSnapshot();
-  return file ? {at: Date.parse(file.taken), issues: file.issues} : null;
-}
-
-const SNAPSHOT = loadSnapshot();
 const OK_TTL = 600_000;
 const FAIL_RETRY = 120_000;
 const KEEP_SECONDS = 30 * 86_400;
@@ -213,11 +192,10 @@ export async function fetchChanges(
     });
     await inflight;
   }
-  const list = last ?? SNAPSHOT;
+  const list = last;
   if (!list) return {changes: null, asOf: null};
   return {
     changes: toChanges(list.issues),
-    // The snapshot is never a live read, however new it is.
     asOf: isFresh(last)
       ? null
       : new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Brussels'}).format(list.at),
