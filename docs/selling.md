@@ -314,8 +314,9 @@ holds its order back.
 
 Terms 7bis.3 promise an email when a ship date moves.
 `scripts/preorder-notify.mjs` writes the mails below per order, in the buyer's
-language (English, Dutch or French). An order keeps the terms it accepted: they
-stand in full in its order confirmation.
+language (English, Dutch or French). An order keeps the terms it accepted: its
+order confirmation names the version and the day, and the text of that day is
+in the history of `app/content/legal/`.
 
 - Ship date moved: `node --experimental-strip-types scripts/preorder-notify.mjs --kind moved --sku <SKU> --batch <N> --new-date "<date>" --new-date-nl "<datum>" --new-date-fr "<date>"`.
   It goes to orders from after the publication day in the version line of the

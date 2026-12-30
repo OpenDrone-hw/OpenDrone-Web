@@ -99,7 +99,7 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0a" style="background-color: #0a0a0a; border: 1px solid #ffb700;">
                   <tr>
                     <td style="padding: 14px 18px;">
-                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #ffb700;">Preorder, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel; each item shows its date.{% endif %}{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How preorders work</a></p>
+                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #ffb700;">Pre-order, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel; each item shows its date.{% endif %}{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How pre-orders work</a></p>
                     </td>
                   </tr>
                 </table>
@@ -120,7 +120,7 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0a" style="background-color: #0a0a0a; border: 1px solid #1a241a;">
                   <tr>
                     <td style="padding: 14px 18px;">
-                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #e5e5e5;">Early Bird on Discord.</strong> Your preorder unlocks the Early Bird role and the private #early-birds channel on the OpenDrone Discord, for one Discord account. <a href="https://opendrone.be/early-bird?order={{ id }}&amp;key={{ status_key | url_encode }}" style="color: #ffb700;">Claim on Discord</a></p>
+                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #e5e5e5;">Early Bird on Discord.</strong> Your pre-order unlocks the Early Bird role and the private #early-birds channel on the OpenDrone Discord, for one Discord account. <a href="https://opendrone.be/early-bird?order={{ id }}&amp;key={{ status_key | url_encode }}" style="color: #ffb700;">Claim on Discord</a></p>
                     </td>
                   </tr>
                 </table>
@@ -168,7 +168,7 @@
                     {% endif %}
                     <td valign="top" style="padding: 12px 0;">
                       <p style="margin: 0 0 2px 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; color: #e5e5e5;">
-                        {{ line.product.title | default: line.title | escape }}{% if line.variant.title != 'Default Title' %} <span style="font-weight: 400; color: #a0a0a0;">&middot; {{ line.variant.title | escape }}</span>{% endif %}
+                        {{ line.product.title | default: line.title | escape }}{% if line.variant.title != 'Default Title' %} <span style="font-weight: 400; color: #a0a0a0;">{{ line.variant.title | escape }}</span>{% endif %}
                       </p>
                       {% if promises_differ %}{% for p in line.properties %}{% if p.first == 'Preorder' and p.last != blank %}
                       {% assign note = p.last %}
@@ -275,280 +275,30 @@
 {% assign withdrawal_countries = 'GB,NO,IS,LI,TR' | split: ',' %}{% assign with_withdrawal = false %}{% if shipping_address == blank or eu_countries contains shipping_address.country_code or withdrawal_countries contains shipping_address.country_code %}{% assign with_withdrawal = true %}{% endif %}<tr>
   <td class="od-px" style="padding: 0 32px 24px;">
     <div style="border-top: 1px solid #1a241a; padding-top: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; color: #c5c5c5; word-wrap: break-word; overflow-wrap: anywhere;">
-      <h2 style="margin: 0 0 8px; font-size: 18px; color: #e5e5e5;">Your contract documents</h2>
-      <p style="margin: 0 0 16px;">Keep this email with your order details. The terms and the end-use policy are included below{% if with_withdrawal %}, with the withdrawal instructions and the model form{% endif %}.</p>
-      {% if shipping_address == blank or eu_countries contains shipping_address.country_code %}
-      <h3 style="margin: 16px 0 8px; font-size: 14px; color: #e5e5e5;">EU legal guarantee</h3>
-      <a href="https://opendrone.be/legal-guarantee/notice-en.svg" style="color: #ffb700;">
-        <img src="https://opendrone.be/legal-guarantee/notice-en.svg" alt="Official EU legal guarantee notice" width="536" style="display: block; width: 100%; max-width: 536px; height: auto; border: 0; margin: 0 0 12px;" />
-      </a>
-      <p style="margin: 0 0 10px;">Minimum two-year legal guarantee protection for goods sold in the European Union.</p>
-<p style="margin: 0 0 10px;">Consumers can claim their rights under the legal guarantee of conformity, for example if goods: do not match the description; do not function as intended.</p>
-<p style="margin: 0 0 10px;">Sellers are liable for any lack of conformity which existed when the goods were delivered, and which becomes apparent within the legal guarantee period. Sellers in such a situation are required to offer: free repair or free replacement; in some cases, a price reduction or full reimbursement.</p>
-<p style="margin: 0 0 10px;">Some countries have a longer legal guarantee period. For second-hand goods, a shorter period may apply, but not less than one year.</p>
-<p style="margin: 0 0 10px;">For more information on your rights in a specific country, scan the QR code below or ask the seller.</p>
-<p style="margin: 0 0 10px;">What to do if you receive non-conforming goods:</p>
-<p style="margin: 0 0 10px;">1. Contact the seller as soon as possible to report the issue;</p>
-<p style="margin: 0 0 10px;">2. Provide proof of purchase, such as a receipt, invoice, or bank statement.</p>
-<p style="margin: 0 0 10px;">Sellers and producers may also offer commercial guarantees, which apply independently from the legal guarantee. For example, you may see this GARAN label representing a commercial guarantee of durability offered by the producer at no additional cost and covering the entire good.</p>
-      <p style="margin: 0 0 16px;"><a href="https://europa.eu/youreurope/guarantees" style="color: #ffb700; text-decoration: underline;">More about your legal guarantee rights on Your Europe</a></p>
-      {% endif %}
-      <h1 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">Terms and Conditions: Incutec BV</h1>
-<hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
-<p style="margin: 0 0 10px;"><em>The Dutch version prevails in case of conflict, except toward consumers, for whom the reading most favourable to them applies (Art. 19 of the Terms).</em></p>
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">GENERAL TERMS OF SALE: INCUTEC BV</h2>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 1: Identity of the seller</h3>
-<table width="100%" cellpadding="0" cellspacing="0" style="width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0 0 12px;">
-<thead>
-<tr>
-<th style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;"></th>
-<th style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;"></th>
-</tr>
-</thead>
-<tbody><tr>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">Name</td>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">Incutec BV</td>
-</tr>
-<tr>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">Registered office</td>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">Stapelhuisstraat 15, 3000 Leuven</td>
-</tr>
-<tr>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">Company number</td>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">1038.934.039 (KBO, RPR Leuven)</td>
-</tr>
-<tr>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">VAT number</td>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">BE 1038.934.039</td>
-</tr>
-<tr>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">Email</td>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;"><a href="mailto:contact@opendrone.be" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">contact@opendrone.be</a></td>
-</tr>
-<tr>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">Telephone</td>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">+32 491 97 83 61</td>
-</tr>
-<tr>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">Website</td>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">opendrone.be (webshop), incutec.eu</td>
-</tr>
-<tr>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">IBAN</td>
-<td style="text-align: left; vertical-align: top; padding: 4px; overflow-wrap: anywhere;">BE94 7310 7599 3714 (KBC)</td>
-</tr>
-</tbody></table>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 2: Scope</h3>
-<p style="margin: 0 0 10px;">2.1. These terms apply to every offer made by Incutec BV and to every distance contract concluded between Incutec BV and the consumer/customer.</p>
-<p style="margin: 0 0 10px;">2.2. Before the distance contract is concluded, the text of these general terms and conditions is made available to the consumer in a manner that allows the consumer to store it on a durable medium.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 3: Offer and prices</h3>
-<p style="margin: 0 0 10px;">3.1. Prices are in euro, and in US dollars for delivery in the United States. The price, the applicable taxes and the shipping charge are shown before payment. EU prices include VAT.</p>
-<p style="margin: 0 0 10px;">3.2. An offer is valid while stocks last. An obvious mistake in the offer, which the consumer could reasonably notice, does not bind Incutec BV.</p>
-<p style="margin: 0 0 10px;">3.3. Incutec BV reserves the right to change prices. Orders in progress are not affected by price changes.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 4: Contract</h3>
-<p style="margin: 0 0 10px;">4.1. The contract is concluded at the moment the consumer accepts the offer and complies with the conditions set out therein.</p>
-<p style="margin: 0 0 10px;">4.2. Incutec BV confirms receipt of the acceptance of the offer electronically without delay.</p>
-<p style="margin: 0 0 10px;">4.3. The final button at checkout states unambiguously that placing the order involves an obligation to pay, in accordance with Art. VI.46 §2 of the Belgian Code of Economic Law (WER).</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 5: Right of withdrawal</h3>
-<p style="margin: 0 0 10px;"><strong>Art. VI.47 WER: 14 calendar days cooling-off period for consumers</strong></p>
-<p style="margin: 0 0 10px;">5.1. The consumer may withdraw from the contract within <strong>14 calendar days</strong> without giving any reason, as described in the withdrawal instructions and the model form (annex, opendrone.be/herroepingsrecht).</p>
-<p style="margin: 0 0 10px;">5.2. <strong>Diminished value.</strong> The consumer pays for the value the product loses through handling beyond what is necessary to establish its nature, characteristics and functioning (Art. VI.51 §2 WER), such as soldering it, mounting it, connecting a battery or motors, or flying it. Connecting it via USB to check that it works is allowed. Incutec BV deducts that amount from the refund.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 6: Exclusion of the right of withdrawal</h3>
-<p style="margin: 0 0 10px;">6.1. The right of withdrawal does not apply to products made to the consumer&#39;s specifications or clearly personalised.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 7: Delivery</h3>
-<p style="margin: 0 0 10px;">7.1. Incutec BV delivers within <strong>30 days</strong> after the order, unless another date is stated with the order.</p>
-<p style="margin: 0 0 10px;">7.2. The risk of damage and/or loss of products lies with Incutec BV until the moment of delivery to the consumer.</p>
-<p style="margin: 0 0 10px;">7.3. Consumer delivery is available to the destinations offered at checkout. Stock held in Belgium is delivered within the EU only; deliveries elsewhere are pre-orders.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 7bis: Pre-orders</h3>
-<p style="margin: 0 0 10px;">7bis.1. Some products are sold as pre-orders. They are disclosed as such on the product page, at checkout and on the order confirmation. The consumer pays the full price and the shipping costs shown at checkout when the order is placed.</p>
-<p style="margin: 0 0 10px;">7bis.2. The latest delivery date is stated with the order at checkout, before payment, and in the order confirmation. It is the agreed delivery time; a ship date is a plan.</p>
-<p style="margin: 0 0 10px;">7bis.3. If the ship date moves, Incutec BV informs the consumer by email. A different delivery date applies only if the consumer agrees to it. If delivery is late, the consumer has the rights of Art. VI.43 WER. If delivery on a particular date is essential to the consumer, the consumer tells Incutec BV before ordering.</p>
-<p style="margin: 0 0 10px;">7bis.4. The delivered product matches the characteristics and specifications on the product page when the order was placed. Incutec BV may change parts and details of a product as long as its essential characteristics stay the same; any other change needs the consumer&#39;s agreement.</p>
-<p style="margin: 0 0 10px;">7bis.5. An order that combines items with different dates ships as one parcel, once every item is available. The latest of the delivery dates applies to the whole order.</p>
-<p style="margin: 0 0 10px;">7bis.6. A pre-order payment is payment of the purchase price of the product ordered. It is not an investment, carries no interest and confers no share or other right in Incutec BV.</p>
-<p style="margin: 0 0 10px;">7bis.7. For EU deliveries, the consumer owes no additional import duty, import VAT or customs brokerage charge on delivery.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 7ter: Consumers with a delivery address in the United States</h3>
-<p style="margin: 0 0 10px;">7ter.1. <strong>Scope.</strong> For consumers who live in the United States of America and have the order delivered there, this article replaces Articles 5, 6, 7.1, 7bis.2, 7bis.3, 7bis.5, 9 and 14, and the law of the state where they live applies. Articles 7ter.5 and 7ter.6 apply to every delivery in the United States.</p>
-<p style="margin: 0 0 10px;">7ter.2. <strong>Price and ship date.</strong> Prices are in US dollars. The price, the shipping charge and the ship date are shown before payment; that ship date is the agreed time. The consumer pays in full when the order is placed.</p>
-<p style="margin: 0 0 10px;">7ter.3. <strong>Cancellation and returns.</strong> Once placed, a pre-order cannot be cancelled without a reason. The consumer may return an unused item within 14 days of delivery for a refund of its price, and pays the return shipping. An item that is not what was ordered or that cannot be delivered is refunded in full; for a faulty item the law of that state applies. This also applies to sale items, and the order number is the proof of purchase. Incutec BV refunds to the original means of payment, without fees, within 7 working days after the refund is due. A written copy of this policy can be requested from <a href="mailto:contact@opendrone.be" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">contact@opendrone.be</a>.</p>
-<p style="margin: 0 0 10px;">7ter.4. <strong>Other rights.</strong> Nothing in these terms limits a right the consumer has under federal law, such as 16 CFR Part 435, or under the law of that state.</p>
-<p style="margin: 0 0 10px;">7ter.5. <strong>FCC equipment authorization and import clearance.</strong> Some products, such as flight controllers and receivers, are equipment subject to the rules of the Federal Communications Commission (FCC). Their delivery to the United States is conditional upon successful completion of the applicable FCC equipment authorization process and upon US import clearance. If that is not obtained, Incutec BV cancels the item and refunds it in full (47 CFR 2.803(d)(2)). FCC rules do not address the applicability of consumer protection, contractual, or other provisions under federal or state law.</p>
-<p style="margin: 0 0 10px;">7ter.6. <strong>Import duties and sales tax.</strong> Import duties are included in the price. Sales tax is collected only where the law requires it, and is then shown before payment.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 7quater: Consumers with a delivery address outside the EU and the United States</h3>
-<p style="margin: 0 0 10px;">7quater.1. <strong>Scope.</strong> This article applies to consumers with a delivery address outside the EU and the United States, in a destination offered at checkout.</p>
-<p style="margin: 0 0 10px;">7quater.2. <strong>Withdrawal and applicable law.</strong> Consumers who live in the United Kingdom, Norway, Iceland, Liechtenstein or Turkey have the right of withdrawal of Article 5. For other consumers who live outside the European Economic Area Article 5 does not apply: they can cancel an order only if the law of the place where they live allows it. For every consumer who lives outside the European Economic Area that law applies to the whole order instead of Belgian law.</p>
-<p style="margin: 0 0 10px;">7quater.3. <strong>Taxes collected at sale.</strong> Where VAT, GST or another sales tax must be collected at the time of sale or payment, it is shown before payment and included in the checkout total.</p>
-<p style="margin: 0 0 10px;">7quater.4. <strong>Import charges.</strong> Import duties, import VAT or GST, customs-clearance charges and carrier administration fees are payable by the recipient and are not included in the product price or shipping charge, unless they were collected before payment. If the carrier charges an amount already collected at checkout, contact Incutec BV with the assessment so that the duplicate charge can be corrected or refunded.</p>
-<p style="margin: 0 0 10px;">7quater.5. <strong>Delivery in the country of destination.</strong> Delivery depends on approval and import of the product in the country of destination. If delivery there is not possible, Incutec BV cancels the item and refunds what was paid for it.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 8: Payment</h3>
-<p style="margin: 0 0 10px;">8.1. Payment is made by one of the payment methods shown at checkout before the order is placed. Payment is due in full when the order is placed.</p>
-<p style="margin: 0 0 10px;">8.2. The consumer has the duty to notify Incutec BV without delay of any inaccuracies in the payment details provided.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 9: Warranty</h3>
-<p style="margin: 0 0 10px;">9.1. <strong>Legal guarantee.</strong> The consumer has a legal guarantee of conformity of <strong>2 years</strong> from delivery (Art. 1649bis and following old Civil Code). A defect that shows within those 2 years is presumed to have existed at delivery, until the contrary is proven. If the consumer chooses repair, the guarantee is extended once by one year.</p>
-<p style="margin: 0 0 10px;">9.2. <strong>Remedies.</strong> For a defect the consumer is entitled to free repair or replacement, at the consumer&#39;s choice, unless the chosen remedy is impossible or would cause disproportionate costs. If the product was built in in the normal way before the defect showed, Incutec BV also bears the cost of taking it out and of building in the repaired or new product. A price reduction or termination is possible in the cases the law provides; termination is not possible for a minor defect.</p>
-<p style="margin: 0 0 10px;">9.2bis. <strong>Firmware.</strong> Incutec BV informs the consumer of the firmware updates needed to keep the product in conformity, for as long as the consumer may reasonably expect. They are made available through the Open Source projects on which the products are based (Betaflight, AM32, ExpressLRS).</p>
-<p style="margin: 0 0 10px;">9.3. The legal warranty does not cover a defect caused by:</p>
-<ul style="margin: 0 0 10px; padding-left: 20px;">
-<li style="margin: 0 0 4px;">Improper use or installation (deviation from the user manual), to the extent the defect was caused by it</li>
-<li style="margin: 0 0 4px;">Normal wear and tear</li>
-<li style="margin: 0 0 4px;">Modifications or reprogramming by the consumer, to the extent the defect was caused by them. Modifying Open Source firmware or hardware does not void the warranty for defects unrelated to the modification (see the warranty page)</li>
-<li style="margin: 0 0 4px;">External causes (water damage, lightning, voltage or current outside specifications), to the extent the defect was caused by them</li>
-</ul>
-<p style="margin: 0 0 10px;">9.4. <strong>Inspection.</strong> Incutec BV examines the returned product. Damage from soldering, reversed or excessive supply voltage, mechanical damage or water damage can show that the defect did not exist at delivery.</p>
-<p style="margin: 0 0 10px;">9.5. <strong>No commercial guarantee.</strong> Incutec BV offers no commercial guarantee on top of the legal guarantee. Any reference to &quot;warranty&quot; on the website or in product documentation refers to the legal guarantee.</p>
-<p style="margin: 0 0 10px;">9.6. <strong>Where this article applies.</strong> This article applies to consumers who live in the EU, the United Kingdom, Norway, Iceland or Liechtenstein. Elsewhere the guarantee under the law of the place where the consumer lives applies instead.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 10: Liability</h3>
-<p style="margin: 0 0 10px;">10.1. Towards consumers, the statutory rules on liability apply.</p>
-<p style="margin: 0 0 10px;">10.2. Incutec BV is not liable to the extent that damage was caused by use of the product in breach of the user manual or outside the specifications.</p>
-<p style="margin: 0 0 10px;">10.3. Incutec BV&#39;s products are components intended to be integrated into systems assembled by the customer. Incutec BV answers for its own components, not for parts or work of others in the customer&#39;s end product.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 10bis: Self-builds, drones and user responsibility</h3>
-<p style="margin: 0 0 10px;">10bis.1. <strong>Self-built drones.</strong> Incutec BV&#39;s products are individual components and are not an unmanned aircraft system (UAS) within the meaning of Regulation (EU) 2019/945; they carry no class label (C0-C6). The products are sold individually and not as a ready-to-assemble kit for a complete aircraft. Anyone who assembles individually purchased components into a drone for their own use builds a &quot;privately built UAS&quot; within the meaning of Regulation (EU) 2019/947 Art. 2(16) and is themselves the builder and operator of that aircraft. All obligations arising from this, including operator registration, compliance with the category and subcategory rules (for self-builds: subcategory A1 only below 250 g, otherwise A3 or the specific category), airworthiness of the assembled aircraft and legally required insurance, rest on the customer, not on Incutec BV.</p>
-<p style="margin: 0 0 10px;">10bis.2. <strong>Radio configuration.</strong> Products with a radio transmitter are delivered with settings within EU limits. The customer follows the rules of the country where the product is used, also after changing those settings.</p>
-<p style="margin: 0 0 10px;">10bis.3. <strong>No safety-critical use.</strong> The products are designed for unmanned recreational and professional multirotors and model aviation. They are not designed, tested or approved for manned aviation, medical applications, nuclear installations, military applications, or any application other than multirotors and model aviation in which the failure of a component could reasonably lead to personal injury or significant damage. Such use is expressly outside the intended use.</p>
-<p style="margin: 0 0 10px;">10bis.4. <strong>Open Source firmware.</strong> The products run Open Source firmware (including AM32, Betaflight, ExpressLRS). Reflashing or modifying firmware by the customer is technically possible and anticipated by the open nature of the products; the behaviour and regulatory conformity of the product with modified firmware are the customer&#39;s responsibility (see also Art. 9.3 and the warranty page). The software licences (GPL, MIT) concern the firmware as software and do not affect the consumer&#39;s statutory rights in respect of the purchased product.</p>
-<p style="margin: 0 0 10px;">10bis.5. <strong>Not a toy.</strong> The products are not toys and are not intended for persons under 14 years of age. Assembly and use by minors only under adult supervision. LiPo batteries, spinning propellers and soldering carry real risks; the safety information supplied with the product must be read before use.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 11: Intellectual property</h3>
-<p style="margin: 0 0 10px;">11.1. Incutec BV&#39;s published hardware designs are licensed under CERN-OHL-S-2.0 (see product page). The firmware is licensed under MIT or GPL (see product page).</p>
-<p style="margin: 0 0 10px;">11.2. The &quot;Incutec&quot; brand, the logo and product brand names are owned by Incutec BV. The use of Open Source licences does not grant any right to use Incutec BV&#39;s brand names.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 12: Personal data</h3>
-<p style="margin: 0 0 10px;">12.1. Incutec BV processes personal data in accordance with the General Data Protection Regulation (GDPR). See the Privacy Policy at opendrone.be/privacy.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 13: Complaints</h3>
-<p style="margin: 0 0 10px;">13.1. The consumer notifies Incutec BV within two months of discovering a lack of conformity (Art. 1649quater §2 old Civil Code).</p>
-<p style="margin: 0 0 10px;">13.2. Incutec BV answers a complaint as soon as possible.</p>
-<p style="margin: 0 0 10px;">13.3. If the consumer considers that a product constitutes a safety risk, this can be reported to <a href="mailto:contact@opendrone.be" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">contact@opendrone.be</a>. Incutec BV investigates every safety report and takes corrective measures where necessary.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 14: Disputes</h3>
-<p style="margin: 0 0 10px;">14.1. The following choice of law does not apply to consumers who live outside the European Economic Area, Quebec included. Belgian law applies to contracts between Incutec BV and the consumer, without prejudice to the mandatory provisions of the law of the country of the consumer&#39;s habitual residence (Art. 6(2) Regulation (EC) No 593/2008, Rome I).</p>
-<p style="margin: 0 0 10px;">14.2. The consumer may file a complaint with the Consumer Mediation Service / <em>Consumentenombudsdienst</em> (<a href="https://consumentenombudsdienst.be" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">https://consumentenombudsdienst.be</a>).</p>
-<p style="margin: 0 0 10px;">14.3. In disputes with consumers, the statutory rules decide which court has jurisdiction (Regulation (EU) 1215/2012, Brussels I bis; Art. 624 of the Belgian Judicial Code).</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 15: Amendments</h3>
-<p style="margin: 0 0 10px;">15.1. The version of these terms supplied and accepted before payment governs the order. A new version applies only to new orders.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 16: Professional customers (B2B)</h3>
-<p style="margin: 0 0 10px;">16.1. For transactions with businesses (professional customers acting within the scope of their professional activity), Articles 5, 6, 7.1, 7.2, 7bis.2 to 7bis.5, 9, 13 and 14 do not apply. The order of a business is final and cannot be cancelled without a reason. Delivery dates are indicative for businesses; after the date a business may end the order only after giving Incutec BV an additional period of 30 days in writing. Risk passes when the goods are handed to the carrier. Belgian law applies, excluding the United Nations Convention on Contracts for the International Sale of Goods. A customer who provides a company number or VAT number when ordering counts as a business, unless the customer buys for private use.</p>
-<p style="margin: 0 0 10px;">16.2. For B2B transactions the Leuven Enterprise Court has exclusive jurisdiction.</p>
-<p style="margin: 0 0 10px;">16.3. Invoices to professional customers are issued through the legally required structured electronic invoicing channels where Belgian law so requires. In other cases, Incutec BV may use any other legally permitted invoice form.</p>
-<p style="margin: 0 0 10px;">16.4. <strong>B2B liability.</strong> Except for intent or gross negligence of Incutec BV, except for non-performance of an essential obligation, and except for damage from injury to life or physical integrity, Incutec BV&#39;s liability toward professional customers is limited per event and in aggregate to the invoice amount of the order concerned, and liability for indirect and consequential damage, including loss of profit, loss of production and damage to other equipment, is excluded. Visible defects and non-conforming delivery must be reported in writing within 8 days of delivery; hidden defects within 14 days of discovery and no later than 12 months after delivery (Art. 1648 old Civil Code). Repair or replacement is at Incutec BV&#39;s option.</p>
-<p style="margin: 0 0 10px;">16.5. <strong>B2B evidence.</strong> Between Incutec BV and professional customers, electronic records (order data, log files, production and test records) serve as evidence, subject to proof to the contrary.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 17: Force majeure</h3>
-<p style="margin: 0 0 10px;">17.1. Towards consumers, the statutory rules on force majeure apply.</p>
-<p style="margin: 0 0 10px;">17.2. Towards professional customers, Incutec BV is not liable for delay or non-performance caused by circumstances beyond its reasonable control, including but not limited to: factory disruptions, shortages of raw materials or components, governmental measures, import or export restrictions, natural disasters, epidemics or pandemics.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 18: Acceptable End-Use</h3>
-<p style="margin: 0 0 10px;">18.1. By placing an order, the customer accepts the Incutec End-Use Policy published at /end-use, and warrants that the goods will not be used for any of the excluded end-uses set out in §3 of that policy. Breach of this warranty constitutes a material breach of contract and entitles Incutec BV to cancel the order, refuse delivery, and pursue any remedy available under Belgian law and applicable EU regulations.</p>
-<p style="margin: 0 0 10px;">18.2. <strong>No re-export to Russia or Belarus.</strong> The customer undertakes not to sell, export or re-export, directly or indirectly, to the Russian Federation or Belarus, or for use in the Russian Federation or Belarus, any goods supplied under this contract, including goods that fall under Article 12g of Regulation (EU) 833/2014, such as common high priority items (Art. 12g Regulation (EU) 833/2014; Art. 8g Regulation (EC) 765/2006). This undertaking constitutes an essential element of the contract, and its breach is an essential breach of contract. On breach, Incutec BV may terminate the contract and claim damages. Where there are grounds to suspect circumvention of this provision, Incutec BV refuses delivery and may cancel the order. The customer shall inform Incutec BV immediately of any breach and of any activity by third parties, including possible resellers, that could frustrate the purpose of this provision.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 19: Language</h3>
-<p style="margin: 0 0 10px;">19.1. In the event of a conflict between the language versions of these terms, the Dutch text prevails, except toward consumers, for whom the reading most favourable to them applies (Art. VI.37 §2 WER).</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Article 20: Severability</h3>
-<p style="margin: 0 0 10px;">20.1. If any provision of these terms proves wholly or partly void or unenforceable, the remaining provisions remain in full force. Between businesses, the void provision is replaced by a valid provision that approximates the original intent as closely as possible.</p>
-<hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
-<p style="margin: 0 0 10px;"><em>Version: 3.0, published 2026-12-29; applies to new orders from publication. Earlier orders retain their accepted terms.</em></p>
-
+      <h2 style="margin: 0 0 8px; font-size: 16px; color: #e5e5e5;">Returns and guarantee</h2>
       {% if with_withdrawal %}
-      <h1 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">Model Withdrawal Form</h1>
-<hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
-<p style="margin: 0 0 10px;"><em>The Dutch version prevails in case of conflict, except toward consumers, for whom the reading most favourable to them applies (Art. 19 of the Terms).</em></p>
-<p style="margin: 0 0 10px;">This page applies to consumers who live in the EU, the United Kingdom, Norway, Iceland, Liechtenstein or Turkey. For the United States <a href="https://opendrone.be/en/algemene-voorwaarden#art-7ter" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">Article 7ter</a> of the terms applies: a pre-order cannot be cancelled without a reason, and an unused item can be returned within 14 days of delivery. For other countries <a href="https://opendrone.be/en/algemene-voorwaarden#art-7quater" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">Article 7quater</a> applies. An earlier order keeps the terms accepted with it.</p>
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">MODEL WITHDRAWAL FORM</h2>
-<p style="margin: 0 0 10px;"><em>(Complete and return this form only if you wish to withdraw from the contract)</em></p>
-<p style="margin: 0 0 10px;">To:<br><strong>Incutec BV</strong><br>Stapelhuisstraat 15, 3000 Leuven, Belgium<br>Email: <a href="mailto:contact@opendrone.be" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">contact@opendrone.be</a><br>Telephone: +32 491 97 83 61</p>
-<hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
-<p style="margin: 0 0 10px;">I/We (*) hereby give notice that I/we (*) withdraw from my/our (*) contract of sale of the following goods (*) / for the provision of the following service (*):</p>
-<p style="margin: 0 0 10px;"><strong>Ordered on (*):</strong> ____________________</p>
-<p style="margin: 0 0 10px;"><strong>Received on (*):</strong> ____________________</p>
-<p style="margin: 0 0 10px;"><strong>Order number:</strong> ____________________</p>
-<p style="margin: 0 0 10px;"><strong>Product(s):</strong> ____________________</p>
-<p style="margin: 0 0 10px;"><strong>Name of consumer(s):</strong> ____________________</p>
-<p style="margin: 0 0 10px;"><strong>Address of consumer(s):</strong> ____________________</p>
-<p style="margin: 0 0 10px;"><strong>Date:</strong> ____________________</p>
-<p style="margin: 0 0 10px;"><strong>Signature of consumer(s):</strong><br><em>(only if this form is notified on paper)</em></p>
-<p style="margin: 0 0 10px;">____________________</p>
-<p style="margin: 0 0 10px;">(*) Delete as appropriate.</p>
-<hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">Right of withdrawal</h2>
-<p style="margin: 0 0 10px;">You have the right to withdraw from this contract within 14 days without giving any reason.</p>
-<p style="margin: 0 0 10px;">The withdrawal period will expire after 14 days from the day on which you acquire, or a third party other than the carrier and indicated by you acquires, physical possession of the last good.</p>
-<p style="margin: 0 0 10px;">To exercise the right of withdrawal, you must inform us (Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, +32 491 97 83 61, <a href="mailto:contact@opendrone.be" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">contact@opendrone.be</a>) of your decision to withdraw from this contract by an unequivocal statement (e.g. a letter sent by post or email). You may use the attached model withdrawal form, but it is not obligatory.</p>
-<p style="margin: 0 0 10px;">You can also exercise your right of withdrawal online at <a href="https://opendrone.be/en/herroepingsrecht#withdraw" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">opendrone.be/herroepingsrecht</a>. If you use this online feature, we will send you an acknowledgement of receipt of the withdrawal on a durable medium (e.g. by email), including its content and the date and time of its submission, without undue delay.</p>
-<p style="margin: 0 0 10px;">To meet the withdrawal deadline, it is sufficient for you to send your communication concerning your exercise of the right of withdrawal before the withdrawal period has expired.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">Effects of withdrawal</h3>
-<p style="margin: 0 0 10px;">If you withdraw from this contract, we shall reimburse to you all payments received from you, including the costs of delivery (with the exception of the supplementary costs resulting from your choice of a type of delivery other than the least expensive type of standard delivery offered by us), without undue delay and in any event not later than 14 days from the day on which we are informed about your decision to withdraw from this contract. We will carry out such reimbursement using the same means of payment as you used for the initial transaction, unless you have expressly agreed otherwise; in any event, you will not incur any fees as a result of such reimbursement.</p>
-<p style="margin: 0 0 10px;">We may withhold reimbursement until we have received the goods back or you have supplied evidence of having sent back the goods, whichever is the earliest.</p>
-<p style="margin: 0 0 10px;">You shall send back the goods or hand them over to us, without undue delay and in any event not later than 14 days from the day on which you communicate your withdrawal from this contract to us. The deadline is met if you send back the goods before the period of 14 days has expired.</p>
-<p style="margin: 0 0 10px;">You will have to bear the direct cost of returning the goods.</p>
-<p style="margin: 0 0 10px;">You are only liable for any diminished value of the goods resulting from the handling other than what is necessary to establish the nature, characteristics and functioning of the goods.</p>
-<hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">Return address</h2>
-<p style="margin: 0 0 10px;">Incutec BV<br>Stapelhuisstraat 15, 3000 Leuven, Belgium</p>
-<hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
-<p style="margin: 0 0 10px;"><em>The instructions and the form follow Annex I of Directive 2011/83/EU.</em></p>
-
+      <p style="margin: 0 0 10px;">If you bought this as a consumer, you can change your mind until 14 days after you receive your order, and you don’t have to give a reason. Let us know before those 14 days are over, <a href="https://opendrone.be/en/herroepingsrecht#withdraw" style="color: #ffb700; text-decoration: underline;">online</a>, by email or by post, and send it back within 14 days after that. You pay for sending it back.</p>
+      <p style="margin: 0 0 10px;">We refund everything you paid, including standard shipping, the same way you paid and within 14 days after you let us know. We can wait until we have it back or you’ve shown us that you sent it. If you used it more than needed to check it, we can refund less.</p>
       {% unless shipping_address.country_code == 'TR' %}
-      <h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">Legal guarantee of conformity</h2>
-<p style="margin: 0 0 10px;">All products sold to consumers by Incutec BV benefit from a statutory guarantee of <strong>2 years</strong> based on conformity with the contract (Art. 1649bis–1649octies of the old Civil Code, as inserted by the Act of 20 March 2022 transposing Directive (EU) 2019/771). During the entire 2-year period, any defect that becomes apparent is presumed to have existed at delivery, until the contrary is proven. This page applies to consumers who live in the EU, the United Kingdom, Norway, Iceland or Liechtenstein; elsewhere the guarantee under the law of the place where you live applies. Incutec BV offers no commercial guarantee on top of this statutory guarantee.</p>
-<p style="margin: 0 0 10px;">The Dutch version prevails in case of conflict, except toward consumers, for whom the reading most favourable to them applies (Art. 19 of the Terms).</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">What is covered</h3>
-<ul style="margin: 0 0 10px; padding-left: 20px;">
-<li style="margin: 0 0 4px;">Manufacturing defects and faults that occur during normal use of the product and that become apparent within the guarantee period.</li>
-<li style="margin: 0 0 4px;">Non-conformity with the description, specifications or intended use as stated by Incutec BV at the time of purchase.</li>
-<li style="margin: 0 0 4px;">A defect that manifests in flight (e.g. a component failing) remains covered; damage to other parts is governed by <a href="https://opendrone.be/en/algemene-voorwaarden#art-10" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">Article 10 of the Terms and Conditions</a>.</li>
-<li style="margin: 0 0 4px;">For products assembled by the consumer: incorrect assembly that results from incomplete or incorrect assembly instructions (Directive (EU) 2019/771, Art. 8).</li>
-</ul>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">What is not covered</h3>
-<ul style="margin: 0 0 10px; padding-left: 20px;">
-<li style="margin: 0 0 4px;">Crash damage where the crash was not caused by a defect of the product (e.g. pilot error or collision), as well as misuse or overload.</li>
-<li style="margin: 0 0 4px;">Wear and tear of parts with a natural lifetime (e.g. connectors after repeated use).</li>
-<li style="margin: 0 0 4px;">Damage demonstrably caused by user modifications to firmware or hardware; defects with no causal link to such modifications remain covered. Flashing Betaflight, AM32, ExpressLRS or other firmware is normal use of these products and does not by itself affect the guarantee.</li>
-</ul>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">How to make a warranty claim</h3>
-<p style="margin: 0 0 10px;">Open a warranty ticket at <a href="https://opendrone.be/support?topic=warranty" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">opendrone.be/support</a> with your order number, a description of the defect and photos or a video of the issue. We answer as soon as possible and coordinate return for inspection, repair or replacement where needed. The choice between repair and replacement is yours, unless your choice is impossible or would cause disproportionate costs; if you choose repair, the guarantee is extended once by one year. Return shipping, repair and replacement under the statutory guarantee are free of charge for you.</p>
-<p style="margin: 0 0 10px;">This page does not replace your rights as a consumer. See also <a href="https://opendrone.be/en/algemene-voorwaarden#art-9" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">Article 9 of our General Terms and Conditions</a>.</p>
-
+      <p style="margin: 0 0 10px;">You also have a legal guarantee of 2 years. If something is wrong, <a href="https://opendrone.be/support?topic=warranty" style="color: #ffb700; text-decoration: underline;">open a ticket</a>. We repair or replace it for free, and if that isn’t possible you get your money back, in part or in full. <a href="https://europa.eu/youreurope/guarantees" style="color: #ffb700; text-decoration: underline;">More about your guarantee in the EU</a>.</p>
       {% endunless %}
+      {% elsif shipping_address.country_code == 'US' %}
+      <p style="margin: 0 0 10px;">You can return an unused item within 14 days after delivery. We refund its price, and you pay for sending it back. A pre-order can’t be cancelled without a reason. <a href="https://opendrone.be/en/algemene-voorwaarden#art-7ter" style="color: #ffb700; text-decoration: underline;">More about orders in the US</a>.</p>
+      {% else %}
+      <p style="margin: 0 0 10px;">Returns and the guarantee follow the law of the country where you live. <a href="https://opendrone.be/en/algemene-voorwaarden#art-7quater" style="color: #ffb700; text-decoration: underline;">More about orders in your country</a>.</p>
       {% endif %}
-      <h1 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">End-Use Policy</h1>
-<p style="margin: 0 0 10px;"><strong>Issuer:</strong> Incutec BV<br><strong>Effective:</strong> 8 June 2026 (date of incorporation of Incutec BV)<br><strong>Review:</strong> Annual; or upon material change to product scope, regulatory environment, or distribution channels.</p>
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">1. Scope</h2>
-<p style="margin: 0 0 10px;">This policy governs the sale, supply, and distribution of all goods designed, manufactured, or resold by Incutec BV, including but not limited to the OpenDrone product line.</p>
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">2. Permitted End-Use</h2>
-<p style="margin: 0 0 10px;">Incutec BV designs and supplies civilian hobby and commercial electronics. Goods are intended for use in:</p>
-<ul style="margin: 0 0 10px; padding-left: 20px;">
-<li style="margin: 0 0 4px;">consumer hobby and recreational applications;</li>
-<li style="margin: 0 0 4px;">educational, research, and maker contexts;</li>
-<li style="margin: 0 0 4px;">non-defence commercial applications, including industrial control, robotics, and prototyping.</li>
-</ul>
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">3. Excluded End-Use</h2>
-<p style="margin: 0 0 10px;">Incutec BV does not knowingly sell, supply, or distribute goods for use in:</p>
-<ol style="margin: 0 0 10px; padding-left: 20px;">
-<li style="margin: 0 0 4px;">armed conflict zones in which civilian unmanned aerial vehicle components are demonstrably used in kinetic, loitering, or intelligence-surveillance-reconnaissance roles;</li>
-<li style="margin: 0 0 4px;">weaponized unmanned aerial systems, including those carrying lethal or sub-lethal payloads;</li>
-<li style="margin: 0 0 4px;">military procurement programmes, defence ministries, defence prime contractors, or their direct subcontractors where the contract end-use is military;</li>
-<li style="margin: 0 0 4px;">paramilitary, mercenary, or private military company end-users;</li>
-<li style="margin: 0 0 4px;">any end-use that contravenes EU Regulation 2021/821 (dual-use), EU Regulation 833/2014 (Russia restrictive measures), EU Regulation 765/2006 (Belarus restrictive measures), or any successor instruments.</li>
-</ol>
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">4. Operational Implementation</h2>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">4.1 Geographic restrictions</h3>
-<p style="margin: 0 0 10px;">The webshop delivers to addresses in EU member states and, for preorders, in the other destinations offered at checkout. It does not deliver to Russia, Belarus or any destination under EU or UN restrictive measures.</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">4.2 No re-export</h3>
-<p style="margin: 0 0 10px;">Every order is subject to the no-re-export clause for Russia and Belarus required by Article 12g of EU Regulation 833/2014 and Article 8g of Regulation (EC) 765/2006 (General Terms and Conditions, Article 18.2).</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">4.3 Acceptable end-use clause</h3>
-<p style="margin: 0 0 10px;">Order placement on the Incutec webshop constitutes acceptance of the Acceptable End-Use clause set out in the General Terms and Conditions (<a href="https://opendrone.be/en/algemene-voorwaarden#art-18" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">/en/algemene-voorwaarden</a>, Article 18).</p>
-<h3 style="margin: 20px 0 8px; font-size: 14px; line-height: 1.4; color: #e5e5e5;">4.4 Downstream resale</h3>
-<p style="margin: 0 0 10px;">This policy applies to direct sales by Incutec BV. Resale by commercial customers established in the European Union is governed by the contractual no-re-export clause referenced in §4.2 and is not subject to additional audit obligations imposed by Incutec.</p>
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">5. Limitations</h2>
-<p style="margin: 0 0 10px;">This policy:</p>
-<ul style="margin: 0 0 10px; padding-left: 20px;">
-<li style="margin: 0 0 4px;">does not classify any party to a conflict;</li>
-<li style="margin: 0 0 4px;">does not restrict purchases by individuals who are employed by defence-related entities and who purchase goods in a private capacity for non-military use;</li>
-<li style="margin: 0 0 4px;">does not constitute a representation that goods supplied by Incutec BV will not, through means outside the control of Incutec BV, reach restricted end-uses;</li>
-<li style="margin: 0 0 4px;">does not preclude employees, contractors, or shareholders of Incutec BV from supporting humanitarian or civil-society causes in their personal capacity.</li>
-</ul>
-<h2 style="margin: 20px 0 8px; font-size: 18px; line-height: 1.4; color: #e5e5e5;">6. References</h2>
-<ul style="margin: 0 0 10px; padding-left: 20px;">
-<li style="margin: 0 0 4px;">EU Regulation 2021/821 (dual-use): <a href="https://eur-lex.europa.eu/eli/reg/2021/821/oj/eng" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">https://eur-lex.europa.eu/eli/reg/2021/821/oj/eng</a></li>
-<li style="margin: 0 0 4px;">EU Regulation 833/2014 (Russia): <a href="https://eur-lex.europa.eu/eli/reg/2014/833/oj" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">https://eur-lex.europa.eu/eli/reg/2014/833/oj</a></li>
-<li style="margin: 0 0 4px;">EU Regulation 765/2006 (Belarus): <a href="https://eur-lex.europa.eu/eli/reg/2006/765/oj" style="color: #ffb700; text-decoration: underline; overflow-wrap: anywhere;">https://eur-lex.europa.eu/eli/reg/2006/765/oj</a></li>
-</ul>
-<hr style="border: 0; border-top: 1px solid #1a241a; margin: 16px 0;" />
-<p style="margin: 0 0 10px;"><strong>Signed for Incutec BV:</strong><br>Stan Coene, Director</p>
-
+      <p style="margin: 0 0 10px;">Everything else is in our <a href="https://opendrone.be/en/algemene-voorwaarden" style="color: #ffb700; text-decoration: underline;">terms</a> (version 3.0, 29 December 2026), on the <a href="https://opendrone.be/en/shipping" style="color: #ffb700; text-decoration: underline;">shipping page</a> and in the <a href="https://opendrone.be/en/end-use" style="color: #ffb700; text-decoration: underline;">end-use policy</a>. Keep this email, it’s the proof of your order. You can reach us at contact@opendrone.be or +32 491 97 83 61.</p>
+      {% if with_withdrawal %}
+      <p style="margin: 14px 0 0; font-size: 11px; line-height: 1.5; color: #a0a0a0;"><strong>Model withdrawal form</strong> (complete and return this form only if you wish to withdraw from the contract; you don’t have to use it)<br />
+      To Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, contact@opendrone.be:<br />
+      I/We (&#42;) hereby give notice that I/We (&#42;) withdraw from my/our (&#42;) contract of sale of the following goods (&#42;): ____________<br />
+      Ordered on (&#42;)/received on (&#42;): ____________<br />
+      Name of consumer(s): ____________<br />
+      Address of consumer(s): ____________<br />
+      Signature of consumer(s) (only if this form is notified on paper): ____________<br />
+      Date: ____________<br />
+      (&#42;) Delete as appropriate.</p>
+      {% endif %}
     </div>
   </td>
 </tr>

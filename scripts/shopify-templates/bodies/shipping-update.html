@@ -20,7 +20,7 @@
                   <tr>
                     <td valign="top" style="padding: 10px 0;">
                       <p style="margin: 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; color: #e5e5e5;">
-                        {{ line.line_item.product.title | default: line.line_item.title }}{% if line.line_item.variant.title != 'Default Title' %} <span style="font-weight: 400; color: #a0a0a0;">&middot; {{ line.line_item.variant.title }}</span>{% endif %} <span style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; font-weight: 400; color: #a0a0a0;">&times; {{ line.quantity }}</span>
+                        {{ line.line_item.product.title | default: line.line_item.title }}{% if line.line_item.variant.title != 'Default Title' %} <span style="font-weight: 400; color: #a0a0a0;">{{ line.line_item.variant.title }}</span>{% endif %} <span style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; font-weight: 400; color: #a0a0a0;">&times; {{ line.quantity }}</span>
                       </p>
                     </td>
                   </tr>

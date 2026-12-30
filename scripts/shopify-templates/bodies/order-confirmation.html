@@ -30,7 +30,7 @@
 {% if has_preorder %}
 {% assign one_promise = first_promise | replace: 'March', 'Mar' | replace: 'December', 'Dec' %}
 <od-card accent>
-  <od-t last><strong style="color: #ffb700;">Preorder, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel; each item shows its date.{% endif %}{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How preorders work</a></od-t>
+  <od-t last><strong style="color: #ffb700;">Pre-order, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel; each item shows its date.{% endif %}{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How pre-orders work</a></od-t>
 </od-card>
 {% endif %}
 {% if has_preorder %}
@@ -42,7 +42,7 @@
 {% endcomment %}
 {% assign status_key = order_status_url | split: '/orders/' | last | split: '/' | first | split: '?' | first %}
 <od-card>
-  <od-t last><strong style="color: #e5e5e5;">Early Bird on Discord.</strong> Your preorder unlocks the Early Bird role and the private #early-birds channel on the OpenDrone Discord, for one Discord account. <a href="https://opendrone.be/early-bird?order={{ id }}&amp;key={{ status_key | url_encode }}" style="color: #ffb700;">Claim on Discord</a></od-t>
+  <od-t last><strong style="color: #e5e5e5;">Early Bird on Discord.</strong> Your pre-order unlocks the Early Bird role and the private #early-birds channel on the OpenDrone Discord, for one Discord account. <a href="https://opendrone.be/early-bird?order={{ id }}&amp;key={{ status_key | url_encode }}" style="color: #ffb700;">Claim on Discord</a></od-t>
 </od-card>
 {% endif %}
 {% if destination_needs_review %}
@@ -63,7 +63,7 @@
                     {% endif %}
                     <td valign="top" style="padding: 12px 0;">
                       <p style="margin: 0 0 2px 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; color: #e5e5e5;">
-                        {{ line.product.title | default: line.title | escape }}{% if line.variant.title != 'Default Title' %} <span style="font-weight: 400; color: #a0a0a0;">&middot; {{ line.variant.title | escape }}</span>{% endif %}
+                        {{ line.product.title | default: line.title | escape }}{% if line.variant.title != 'Default Title' %} <span style="font-weight: 400; color: #a0a0a0;">{{ line.variant.title | escape }}</span>{% endif %}
                       </p>
                       {% if promises_differ %}{% for p in line.properties %}{% if p.first == 'Preorder' and p.last != blank %}
                       {% assign note = p.last %}

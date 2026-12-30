@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {describe, it} from 'node:test';
 import {loadFixtures, loadTemplates, renderLiquid} from '../../scripts/emails/liquid.mjs';
 import {buildCatalog} from '../../scripts/emails/catalog.mjs';
@@ -50,46 +51,43 @@ describe('Shopify notification templates', async () => {
     assert.equal(renderLiquid('{{ 123456 | money_with_currency }}', usd.context).output, '$1,234.56 USD');
   });
 
-  it('keeps usable contract and withdrawal documents in the confirmation itself', () => {
+  // Only a link is not enough: Directive 2011/83/EU art. 8(7), CJEU C-49/11.
+  it('says in the confirmation itself how to return something, with the model form', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
     for (const id of ['eu-preorder-be', 'uk-gross-receipt']) {
-      const fx = fixtures.find((f) => f.id === id)!;
-      const {output, errors} = renderLiquid(tpl.html, fx.context);
-      assert.deepEqual(errors, []);
-      assert.match(output, /Your contract documents/);
-      assert.match(output, /MODEL WITHDRAWAL FORM/);
-      assert.match(output, /I\/We \((?:\*|&#42;)\) hereby give notice/);
-      assert.match(output, /\((?:\*|&#42;)\) Delete as appropriate\./);
-      assert.match(output, /Signature of consumer\(s\)/);
-      assert.ok(output.includes('&#95;'.repeat(20)) || output.includes('_'.repeat(20)), 'model form retains writing blanks');
-      assert.match(output, /Legal guarantee of conformity/);
-      assert.match(output, /Article 19: Language/);
-      assert.ok(Buffer.byteLength(output, 'utf8') < 102_000, `${id}: confirmation risks clipping`);
-    }
-  });
-
-  it('leaves the withdrawal page out for a buyer it is not for', () => {
-    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
-    for (const id of ['us-usd', 'international-ca']) {
       const {output, errors} = renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context);
       assert.deepEqual(errors, []);
-      assert.match(output, /Article 19: Language/);
-      assert.match(output, /Article 7ter: Consumers with a delivery address in the United States/);
-      assert.doesNotMatch(output, /MODEL WITHDRAWAL FORM|You have the right to withdraw|Legal guarantee of conformity|included below, with/, id);
+      assert.match(output, /until 14 days after you receive your order/);
+      assert.match(output, /You pay for sending it back/);
+      assert.match(output, /https:\/\/opendrone\.be\/en\/herroepingsrecht#withdraw/);
+      assert.match(output, /I\/We \((?:\*|&#42;)\) hereby give notice/);
+      assert.match(output, /\((?:\*|&#42;)\) Delete as appropriate\./);
+      assert.match(output, /legal guarantee of 2 years/);
+      assert.match(output, /Stapelhuisstraat 15, 3000 Leuven/);
+      assert.match(output, /contact@opendrone\.be or \+32 491 97 83 61/);
     }
   });
 
-  it('includes EU notice information inline without adding its EU heading to US orders', () => {
+  it('links the terms with the version that was accepted, and does not carry them in full', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
-    const eu = fixtures.find((f) => f.id === 'eu-preorder-be')!;
-    const us = fixtures.find((f) => f.id === 'us-usd')!;
-    const euHtml = renderLiquid(tpl.html, eu.context).output;
-    const usHtml = renderLiquid(tpl.html, us.context).output;
-    assert.match(euHtml, /EU legal guarantee/);
-    assert.match(euHtml, /Minimum two-year legal guarantee protection for goods sold in the European Union/);
-    assert.match(euHtml, /free repair or free replacement/);
-    assert.doesNotMatch(usHtml, /EU legal guarantee/);
-    assert.match(usHtml, /Import duties are included in the price/);
+    const terms = readFileSync(new URL('../content/legal/en/algemene-voorwaarden.md', import.meta.url), 'utf8');
+    const version = terms.match(/^\*Version: ([\d.]+), published/m)![1];
+    for (const id of ['eu-preorder-be', 'us-usd', 'international-ca']) {
+      const {output} = renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context);
+      assert.ok(output.includes(`version ${version}, `), id);
+      assert.match(output, /href="https:\/\/opendrone\.be\/en\/algemene-voorwaarden"/);
+      assert.doesNotMatch(output, /Article 19: Language/);
+    }
+  });
+
+  it('gives a buyer outside those countries their own rule and no form', () => {
+    const tpl = templates.find((t) => t.key === 'order-confirmation')!;
+    const of = (id: string) => renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context).output;
+    assert.match(of('us-usd'), /return an unused item within 14 days after delivery/);
+    assert.match(of('international-ca'), /follow the law of the country where you live/);
+    for (const id of ['us-usd', 'international-ca']) {
+      assert.doesNotMatch(of(id), /Model withdrawal form|change your mind|legal guarantee of 2 years/, id);
+    }
   });
 
   it('states the delivery date once for a mixed order', () => {
