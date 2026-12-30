@@ -20,7 +20,7 @@
 export const SITE = 'https://opendrone.be';
 /** Served by the site itself (public/email/), so mails keep their logo when the Shopify store and its CDN go away.
  *  Absolute, as mail clients need. */
-export const WORDMARK = `${SITE}/email/opendrone-wordmark-email-blackgold.png`;
+export const WORDMARK = `${SITE}/email/opendrone-wordmark-email-dark.png`;
 export const COMPANY_LINE =
   'Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, KBO 1038.934.039, BTW BE 1038.934.039';
 export const COMPANY_LINE_TEXT =
@@ -31,9 +31,9 @@ const HEAD = "'Space Grotesk', Helvetica, Arial, sans-serif";
 const BODY = 'Helvetica, Arial, sans-serif';
 
 export const COLOR = {
-  canvas: '#0a0a0a',
-  card: '#101210',
-  line: '#1a241a',
+  canvas: '#0d0d10',
+  card: '#141417',
+  line: '#2a2a30',
   accent: '#ffb700',
   text: '#e5e5e5',
   body: '#c5c5c5',
@@ -212,16 +212,19 @@ export function rule(): string {
 
 export type ShellOptions = {
   title: string;
-  badge: string;
   preheader: string;
   /** Body rows: <tr> elements built with head/para/card/button or raw. */
   body: string;
+  /** The line for questions, above the company line; null for a mail nobody reads the answers to. */
+  help?: string | null;
   /** Extra footer line HTML, e.g. an unsubscribe sentence. Optional. */
   footerNote?: string;
   /** HTML appended after the opendrone.be link (Shopify unsubscribe link). */
   footerLinks?: string;
   lang?: string;
 };
+
+export const HELP = 'Questions? Just reply to this email.';
 
 /** The whole document. */
 export function shell(o: ShellOptions): string {
@@ -256,19 +259,11 @@ export function shell(o: ShellOptions): string {
       <tr>
         <td class="od-outer" align="center" style="padding: 32px 16px;">
           <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR.card}" style="width: 100%; max-width: 600px; background-color: ${COLOR.card}; border: 1px solid ${COLOR.line};">
-            <!-- HEADER: white band so the black and gold wordmark reads in every client. -->
+            <!-- HEADER: Gmail in dark mode turns colours around but never pictures. The logo
+                 has its own dark ground and the band is a gradient, which Gmail leaves alone. -->
             <tr>
-              <td class="od-px" bgcolor="#ffffff" style="padding: 18px 32px; background-color: #ffffff;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="font-family: ${HEAD}; font-size: 20px; font-weight: 700; color: ${COLOR.canvas};">
-                      <img src="${WORDMARK}" alt="OpenDrone" width="160" height="39" style="display: block; border: 0; outline: none; text-decoration: none; height: 39px; width: 160px; font-family: ${HEAD}; font-size: 20px; font-weight: 700; color: ${COLOR.canvas};" />
-                    </td>
-                    <td align="right" style="font-family: ${MONO}; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #4a4a4a;">
-                      ${o.badge}
-                    </td>
-                  </tr>
-                </table>
+              <td class="od-px" bgcolor="${COLOR.card}" style="padding: 16px 32px; background-color: ${COLOR.card}; background-image: linear-gradient(${COLOR.card}, ${COLOR.card}); border-bottom: 1px solid ${COLOR.line};">
+                <img src="${WORDMARK}" alt="OpenDrone" width="176" height="44" style="display: block; border: 0; outline: none; text-decoration: none; height: 44px; width: 176px; font-family: ${HEAD}; font-size: 20px; font-weight: 700; color: ${COLOR.text};" />
               </td>
             </tr>
 
@@ -277,6 +272,9 @@ ${o.body}
             <!-- FOOTER -->
             <tr>
               <td class="od-px" style="padding: 18px 32px; border-top: 1px solid ${COLOR.line}; font-family: ${BODY}; font-size: 12px; line-height: 1.5; color: ${COLOR.muted};">${
+                o.help === null ? '' : `
+                <p style="margin: 0 0 10px 0; font-size: 13px; color: ${COLOR.body};">${o.help ?? HELP}</p>`
+              }${
                 o.footerNote
                   ? `
                 <p style="margin: 0 0 10px 0;">${o.footerNote}</p>`

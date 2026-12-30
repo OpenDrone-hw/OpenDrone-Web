@@ -68,14 +68,14 @@ export function renderWelcomeEmail(opts: {
   const subject = 'Welcome to Engineering Essentials';
 
   const text = [
-    "You're in.",
+    "You're subscribed to Engineering Essentials, our newsletter.",
     '',
-    "About one email a month, only when there's something to ship: new hardware, firmware releases, bench notes.",
+    "We send about one email a month, when there's new hardware, new firmware or something we learned while testing.",
     ...(product
-      ? ['', `You also asked for the launch email for ${product}. You'll get that one first.`]
+      ? ['', `You also asked us to tell you when ${product} is out, so you'll get that one first.`]
       : []),
     '',
-    `Browse the hardware: ${SITE}/products`,
+    `See what we make: ${SITE}/products`,
     '',
     `Unsubscribe: ${opts.unsubscribeUrl}`,
     '',
@@ -83,22 +83,22 @@ export function renderWelcomeEmail(opts: {
   ].join('\n');
 
   const body =
-    head('Engineering Essentials', 'You&rsquo;re in.') +
+    head('Engineering Essentials', 'You&rsquo;re subscribed') +
     para(
-      'About one email a month, only when there&rsquo;s something to ship: new hardware, firmware releases, bench notes.' +
+      'Thanks for signing up. We send about one email a month, when there&rsquo;s new hardware, new firmware or something we learned while testing.' +
         (product
-          ? ` You also asked for the launch email for <strong style="color: #e5e5e5;">${escapeHtml(product)}</strong>. You&rsquo;ll get that one first.`
+          ? ` You also asked us to tell you when <strong style="color: #e5e5e5;">${escapeHtml(product)}</strong> is out, so you&rsquo;ll get that one first.`
           : ''),
       {last: true},
     ) +
-    button(`${SITE}/products`, 'Browse the hardware &rarr;');
+    button(`${SITE}/products`, 'See what we make');
 
   const html = shell({
     title: escapeHtml(subject),
-    badge: 'Subscribed',
-    preheader: 'You&rsquo;re subscribed to Engineering Essentials.',
+    help: null,
+    preheader: 'About one email a month, when there&rsquo;s something new.',
     body,
-    footerNote: `Not you, or not interested? <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color: #ffb700;">Unsubscribe with one click</a>.`,
+    footerNote: `If you didn&rsquo;t sign up, or changed your mind, you can <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color: #ffb700;">unsubscribe with one click</a>.`,
   });
 
   return {subject, text, html};

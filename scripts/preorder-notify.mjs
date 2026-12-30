@@ -250,116 +250,110 @@ export function replacementOf(sku, accessories) {
 const COPY = {
   en: {
     movedSubject: (o, p) => `Your OpenDrone order ${o}: new ship date for ${p}`,
-    moved: ({order, product, qty, newDate, reason}) => [
+    moved: ({order, product, newDate, reason}) => [
       'Hello,',
       '',
-      `The ship date of ${product} (${qty} in your order ${order}) has moved. It now ships ${newDate}.`,
+      `We have a new ship date for ${product} in your order ${order}. It now ships ${newDate}.`,
       ...(reason ? [reason] : []),
       '',
-      'Is the new date fine for you? Then you do not have to do anything. If not, reply to this email. The delivery date agreed for your order and your rights stay the same.',
+      'If the new date is fine for you, you don’t have to do anything. If it isn’t, just reply to this email. The delivery date we agreed for your order and your rights stay the same.',
     ],
-    cancelledSubject: (o, p) => `Your OpenDrone order ${o}: ${p} is cancelled, refund or switch`,
+    cancelledSubject: (o, p) => `We can’t deliver ${p} in your order ${o}: refund or switch?`,
     cancelled: ({order, product, qty, switchTo, replyBy, others}) => [
       'Hello,',
       '',
-      `We have stopped making ${product}, so we cannot deliver it in your order ${order} (quantity ${qty}). We are sorry. Its design stays open source, and we may make it again later.`,
+      `We’re sorry, but we stopped making ${product}, so we can’t deliver it in your order ${order} (${qty} ×). The design stays open source, and maybe we’ll make it again later.`,
       '',
-      'Please choose one of two options by replying to this email with REFUND or SWITCH:',
+      'You can choose what we do. Just reply to this email with REFUND or SWITCH:',
       '',
-      `REFUND: we cancel ${product} in your order and refund everything you paid for it within 14 days.`,
+      `REFUND: we take ${product} out of your order and refund everything you paid for it within 14 days.`,
       '',
-      `SWITCH: we replace it with ${switchTo} (quantity ${qty}), which ships on the date already promised for your order. If ${switchTo} costs less than you paid, we refund the difference; if it costs more, you pay nothing extra.`,
+      `SWITCH: you get ${switchTo} instead (${qty} ×), on the date we already promised for your order. If it costs less than you paid, we refund the difference. If it costs more, you don’t pay extra.`,
       '',
-      `If we do not hear from you by ${replyBy}, we cancel ${product} and refund everything you paid for it within 14 days after that date.`,
+      `If we don’t hear from you by ${replyBy}, we take ${product} out of your order and refund everything you paid for it within 14 days after that date.`,
       ...(others
-        ? ['', 'The rest of your order does not change.', 'If a refund leaves nothing else in your order to ship, we refund the shipping costs too.']
-        : ['', 'This is the only item left to ship in your order, so a refund includes the shipping costs you paid.']),
+        ? ['', 'The rest of your order stays the same.', 'If there’s nothing left to ship after a refund, we refund the shipping costs too.']
+        : ['', 'This is the only item we still have to ship, so a refund includes the shipping costs you paid.']),
     ],
-    replacedSubject: (o, p) => `Your OpenDrone order ${o}: update on ${p}`,
+    replacedSubject: (o) => `A small change to your order ${o}`,
     replaced: ({order, product, qty, replacement}) => [
       'Hello,',
       '',
-      `We no longer stock ${product}. In your order ${order} it is replaced by ${replacement} (quantity ${qty}): a very similar set, with the same size and mount.`,
+      `We don’t have ${product} anymore. In your order ${order} you get ${replacement} instead (${qty} ×). It’s a very similar set, with the same size and mount.`,
       '',
-      'You do not need to do anything. Nothing else in your order changes.',
-      '',
-      'If you have a question, just reply to this email.',
+      'You don’t have to do anything, and the rest of your order stays the same.',
     ],
   },
   nl: {
     movedSubject: (o, p) => `Uw OpenDrone-bestelling ${o}: nieuwe verzenddatum voor ${p}`,
-    moved: ({order, product, qty, newDate, reason}) => [
+    moved: ({order, product, newDate, reason}) => [
       'Hallo,',
       '',
-      `De verzenddatum van ${product} (${qty} in uw bestelling ${order}) is verschoven. Nieuwe verzending: ${newDate}.`,
+      `We hebben een nieuwe verzenddatum voor ${product} in uw bestelling ${order}. De nieuwe datum is: ${newDate}.`,
       ...(reason ? [reason] : []),
       '',
-      'Is de nieuwe datum goed voor u? Dan hoeft u niets te doen. Zo niet, antwoord dan op deze e-mail. De leverdatum die voor uw bestelling is afgesproken en uw rechten blijven dezelfde.',
+      'Is de nieuwe datum goed voor u, dan hoeft u niets te doen. Is dat niet zo, antwoord dan gewoon op deze e-mail. De leverdatum die we voor uw bestelling hebben afgesproken en uw rechten blijven dezelfde.',
     ],
-    cancelledSubject: (o, p) => `Uw OpenDrone-bestelling ${o}: ${p} is geannuleerd, terugbetaling of omruilen`,
+    cancelledSubject: (o, p) => `We kunnen ${p} in uw bestelling ${o} niet leveren: terugbetaling of omruilen?`,
     cancelled: ({order, product, qty, switchTo, replyBy, others}) => [
       'Hallo,',
       '',
-      `Wij maken ${product} niet meer, dus wij kunnen het niet leveren in uw bestelling ${order} (aantal: ${qty}). Het spijt ons. Het ontwerp blijft open source en misschien maken wij het later opnieuw.`,
+      `Het spijt ons, maar we maken ${product} niet meer. We kunnen het dus niet leveren in uw bestelling ${order} (${qty} ×). Het ontwerp blijft open source, en misschien maken we het later opnieuw.`,
       '',
-      'Kies een van deze twee opties door op deze e-mail te antwoorden met TERUGBETALING of OMRUILEN:',
+      'U kunt kiezen wat we doen. Antwoord gewoon op deze e-mail met TERUGBETALING of OMRUILEN:',
       '',
-      `TERUGBETALING: wij annuleren ${product} in uw bestelling en betalen alles wat u ervoor betaalde binnen 14 dagen terug.`,
+      `TERUGBETALING: we halen ${product} uit uw bestelling en betalen alles wat u ervoor betaalde binnen 14 dagen terug.`,
       '',
-      `OMRUILEN: wij vervangen het door ${switchTo} (aantal: ${qty}), verzonden op de datum die al voor uw bestelling geldt. Kost ${switchTo} minder dan u betaalde, dan betalen wij het verschil terug; kost het meer, dan betaalt u niets extra.`,
+      `OMRUILEN: u krijgt ${switchTo} in de plaats (${qty} ×), op de datum die we al voor uw bestelling hadden beloofd. Kost het minder dan u betaalde, dan betalen we het verschil terug. Kost het meer, dan betaalt u niets extra.`,
       '',
-      `Horen wij niets van u vóór ${replyBy}, dan annuleren wij ${product} en betalen wij alles wat u ervoor betaalde binnen 14 dagen na die datum terug.`,
+      `Horen we niets van u vóór ${replyBy}, dan halen we ${product} uit uw bestelling en betalen we alles wat u ervoor betaalde binnen 14 dagen na die datum terug.`,
       ...(others
-        ? ['', 'De rest van uw bestelling verandert niet.', 'Blijft er na een terugbetaling niets meer te verzenden, dan betalen wij ook de verzendkosten terug.']
-        : ['', 'Dit is het enige product dat nog verzonden moet worden, dus een terugbetaling omvat ook de verzendkosten.']),
+        ? ['', 'De rest van uw bestelling blijft hetzelfde.', 'Is er na een terugbetaling niets meer te verzenden, dan betalen we ook de verzendkosten terug.']
+        : ['', 'Dit is het enige product dat we nog moeten verzenden, dus bij een terugbetaling krijgt u ook de verzendkosten terug.']),
     ],
-    replacedSubject: (o, p) => `Uw OpenDrone-bestelling ${o}: wijziging voor ${p}`,
+    replacedSubject: (o) => `Een kleine wijziging in uw bestelling ${o}`,
     replaced: ({order, product, qty, replacement}) => [
       'Hallo,',
       '',
-      `Wij hebben ${product} niet meer in ons aanbod. In uw bestelling ${order} wordt het vervangen door ${replacement} (aantal: ${qty}): een zeer gelijkaardige set, met dezelfde maat en bevestiging.`,
+      `We hebben ${product} niet meer. In uw bestelling ${order} krijgt u ${replacement} in de plaats (${qty} ×). Dat is een heel gelijkaardige set, met dezelfde maat en bevestiging.`,
       '',
-      'U hoeft niets te doen. Verder verandert er niets aan uw bestelling.',
-      '',
-      'Hebt u een vraag, antwoord dan gewoon op deze e-mail.',
+      'U hoeft niets te doen, en de rest van uw bestelling blijft hetzelfde.',
     ],
   },
   fr: {
     movedSubject: (o, p) => `Votre commande OpenDrone ${o} : nouvelle date d’envoi pour ${p}`,
-    moved: ({order, product, qty, newDate, reason}) => [
+    moved: ({order, product, newDate, reason}) => [
       'Bonjour,',
       '',
-      `La date d’envoi de ${product} (${qty} dans votre commande ${order}) a changé. Nouvel envoi : ${newDate}.`,
+      `Nous avons une nouvelle date d’envoi pour ${product} dans votre commande ${order} : ${newDate}.`,
       ...(reason ? [reason] : []),
       '',
-      'La nouvelle date vous convient ? Alors vous n’avez rien à faire. Sinon, répondez à ce courriel. La date de livraison convenue pour votre commande et vos droits restent les mêmes.',
+      'Si la nouvelle date vous convient, vous n’avez rien à faire. Sinon, répondez simplement à cet e-mail. La date de livraison convenue pour votre commande et vos droits restent les mêmes.',
     ],
-    cancelledSubject: (o, p) => `Votre commande OpenDrone ${o} : ${p} est annulé, remboursement ou échange`,
+    cancelledSubject: (o, p) => `Nous ne pouvons pas livrer ${p} dans votre commande ${o} : remboursement ou échange ?`,
     cancelled: ({order, product, qty, switchTo, replyBy, others}) => [
       'Bonjour,',
       '',
-      `Nous ne fabriquons plus ${product} : nous ne pouvons donc pas le livrer dans votre commande ${order} (quantité : ${qty}). Nous en sommes désolés. Sa conception reste open source et nous pourrions le fabriquer à nouveau plus tard.`,
+      `Nous sommes désolés, mais nous ne fabriquons plus ${product}. Nous ne pouvons donc pas le livrer dans votre commande ${order} (${qty} ×). Sa conception reste open source, et nous le referons peut-être plus tard.`,
       '',
-      'Choisissez l’une de ces deux options en répondant à ce courriel par REMBOURSEMENT ou ÉCHANGE :',
+      'Vous pouvez choisir. Répondez simplement à cet e-mail par REMBOURSEMENT ou ÉCHANGE :',
       '',
-      `REMBOURSEMENT : nous annulons ${product} dans votre commande et remboursons tout ce que vous avez payé pour cet article sous 14 jours.`,
+      `REMBOURSEMENT : nous retirons ${product} de votre commande et remboursons tout ce que vous avez payé pour cet article sous 14 jours.`,
       '',
-      `ÉCHANGE : nous le remplaçons par ${switchTo} (quantité : ${qty}), expédié à la date déjà prévue pour votre commande. Si ${switchTo} coûte moins que ce que vous avez payé, nous remboursons la différence ; s’il coûte plus, vous ne payez rien de plus.`,
+      `ÉCHANGE : vous recevez ${switchTo} à la place (${qty} ×), à la date déjà promise pour votre commande. S’il coûte moins que ce que vous avez payé, nous remboursons la différence. S’il coûte plus, vous ne payez rien de plus.`,
       '',
-      `Sans réponse de votre part avant le ${replyBy}, nous annulons ${product} et remboursons tout ce que vous avez payé pour cet article sous 14 jours après cette date.`,
+      `Sans réponse de votre part avant le ${replyBy}, nous retirons ${product} de votre commande et remboursons tout ce que vous avez payé pour cet article sous 14 jours après cette date.`,
       ...(others
-        ? ['', 'Le reste de votre commande ne change pas.', 'Si un remboursement ne laisse plus rien à expédier dans votre commande, nous remboursons aussi les frais d’envoi.']
-        : ['', 'C’est le seul article qui reste à expédier dans votre commande : un remboursement inclut donc les frais d’envoi.']),
+        ? ['', 'Le reste de votre commande ne change pas.', 'S’il ne reste rien à expédier après un remboursement, nous remboursons aussi les frais d’envoi.']
+        : ['', 'C’est le seul article qu’il nous reste à expédier, donc un remboursement inclut aussi les frais d’envoi.']),
     ],
-    replacedSubject: (o, p) => `Votre commande OpenDrone ${o} : changement pour ${p}`,
+    replacedSubject: (o) => `Un petit changement dans votre commande ${o}`,
     replaced: ({order, product, qty, replacement}) => [
       'Bonjour,',
       '',
-      `Nous ne proposons plus ${product}. Dans votre commande ${order}, il est remplacé par ${replacement} (quantité : ${qty}) : un jeu très similaire, de même taille et avec la même fixation.`,
+      `Nous n’avons plus ${product}. Dans votre commande ${order}, vous recevez ${replacement} à la place (${qty} ×). C’est un jeu très similaire, de même taille et avec la même fixation.`,
       '',
-      'Vous n’avez rien à faire. Le reste de votre commande ne change pas.',
-      '',
-      'Pour toute question, répondez simplement à ce courriel.',
+      'Vous n’avez rien à faire, et le reste de votre commande ne change pas.',
     ],
   },
 };
@@ -372,10 +366,12 @@ const COPY = {
  *   replacement?: string}} fields
  * @returns {{to: string, subject: string, text: string, html: string}}
  */
-export function renderEmail(kind, {order, product, qty, newDate, reason, replyBy, others, switchTo, replacement, email, locale}) {
+export function renderEmail(kind, {order, product: fullName, qty, newDate, reason, replyBy, others, switchTo, replacement, email, locale}) {
+  // Shopify joins a product and its size with a dash: "OpenFC Lite - 20x20".
+  const product = fullName.replace(' - ', ' ');
   const copy = COPY[locale] ?? COPY.en;
   const body = kind === 'moved'
-    ? copy.moved({order, product, qty, newDate, reason})
+    ? copy.moved({order, product, newDate, reason})
     : kind === 'cancelled'
       ? copy.cancelled({order, product, qty, switchTo, replyBy, others})
       : copy.replaced({order, product, qty, replacement});
@@ -383,19 +379,19 @@ export function renderEmail(kind, {order, product, qty, newDate, reason, replyBy
     ? copy.movedSubject(order, product)
     : kind === 'cancelled'
       ? copy.cancelledSubject(order, product)
-      : copy.replacedSubject(order, product);
+      : copy.replacedSubject(order);
   return {
     to: email,
     subject,
-    text: [...body, '', ...SIGNATURE].join('\n'),
+    text: [...body, '', (HEADINGS[locale] ?? HEADINGS.en).help, '', ...SIGNATURE].join('\n'),
     html: renderHtml({subject, order, kind, locale, lines: body}),
   };
 }
 
 const HEADINGS = {
-  en: {moved: 'New ship date.', cancelled: 'Your choice.', replaced: 'An update.', order: 'Order'},
-  nl: {moved: 'Nieuwe verzenddatum.', cancelled: 'Uw keuze.', replaced: 'Een wijziging.', order: 'Bestelling'},
-  fr: {moved: 'Nouvelle date d’envoi.', cancelled: 'Votre choix.', replaced: 'Un changement.', order: 'Commande'},
+  en: {moved: 'New ship date', cancelled: 'Refund or switch?', replaced: 'A small change to your order', order: 'Order', help: 'Questions? Just reply to this email.'},
+  nl: {moved: 'Nieuwe verzenddatum', cancelled: 'Terugbetaling of omruilen?', replaced: 'Een kleine wijziging in uw bestelling', order: 'Bestelling', help: 'Vragen? Antwoord gewoon op deze e-mail.'},
+  fr: {moved: 'Nouvelle date d’envoi', cancelled: 'Remboursement ou échange ?', replaced: 'Un petit changement dans votre commande', order: 'Commande', help: 'Une question ? Répondez simplement à cet e-mail.'},
 };
 
 // The plain-text lines become paragraphs (blank line = paragraph break). The
@@ -419,7 +415,7 @@ function renderHtml({subject, order, kind, locale, lines}) {
   });
   return shell({
     title: escapeHtml(subject),
-    badge: h.order,
+    help: h.help,
     preheader: escapeHtml(paragraphs[1] ?? subject).slice(0, 110),
     lang: locale,
     body: head(`${h.order} ${escapeHtml(order)}`, escapeHtml(h[kind])) + para(escapeHtml(paragraphs[0] ?? '')) + rows.join(''),

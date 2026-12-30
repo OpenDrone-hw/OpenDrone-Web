@@ -83,10 +83,12 @@ describe('Shopify notification templates', async () => {
   it('gives a buyer outside those countries their own rule and no form', () => {
     const tpl = templates.find((t) => t.key === 'order-confirmation')!;
     const of = (id: string) => renderLiquid(tpl.html, fixtures.find((f) => f.id === id)!.context).output;
-    assert.match(of('us-usd'), /return an unused item within 14 days after delivery/);
+    assert.match(of('us-usd'), /If you live in the US, you can return an unused item within 14 days after delivery/);
+    assert.match(of('us-usd'), /need FCC approval before we can deliver them/);
+    assert.match(of('us-usd'), /If you live in the EU, you can change your mind/);
     assert.match(of('international-ca'), /follow the law of the country where you live/);
     for (const id of ['us-usd', 'international-ca']) {
-      assert.doesNotMatch(of(id), /Model withdrawal form|change your mind|legal guarantee of 2 years/, id);
+      assert.doesNotMatch(of(id), /Model withdrawal form|legal guarantee of 2 years/, id);
     }
   });
 
@@ -127,35 +129,35 @@ describe('Shopify notification templates', async () => {
       assert.ok(output.includes(`Delivery by ${FACTS.deliveryInt}`), id);
       assert.match(output, /You pay import duties, import VAT\/GST and carrier clearance fees/);
       assert.doesNotMatch(output, /No import duties or taxes were charged/);
-      assert.doesNotMatch(output, /Delivery address review/);
+      assert.doesNotMatch(output, /We need to check your address/);
       assert.ok(Buffer.byteLength(output, 'utf8') < 102_000);
     }
     const nz = fixtures.find((f) => f.id === 'international-nz-gst')!;
-    assert.match(renderLiquid(tpl.html, nz.context).output, /Tax recorded at checkout/);
+    assert.match(renderLiquid(tpl.html, nz.context).output, /Tax charged at checkout/);
     const uk = fixtures.find((f) => f.id === 'uk-gross-receipt')!;
     // A UK line recorded INT (before NEAR existed) ships through the same international market: no review.
-    assert.doesNotMatch(renderLiquid(tpl.html, asInt(uk.context)).output, /Delivery address review/);
+    assert.doesNotMatch(renderLiquid(tpl.html, asInt(uk.context)).output, /We need to check your address/);
     for (const code of ['CH', 'NO']) {
       const ctx = {...uk.context, shipping_address: {country: code, country_code: code, province_code: null}};
-      assert.doesNotMatch(renderLiquid(tpl.html, ctx).output, /Delivery address review/, code);
+      assert.doesNotMatch(renderLiquid(tpl.html, ctx).output, /We need to check your address/, code);
     }
-    // An EU line shipped to GB is reviewed; "Stock from Belgium ships only to the EU" only when it was batch 1.
+    // An EU line shipped to GB is reviewed; the line about stock in Belgium only when it was batch 1.
     const euLine = (properties: Record<string, string>) => ({
       ...uk.context,
       line_items: (uk.context.line_items as Array<Record<string, unknown>>).map((line) => ({...line, properties})),
     });
     const euBatchOne = renderLiquid(tpl.html, euLine({'Preorder': 'ships late November 2026', _batch: 'OPENFC-LITE-2020:1'})).output;
-    assert.match(euBatchOne, /Delivery address review/);
-    assert.match(euBatchOne, /Stock from Belgium ships only to the EU\./);
+    assert.match(euBatchOne, /We need to check your address/);
+    assert.match(euBatchOne, /in stock in Belgium only ships inside the EU\./);
     const euStock = renderLiquid(tpl.html, euLine({'Shipping': 'In stock in Belgium, ships within a week.', _ship_promise: 'ships late November 2026', _batch: 'OPENFC-LITE-2020:1'})).output;
-    assert.match(euStock, /Stock from Belgium ships only to the EU\./);
+    assert.match(euStock, /in stock in Belgium only ships inside the EU\./);
     const euMarch = renderLiquid(tpl.html, euLine({'Preorder': 'ships by 31 March 2027 if the target is reached', _batch: 'OPENFC-LITE-2020:2'})).output;
-    assert.match(euMarch, /Delivery address review/);
-    assert.doesNotMatch(euMarch, /Stock from Belgium/);
+    assert.match(euMarch, /We need to check your address/);
+    assert.doesNotMatch(euMarch, /in stock in Belgium only ships/);
     const withPendingVat = {...uk.context, tax_price: 1937};
     const receipt = renderLiquid(tpl.html, withPendingVat).output;
     assert.doesNotMatch(receipt, /Includes VAT|Tax recorded at checkout/);
-    assert.match(receipt, /Payment received/);
+    assert.match(receipt, /We got your order and your payment/);
   });
 
   it('flags a changed native checkout country without replacing an agreed date', () => {
@@ -163,8 +165,8 @@ describe('Shopify notification templates', async () => {
     const fx = fixtures.find((f) => f.id === 'international-promise-mismatch')!;
     const {output, errors} = renderLiquid(tpl.html, fx.context);
     assert.deepEqual(errors, []);
-    assert.match(output, /Delivery address review/);
-    assert.match(output, /this email does not extend them/);
+    assert.match(output, /We need to check your address/);
+    assert.match(output, /The dates below stay as they were when you ordered/);
     assert.match(output, /Ships late November 2026/);
     assert.match(output, /Delivery by 30 November 2026/);
   });
@@ -181,14 +183,14 @@ describe('Shopify notification templates', async () => {
     const be = renderLiquid(tpl.html, {...eu.context, line_items: lines});
     assert.deepEqual(be.errors, []);
     assert.match(be.output, /In stock in Belgium, ships within a week\./);
-    assert.doesNotMatch(be.output, /Preorder, paid in full|Delivery by|Delivery address review|late November/);
+    assert.doesNotMatch(be.output, /Pre-order, paid in full|Delivery by|Delivery address review|late November/);
     const ch = renderLiquid(tpl.html, {
       ...eu.context,
       line_items: lines,
       shipping_address: {...(eu.context.shipping_address as object), country: 'Switzerland', country_code: 'CH'},
     });
     assert.deepEqual(ch.errors, []);
-    assert.match(ch.output, /Delivery address review/);
+    assert.match(ch.output, /We need to check your address/);
   });
 });
 

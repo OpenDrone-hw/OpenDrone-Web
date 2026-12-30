@@ -18,30 +18,22 @@
     </style>
   </head>
   <body
-    bgcolor="#0a0a0a"
-    style="margin: 0; padding: 0; background-color: #0a0a0a; color: #e5e5e5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-text-size-adjust: 100%;"
+    bgcolor="#0d0d10"
+    style="margin: 0; padding: 0; background-color: #0d0d10; color: #e5e5e5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-text-size-adjust: 100%;"
   >
-    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #0a0a0a; opacity: 0;">
-      We have your order and your payment. Details and ship dates inside.
+    <div style="display: none; max-height: 0; overflow: hidden; font-size: 1px; line-height: 1px; color: #0d0d10; opacity: 0;">
+      What you ordered, when it ships and how returns work.
     </div>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0a" style="background-color: #0a0a0a;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0d0d10" style="background-color: #0d0d10;">
       <tr>
         <td class="od-outer" align="center" style="padding: 32px 16px;">
-          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#101210" style="width: 100%; max-width: 600px; background-color: #101210; border: 1px solid #1a241a;">
-            <!-- HEADER: white band so the black and gold wordmark reads in every client. -->
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#141417" style="width: 100%; max-width: 600px; background-color: #141417; border: 1px solid #2a2a30;">
+            <!-- HEADER: Gmail in dark mode turns colours around but never pictures. The logo
+                 has its own dark ground and the band is a gradient, which Gmail leaves alone. -->
             <tr>
-              <td class="od-px" bgcolor="#ffffff" style="padding: 18px 32px; background-color: #ffffff;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #0a0a0a;">
-                      <img src="https://opendrone.be/email/opendrone-wordmark-email-blackgold.png" alt="OpenDrone" width="160" height="39" style="display: block; border: 0; outline: none; text-decoration: none; height: 39px; width: 160px; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #0a0a0a;" />
-                    </td>
-                    <td align="right" style="font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #4a4a4a;">
-                      Order received
-                    </td>
-                  </tr>
-                </table>
+              <td class="od-px" bgcolor="#141417" style="padding: 16px 32px; background-color: #141417; background-image: linear-gradient(#141417, #141417); border-bottom: 1px solid #2a2a30;">
+                <img src="https://opendrone.be/email/opendrone-wordmark-email-dark.png" alt="OpenDrone" width="176" height="44" style="display: block; border: 0; outline: none; text-decoration: none; height: 44px; width: 176px; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; color: #e5e5e5;" />
               </td>
             </tr>
 
@@ -52,7 +44,7 @@
                   Order {{ name | escape }}
                 </p>
                 <h1 class="od-h1" style="margin: 0 0 14px 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; color: #e5e5e5;">
-                  Thanks{% if customer.first_name %}, {{ customer.first_name | escape }}{% endif %}.
+                  Thanks{% if customer.first_name %}, {{ customer.first_name | escape }}{% endif %}
                 </h1>
               </td>
             </tr>
@@ -60,7 +52,7 @@
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
                 <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.5; color: #c5c5c5;">
-                  Payment received. Tracking follows when it ships.
+                  We got your order and your payment. We’ll send you the tracking when it ships.
                 </p>
               </td>
             </tr>
@@ -96,10 +88,10 @@
 {% assign one_promise = first_promise | replace: 'March', 'Mar' | replace: 'December', 'Dec' %}
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0a" style="background-color: #0a0a0a; border: 1px solid #ffb700;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0d0d10" style="background-color: #0d0d10; border: 1px solid #ffb700;">
                   <tr>
                     <td style="padding: 14px 18px;">
-                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #ffb700;">Pre-order, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel; each item shows its date.{% endif %}{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How pre-orders work</a></p>
+                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #ffb700;">Pre-order, paid in full.</strong> {% if promises_differ == false %}{{ one_promise | slice: 0 | upcase | escape }}{{ one_promise | slice: 1, 1000 | escape }}.{% elsif parcel_date != '' %}Your order ships as one parcel, by {{ parcel_date | escape }}.{% else %}Your order ships as one parcel. You can see the date of each item below.{% endif %}{% if first_delivery != '' and deliveries_differ == false %} Delivery by {{ first_delivery | escape }}.{% endif %} <a href="https://opendrone.be/preorder" style="color: #ffb700;">How pre-orders work</a></p>
                     </td>
                   </tr>
                 </table>
@@ -117,10 +109,10 @@
 {% assign status_key = order_status_url | split: '/orders/' | last | split: '/' | first | split: '?' | first %}
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0a" style="background-color: #0a0a0a; border: 1px solid #1a241a;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0d0d10" style="background-color: #0d0d10; border: 1px solid #2a2a30;">
                   <tr>
                     <td style="padding: 14px 18px;">
-                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #e5e5e5;">Early Bird on Discord.</strong> Your pre-order unlocks the Early Bird role and the private #early-birds channel on the OpenDrone Discord, for one Discord account. <a href="https://opendrone.be/early-bird?order={{ id }}&amp;key={{ status_key | url_encode }}" style="color: #ffb700;">Claim on Discord</a></p>
+                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #e5e5e5;">Early Bird on Discord.</strong> Your pre-order gives you the Early Bird role on our Discord, with its own #early-birds channel. It works for one Discord account. <a href="https://opendrone.be/early-bird?order={{ id }}&amp;key={{ status_key | url_encode }}" style="color: #ffb700;">Get your role</a></p>
                     </td>
                   </tr>
                 </table>
@@ -131,10 +123,10 @@
 {% if destination_needs_review %}
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0a0a" style="background-color: #0a0a0a; border: 1px solid #ffb700;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0d0d10" style="background-color: #0d0d10; border: 1px solid #ffb700;">
                   <tr>
                     <td style="padding: 14px 18px;">
-                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #ffb700;">Delivery address review.</strong> Your delivery country changed after these item dates were recorded.{% if review_batch_one %} Stock from Belgium ships only to the EU.{% endif %} We will contact you to confirm a delivery arrangement. Your recorded dates below remain part of your order; this email does not extend them.</p>
+                      <p style="margin: 0 0 0px 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #c5c5c5;"><strong style="color: #ffb700;">We need to check your address.</strong> The delivery country isn’t the one you had chosen in the shop.{% if review_batch_one %} What we have in stock in Belgium only ships inside the EU.{% endif %} We’ll contact you about it. The dates below stay as they were when you ordered.</p>
                     </td>
                   </tr>
                 </table>
@@ -147,8 +139,8 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td bgcolor="#ffb700" style="background-color: #ffb700; border-radius: 4px;">
-                      <a href="{{ order_status_url }}" style="display: inline-block; padding: 12px 24px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #0a0a0a; text-decoration: none;">
-                        View order status &rarr;
+                      <a href="{{ order_status_url }}" style="display: inline-block; padding: 12px 24px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #0d0d10; text-decoration: none;">
+                        View your order
                       </a>
                     </td>
                   </tr>
@@ -159,11 +151,11 @@
             {% for line in line_items %}
             <tr>
               <td class="od-px" style="padding: 0 32px 0 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #1a241a;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #2a2a30;">
                   <tr>
                     {% if line.image %}
                     <td valign="top" width="56" style="padding: 12px 12px 12px 0;">
-                      <img src="{{ line | img_url: 'small' }}" alt="{{ line.title | escape }}" width="44" style="display:block; width:44px; height:auto; border:1px solid #1a241a;" />
+                      <img src="{{ line | img_url: 'small' }}" alt="{{ line.title | escape }}" width="44" style="display:block; width:44px; height:auto; border:1px solid #2a2a30;" />
                     </td>
                     {% endif %}
                     <td valign="top" style="padding: 12px 0;">
@@ -197,7 +189,7 @@
             {% endfor %}
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #1a241a; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #2a2a30; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px;">
                   <tr>
                     <td style="padding: 8px 0 2px 0; color: #a0a0a0;">Subtotal</td>
                     <td align="right" style="padding: 8px 0 2px 0; color: #c5c5c5;">{{ subtotal_price | money }}</td>
@@ -217,13 +209,13 @@
                   {% assign vat_total = tax_price | default: 0 %}
                   {% if vat_total > 0 and shipping_address.country_code != 'GB' %}
                   <tr>
-                    <td style="padding: 2px 0; color: #a0a0a0;">{% if eu_countries contains shipping_address.country_code %}Includes VAT{% else %}Tax recorded at checkout{% endif %}</td>
+                    <td style="padding: 2px 0; color: #a0a0a0;">{% if eu_countries contains shipping_address.country_code %}Includes VAT{% else %}Tax charged at checkout{% endif %}</td>
                     <td align="right" style="padding: 2px 0; color: #c5c5c5;">{{ vat_total | money }}</td>
                   </tr>
                   {% endif %}
                   <tr>
-                    <td style="padding: 8px 0 0 0; border-top: 1px solid #1a241a; color: #e5e5e5; font-size: 14px; font-weight: 700;">Total</td>
-                    <td align="right" style="padding: 8px 0 0 0; border-top: 1px solid #1a241a; color: #ffb700; font-size: 14px; font-weight: 700;">{{ total_price | money }}</td>
+                    <td style="padding: 8px 0 0 0; border-top: 1px solid #2a2a30; color: #e5e5e5; font-size: 14px; font-weight: 700;">Total</td>
+                    <td align="right" style="padding: 8px 0 0 0; border-top: 1px solid #2a2a30; color: #ffb700; font-size: 14px; font-weight: 700;">{{ total_price | money }}</td>
                   </tr>
                 </table>
               </td>
@@ -238,7 +230,7 @@
             <tr>
               <td class="od-px" style="padding: 0 32px 12px 32px;">
                 <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #a0a0a0;">
-                  <strong style="color: #c5c5c5;">Duties included.</strong> Import duties, taxes and handling are in the price. Nothing to pay on delivery.
+                  <strong style="color: #c5c5c5;">Duties included.</strong> Import duties, taxes and handling are in the price, so you don’t pay anything on delivery.
                 </p>
               </td>
             </tr>
@@ -246,7 +238,7 @@
             <tr>
               <td class="od-px" style="padding: 0 32px 12px 32px;">
                 <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #a0a0a0;">
-                  US delivery also depends on import clearance.
+                  Your order still has to clear US import. Some products, like flight controllers and receivers, also need FCC approval before we can deliver them. If we can’t get that, we cancel the item and refund it in full.
                 </p>
               </td>
             </tr>
@@ -255,7 +247,7 @@
             <tr>
               <td class="od-px" style="padding: 0 32px 20px 32px;">
                 <p style="margin: 0; font-family: Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #a0a0a0;">
-                  <strong style="color: #c5c5c5;">Import charges.</strong> You pay import duties, import VAT/GST and carrier clearance fees on arrival unless they were explicitly collected before payment. Tax in your order total does not mean all import charges are prepaid. You will not be asked to pay the same charge twice.
+                  <strong style="color: #c5c5c5;">Import charges.</strong> You pay import duties, import VAT/GST and carrier clearance fees on arrival, unless we already charged them at checkout. Tax in your total doesn’t always cover all of them. If the carrier asks for something you already paid, let us know and we’ll fix it.
                 </p>
               </td>
             </tr>
@@ -274,20 +266,22 @@
 {% endif %}
 {% assign withdrawal_countries = 'GB,NO,IS,LI,TR' | split: ',' %}{% assign with_withdrawal = false %}{% if shipping_address == blank or eu_countries contains shipping_address.country_code or withdrawal_countries contains shipping_address.country_code %}{% assign with_withdrawal = true %}{% endif %}<tr>
   <td class="od-px" style="padding: 0 32px 24px;">
-    <div style="border-top: 1px solid #1a241a; padding-top: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; color: #c5c5c5; word-wrap: break-word; overflow-wrap: anywhere;">
+    <div style="border-top: 1px solid #2a2a30; padding-top: 16px; font-family: Helvetica, Arial, sans-serif; font-size: 13px; line-height: 1.5; color: #c5c5c5; word-wrap: break-word; overflow-wrap: anywhere;">
       <h2 style="margin: 0 0 8px; font-size: 16px; color: #e5e5e5;">Returns and guarantee</h2>
       {% if with_withdrawal %}
-      <p style="margin: 0 0 10px;">If you bought this as a consumer, you can change your mind until 14 days after you receive your order, and you don’t have to give a reason. Let us know before those 14 days are over, <a href="https://opendrone.be/en/herroepingsrecht#withdraw" style="color: #ffb700; text-decoration: underline;">online</a>, by email or by post, and send it back within 14 days after that. You pay for sending it back.</p>
+      <p style="margin: 0 0 10px;">If you live in {% if shipping_address == blank or eu_countries contains shipping_address.country_code %}the EU{% elsif shipping_address.country_code == 'GB' %}the UK{% else %}{{ shipping_address.country | escape }}{% endif %} and bought this as a consumer, you can change your mind until 14 days after you receive your order, and you don’t have to give a reason. Let us know before those 14 days are over, <a href="https://opendrone.be/en/herroepingsrecht#withdraw" style="color: #ffb700; text-decoration: underline;">online</a>, by email or by post, and send it back within 14 days after that. You pay for sending it back.</p>
       <p style="margin: 0 0 10px;">We refund everything you paid, including standard shipping, the same way you paid and within 14 days after you let us know. We can wait until we have it back or you’ve shown us that you sent it. If you used it more than needed to check it, we can refund less.</p>
       {% unless shipping_address.country_code == 'TR' %}
       <p style="margin: 0 0 10px;">You also have a legal guarantee of 2 years. If something is wrong, <a href="https://opendrone.be/support?topic=warranty" style="color: #ffb700; text-decoration: underline;">open a ticket</a>. We repair or replace it for free, and if that isn’t possible you get your money back, in part or in full. <a href="https://europa.eu/youreurope/guarantees" style="color: #ffb700; text-decoration: underline;">More about your guarantee in the EU</a>.</p>
       {% endunless %}
       {% elsif shipping_address.country_code == 'US' %}
-      <p style="margin: 0 0 10px;">You can return an unused item within 14 days after delivery. We refund its price, and you pay for sending it back. A pre-order can’t be cancelled without a reason. <a href="https://opendrone.be/en/algemene-voorwaarden#art-7ter" style="color: #ffb700; text-decoration: underline;">More about orders in the US</a>.</p>
+      <p style="margin: 0 0 10px;">If you live in the US, you can return an unused item within 14 days after delivery. We refund its price, and you pay for sending it back. A pre-order can’t be cancelled without a reason. <a href="https://opendrone.be/en/algemene-voorwaarden#art-7ter" style="color: #ffb700; text-decoration: underline;">More about orders in the US</a>.</p>
+      <p style="margin: 0 0 10px;">If you live in the EU, you can change your mind until 14 days after you receive your order. <a href="https://opendrone.be/en/herroepingsrecht" style="color: #ffb700; text-decoration: underline;">This is how</a>.</p>
       {% else %}
       <p style="margin: 0 0 10px;">Returns and the guarantee follow the law of the country where you live. <a href="https://opendrone.be/en/algemene-voorwaarden#art-7quater" style="color: #ffb700; text-decoration: underline;">More about orders in your country</a>.</p>
+      <p style="margin: 0 0 10px;">If you live in the EU, you can change your mind until 14 days after you receive your order. <a href="https://opendrone.be/en/herroepingsrecht" style="color: #ffb700; text-decoration: underline;">This is how</a>.</p>
       {% endif %}
-      <p style="margin: 0 0 10px;">Everything else is in our <a href="https://opendrone.be/en/algemene-voorwaarden" style="color: #ffb700; text-decoration: underline;">terms</a> (version 3.0, 29 December 2026), on the <a href="https://opendrone.be/en/shipping" style="color: #ffb700; text-decoration: underline;">shipping page</a> and in the <a href="https://opendrone.be/en/end-use" style="color: #ffb700; text-decoration: underline;">end-use policy</a>. Keep this email, it’s the proof of your order. You can reach us at contact@opendrone.be or +32 491 97 83 61.</p>
+      <p style="margin: 0 0 10px;">Everything else is in our <a href="https://opendrone.be/en/algemene-voorwaarden" style="color: #ffb700; text-decoration: underline;">terms</a> (version 3.0, 29 December 2026), on the <a href="https://opendrone.be/en/shipping" style="color: #ffb700; text-decoration: underline;">shipping page</a> and in the <a href="https://opendrone.be/en/end-use" style="color: #ffb700; text-decoration: underline;">end-use policy</a>. Keep this email, it’s the proof of your order. You can also reach us at contact@opendrone.be or +32 491 97 83 61.</p>
       {% if with_withdrawal %}
       <p style="margin: 14px 0 0; font-size: 11px; line-height: 1.5; color: #a0a0a0;"><strong>Model withdrawal form</strong> (complete and return this form only if you wish to withdraw from the contract; you don’t have to use it)<br />
       To Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, contact@opendrone.be:<br />
@@ -305,7 +299,8 @@
 
             <!-- FOOTER -->
             <tr>
-              <td class="od-px" style="padding: 18px 32px; border-top: 1px solid #1a241a; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.5; color: #a0a0a0;">
+              <td class="od-px" style="padding: 18px 32px; border-top: 1px solid #2a2a30; font-family: Helvetica, Arial, sans-serif; font-size: 12px; line-height: 1.5; color: #a0a0a0;">
+                <p style="margin: 0 0 10px 0; font-size: 13px; color: #c5c5c5;">Questions? Just reply to this email.</p>
                 <p style="margin: 0 0 10px 0;">
                   Incutec BV, Stapelhuisstraat 15, 3000 Leuven, Belgium, KBO 1038.934.039, BTW BE 1038.934.039
                 </p>

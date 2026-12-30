@@ -2,7 +2,7 @@
 // Shopify notification template generator.
 //
 // Reads bodies/<key>.html, expands its <od-*> macros and wraps it in the shared
-// shell (app/lib/email-shell.ts) with the per-template title, badge and
+// shell (app/lib/email-shell.ts) with the per-template title and
 // preheader from mappings.json. Writes ready-to-paste HTML to
 // scripts/shopify-templates/out/<key>.html.
 //
@@ -35,14 +35,14 @@ export function composeTemplate(body, tpl) {
   // The storefront is opendrone.be, not Shopify's shop.url, which the
   // headless redirect theme sends to the home page.
   const footerLinks = tpl.unsubscribeFooter
-    ? ' &middot;\n                  <a href="https://opendrone.be/newsletter/unsubscribe?email={{ customer.email | url_encode }}" style="color: #a0a0a0; text-decoration: underline;">unsubscribe</a>'
+    ? '&nbsp;&nbsp;\n                  <a href="https://opendrone.be/newsletter/unsubscribe?email={{ customer.email | url_encode }}" style="color: #a0a0a0; text-decoration: underline;">unsubscribe</a>'
     : '';
   return applyFacts(shell({
     title: tpl.title,
-    badge: tpl.badge,
     preheader: tpl.preheader,
     body: expandMacros(contractBody),
     footerLinks,
+    ...(tpl.help === undefined ? {} : {help: tpl.help}),
   }));
 }
 

@@ -1,5 +1,5 @@
-<od-head kicker="Order {{ name }}">Your tracking was updated.</od-head>
-<od-p last>The carrier details changed. Latest tracking below.</od-p>
+<od-head kicker="Order {{ name }}">New tracking for your order</od-head>
+<od-p last>The carrier or the tracking number changed. This is the latest one.</od-p>
 {% if fulfillment.tracking_numbers.size > 0 %}
 <od-card>
   <od-label>{% if fulfillment.tracking_company %}{{ fulfillment.tracking_company }} tracking{% else %}Tracking{% endif %}</od-label>
@@ -9,14 +9,14 @@
 </od-card>
 {% endif %}
 {% if fulfillment.tracking_url %}
-<od-button href="{{ fulfillment.tracking_url }}">Track shipment &rarr;</od-button>
+<od-button href="{{ fulfillment.tracking_url }}">Follow your parcel</od-button>
 {% else %}
-<od-button href="{{ order_status_url }}">View order status &rarr;</od-button>
+<od-button href="{{ order_status_url }}">View your order</od-button>
 {% endif %}
             {% for line in fulfillment.fulfillment_line_items %}
             <tr>
               <td class="od-px" style="padding: 0 32px 0 32px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #1a241a;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #2a2a30;">
                   <tr>
                     <td valign="top" style="padding: 10px 0;">
                       <p style="margin: 0; font-family: 'Space Grotesk', Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; color: #e5e5e5;">
@@ -32,8 +32,8 @@
 {% assign eu_countries = 'AT,BE,BG,CY,CZ,DE,DK,EE,ES,FI,FR,GR,HR,HU,IE,IT,LT,LU,LV,MT,NL,PL,PT,RO,SE,SI,SK' | split: ',' %}
 {% if shipping_address and shipping_address.country_code != blank %}{% unless eu_countries contains shipping_address.country_code %}
 {% if shipping_address.country_code == 'US' %}
-<od-p small last><strong style="color: #c5c5c5;">Duties included.</strong> Import duties, taxes and handling are in the price. Nothing to pay on delivery.</od-p>
+<od-p small last><strong style="color: #c5c5c5;">Duties included.</strong> Import duties, taxes and handling are in the price, so you don’t pay anything on delivery.</od-p>
 {% else %}
-<od-p small last><strong style="color: #c5c5c5;">Import duties.</strong> No import duties or taxes were charged, so the carrier may ask you to pay them, plus a handling fee, on delivery.</od-p>
+<od-p small last><strong style="color: #c5c5c5;">Import duties.</strong> We didn’t charge import duties or taxes, so the carrier can ask you to pay those on delivery, with a handling fee.</od-p>
 {% endif %}
 {% endunless %}{% endif %}
