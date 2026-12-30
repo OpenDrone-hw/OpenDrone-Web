@@ -41,8 +41,8 @@ export type RoadmapItem = {
    */
   repo?: string;
   /**
-   * Repo outside the OpenDrone-hw org. Its status is set here, not read from
-   * a `status-*` topic, and check:status does not require one.
+   * Repo outside the OpenDrone-hw org. A `status-*` topic on it is read like
+   * any other, but check:status does not require one.
    */
   external?: boolean;
   /** Board render for the kanban card, from public/boards/. */
@@ -148,7 +148,7 @@ export const ROADMAP: RoadmapItem[] = [
   {
     id: 'openremoteid',
     added: '2026-08-11',
-    status: 'planned',
+    status: 'in-progress',
     link: 'https://github.com/OpenDrone-hw/OpenRemoteID',
   },
   {
@@ -160,7 +160,7 @@ export const ROADMAP: RoadmapItem[] = [
   {
     id: 'openaio_whoop',
     added: '2026-09-30',
-    status: 'planned',
+    status: 'in-progress',
     link: 'https://github.com/OpenDrone-hw/OpenAIO-Whoop',
   },
   {
@@ -178,9 +178,8 @@ export const ROADMAP: RoadmapItem[] = [
   {
     id: 'openled',
     added: '2026-09-30',
-    status: 'planned',
-    // Lives in a contributor's account, not the org: the status is curated
-    // here because the repo carries no status-* topic.
+    status: 'in-progress',
+    // Lives in a contributor's account, not the org.
     external: true,
     link: 'https://github.com/BinaryHippie/OpenLED',
   },
