@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T12:52:25.019Z",
+  "updatedAt": "2026-12-31T13:09:01.946Z",
   "repos": {
     "OpenESC-20x20": {
       "createdAt": "2026-03-09",
@@ -46,8 +46,8 @@
     },
     "OpenRemoteID": {
       "createdAt": "2026-03-26",
-      "status": "planned",
-      "statusSince": "2026-08-15",
+      "status": "in-progress",
+      "statusSince": "2026-12-31",
       "archived": false,
       "releases": 0
     },
@@ -74,8 +74,8 @@
     },
     "OpenAIO-Whoop": {
       "createdAt": "2026-08-24",
-      "status": "planned",
-      "statusSince": "2026-08-15",
+      "status": "in-progress",
+      "statusSince": "2026-12-31",
       "archived": false,
       "releases": 0
     },
@@ -945,6 +945,26 @@
       "prerelease": false,
       "url": "https://github.com/OpenDrone-hw/OpenESC-30x30/releases/tag/rev3.4",
       "observed": "2026-12-21"
+    },
+    {
+      "id": "status:OpenAIO-Whoop:in-progress:2026-12-31",
+      "kind": "status",
+      "repo": "OpenAIO-Whoop",
+      "date": "2026-12-31",
+      "status": "in-progress",
+      "from": "planned",
+      "url": "https://github.com/OpenDrone-hw/OpenAIO-Whoop",
+      "observed": "2026-12-31"
+    },
+    {
+      "id": "status:OpenRemoteID:in-progress:2026-12-31",
+      "kind": "status",
+      "repo": "OpenRemoteID",
+      "date": "2026-12-31",
+      "status": "in-progress",
+      "from": "planned",
+      "url": "https://github.com/OpenDrone-hw/OpenRemoteID",
+      "observed": "2026-12-31"
     }
   ]
 }
