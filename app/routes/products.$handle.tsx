@@ -112,7 +112,7 @@ import {
   ACCESSORY_SPECS,
 } from '~/lib/product-content';
 import {useProductStatus} from '~/lib/coming-soon';
-import {flashBoardKey, tierFirmwarePublished} from '~/lib/flasher/published';
+import {flashBoardKey, otherFirmware, tierFirmwarePublished} from '~/lib/flasher/published';
 import {shipPromiseFor} from '~/lib/preorder';
 import {fetchStatusFlagsFast, statusForHandle} from '~/lib/roadmap-data';
 import {parseCampaignConfig, priceLadder, tiersFor} from '~/lib/preorder-campaign';
@@ -3048,6 +3048,11 @@ function ProductPage() {
                 {project: content.firmware.project},
               )}
             </p>
+            {otherFirmware(product.handle, activeTier).map(([name, status]) => (
+              <p key={name} className="firmware-other">
+                <strong>{name}</strong>: <Rich value={status} />
+              </p>
+            ))}
             {/* One link row, the same as the support card under it. */}
             <p className="firmware-support-links">
               <Link prefetch="intent" to="/warranty" className="text-link">

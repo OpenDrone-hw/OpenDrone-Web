@@ -72,3 +72,13 @@ test('flashBoardKey: the PDP link opens the matching /guides/flash board card', 
   assert.equal(flashBoardKey('openesc', '20×20'), 'openesc-20x20');
   assert.equal(flashBoardKey('openframe', '20×20'), null);
 });
+
+test('otherFirmware: each OpenFC Lite says what INAV, ArduPilot and PX4 do on it, an ESC says nothing', async () => {
+  const {otherFirmware} = await import('./published.ts');
+  for (const [tier, page] of [['30×30', 'OPENFC_LITE.md'], ['20×20', 'OPENFC_LITE_MINI.md']] as const) {
+    const rows = otherFirmware('openfc-lite', tier);
+    assert.deepEqual(rows.map(([name]) => name), ['INAV', 'ArduPilot', 'PX4']);
+    assert.ok(rows[0]![1]!.includes(page), `${tier}: INAV's page is the one of this board`);
+  }
+  assert.deepEqual(otherFirmware('openesc', '20×20'), []);
+});

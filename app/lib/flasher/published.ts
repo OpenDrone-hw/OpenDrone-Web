@@ -3,6 +3,7 @@
  * has a published file, and the board card it opens on the firmware page.
  */
 
+import readmeFirmware from '../../../content/firmware.json' with {type: 'json'};
 import {FIRMWARE_MANIFEST} from './firmware-manifest.ts';
 import {isPublished, type FirmwareRelease} from './manifest.ts';
 
@@ -34,4 +35,11 @@ export function flashBoardKey(handle: string, tier: string): string | null {
   if (handle === 'openfc-lite') return size === '20' ? 'openfc-lite-mini' : size === '30' ? 'openfc-lite' : null;
   if (handle === 'openesc') return size === '20' ? 'openesc-20x20' : size === '30' ? 'openesc-30x30' : null;
   return null;
+}
+
+/** What other firmware does on that board, [name, status with links], from `### Other firmware` in its README. */
+export function otherFirmware(handle: string, tier: string): string[][] {
+  const key = flashBoardKey(handle, tier);
+  const facts = key ? readmeFirmware[key as keyof typeof readmeFirmware] : undefined;
+  return facts && 'other' in facts ? facts.other : [];
 }
