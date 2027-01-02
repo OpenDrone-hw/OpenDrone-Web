@@ -118,14 +118,17 @@
   "inTheBox": [
     {
       "qty": "1×",
+      "part": "board",
       "item": "OpenRX receiver"
     },
     {
       "qty": "4×",
+      "part": "signal-wires",
       "item": "Silicone wires, 28 AWG"
     },
     {
       "qty": "3×",
+      "part": "heat-shrink",
       "item": "Clear heat shrink"
     }
   ],
@@ -255,14 +258,17 @@
       "inTheBox": [
         {
           "qty": "1×",
+          "part": "antenna",
           "item": "2.4 GHz antenna, U.FL"
         },
         {
           "qty": "1×",
+          "part": "guide",
           "item": "Printed guide"
         },
         {
           "qty": "1×",
+          "part": "shielding-bag",
           "item": "ESD bag"
         }
       ],
@@ -443,14 +449,17 @@
       "inTheBox": [
         {
           "qty": "1×",
+          "part": "antenna",
           "item": "Dual-band antenna, U.FL"
         },
         {
           "qty": "1×",
+          "part": "guide",
           "item": "Printed guide"
         },
         {
           "qty": "1×",
+          "part": "shielding-bag",
           "item": "ESD bag"
         }
       ],
@@ -691,10 +700,12 @@
       "inTheBox": [
         {
           "qty": "1×",
+          "part": "guide",
           "item": "Printed guide"
         },
         {
           "qty": "1×",
+          "part": "shielding-bag",
           "item": "ESD bag"
         }
       ],
@@ -802,14 +813,17 @@
       "inTheBox": [
         {
           "qty": "2×",
+          "part": "antenna",
           "item": "Dual-band antennas, U.FL"
         },
         {
           "qty": "1×",
+          "part": "guide",
           "item": "Printed guide"
         },
         {
           "qty": "1×",
+          "part": "shielding-bag",
           "item": "ESD bag"
         }
       ],

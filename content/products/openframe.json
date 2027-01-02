@@ -86,30 +86,37 @@
   "inTheBox": [
     {
       "qty": "1×",
+      "part": "cross",
       "item": "Carbon cross"
     },
     {
       "qty": "3×",
+      "part": "plates",
       "item": "Carbon plates"
     },
     {
       "qty": "1×",
+      "part": "camera-mounts",
       "item": "Aluminium camera mounts"
     },
     {
       "qty": "1×",
+      "part": "tpu-parts",
       "item": "TPU parts"
     },
     {
       "qty": "2×",
+      "part": "battery-pads",
       "item": "Anti-slip battery pads"
     },
     {
       "qty": "1×",
+      "part": "hardware",
       "item": "Screws and spares"
     },
     {
       "qty": "1×",
+      "part": "guide",
       "item": "Printed guide"
     }
   ],
@@ -204,10 +211,12 @@
       "inTheBox": [
         {
           "qty": "4×",
+          "part": "arms",
           "item": "Carbon arms, 6 mm"
         },
         {
           "qty": "2×",
+          "part": "battery-straps",
           "item": "Battery straps, 220 mm"
         }
       ],
@@ -408,10 +417,12 @@
       "inTheBox": [
         {
           "qty": "4×",
+          "part": "arms",
           "item": "Carbon arms, 4 mm"
         },
         {
           "qty": "2×",
+          "part": "battery-straps",
           "item": "Battery straps, 200 mm"
         }
       ],

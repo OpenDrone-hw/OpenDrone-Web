@@ -55,6 +55,7 @@
   "inTheBox": [
     {
       "qty": "1×",
+      "part": "motor",
       "item": "Motor"
     }
   ],
@@ -160,10 +161,12 @@
       "inTheBox": [
         {
           "qty": "4×",
+          "part": "mounting-screws",
           "item": "Mounting screws, M2 × 6 mm"
         },
         {
           "qty": "2×",
+          "part": "prop-screws",
           "item": "Prop screws, M2 × 7 mm"
         }
       ],
@@ -330,14 +333,17 @@
       "inTheBox": [
         {
           "qty": "4×",
+          "part": "mounting-screws",
           "item": "Mounting screws, M3 × 8 mm"
         },
         {
           "qty": "4×",
+          "part": "mounting-screws-long",
           "item": "Mounting screws, M3 × 9 mm"
         },
         {
           "qty": "1×",
+          "part": "prop-nut",
           "item": "Prop nut, M5"
         }
       ],
