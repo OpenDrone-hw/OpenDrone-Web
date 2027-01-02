@@ -101,6 +101,7 @@ export function wordsIn(text: string): Leaf[] {
     if (typeof value !== 'string') continue;
     const keys = path.split('.');
     if (keys.some((k) => k.startsWith('$') || NOT_WORDS.has(k))) continue;
+    if (/(^|\.)inTheBox\.\d+\.part$/.test(path)) continue; // what a box line is, for the scripts: a teardown `part` is a word
     if (/^(https?:\/\/|\/|#)\S*$/.test(value) && !ADDRESSES.has(path)) continue;
     out.push({path, value});
   }
