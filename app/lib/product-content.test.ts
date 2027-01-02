@@ -86,9 +86,9 @@ function assertBoxItems(items: BoxItem[], where: string) {
     assert.equal(typeof item.item, 'string', `${where}: inTheBox[${i}].item`);
     assert.notEqual(item.item, '', `${where}: inTheBox[${i}].item is empty`);
     assert.deepEqual(
-      Object.keys(item).filter((k) => !['qty', 'item', 'from'].includes(k)),
+      Object.keys(item).filter((k) => !['qty', 'part', 'item', 'from'].includes(k)),
       [],
-      `${where}: inTheBox[${i}] carries only qty, item and the revision it starts with`,
+      `${where}: inTheBox[${i}] carries only qty, part, item and the revision it starts with`,
     );
   }
 }
@@ -232,6 +232,15 @@ describe('product content shape', () => {
       it('has usable inTheBox and downloads entries', () => {
         assertBoxItems(content.inTheBox, handle);
         assertDownloads(content.downloads, handle);
+      });
+
+      it('names the part of every box line once per box', () => {
+        const boxes = Object.values(content.variants ?? {}).map((v) => [...content.inTheBox, ...(v.inTheBox ?? [])]);
+        for (const box of boxes.length ? boxes : [content.inTheBox]) {
+          const parts = box.map((row) => row.part);
+          for (const part of parts) assert.match(part ?? '', /^[a-z]+(-[a-z]+)*$/, `${handle}: a box line without its part`);
+          assert.equal(new Set(parts).size, parts.length, `${handle}: a part twice in one box: ${parts.join(', ')}`);
+        }
       });
 
       it('has a complete whatIsThis when present', () => {

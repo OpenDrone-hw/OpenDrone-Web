@@ -58,8 +58,9 @@ export type ChapterPin = {
  * things that genuinely ship. No speculative filler. One line per item:
  * a count and a name, no second line.
  */
-/** `from`: the first revision whose box has it; a box of an older one does not. */
-export type BoxItem = {qty?: string; item: string; from?: string};
+/** `part`: what it is, whatever the line says. The box, guide and packing page are built from it, so `item` can be
+ *  reworded and `part` stays. Never shown. `from`: the first revision whose box has it; a box of an older one does not. */
+export type BoxItem = {qty?: string; part?: string; item: string; from?: string};
 
 /**
  * Flat-lay render of everything in the box, shown beside the list.

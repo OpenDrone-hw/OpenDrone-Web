@@ -47,6 +47,10 @@ describe('setAt', () => {
 });
 
 describe('wordsIn', () => {
+  it('leaves the part of a box line alone, and only there', () => {
+    const text = JSON.stringify({inTheBox: [{qty: '4×', part: 'o-rings', item: 'O-rings, M3'}], pins: [{part: 'Gyro'}]});
+    assert.deepEqual(wordsIn(text).map((l) => l.path), ['inTheBox.0.qty', 'inTheBox.0.item', 'pins.0.part']);
+  });
   it('lists the sentences and leaves codes, addresses and numbers out', () => {
     assert.deepEqual(wordsIn(PRODUCT).map((l) => l.path), ['lead', 'specs.0.0', 'specs.0.1', 'specs.1.0', 'steps.0.title', 'steps.0.text.0', 'steps.0.text.1', 'steps.1.title', 'steps.1.text.0']);
   });

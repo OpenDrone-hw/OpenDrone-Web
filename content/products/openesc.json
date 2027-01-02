@@ -266,6 +266,7 @@
   "inTheBox": [
     {
       "qty": "1×",
+      "part": "board",
       "item": "OpenESC"
     }
   ],
@@ -438,31 +439,38 @@
       "inTheBox": [
         {
           "qty": "1×",
+          "part": "battery-connector",
           "item": "XT30 connector"
         },
         {
           "qty": "2×",
+          "part": "power-wires",
           "item": "Power wires, 16 AWG"
         },
         {
           "qty": "1×",
+          "part": "capacitor",
           "item": "Capacitor, 470 µF 35 V"
         },
         {
           "qty": "4×",
+          "part": "grommets",
           "item": "Soft-mount grommets, M2"
         },
         {
           "qty": "4×",
+          "part": "o-rings",
           "item": "O-rings, M2, 1 mm",
           "from": "rev3.4"
         },
         {
           "qty": "1×",
+          "part": "guide",
           "item": "Printed guide"
         },
         {
           "qty": "1×",
+          "part": "shielding-bag",
           "item": "ESD bag"
         }
       ],
@@ -840,31 +848,38 @@
       "inTheBox": [
         {
           "qty": "1×",
+          "part": "battery-connector",
           "item": "XT60 connector"
         },
         {
           "qty": "2×",
+          "part": "power-wires",
           "item": "Power wires, 12 AWG"
         },
         {
           "qty": "1×",
+          "part": "capacitor",
           "item": "Capacitor, 470 µF 50 V"
         },
         {
           "qty": "4×",
+          "part": "grommets",
           "item": "Soft-mount grommets, M3"
         },
         {
           "qty": "4×",
+          "part": "o-rings",
           "item": "O-rings, M3, 2 mm",
           "from": "rev3.4"
         },
         {
           "qty": "1×",
+          "part": "guide",
           "item": "Printed guide"
         },
         {
           "qty": "1×",
+          "part": "shielding-bag",
           "item": "ESD bag"
         }
       ],
