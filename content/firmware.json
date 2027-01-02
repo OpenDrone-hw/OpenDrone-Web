@@ -19,7 +19,7 @@
     "other": [
       [
         "INAV",
-        "[Test version](https://github.com/iNavFlight/inav/pull/12236), no release yet. No analog OSD or bidirectional DShot. Check the gyro direction before you fly: [INAV's page](https://github.com/iNavFlight/inav/blob/next-10.1/docs/boards/OPENFC_LITE.md)"
+        "[Test version](https://github.com/iNavFlight/inav/pull/12236) for rev3.3 and newer, no release yet. No analog OSD or bidirectional DShot. Check the gyro direction before you fly: [INAV's page](https://github.com/iNavFlight/inav/blob/next-10.1/docs/boards/OPENFC_LITE.md)"
       ],
       [
         "ArduPilot",
