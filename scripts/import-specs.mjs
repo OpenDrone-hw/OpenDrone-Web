@@ -10,6 +10,8 @@
  * A variant with `firmware` in the config has its firmware facts in the table
  * under `## Firmware` too: those go to content/firmware.json, which the firmware
  * page, the guides and /api/firmware.json read (app/lib/flasher/firmware-manifest.ts).
+ * So does the table under `### Other firmware`, when the README has one: the product
+ * page shows it (app/lib/flasher/published.ts otherFirmware).
  * No network, no schedule: whoever edits a README runs this, the same way a
  * board change and gen:board-art are one act.
  *
@@ -72,17 +74,17 @@ function normalize(value) {
     .replace(/(?<=\d)-(?=\d)/g, '–');
 }
 
-/** The rows of the first `| key | value |` table under `## <heading>`, as written. */
-function parseTable(readmePath, heading) {
+/** The rows of the first `| key | value |` table under `## <heading>` (or `### `), as written. */
+function parseTable(readmePath, heading, level = '##') {
   const text = fs.readFileSync(readmePath, 'utf8');
   const lines = text.split('\n');
-  const start = lines.findIndex((l) => new RegExp(`^##\\s+${heading}\\b`).test(l));
-  if (start < 0) throw new Error(`${readmePath}: no "## ${heading}" heading`);
+  const start = lines.findIndex((l) => new RegExp(`^${level}\\s+${heading}\\b`).test(l));
+  if (start < 0) throw new Error(`${readmePath}: no "${level} ${heading}" heading`);
   const rows = [];
   let inTable = false;
   for (let i = start + 1; i < lines.length; i++) {
     const line = lines[i].trim();
-    if (/^##\s/.test(line)) break; // next section
+    if (/^##{1,2}\s/.test(line)) break; // next section
     const isRow = /^\|.*\|$/.test(line);
     if (!isRow) {
       if (inTable) break; // table ended
@@ -124,13 +126,16 @@ function parseFirmwareTable(readmePath) {
   const plain = (label) => (rows.get(label) ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replaceAll('`', '');
   const used = FIRMWARE_ROWS[plain('Firmware')];
   if (!used) throw new Error(`${readmePath}: the Firmware table names no firmware the shop knows`);
-  return Object.fromEntries(
+  const facts = Object.fromEntries(
     Object.entries(used).map(([label, key]) => {
       const value = plain(label);
       if (!value) throw new Error(`${readmePath}: the Firmware table has no "${label}"`);
       return [key, value];
     }),
   );
+  // Kept with their links: the product page renders them.
+  const hasOther = /^### Other firmware$/m.test(fs.readFileSync(readmePath, 'utf8'));
+  return hasOther ? {...facts, other: parseTable(readmePath, 'Other firmware', '###')} : facts;
 }
 
 /** Refuse to mirror a half-edited or stale checkout. */

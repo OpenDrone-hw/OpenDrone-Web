@@ -15,12 +15,40 @@
     "shipsWith": "2026.12.0-alpha or 2026.6.3",
     "target": "OPENFC_LITE_RP2350B or OPENFC_LITE",
     "ourFile": "2026.6.3, for rev3.3 and rev3.4",
-    "sha256": "af840beae0e4e5ccea949f0722ec63b84a0ae0f315dae8a0e967e30d757c6a45"
+    "sha256": "af840beae0e4e5ccea949f0722ec63b84a0ae0f315dae8a0e967e30d757c6a45",
+    "other": [
+      [
+        "INAV",
+        "[Test version](https://github.com/iNavFlight/inav/pull/12236) for rev3.3 and newer, no release yet. No analog OSD or bidirectional DShot. Check the gyro direction before you fly: [INAV's page](https://github.com/iNavFlight/inav/blob/next-10.1/docs/boards/OPENFC_LITE.md)"
+      ],
+      [
+        "ArduPilot",
+        "Not yet. [Support for the chip](https://github.com/ArduPilot/ardupilot/pull/32995) is in review"
+      ],
+      [
+        "PX4",
+        "No, PX4 [does not support the chip](https://github.com/PX4/PX4-Autopilot/issues/24187)"
+      ]
+    ]
   },
   "openfc-lite-mini": {
     "shipsWith": "2026.12.0-alpha or 2026.6.3",
     "target": "OPENFC_LITE_MINI_RP2350A",
     "ourFile": "2026.6.3, for rev3.3 and rev3.4",
-    "sha256": "d489c7a7f2aca037af8bce38565ba8daab54338bbd73aadcc2047e39e1eedf53"
+    "sha256": "d489c7a7f2aca037af8bce38565ba8daab54338bbd73aadcc2047e39e1eedf53",
+    "other": [
+      [
+        "INAV",
+        "[Test version](https://github.com/iNavFlight/inav/pull/12236), no release yet. No analog OSD or bidirectional DShot. Check the gyro direction before you fly: [INAV's page](https://github.com/iNavFlight/inav/blob/next-10.1/docs/boards/OPENFC_LITE_MINI.md)"
+      ],
+      [
+        "ArduPilot",
+        "Not yet. [Support for the chip](https://github.com/ArduPilot/ardupilot/pull/32995) is in review"
+      ],
+      [
+        "PX4",
+        "No, PX4 [does not support the chip](https://github.com/PX4/PX4-Autopilot/issues/24187)"
+      ]
+    ]
   }
 }

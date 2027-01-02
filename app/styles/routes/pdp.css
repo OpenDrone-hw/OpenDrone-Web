@@ -1185,6 +1185,12 @@
   font-weight: 600;
   color: var(--color-text)
 }
+.firmware-freedom .firmware-other {
+  margin-top: 0.5rem
+}
+.firmware-freedom .firmware-other strong {
+  color: var(--color-text)
+}
 .firmware-freedom .firmware-support-links,
 .firmware-support .firmware-support-links {
   margin-top: 0.9rem;
